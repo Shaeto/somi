@@ -154,7 +154,7 @@ NSTEST(WAMP_ROUTER)
             {
                 somi::access::Credential c{ true, "tester", authid, "user", {} };
                 // даём доступ на топики начинающиеся с ru.novoscript.
-                c.assignScope(somi::access::Scope("wamp:ru:novoscript.write"));
+                c.assignScope(somi::access::Scope("wamp:topic:ru:novoscript.write"));
                 reader(std::move(c));
             }
 
