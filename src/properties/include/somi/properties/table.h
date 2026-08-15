@@ -1,0 +1,464 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef NSSOMI_PROPERTIES_TABLE_H
+#define NSSOMI_PROPERTIES_TABLE_H
+
+#include <stddef.h>
+#include <ctime>
+#include <functional>
+#include <mutex>
+#include <memory>
+#include <shared_mutex>
+#include <unordered_map>
+
+#include <somi/error.h>
+#include <somi/properties/error.h>
+#include <somi/properties/entry.h>
+#include <somi/properties/index.h>
+
+#include <dcmtk/ofstd/ofcond.h>
+
+namespace somi
+{
+
+namespace props
+{
+
+template<typename T, typename I>
+class Table;
+
+template<typename T, typename I>
+class Table
+{
+public:
+    typedef I index_type;
+    typedef T entry_type;
+
+public:
+    Table()
+    {
+    }
+
+    virtual ~Table()
+    {
+    }
+
+    const I& get_cur_index() const
+    {
+        return index_;
+    }
+
+    void set_cur_index(I index)
+    {
+        index_ = index;
+    }
+
+    OFCondition get(const I& index, std::function<void(const I&, const T&)> reader) const
+    {
+        std::shared_lock lock(mutex_rw_);
+
+        const auto& r = items_.find(index);
+
+        if (r == items_.end())
+            return makeOFCondition(OFM_somiprops,
+                EPropCond_EntryNotFound,
+                OF_error,
+                (std::string("Entry index ") + std::string(index) + " not found").c_str());
+
+        if (reader)
+            reader(index, r->second.first);
+
+        return EC_Normal;
+    }
+
+    OFCondition getMeta(const I& index, std::function<void(const I&, const T&, const EntryMeta&)> reader) const
+    {
+        std::shared_lock lock(mutex_rw_);
+
+        const auto& r = items_.find(index);
+
+        if (r == items_.end())
+            return makeOFCondition(OFM_somiprops,
+                EPropCond_EntryNotFound,
+                OF_error,
+                (std::string("Entry index ") + std::string(index) + " not found").c_str());
+
+        if (reader)
+            reader(index, r->second.first, r->second.second);
+
+        return EC_Normal;
+    }
+
+    size_t getEach(std::function<bool(const I&, const T&)> reader) const
+    {
+        if (reader == nullptr)
+            return items_.size();
+
+        std::shared_lock lock(mutex_rw_);
+
+        return getEach_nolock(reader);
+    }
+
+    size_t getEachMeta(std::function<bool(const I&, const T&, const EntryMeta&)> reader) const
+    {
+        if (reader == nullptr)
+            return items_.size();
+
+        std::shared_lock lock(mutex_rw_);
+
+        size_t num = 0;
+
+        for (const auto& [key, value] : items_)
+        {
+            num++;
+
+            if (!reader(key, value.first, value.second))
+                break;
+        }
+
+        return num;
+    }
+
+    OFCondition load(const I& index, std::function<void(const I&, T&, EntryMeta&)> loader)
+    {
+        if (loader == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        if (items_.size())
+        {
+            if (items_.find(index) != items_.end())
+                return makeOFCondition(OFM_somiprops,
+                    EPropCond_EntryNotFound,
+                    OF_error,
+                    ("The entry index " + std::string(index) + " already exists").c_str());
+        }
+
+        T r;
+        EntryMeta m;
+
+        loader(index, r, m);
+
+        OFCondition cond = validate(index, r);
+        if (cond.bad())
+            return cond;
+
+        cond = init(r);
+        if (cond.bad())
+            return cond;
+
+        items_[index] = { r, m };
+
+        eventLoad(index, r);
+
+        return EC_Normal;
+    }
+
+    OFCondition add(std::function<OFCondition(const I&, T&, std::string&)> adder)
+    {
+        if (adder == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        I index = index_.next();
+
+        if (items_.size())
+        {
+            if (items_.find(index) != items_.end())
+                return makeOFCondition(OFM_somiprops,
+                    EPropCond_EntryNotFound,
+                    OF_error,
+                    ("The entry index " + std::string(index) + " already exists").c_str());
+        }
+
+        T r;
+        EntryMeta m;
+
+        OFCondition cond = adder(index, r, m.creator);
+        if (cond.bad())
+            return cond;
+
+        cond = validate(index, r);
+        if (cond.bad())
+            return cond;
+
+        cond = init(r);
+        if (cond.bad())
+            return cond;
+
+        m.create_date = std::time(nullptr);
+        items_[index] = { r, m };
+
+        eventAdd(index, r);
+
+        return EC_Normal;
+    }
+
+    OFCondition add(const I& index, std::function<OFCondition(const I&, T&, EntryMeta&)> adder)
+    {
+        if (adder == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        if (items_.size())
+        {
+            if (items_.find(index) != items_.end())
+                return makeOFCondition(OFM_somiprops,
+                    EPropCond_EntryNotFound,
+                    OF_error,
+                    ("The entry index " + std::string(index) + " already exists").c_str());
+        }
+
+        T r;
+        EntryMeta m;
+
+        OFCondition cond = adder(index, r, m);
+        if (cond.bad())
+            return cond;
+
+        cond = validate(index, r);
+        if (cond.bad())
+            return cond;
+
+        cond = init(r);
+        if (cond.bad())
+            return cond;
+
+        items_[index] = { r, m };
+
+        eventAdd(index, r);
+
+        return EC_Normal;
+    }
+
+    OFCondition set(const I& index, std::function<void(const I&, T&, std::string&)> writer)
+    {
+        if (writer == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        auto it = items_.find(index);
+
+        if (it == items_.end())
+            return makeOFCondition(OFM_somiprops,
+                EPropCond_EntryNotFound,
+                OF_error,
+                (std::string("Entry index ") + std::string(index) + " not found").c_str());
+
+        T& r = it->second.first;
+        EntryMeta& m = it->second.second;
+
+        writer(index, r, m.updater);
+
+        OFCondition cond = validate(index, r);
+        if (cond.bad())
+            return cond;
+
+        it->second.first = r;
+        it->second.second.update_date = std::time(nullptr);
+
+        eventSet(index, r);
+
+        return EC_Normal;
+    }
+
+    OFCondition update(const I& index, std::function<bool(const I&, T&)> updater)
+    {
+        if (updater == nullptr)
+            return EC_IllegalParameter;
+
+        /// std::shared_lock lock(mutex_rw_);
+        std::unique_lock lock(mutex_rw_);
+
+        const auto& r = items_.find(index);
+
+        if (r == items_.end())
+            return makeOFCondition(OFM_somiprops,
+                EPropCond_EntryNotFound,
+                OF_error,
+                (std::string("Entry index ") + std::string(index) + " not found").c_str());
+
+        /// std::lock_guard lock2(mutex_u_);
+
+        if (updater(index, r->second.first))
+            eventUpdate(index, r->second.first);
+
+        return EC_Normal;
+    }
+
+    size_t updateEach(std::function<bool(const I&, T&)> updater)
+    {
+        if (updater == nullptr)
+            return 0;
+
+        /// std::shared_lock lock(mutex_rw_);
+        std::unique_lock lock(mutex_rw_);
+
+        size_t num = 0;
+
+        for (auto it = items_.begin(); it != items_.end(); it++)
+        {
+            /// std::lock_guard lock2(mutex_u_);
+
+            if (updater(it->first, it->second.first))
+            {
+                eventUpdate(it->first, it->second.first);
+                num++;
+            }
+        }
+
+        return num;
+    }
+
+    OFCondition remove(const I& index, std::function<void(const I&, const T&)> reader)
+    {
+        std::unique_lock lock(mutex_rw_);
+
+        auto it = items_.find(index);
+
+        if (it == items_.end())
+            return makeOFCondition(OFM_somiprops,
+                EPropCond_EntryNotFound,
+                OF_error,
+                (std::string("Entry index ") + std::string(index) + " not found").c_str());
+
+        if (reader)
+            reader(index, it->second.first);
+
+        eventRemove(index, it->second.first);
+
+        items_.erase(it);
+
+        return EC_Normal;
+    }
+
+    size_t removeEach(std::function<bool(const I&, const T&)> condition)
+    {
+        if (condition == nullptr)
+            return 0;
+
+        std::unique_lock lock(mutex_rw_);
+
+        size_t num = 0;
+
+        for (auto it = items_.begin(); it != items_.end();)
+        {
+            if (!condition(it->first, it->second.first))
+            {
+                it++;
+                continue;
+            }
+
+            eventRemove(it->first, it->second.first);
+
+            it = items_.erase(it);
+            num++;
+        }
+
+        return num;
+    }
+
+    size_t removeAll()
+    {
+        return removeEach(
+            [](const I&, const T&) -> bool
+            {
+                return true;
+            });
+    }
+
+    size_t size() const
+    {
+        std::shared_lock lock(mutex_rw_);
+
+        return items_.size();
+    }
+
+    // опциональный метод создание вычисляемых полей записи, автоматически не вызывается
+    // метод предназначен для использования на этапе подготовки данных
+    // например в adder
+    virtual OFCondition create([[maybe_unused]] T& entry) const
+    {
+        return EC_Normal;
+    }
+
+protected:
+    virtual void eventLoad(const I&, const T&)
+    {
+    }
+
+    virtual void eventAdd(const I&, const T&)
+    {
+    }
+
+    virtual void eventSet(const I&, const T&)
+    {
+    }
+
+    virtual void eventUpdate(const I&, const T&)
+    {
+    }
+
+    virtual void eventRemove(const I&, const T&)
+    {
+    }
+
+    /// инициализация полей записи (уникальный идентификаторы и тп) после успешного прохождения проверки через validate()
+    virtual OFCondition init([[maybe_unused]] T& entry)
+    {
+        return EC_Normal;
+    }
+
+    virtual OFCondition validate([[maybe_unused]] const I& index, [[maybe_unused]] const T& entry)
+    {
+        return EC_Normal;
+    }
+
+    size_t getEach_nolock(std::function<bool(const I&, const T&)> reader) const
+    {
+        if (reader == nullptr)
+            return items_.size();
+
+        size_t num = 0;
+
+        for (const auto& [key, value] : items_)
+        {
+            num++;
+
+            if (!reader(key, value.first))
+                break;
+        }
+
+        return num;
+    }
+
+private:
+    std::unordered_map<I, std::pair<T, EntryMeta>> items_;
+    I index_;
+    mutable std::shared_mutex mutex_rw_;
+    /// std::mutex mutex_u_;
+};
+
+}
+}
+#endif  // NSSOMI_PROPERTIES_TABLE_H

@@ -1,0 +1,15 @@
+Changes
+Dicom.xs
+Makefile.PL
+MANIFEST
+ppport.h
+README
+perlobject.map
+typemap
+t/dicom.t
+lib/SOMI/Dicom.pm
+lib/SOMI/Dicom/Dataset.pm
+lib/SOMI/Dicom/DcmFile.pm
+lib/SOMI/Dicom/Element.pm
+lib/SOMI/Dicom/Item.pm
+lib/SOMI/Dicom/Sequence.pm

@@ -1,0 +1,89 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/properties/dicom/json_syntaxconf.h>
+#include <somi/error.h>
+#include <somi/properties/error.h>
+#include <somi/dicom/syntax.h>
+#include <somi/properties/dicom/syntaxconf.h>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#include "json/forwards.h"
+#include "json/value.h"
+
+namespace somi
+{
+
+namespace props
+{
+
+OFCondition from_json(const Json::Value& value, somi::props::Dicom::SyntaxConfiguration& result, [[maybe_unused]] bool storage_operation)
+{
+    if (!value.isObject())
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "invalid type");
+
+    result.clear();
+
+    auto members = value.getMemberNames();
+    for (const auto& m : members)
+    {
+        Json::Value xfers = value[m];
+        if (!xfers.isArray())
+            return makeOFCondition(
+                OFM_somiprops, EPropCond_InvalidValue, OF_error, (std::string("invalid type of item \"") + m + "\"").c_str());
+
+        std::vector<std::string> xfers_array;
+        for (Json::ArrayIndex i = 0; i < xfers.size(); i++)
+        {
+            xfers_array.push_back(xfers[i].asString());
+        }
+        result.add(m, xfers_array);
+    }
+
+    return EC_Normal;
+}
+
+Json::Value to_json(const somi::dicom::TransferSyntaxArray& v, [[maybe_unused]] bool storage_operation)
+{
+    Json::Value r = Json::arrayValue;
+
+    for (const auto& xfer : v.syntaxes())
+    {
+        r.append(xfer.to_string(true));
+    }
+
+    return r;
+}
+
+Json::Value to_json(const somi::props::Dicom::SyntaxConfiguration& v, bool storage_operation)
+{
+    Json::Value r = Json::objectValue;
+
+    for (const auto& [abstract_syntax, transfer_syntaxes] : v.conf())
+    {
+        r[abstract_syntax.to_string(true)] = to_json(transfer_syntaxes, storage_operation);
+    }
+
+    return r;
+}
+
+}
+}

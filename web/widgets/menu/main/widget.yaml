@@ -1,0 +1,145 @@
+# описание элемента пользовательского интерфейса
+# предназначенного для отображения основного меню
+# административного интерфейса НС-СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  name: somi.widgets.menu.main
+  # имя perl модуля который реализует логику данного элемента
+  package: SOMI::Widgets::Menu::Main
+  # параметры отображения
+  view:
+    # список ресурсов необходимых элементу для работы
+    assets:
+      # нужна последняя версия bootstrap
+      - bootstrap
+      # это необходимо для авто-установки цветовой схемы
+      - '/assets/bootstrap/js/color-modes.js'
+    svg:
+      - check2
+      - sun-fill
+      - moon-stars-fill
+      - circle-half
+    # отрисовка элемента будет осуществлена после всех остальных
+    post-rendering: true
+  # собственно описание структуры меню
+  menu:
+    - name: DATA
+      menu:
+        - name: Status
+          roles:
+            - somi:stat.read
+          widget: "somi.widgets.info.status"
+        - name: Storages
+          roles:
+            - somi:storage.read
+          widget: "somi.widgets.config.storageTable.list"
+        - name: Studies
+          roles:
+            - somi:storage:study.read
+          widget: "somi.widgets.studylist"
+        - name: Worklist
+          roles:
+            - somi:storage:order.read
+          widget: "somi.widgets.workitems"
+        - name: HL7 Messages
+          roles:
+            - somi:storage:hl7.read
+          widget: "somi.widgets.hl7list"
+    - name: AUTOMATION
+      menu:
+        - name: Processes
+          roles:
+            - somi:automation:process.read
+          widget: "somi.widgets.config.automationTable.list"
+    - name: DICOM
+      menu:
+        - name: Services
+          roles:
+            - somi:dicom:local.read
+          widget: "somi.widgets.config.aeLocalTable.list"
+        - name: Remote devices
+          roles:
+            - somi:dicom:remote.read
+          widget: "somi.widgets.config.aeRemoteTable.list"
+        - name: Access control
+          roles:
+            - somi:dicom:acl.read
+          widget: "somi.widgets.config.aeACLTable.list"
+        - divider
+        - name: Routing
+          roles:
+            - somi:dicom:routing.read
+          widget: "somi.widgets.config.routeTable.list"
+        - divider
+        - name: Proxying
+          roles:
+            - somi:dicom:proxy.read
+          widget: "somi.widgets.config.proxyTable.list"
+        - divider
+        - name: Priors
+          roles:
+            - somi:dicom:priors.read
+          widget: "somi.widgets.config.priorTable.list"
+    - name: HL7
+      menu:
+        - name: Services
+          roles:
+            - somi:hl7:local.read
+          widget: "somi.widgets.config.hl7ServiceTable.list"
+        - name: Remote devices
+          roles:
+            - somi:hl7:remote.read
+          widget: "somi.widgets.config.hl7RemoteTable.list"
+        - name: Access control
+          roles:
+            - somi:hl7:acl.read
+          widget: "somi.widgets.config.hl7ACLTable.list"
+        - divider
+        - name: Routing
+          roles:
+            - somi:hl7:routing.read
+          widget: "somi.widgets.config.hl7RouteTable.list"
+    - name: Identity & Access
+      menu:
+        - name: Users
+          roles:
+            - somi:identity:user.read
+          widget: "somi.widgets.config.userAccountTable.list"
+        - name: Clients
+          roles:
+            - somi:identity:client.read
+          widget: "somi.widgets.config.clientAccountTable.list"
+        - name: Groups
+          roles:
+            - somi:identity:group.read
+          widget: "somi.widgets.config.groupAccessTable.list"
+        - name: Access tokens
+          roles:
+            - somi:auth:token.read
+          widget: "somi.widgets.config.oauthAccessTable.list"
+        - divider
+        - name: SSL/TLS Certificates
+          roles:
+            - somi:identity:certificate.read
+          widget: "somi.widgets.config.certificateTable.list"
+#        - name: Crypto keys
+#          roles:
+#            - somi:identity:cryptokey.read
+#          href: "?w=somi.widgets.config.cryptoKeyTable.list"
+    - name: System
+      menu:
+        - name: Logs
+          roles:
+            - somi:log.read
+          widget: "somi.widgets.logs.viewer"
+        - name: Workers
+          roles:
+            - somi:worker.read
+          widget: "somi.widgets.config.workerTable.list"
+    - name: Statistics
+      menu:
+        - name: Keys
+          roles:
+            - somi:stat.read
+          widget: "somi.widgets.config.statKeyTable.list"

@@ -1,0 +1,45 @@
+TYPEMAP
+SomiIPCEvent *	O_OBJECT
+SomiIPCClient *	O_OBJECT
+char *          T_STRING
+const char *    T_STRING
+bool		T_IV
+uint64_t 	T_UINT64
+std::string     T_STDSTRING
+
+INPUT
+T_STDSTRING
+        {
+            STRLEN len;
+            const char *tmp = SvPV($arg, len);
+            $var = std::string(tmp, len);
+        }
+
+INPUT
+T_STRING
+        {
+            if ($arg == &PL_sv_undef)
+                $var = ($type)NULL;
+            else
+                $var = ($type)SvPV($arg,PL_na);
+        }
+
+T_UINT64
+    $var = SvUv($arg)
+
+# Ok, this next section covers strings returned from C++ functions or methods (hence the OUTPUT),
+# that need to be transformed back into scalars for perl to deal with. The "sv_setpvn" macro sets
+# the value of a scalar.
+
+OUTPUT
+T_STDSTRING
+        sv_setpvn($arg, $var.c_str(), $var.size());
+
+OUTPUT
+T_STRING
+        if ($var != NULL) {
+            sv_setpv((SV *)$arg, $var);
+        }
+
+T_UINT64
+    $arg = newSVuv($var);

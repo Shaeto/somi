@@ -1,0 +1,44 @@
+#!/usr/bin/bash
+
+# тестируем сценарий изменения данных входящего C-FIND запроса
+
+SCRIPT_DIR=$(dirname "$0")
+. ${SCRIPT_DIR}/../../lib/env
+
+# запрашиваем стандартную тестовую среду
+request_test_env "dicom-cfind-0"
+rc=$?
+if [ $rc -ne 0 ]; then
+  exit $rc
+fi
+
+storage_id=${somi_func_results[0]}
+remote_addr=${somi_func_results[1]}
+remote_ae=${somi_func_results[2]}
+local_addr=${somi_func_results[3]}
+local_ae=${somi_func_results[4]}
+local_host=${somi_func_results[5]}
+local_port=${somi_func_results[6]}
+
+echo "${storage_id} ${remote_ae} ${local_ae} ${local_host} ${local_port}"
+
+# добавляем тестовый сценарий меняющий данные запроса
+cat <<EOF | somi_cli -
+  /automation/process add
+    enabled=yes
+    trigger=urn:somi:dicom:net:scp:cfind:request
+    src-address=${remote_addr} local-address=${local_addr}
+    condition=R"(DICOM["PatientName"] == "WORLD^HELLO")"
+    action=R"(SET DICOM["PatientName"] = "HELLO^WORLD")"
+    comment="#test#automation#cfind#request_000"
+EOF
+
+# TODO: создание тестовых данных отвечающих логике сценария
+
+# посылаем запрос
+/usr/bin/findscu -S -aet ${remote_ae} -aec ${local_ae} ${local_host} ${local_port} -k "QueryRetrieveLevel=STUDY" -k "PatientName=WORLD^HELLO"
+
+# удаляем тестовый сценарий
+cat <<EOF | somi_cli -
+  /automation/process remove [ find comment="#test#automation#cfind#request_000" ]
+EOF

@@ -1,0 +1,15 @@
+[Unit]
+Description=somi admin service
+Wants=dcmipcd.service
+After=dcmipcd.service
+
+[Service]
+Type=simple
+RemainAfterExit=yes
+SyslogIdentifier=dcmadmind
+PIDFile=/run/somi/dcmadmind.pid
+PermissionsStartOnly=true
+ExecStart=/usr/sbin/dcmadmind
+
+[Install]
+WantedBy=multi-user.target

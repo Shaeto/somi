@@ -1,0 +1,89 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/cryptoKeyTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+     "fingerprint",
+     "kind",
+     "alg",
+     "size",
+     "comment"
+   ],
+   "description" : "Cryptographic Keys",
+   "list" : [
+     "kind",
+     "alg",
+     "size",
+     "fingerprint",
+     "comment"
+   ],
+   "order" : [
+     "kind",
+     "alg",
+     "size",
+     "fingerprint",
+     "pubkeyfingerprint",
+     "comment",
+     "uri"
+   ],
+   "properties" : {
+      "alg" : {
+         "description" : "Key Algorithm",
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "Key Algorithm",
+         "type" : "string"
+      },
+      "fingerprint" : {
+         "description" : "Key Unique Identifier",
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "Fingerprint",
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "kind" : {
+         "description" : "The kind of key",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "title" : "Kind",
+         "type" : "string"
+      },
+      "pubkeyfingerprint" : {
+         "description" : "Public Key Unique Identifier",
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "PubKey Fingerprint",
+         "type" : "string"
+      },
+      "size" : {
+         "description" : "Key Size",
+         "minimum" : 0,
+         "readAllowed" : true,
+         "title" : "Key Size",
+         "type" : "integer"
+      },
+      "uri" : {
+         "description" : "Key URI",
+         "createAllowed" : true,
+         "maxLength" : 16384,
+         "title" : "URI",
+         "type" : "string",
+         "widget" : "somi.widgets.control.cryptokey.uri"
+      }
+   },
+   "class" : "somi::props::Classes::CryptoKeyTable",
+   "required" : [
+      "uri"
+   ],
+   "uniqueKeys" : [
+      "fingerprint"
+   ],
+   "title" : "cryptoKeyTable",
+   "type" : "object",
+   "scope" : "somi:identity:key"
+}

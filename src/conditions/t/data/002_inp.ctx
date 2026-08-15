@@ -1,0 +1,20 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"storage.name" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "text/plain",
+						"url" : "data:text/plain,default",
+						"urn" : "urn:somi:string:0"
+					}
+				],
+				"name" : "storage.name"
+			}
+		}
+	}
+}

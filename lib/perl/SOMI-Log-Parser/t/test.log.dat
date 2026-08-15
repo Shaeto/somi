@@ -1,0 +1,79 @@
+[2019-09-13 13:53:05] [warn] Audit Engine is started
+[2019-09-13 13:53:05] [warn] Audit Engine queue manager is started
+[2019-09-16 21:15:49] [warn] DICOM-DESTINATION-DOWN, (somi:172.16.2.151:1040), sent notification to dev64@novoscript.ru
+2019-10-07 18:37:40.913, Level: DEBUG, Module: dcmlua, (dcmscript.cpp:6955), Debug version does not limit the script execution time!!!
+2019-10-07 18:37:40.913, Level: DEBUG, Module: dcmlua, (dcmscript.cpp:6738), lua execute1 spent time 0 ms with status 0
+2019-09-27 18:46:38.630, Level: DEBUG, Module: dicom_handler, {test:127.0.0.1}->{dev04:104}, CID: 94327039, (handler.cpp:527), Set connection timeout to 80s
+2019-09-27 18:46:38.630, Level: INFO, Module: dicom_handler, {test:127.0.0.1}->{dev04:104}, CID: 94327039, Association Received, called AE: dev04, calling AE: test, calling host: 127.0.0.1
+2019-09-27 18:46:38.630, Level: DEBUG, Module: dicom_handler, {test:127.0.0.1}->{dev04:104}, CID: 94327039, (handler.cpp:2739), Negotiating:
+====================== BEGIN A-ASSOCIATE-RQ =====================
+Our Implementation Class UID:      1.2.643.2.133.0.3.6.4
+Our Implementation Version Name:   SOMI_RTR_364
+Their Implementation Class UID:    1.2.643.2.133.0.3.6.4
+Their Implementation Version Name: SOMI_RTR_364
+Application Context Name:    1.2.840.10008.3.1.1.1
+Calling Application Name:    test
+Called Application Name:     dev04
+Responding Application Name: dev04
+Our Max PDU Receive Size:    131072
+Their Max PDU Receive Size:  16384
+Presentation Contexts:
+  Context ID:        1 (Proposed)
+    Abstract Syntax: =VerificationSOPClass
+    Proposed SCP/SCU Role: Default
+    Proposed Transfer Syntax(es):
+      =LittleEndianImplicit
+Requested Extended Negotiation: none
+Accepted Extended Negotiation:  none
+Requested User Identity Negotiation: none
+User Identity Negotiation Response:  none
+======================= END A-ASSOCIATE-RQ ======================
+2019-09-27 18:46:38.630, Level: WARNING, Module: dicom_handler, {test:127.0.0.1}->{dev04:104}, CID: 94327039, Negotiated:
+====================== BEGIN A-ASSOCIATE-AC =====================
+Our Implementation Class UID:      1.2.643.2.133.0.3.6.4
+Our Implementation Version Name:   SOMI_RTR_364
+Their Implementation Class UID:    1.2.643.2.133.0.3.6.4
+Their Implementation Version Name: SOMI_RTR_364
+Application Context Name:    1.2.840.10008.3.1.1.1
+Calling Application Name:    test
+Called Application Name:     dev04
+Responding Application Name: dev04
+Our Max PDU Receive Size:    131072
+Their Max PDU Receive Size:  16384
+Presentation Contexts:
+  Context ID:        1 (Accepted)
+    Abstract Syntax: =VerificationSOPClass
+    Proposed SCP/SCU Role: Default
+    Accepted SCP/SCU Role: Default
+    Accepted Transfer Syntax: =LittleEndianImplicit
+Requested Extended Negotiation: none
+Accepted Extended Negotiation:  none
+Requested User Identity Negotiation: none
+User Identity Negotiation Response:  none
+======================= END A-ASSOCIATE-AC ======================
+2019-09-27 18:46:38.630, Level: INFO, Module: dicom_handler, {test:127.0.0.1}->{dev04:104}, CID: 94327039, Association Acknowledged (Max Send PDV: 16372)
+2019-09-27 15:00:21.916, CID: 94304447, DIR: OUT, {:dev04} -> {somi:172.16.2.151:1040}
+2019-09-27 15:13:38.771, CID: 94305773, DIR: OUT, {:dev04} -> {somi:172.16.2.151:1040}
+2019-11-13 16:47:56.397, CID: 101092861, DIR: OUT, {:upload.processor} -> {dev05:127.0.0.1:104}
+2019-11-13 16:47:56.398, CID: 101092862, DIR: IN, {127.0.0.1:} -> {:104}
+2019-11-13 16:48:26.410, CID: 101092913, DIR: OUT, {:upload.processor} -> {dev05:127.0.0.1:104}
+2019-11-13 16:48:26.412, CID: 101092914, DIR: IN, {127.0.0.1:} -> {:104}
+2019-10-03 13:08:49.448, CID: 95156531, DIR: IN, 127.0.0.1 -> 3400
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7handler.cpp:85), Transport connection: TCP/IP, unencrypted.
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7handler.cpp:111), Network timeout = 60
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7handler.cpp:131), Available 148 bytes
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7handler.cpp:149), Read 148 bytes
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000000:  0b 4d 53 48 7c 5e 7e 5c  26 7c 44 43 4d 53 59 53  7c 44 43 4d 53 59 53 7c  .MSH|^~\ &|NOVSYS |NOVSYS|
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000018:  7c 7c 32 30 31 39 30 39  31 39 31 36 32 35 32 34  7c 7c 41 44 54 5e 41 30  ||201909 19162524 ||ADT^A0
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000030:  34 7c 31 32 33 34 35 7c  50 7c 32 2e 33 7c 7c 7c  41 4c 7c 7c 7c 41 53 43  4|12345| P|2.3||| AL|||ASC
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000048:  49 49 7c 7c 0d 50 49 44  7c 31 7c 31 32 33 34 35  36 37 7c 31 32 33 34 35  II||.PID |1|12345 67|12345
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000060:  36 37 7c 7c 50 41 54 49  45 4e 54 5e 4e 41 4d 45  32 32 32 7c 7c 31 39 35  67||PATI ENT^NAME 222||195
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:328), 000078:  30 31 30 31 30 7c 4d 7c  7c 7c 7c 7c 7c 7c 7c 0d  50 56 31 7c 7c 7c 7c 7c  01010|M| |||||||. PV1|||||
+2019-10-03 13:08:49.448, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:187), 000090:  7c 0d 1c 0d                                                              |...
+2019-10-03 13:08:49.471, Level: WARNING, Module: hl7_handler, CID: 95156531, HL7 message: default/458/00000527461570097329.hl7 - MSH|^~\&|NOVSYS|NOVSYS|||20190919162524||ADT^A04|12345|P|2.3|||AL|||ASCII|
+PID|1|1234567|1234567||PATIENT^NAME222||19501010|M|||||||
+PV1|||||
+2019-10-03 13:08:49.471, Level: DEBUG, Module: hl7_handler, CID: 95156531, (hl7llp.cpp:136), add ACK 12345->00000527461570097329 to queue
+2021-07-20 23:21:13.579, Level: AUDIT, Module: audit, (audit.cpp:38), Change record [aeLocal.2]
+2021-07-20 23:21:13.579, Level: AUDIT, Module: audit, (audit.cpp:52),     [aeLocal.2.m_aeLocalAETitle = [somi] previous [somi222]
+2021-07-20 23:21:13.579, Level: AUDIT, Module: audit, (audit.cpp:56), Audit end [aeLocal.2]

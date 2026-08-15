@@ -1,0 +1,42 @@
+#!/usr/bin/sh
+
+if [ $# -lt 3 ] ; then
+  echo "Usage: $0 [certificate file name] [private key file path] [subject] [days]"
+  exit 255
+fi
+
+DIR=$(dirname "$(realpath $0)")
+SUBJ=$1
+CERTFILE=$2
+KEYFILE=$3
+DAYS=$4
+
+if [ -z "$DAYS" ] ; then
+  DAYS=5000
+fi
+
+export OPENSSL_CONF="$DIR/../CA/openssl.cnf"
+
+REQ_ADD_OPTS=""
+CA_ADD_OPTS=""
+
+# detect GOST
+PKEY_PARAMS=$(openssl pkey -engine gost -in "$KEYFILE" -text -noout | grep "Parameter set:")
+if echo $PKEY_PARAMS | grep -q 'GOST R 34.10-2012 (256 bit)'; then
+REQ_ADD_OPTS="$REQ_ADD_OPTS -engine gost -md_gost12_256"
+CA_ADD_OPTS="$CA_ADD_OPTS -engine gost"
+elif echo $PKEY_PARAMS | grep -q 'GOST R 34.10-2012 (512 bit)'; then
+REQ_ADD_OPTS="$REQ_ADD_OPTS -engine gost -md_gost12_512"
+CA_ADD_OPTS="$CA_ADD_OPTS -engine gost"
+fi
+
+pushd $DIR/../CA
+# make a certificate request
+openssl req $REQ_ADD_OPTS -new -subj "$SUBJ" -key $KEYFILE -out $CERTFILE.csr
+
+# sign csr
+openssl ca $CA_ADD_OPTS -in $CERTFILE.csr -out $CERTFILE -extensions v3_tls -days "$DAYS" -rand_serial
+
+# remove csr file
+rm -f $CERTFILE.csr
+popd

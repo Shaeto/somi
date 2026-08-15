@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# таблицы правил обнаружения и скачивания архивных записей пациента
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.priorTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Priors::List
+    # строка для отображения в заголовке
+    title: DICOM priors rules
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.priorTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Priors::List
+    # строка для отображения в заголовке
+    title: "View DICOM priors rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.priorTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Priors::List
+    # строка для отображения в заголовке
+    title: "Add DICOM priors rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.priorTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Priors::List
+    # строка для отображения в заголовке
+    title: "Edit DICOM priors rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

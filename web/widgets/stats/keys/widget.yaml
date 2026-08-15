@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# таблицы настроек сборщика статистики СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.statKeyTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Stats::Keys::List
+    # строка для отображения в заголовке
+    title: Statistics keys
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.statKeyTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Stats::Keys::List
+    # строка для отображения в заголовке
+    title: "View statistics keys"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.statKeyTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Stats::Keys::List
+    # строка для отображения в заголовке
+    title: "Add statistics key"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.statKeyTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Stats::Keys::List
+    # строка для отображения в заголовке
+    title: "Edit statistics key"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

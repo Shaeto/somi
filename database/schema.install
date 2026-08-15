@@ -1,0 +1,21 @@
+#!/usr/bin/sh
+
+DB_BACKEND="pgsql"
+DATABASE="somi"
+
+while getopts "d:" arg; do
+  case $arg in
+    d)
+      DATABASE=$OPTARG
+      ;;
+  esac
+done
+
+BASEDIR=$(dirname $0)
+cd $BASEDIR
+
+if [ -x "$BASEDIR/pgsql/schema.install" ] ; then
+  echo "$(date "+%F %T"), Database schema updater is started"
+  $BASEDIR/pgsql/schema.install -d $DATABASE
+  echo "$(date "+%F %T"), Database schema updater is finished"
+fi

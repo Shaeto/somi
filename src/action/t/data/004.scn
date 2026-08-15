@@ -1,0 +1,6 @@
+# оператор модификации существующего поля
+S DICOM["doc1", "PatientName"] = "PAT^NAME"
+S DICOM["doc2", "ReferringPhysicianName"] = "DOC^NAME"
+
+M DICOM["doc1", "ReferringPhysicianName"] = "Modified^Name"
+M DICOM["doc2", "ReferringPhysicianName"] = "Modified^Name"

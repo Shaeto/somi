@@ -1,0 +1,318 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/storageTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "type",
+      "name",
+      "studies",
+      "objects",
+      "size"
+   ],
+   "description" : "Table consists of information about all the local data storages configuration for HL7 and Dicom.",
+   "list" : [
+      "name",
+      "type",
+      "enabled",
+      "quota-studies",
+      "quota-size",
+      "overwrite-studies",
+      "overwrite-objects",
+      "how-long-keep-studies",
+      "how-long-keep-hl7",
+      "how-long-keep-orders",
+      "state",
+      "status",
+      "comment"
+   ],
+   "order" : [
+      "uid",
+      "type",
+      "name",
+      "enabled",
+      "comment",
+      "quota-studies",
+      "quota-size",
+      "overwrite-objects",
+      "overwrite-studies",
+      "how-long-keep-studies",
+      "how-long-keep-hl7",
+      "how-long-keep-orders",
+      "qa",
+      "validate",
+      "unrouted-study",
+      "studies",
+      "objects",
+      "size",
+      "read-requests",
+      "write-requests",
+      "last-request-date",
+      "state",
+      "status",
+      "path",
+      "dataset-path",
+      "metadata-path"
+   ],
+   "properties" : {
+      "dataset-path" : {
+         "description" : "File system full path to study data (dicom files).\n\t\tBy default is empty and calculated using base path from storagePath.",
+         "maxLength" : 1024,
+         "readAllowed" : true,
+         "subid" : 6,
+         "type" : "string",
+         "title" : "Data path",
+         "widget" : "somi.widgets.control.storage.path.dataset"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 4,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Defines the ability of the storage to store new objects",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "how-long-keep-hl7" : {
+         "default" : 1209600,
+         "description" : "Defines retention period of the HL7 message on the router data\n\t\tstorage. At the termination of the retention period,\n\t\tthe message will be automatically deleted.\n\t\t0 - disable feature.",
+         "minimum" : 0,
+         "subid" : 13,
+         "title" : "HL7 retention period",
+         "type" : "integer",
+         "units" : "seconds",
+         "widget" : "somi.widgets.control.storage.hl7.retention"
+      },
+      "how-long-keep-orders" : {
+         "default" : 1209600,
+         "description" : "Defines retention period of the order on the router data\n\t\tstorage. At the termination of the retention period,\n\t\tthe order will be automatically deleted.\n\t\t0 - disable feature.",
+         "minimum" : 0,
+         "subid" : 14,
+         "title" : "Order retention period",
+         "type" : "integer",
+         "units" : "seconds",
+         "widget" : "somi.widgets.control.storage.order.retention"
+      },
+      "how-long-keep-studies" : {
+         "default" : 0,
+         "description" : "Defines retention period of the dicom study on the router data\n\t\tstorage. At the termination of the retention period,\n\t\tthe study will be automatically deleted.\n\t\t0 - disable feature.",
+         "minimum" : 0,
+         "subid" : 12,
+         "title" : "Study retention period",
+         "type" : "integer",
+         "units" : "seconds",
+         "widget" : "somi.widgets.control.storage.study.retention"
+      },
+      "objects" : {
+         "default" : 0,
+         "description" : "Number of DICOM objects in the data storage",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 17,
+         "title" : "Number of DICOMs",
+         "type" : "integer"
+      },
+      "last-request-date" : {
+         "description" : "Timestamp of the last request to data storage.",
+         "format" : "date-time",
+         "hide" : true,
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 22,
+         "type" : "string"
+      },
+      "metadata-path" : {
+         "description" : "File system full path to study meta data files (dsi files).\n\t\tBy default is empty and calculated using base path from storagePath.",
+         "maxLength" : 1024,
+         "readAllowed" : true,
+         "subid" : 7,
+         "type" : "string",
+         "title" : "Meta data path",
+         "widget" : "somi.widgets.control.storage.path.metadata"
+      },
+      "name" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Unique identifier (name) of data storage.",
+         "maxLength" : 64,
+         "minLength" : 1,
+         "subid" : 3,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "overwrite-objects" : {
+         "default" : true,
+         "description" : "Overwirites existing images in the data storage if dicom object with the same uid is received\n\n\t\ttrue - overwrite the dicom object\n\t\tfalse - ignore and don't overwrite it.",
+         "subid" : 10,
+         "title" : "Overwrite DICOMs",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "overwrite-studies" : {
+         "default" : false,
+         "description" : "Overwirites existing studies in the data storage if duplicate dicom object (with the same uid) is received\n\t\tfor study with COMPLETED status.\n\n\t\ttrue - overwrite the dicom study\n\t\tfalse - ignore and don't overwrite it.",
+         "subid" : 11,
+         "title" : "Overwrite studies",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "path" : {
+         "description" : "File system full path to data storage.",
+         "maxLength" : 1024,
+         "readAllowed" : true,
+         "subid" : 5,
+         "type" : "string",
+         "title" : "Base path",
+         "widget" : "somi.widgets.control.storage.path"
+      },
+      "qa" : {
+         "default" : false,
+         "description" : "Enable data quality assurance (pre-alpha).",
+         "hide" : true,
+         "subid" : 15,
+         "title" : "Quality assurance",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "quota-size" : {
+         "default" : "0",
+         "description" : "Data storage quote in bytes.\n\n\t\tWhen quote is reached, the oldest object will be\n\t\tautomatically deleted. It is based on FIFO algoritm.\n\n\t\t0 - disables the quote.",
+         "format" : "uint64",
+         "subid" : 9,
+         "title" : "Quota DICOM size",
+         "type" : "string",
+         "units" : "bytes",
+         "widget" : "somi.widgets.control.storage.size.quota"
+      },
+      "quota-studies" : {
+         "default" : 0,
+         "description" : "Data storage quote for similtenously stored data.\n\t\tIt is based on First In First Out (FIFO) algorithm.\n\n\t\tUse '0' to disable the quote.",
+         "minimum" : 0,
+         "subid" : 8,
+         "title" : "Quota studies",
+         "type" : "integer",
+         "units" : "studies",
+         "widget" : "somi.widgets.control.storage.study.quota"
+      },
+      "read-requests" : {
+         "default" : 0,
+         "description" : "Number of read-only requests (since the start of the router).",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 20,
+         "title" : "Read requests",
+         "type" : "integer"
+      },
+      "size" : {
+         "default" : "0",
+         "description" : "Data size in bytes.",
+         "format" : "uint64",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 18,
+         "title" : "Size",
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "state" : {
+         "description" : "State of the data storage",
+         "enum" : [
+           "INACTIVE",
+           "ACTIVE",
+           "FAIL"
+         ],
+         "default" : "INACTIVE",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "title" : "State",
+         "type" : "string"
+      },
+      "status" : {
+         "description" : "Text status of the data storage",
+         "memOnly" : true,
+         "maxLength" : 255,
+         "readAllowed" : true,
+         "title" : "Status",
+         "type" : "string"
+      },
+      "studies" : {
+         "default" : 0,
+         "description" : "Current number of studies in data storage.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 16,
+         "title" : "Number of studies",
+         "type" : "integer"
+      },
+      "type" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "default" : "standard",
+         "description" : "Defines the storage type",
+         "enum" : [
+            "standard",
+            "vnapsql"
+         ],
+         "subid" : 2,
+         "title" : "Storage type",
+         "type" : "string",
+         "widget" : "somi.widgets.control.storage.type"
+      },
+      "unrouted-study" : {
+         "default" : "default",
+         "description" : "Defines default behavior for unrouted studies.",
+         "enum" : [
+            "default",
+            "hold"
+         ],
+         "subid" : 25,
+         "title" : "Unrouted studies",
+         "type" : "string",
+         "widget" : "somi.widgets.control.storage.unrouted"
+      },
+      "validate" : {
+         "hide" : true,
+         "default" : 0,
+         "description" : "Storage validation mode.",
+         "subid" : 24,
+         "type" : "integer"
+      },
+      "write-requests" : {
+         "default" : 0,
+         "description" : "Number of read/write requests (since the start of the router).",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 21,
+         "title" : "Write requests",
+         "type" : "integer"
+      },
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "type",
+      "name",
+      "quota-size"
+   ],
+   "title" : "storageTable",
+   "type" : "object",
+   "scope" : "somi:storage:config",
+   "uniqueKeys" : [
+      "name",
+      "uid"
+   ]
+}

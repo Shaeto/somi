@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<somi table="importexport" name="Import and Export">
+
+ <group name="Storages">
+   <config name="Database Scheme" path="%lib_somi%/conf" file="database.xml" method="replace" afterimport="restart" okifmissed="no">
+   </config>
+   <config name="Instances" path="%lib_somi%/conf" file="storageTable.xml" method="replace" afterimport="restart" okifmissed="no">
+   </config>
+ </group>
+
+ <group name="System">
+   <config name="Serial Number" path="%lib_somi%" file="serial" method="replace" afterimport="restart" okifmissed="yes">
+   </config>
+   <config name="Registration" path="%lib_somi%" file="registration" method="replace" okifmissed="yes">
+   </config>
+ <group>
+
+ <group name="Support">
+   <config name="Servers" path="%lib_somi%/support" file="servers.list" method="replace" okifmissed="yes">
+   </config>
+ <group>
+
+ <group name="Security">
+   <config name="Certificates" path="%lib_somi%" folder="pki" method="update" okifmissed="yes">
+   </config>
+ <group>
+
+ <group name="Accounts">
+   <config name="Users and Groups" path="%lib_somi%" folder="access" method="update" okifmissed="yes">
+   </config>
+ <group>
+</somi>

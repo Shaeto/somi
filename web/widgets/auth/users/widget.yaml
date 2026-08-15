@@ -1,0 +1,70 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# таблицы пользователей
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.userAccountTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Auth::Users
+    # строка для отображения в заголовке
+    title: "User Account Management"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.userAccountTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Auth::Users
+    # строка для отображения в заголовке
+    title: "View User account"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.userAccountTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Auth::Users
+    # строка для отображения в заголовке
+    title: "Create User Account"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.userAccountTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Auth::Users
+    # строка для отображения в заголовке
+    title: "Edit User Account"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.userAccountTable.details
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Auth::Users
+    # строка для отображения в заголовке
+    title: "Record Details"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_details

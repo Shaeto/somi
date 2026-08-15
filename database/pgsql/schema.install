@@ -1,0 +1,56 @@
+#!/usr/bin/sh
+
+DATABASE="somi"
+
+while getopts "d:" arg; do
+  case $arg in
+    d)
+      DATABASE=$OPTARG
+      ;;
+  esac
+done
+
+if [[ $(uname) =~ "CYGWIN" ]]; then
+  echo "Running under Cygwin"
+  SOMI_CYGWIN=1
+  export SOMI_CYGWIN
+fi
+
+BASEDIR=$(/usr/bin/dirname $(/usr/bin/realpath $0))
+cd $BASEDIR
+SCHEMA_VER_000="0.01"
+# get current schema version
+if [ -z "$SOMI_CYGWIN" ]; then
+  VERSION=$(su -s /bin/sh somi -c "psql $DATABASE -A -t -c \"select value from config where name='version' limit 1\"" 2> /dev/null)
+else
+  VERSION=$(psql -U somi -d $DATABASE -A -t -c "select value from config where name='version' limit 1" 2> /dev/null)
+fi
+
+if [ ! "$VERSION" ] ; then
+ VERSION="000"
+else
+ VERSION=$(echo $VERSION | sed -e "s/\.//g")
+fi
+
+SCHEMA_VERSION=SCHEMA_VER_$VERSION
+SCHEMAS=${!SCHEMA_VERSION}
+
+if [ ! "$SCHEMAS" ] ; then
+ echo "Database schema version $VERSION is up to date"
+ exit 1
+fi
+
+for s in $SCHEMAS ; do
+  if [ -x "$BASEDIR/$s/schema.install" ] ; then
+    echo "Running $BASEDIR/$s/schema.install -d $DATABASE"
+    $BASEDIR/$s/schema.install -d $DATABASE
+
+    r=$?
+    if [ $r -ne 0 ] ; then
+      echo "Failed $s ! exit code = $r"
+      exit $r
+    fi
+  else
+    echo "Warning! Can not find schema installation script ($BASEDIR/$s/schema.install) for version $s"
+  fi
+done

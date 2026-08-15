@@ -1,0 +1,5 @@
+# Generate a hourly summary of router state
+SHELL=/bin/bash
+PATH=/sbin:/bin:/usr/sbin:/usr/bin
+MAILTO=root
+01 * * * * root /usr/bin/somi_report_state --quiet --check-service-enabled > /dev/null 2>&1 &

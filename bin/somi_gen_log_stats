@@ -1,0 +1,137 @@
+#!/usr/bin/perl
+
+use v5.10;
+
+use SOMI::Conf::DB;
+use SOMI::Log::History;
+use Data::Dumper;
+use POSIX qw(time);
+use DateTime::Format::Strptime;
+use POSIX qw( strftime );
+
+use Log::Log4perl qw(:easy);
+Log::Log4perl::init('/var/lib/somi/conf/logger.cfg');
+my $logger = Log::Log4perl->get_logger('somi.apps.logstat');
+
+$logger->info("Start make log stat ");
+
+if ( -f '/var/lib/somi/upgrading' ) {
+    $logger->warn("Waiting for upgrade to finish");
+    exit(0);
+}
+
+my $fix_errors = ( scalar(@ARGV) == 1 ) && ( $ARGV[0] eq "--fix" );
+
+my ( $db, $db_error ) = SOMI::Conf::DB->connect;
+die "Failed to connect database: $db_error" unless defined($db);
+
+my $lh = SOMI::Log::History->new( { lvl => '*' } );
+
+my $delta = 60;
+my $a     = $lh->stat($delta);
+
+my ( $min_t, $max_t );
+
+my $t       = $db->selectall_arrayref('select max(time) from statistics.logs');
+my $min_min = 0;
+if ( defined($t) && scalar( @{$t} ) ) {
+    my $strp1 = DateTime::Format::Strptime->new( pattern => '%Y-%m-%d %T%z' );    #, on_error  => 'croak', debug => 1 );
+    my $stamp = $strp1->parse_datetime( $t->[0][0] );
+    if ( !defined($stamp) ) {
+        $logger->warn("Failed to parse event date/time");
+    }
+    else {
+        $min_min = $stamp->epoch;
+    }
+}
+
+$logger->info( "Previous time [" . strftime( "%Y-%m-%d %H:%M:%S", localtime($min_min) ) . "] ($min_min)" );
+
+my $cur_t = time();
+if ( $min_min > $cur_t ) {
+    $logger->warn( "Previous stat time is more than current time! ["
+          . strftime( "%Y-%m-%d %H:%M:%S", localtime($min_min) ) . "] > ["
+          . strftime( "%Y-%m-%d %H:%M:%S", localtime($cur_t) )
+          . "]" );
+
+    if ($fix_errors) {
+        $logger->info("Try to fix it");
+        $db->do('delete from statistics.logs where time > now()');
+
+        my $t = $db->selectall_arrayref('select max(time) from statistics.logs');
+        $min_min = 0;
+        if ( defined($t) && scalar( @{$t} ) ) {
+            my $strp1 = DateTime::Format::Strptime->new( pattern => '%Y-%m-%d %T%z' );    #, on_error  => 'croak', debug => 1 );
+            my $stamp = $strp1->parse_datetime( $t->[0][0] );
+            if ( !defined($stamp) ) {
+                $logger->warn("Failed to parse event date/time");
+            }
+            else {
+                $min_min = $stamp->epoch;
+            }
+        }
+    }
+    else {
+        $logger->info("To fix it run this script with param --fix");
+    }
+}
+
+foreach ( keys( %{$a} ) ) {
+    if ( $_ > $min_min ) {
+        if ( !defined($min_t) ) {
+            $min_t = $_;
+            $max_t = $_;
+        }
+        elsif ( $_ < $min_t ) {
+            $min_t = $_;
+        }
+        elsif ( $_ > $max_t ) {
+            $max_t = $_;
+        }
+    }
+}
+
+if ( defined($min_t) && defined($max_t) ) {
+    $db->begin_work;
+    for ( my $ts = $min_t ; $ts <= $max_t ; $ts += $delta ) {
+        if ( exists( $a->{$ts} ) ) {
+            my $estat    = $a->{$ts};
+            my $rec_time = POSIX::strftime( '%Y-%m-%d %T%z', localtime($ts) );
+            my $len      = $delta;
+            my ( $num_unknown, $num_error, $num_warn, $num_info, $num_notice, $num_debug ) = ( 0, 0, 0, 0, 0, 0 );
+
+            $num_unknown = $estat->{SOMI::Log::History::LEVEL_UNKNOWN}
+              if exists( $estat->{SOMI::Log::History::LEVEL_UNKNOWN} );
+            $num_error  = $estat->{SOMI::Log::History::LEVEL_ERROR}   if exists( $estat->{SOMI::Log::History::LEVEL_ERROR} );
+            $num_warn   = $estat->{SOMI::Log::History::LEVEL_WARNING} if exists( $estat->{SOMI::Log::History::LEVEL_WARNING} );
+            $num_notice = $estat->{SOMI::Log::History::LEVEL_NOTICE}  if exists( $estat->{SOMI::Log::History::LEVEL_NOTICE} );
+            $num_info   = $estat->{SOMI::Log::History::LEVEL_INFO}    if exists( $estat->{SOMI::Log::History::LEVEL_INFO} );
+            $num_debug  = $estat->{SOMI::Log::History::LEVEL_DEBUG}   if exists( $estat->{SOMI::Log::History::LEVEL_DEBUG} );
+
+            $db->do(
+'insert into statistics.logs (time, len, num_unknown, num_error, num_warn, num_info, num_notice, num_debug) values (?, ?, ?, ?, ?, ?, ?, ?)',
+                {}, $rec_time, $len, $num_unknown, $num_error, $num_warn, $num_info, $num_notice, $num_debug
+            );
+        }
+    }
+    $db->commit;
+
+    $logger->info( "Updated stat from ["
+          . strftime( "%Y-%m-%d %H:%M:%S", localtime($min_t) )
+          . "] to ["
+          . strftime( "%Y-%m-%d %H:%M:%S", localtime($max_t) )
+          . "]" );
+
+    if ( $max_t > $cur_t ) {
+        $logger->warn( "Max time is more than current time! ["
+              . strftime( "%Y-%m-%d %H:%M:%S", localtime($max_t) ) . "] > ["
+              . strftime( "%Y-%m-%d %H:%M:%S", localtime($cur_t) )
+              . "]" );
+    }
+}
+else {
+    $logger->info("No logs stat found");
+}
+
+$logger->info("Stop making log stat");
+

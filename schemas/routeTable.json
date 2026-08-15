@@ -1,0 +1,295 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/routeTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "type",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "subject"
+   ],
+   "description" : "Routing Table",
+   "list" : [
+      "src-address",
+      "local-address",
+      "subject",
+      "condition",
+      "type",
+      "dst-address",
+      "enabled",
+      "priority",
+      "comment"
+   ],
+   "order" : [
+      "uid",
+      "comment",
+      "src-address",
+      "local-address",
+      "subject",
+      "condition",
+      "dst-address",
+      "type",
+      "enabled",
+      "priority",
+      "calling-aeconversion",
+      "queueing-delay-enabled",
+      "completed-only",
+      "duplicates",
+      "wait-first-image",
+      "objects-routed",
+      "studies-routed",
+      "bytes-received",
+      "bytes-sent",
+      "bytes-originated",
+      "receive-time",
+      "transmit-time",
+      "errors",
+      "last-error-date",
+      "last-error-hint"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "calling-aeconversion" : {
+         "description" : "Sets the router sending AE title name.",
+         "maxLength" : 16,
+         "subid" : 23,
+         "type" : "string",
+         "title" : "Calling AE"
+      },
+      "completed-only" : {
+         "default" : false,
+         "description" : "Route only objects from study having completed status",
+         "subid" : 25,
+         "type" : "boolean",
+         "title" : "Only completed",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The routing condition expression.",
+         "maxLength" : 16384,
+         "subid" : 21,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 3,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "dst-address" : {
+         "description" : "List of network addresses of the destination devices.",
+         "items" : {
+             "class" : "somi::net::Address",
+             "maxLength" : 1024,
+             "type" : "string"
+         },
+         "minItems" : 1,
+         "maxItems" : 100,
+         "subid" : 6,
+         "title" : "Destinations",
+         "type" : "array",
+         "widget" : "somi.widgets.control.dicom.remote.addresses.selector"
+      },
+      "duplicates" : {
+         "default" : "onlydups",
+         "description" : "Defines the routing behavior for duplicated objects",
+         "enum" : [
+            "disabled",
+            "onlydups",
+            "all"
+         ],
+         "subid" : 26,
+         "title" : "Route duplicates",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.route.dups"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Disables / Enables the current routing rule.",
+         "subid" : 19,
+         "type" : "boolean",
+         "title" : "Enabled",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Local device address match to define routing rule.",
+         "maxLength" : 1024,
+         "subid" : 5,
+         "title" : "Service",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.condition"
+      },
+      "priority" : {
+         "default" : 50,
+         "description" : "Defines the route priority for the current routing rule.\n\n\t\tIt starts from 0 to 99. 0 is a minimum and 99 is maximum priority.",
+         "maximum" : 99,
+         "minimum" : 0,
+         "subid" : 20,
+         "title" : "Priority",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.queue.task.priority"
+      },
+      "queueing-delay-enabled" : {
+         "default" : true,
+         "description" : "Allow job to wait in a routing queue until it can be executed.",
+         "subid" : 24,
+         "type" : "boolean",
+         "title" : "Wait condition",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "bytes-received" : {
+         "description" : "Dicom data in bytes received through this routing rule since device was started.",
+         "format" : "uint64",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 30,
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "bytes-originated" : {
+         "description" : "Original size of routed objects",
+         "format" : "uint64",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 31,
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "bytes-sent" : {
+         "description" : "Dicom data in bytes routed through this routing rule since device was started.",
+         "format" : "uint64",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 30,
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "errors" : {
+         "default" : 0,
+         "description" : "Number of errors during the route through this routing rule since the device was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 33,
+         "type" : "integer"
+      },
+      "objects-routed" : {
+         "description" : "Number of images routed for this routing rule since device was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 28,
+         "type" : "integer"
+      },
+      "last-error-date" : {
+         "description" : "Date and time of the last error occurred for this routing rule.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 34,
+         "type" : "string"
+      },
+      "last-error-hint" : {
+         "description" : "Last Text error (hint) for this routing rule.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 35,
+         "type" : "string"
+      },
+      "receive-time" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Total time to receive and process all dicom data from this remote device since application was started.",
+         "readAllowed" : true,
+         "title" : "Receive time",
+         "type" : "string"
+      },
+      "studies-routed" : {
+         "default" : 0,
+         "description" : "Number of studies routed for this routing rule since device was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 29,
+         "type" : "integer"
+      },
+      "transmit-time" : {
+         "description" : "Total time in seconds for sending studies through this routing rule since device was started.",
+         "format" : "uint64",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 32,
+         "type" : "string",
+         "units" : "seconds"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Source device address match to define routing rule.",
+         "maxLength" : 1024,
+         "subid" : 4,
+         "type" : "string",
+         "title" : "Source",
+         "widget" : "somi.widgets.control.dicom.remote.address.condition"
+      },
+      "subject" : {
+         "default" : "rsubjStudy",
+         "description" : "The route subject: image, series or study.",
+         "enum" : [
+            "rsubjImage",
+            "rsubjSeries",
+            "rsubjStudy"
+         ],
+         "subid" : 22,
+         "title" : "Subject",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.route.subject"
+      },
+      "type" : {
+         "default" : "rtStandard",
+         "description" : "Set type of routing engine",
+         "enum" : [
+            "rtStandard",
+            "rtFailover",
+            "rtLoadBalancer"
+         ],
+         "subid" : 2,
+         "title" : "Type",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.route.type"
+      },
+      "wait-first-image" : {
+         "default" : 0,
+         "description" : "Enables to postpone study routing for some time until we receive Dicom object proposed as a medical image (classified as SC, CR, CT, etc and excluding PDF, Report, Audio, ECG, Waveform, Dose, etc). This 'image' object will be routed first.",
+         "maximum" : 3600,
+         "minimum" : 0,
+         "subid" : 27,
+         "type" : "integer",
+         "title" : "Wait images",
+         "units" : "seconds"
+      }
+   },
+   "required" : [
+      "type",
+      "src-address",
+      "local-address",
+      "dst-address"
+   ],
+   "title" : "routeTable",
+   "type" : "object",
+   "scope" : "somi:dicom:routing"
+}

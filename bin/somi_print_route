@@ -1,0 +1,275 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use Carp;
+use Getopt::Long;
+use Pod::Usage;
+use POSIX qw(strftime);
+use DateTime;
+use DateTime::TimeZone;
+use Data::Dumper;
+
+use SOMI::Lib;
+
+use SOMI::Utils::DateTime;
+use SOMI::Model::Storages;
+use SOMI::Utils::Units;
+
+our $LocalTZ = DateTime::TimeZone->new( name => 'local' );
+
+my $verbose          = '';
+my $affected_studies = 0;
+my $total_objects    = 0;
+my $checked_studies  = 0;
+
+sub get_study_desc {
+    my $study = shift;
+
+    my $s =
+        my_datetime( $study->created ) . ', '
+      . $study->dsi->getValueDef( '', 'PatientName' ) . ', '
+      . $study->dsi->getValueDef( '', 'PatientID' ) . ', '
+      . $study->dsi->getValueDef( '', 'AccessionNumber' ) . ', '
+      . $study->dsi->getValueDef( '', 'Modality' );
+}
+
+sub docheck {
+    my $storage_name = shift;
+    my $study_uid    = shift;
+
+    my $x = SOMI::Model::Storages::load_storage($storage_name);
+
+    croak "Failed to open storage $storage_name!" unless $x;
+
+    my $studies = ();
+
+    if ( defined $study_uid && length $study_uid ) {
+        push @{$studies}, $study_uid;
+    }
+    else {
+        print "Loading list of studies and sort it by create time...\n";
+        my $ssa = ();
+        my $ss  = $x->studies;
+        my $sso = {};
+        for my $suid ( @{$ss} ) {
+            my $study = $x->study($suid);
+
+            if ($study) {
+                $sso->{$suid} = $study->created;
+                push @{$ssa}, $suid;
+            }
+        }
+
+        @$studies = sort { $sso->{$a} cmp $sso->{$b} } @{$ssa};
+        print "Done!\n\n";
+    }
+
+    for my $suid ( @{$studies} ) {
+        my $study = $x->study($suid);
+
+        print "Routes for " . $x->name . ":$suid\n" . get_study_desc($study) . "\n";
+
+        my $routes = $study->routes;
+
+        if ($routes) {
+
+            # make list of routes and sort by add time
+            my %routes_by_time = ();
+            for ( my $i = 0 ; $i < $routes->num ; $i++ ) {
+                my $r = $routes->route($i);
+
+                my $added = $r->added || $study->created;
+
+                $routes_by_time{ $r->uid } = $added;
+            }
+
+            # okay now iterate through routes sorted by add time
+            foreach my $route_idx (
+                sort { $routes_by_time{$a} <=> $routes_by_time{$b} || $a cmp $b }
+                keys %routes_by_time
+              )
+            {
+                my $r = $routes->route($route_idx);
+
+                print "Destination: " . $r->ae . ":" . $r->host . ":" . $r->port . "\n";
+                print "Priority: " . $r->priority . "\n";
+                print "Status: " . $r->route_status . "\n";
+                print "Abs speed: " . SOMI::Utils::Units::formatSize( $r->abs_speed ) . "/s\n";
+                print "Rel speed: " . SOMI::Utils::Units::formatSize( $r->rel_speed ) . "/s\n";
+                my ( $start_time, $end_time ) = $r->route_time;
+                print "Route time: " . ( $end_time - $start_time ) . " s\n";
+
+                #        print "Graph: " . Dumper( $r->graph() ) . "\n";
+
+                my $added    = $r->added || $study->created;
+                my $finished = $r->finished;
+
+                my $delay = $added + $r->delay;
+
+                print "Task added at " . my_datetime($added) . "\n";
+                if ( $delay > $added ) {
+                    if ( $delay < $finished ) {
+                        print "Task was delayed until " . my_datetime($delay) . "\n";
+                    }
+                    else {
+
+                        # important - task is delayed!
+                        print "Task is delayed until " . my_datetime($delay) . "\n";
+                    }
+                }
+
+                if ( $finished > 0 ) {
+                    print "Task finished at " . my_datetime($finished) . " with status '" . $r->reason . "'\n";
+                }
+                else {
+                    print "Task still in progress\n";
+                }
+
+                print "\n";
+
+                my $subj = $r->subject;
+
+                if ($subj) {
+                    print "Routing subject: " . $subj . "\n";
+
+                    if ( $subj ne 'study' ) {
+
+                        # we don not need to dump subjects for 'study' subject
+                        my $subjs = $r->subjects;
+
+                        if ($subjs) {
+                            foreach ( @{$subjs} ) {
+                                print "\t" . $_ . "\n";
+                            }
+                        }
+                    }
+                }
+                print "\n";
+
+                if ( scalar(@$studies) == 1 ) {
+
+                    # okay now print sorted list of routed images
+                    print "Routed objects\n";
+
+                    my $uids = $r->uids;
+
+                    if ( !scalar( @{$uids} ) ) {
+                        print "NO ROUTED OBJECTS!\n";
+                    }
+                    else {
+
+                        my %objects_by_time = ();
+                        foreach ( @{$uids} ) {
+                            $objects_by_time{$_} = $r->uid_is_routed($_);
+                        }
+
+                        my $route_commited = $r->commited;
+
+                        foreach my $obj_uid (
+                            sort { $objects_by_time{$a} <=> $objects_by_time{$b} || $a cmp $b }
+                            keys %objects_by_time
+                          )
+                        {
+                            my $route_time = $objects_by_time{$obj_uid};
+                            my $obj        = $study->object($obj_uid);
+
+                            my $obj_size = $obj ? $obj->size : 'unknown';
+
+                            print "\t$obj_uid";
+
+                            if ( $route_time > 0 ) {
+                                print ", routed at " . my_datetime($route_time) . "($route_time)";
+                            }
+                            elsif ( $route_time == 0 ) {
+                                print ", FAILED";
+                            }
+                            print ", status '" . $r->uid_route_status($obj_uid) . "'";
+
+                            if ($route_commited) {
+                                print $r->uid_is_commited ? ", commited" : ", NOT COMMITED";
+                            }
+
+                            print ", size " . $obj_size;
+
+                            print "\n";
+                        }
+
+                    }
+                }
+                else {
+                    print "Skip per-object route info in batch mode\n";
+                }
+            }
+        }
+        print "\n\n";
+    }
+}
+
+sub my_datetime {
+    my $t = shift || time();
+
+    my $dt = DateTime->from_epoch( epoch => $t, time_zone => $LocalTZ );
+
+    return $dt->strftime('%x %X %Z');
+}
+
+my $storage_name = '';
+my $study_uid    = '';
+my $help         = 0;
+
+GetOptions(
+    'help|?'      => \$help,
+    'verbose+'    => \$verbose,
+    'storage=s'   => \$storage_name,
+    'study-uid=s' => \$study_uid,
+) or pod2usage(2);
+
+pod2usage(1) if $help;
+
+if ( !$storage_name ) {
+    pod2usage( -verbose => 0, -message => "$0: storage name argument is required\n" );
+}
+
+my $r = docheck( $storage_name, $study_uid );
+
+__END__
+
+=head1 NAME
+
+somi_print_route - Print study route info
+
+=head1 SYNOPSIS
+
+somi_print_route [options]
+
+  Options:
+    -help               brief help message
+    -verbose            increase output verbosity
+    -storage [name]     set storage name
+    -study-uid [uid]    set study uid
+
+=head1 OPTIONS
+
+=over 8
+
+=item B<-help>
+
+Print a brief help message and exits.
+
+=item B<-verbose>
+
+increase output verbosity
+
+=item B<-storage>
+
+set storage name
+
+=back
+
+=head1 DESCRIPTION
+
+B<This program> will read list of .....
+
+=cut

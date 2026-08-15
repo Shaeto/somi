@@ -1,0 +1,20 @@
+[Unit]
+Description=somi IPC manager
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=forking
+PIDFile=/run/somi/dcmipcd.pid
+User=somi
+Group=somi
+EnvironmentFile=-/etc/sysconfig/dcmipcd
+PermissionsStartOnly=true
+#RuntimeDirectory=somi
+#RuntimeDirectoryPreserve=true
+#RuntimeDirectoryMode=750
+ExecStart=/usr/sbin/dcmipcd --daemon -p /run/somi/dcmipcd.pid --log-config /var/lib/somi/conf/logger.cfg
+Restart=on-abort
+
+[Install]
+WantedBy=multi-user.target

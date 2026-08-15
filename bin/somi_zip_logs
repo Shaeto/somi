@@ -1,0 +1,63 @@
+#!/usr/bin/perl
+
+use SOMI::Const;
+use strict;
+use warnings;
+
+use Archive::Zip qw( :ERROR_CODES :CONSTANTS );
+
+use DateTime;
+
+sub print_usage {
+    print STDERR "Usage:\n\t$0 [log file || 'all_logs'] \n\n";
+}
+
+if ( scalar(@ARGV) < 1 ) {
+    print_usage();
+    exit 255;
+}
+
+my $log_file = $ARGV[0];
+
+if ( -d SOMI::Const::LOG_PATH ) {
+    my $zip = Archive::Zip->new();
+
+    my $dir_name = "somi_log_" . tempDateTime();
+
+    if ( $log_file eq "all_logs" ) {
+        $zip->addTreeMatching( SOMI::Const::LOG_PATH, $dir_name, '\.log$' );
+    }
+    else {
+        if ( -e SOMI::Const::LOG_PATH . "/$log_file" ) {
+            $zip->addTreeMatching( SOMI::Const::LOG_PATH, $dir_name, $log_file . '$' );
+        }
+        else {
+            print STDERR "Unable to found log file $log_file\n";
+            exit 255;
+        }
+    }
+    binmode STDOUT;
+
+    my $status = $zip->writeToFileHandle(*STDOUT);
+
+    exit $status;
+}
+else {
+    print STDERR "Unable to found log dir\n";
+    exit 255;
+}
+
+sub tempDateTime {
+
+    my ( $sec, $min, $hour, $mday, $mon, $year, $wday, $yday, $isdst ) = localtime(time);
+
+    $mon++;
+    $year += 1900;
+    $mon  =~ s/^(.)$/0$1/;
+    $mday =~ s/^(.)$/0$1/;
+    $hour =~ s/^(.)$/0$1/;
+    $min  =~ s/^(.)$/0$1/;
+    $sec  =~ s/^(.)$/0$1/;
+
+    return qq($year-$mon-$mday $hour:$min);
+}

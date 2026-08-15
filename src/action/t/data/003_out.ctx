@@ -1,0 +1,32 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"doc1" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080090\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Hello^A^World\"}]},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Hello^A^World\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "doc1"
+			},
+			"doc2" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080090\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Hello^B^World\"}]},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"World^B^Hello\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "doc2"
+			}
+		}
+	}
+}

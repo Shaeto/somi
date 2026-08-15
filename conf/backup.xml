@@ -1,0 +1,232 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<backup>
+ <group name="system" description="System" type="somi">
+  <config>
+   <type>iptables</type>
+   <description>Firewall</description>
+   <resources>
+    <resource>/etc/sysconfig/iptables-config</resource>
+    <resource>/etc/sysconfig/ip6tables-config</resource>
+    <resource>/etc/sysconfig/system-config-firewall</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>iptables</type>
+   <description>Internet Domain Name System (DNS)</description>
+   <resources>
+    <resource>/etc/resolv.conf</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>somilog</type>
+   <description>somilog</description>
+   <resources>
+    <resource>/etc/logrotate.d/somilog</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>file</type>
+   <description>Essential logs compression and cleaning settings</description>
+   <resources>
+    <resource>/var/lib/somi/conf/logfactory.yml</resource>
+   </resources>
+  </config>
+  <config>
+   <type>file</type>
+   <description>Log Verbosity Level and Logs Rotation</description>
+   <resources>
+    <resource>/var/lib/somi/conf/log_level.cfg</resource>
+   </resources>
+  </config>
+ </group>
+ <group name="somi" description="NS-SOMI Router" type="somi">
+  <config>
+   <type>storages</type>
+   <description>Local data storages</description>
+   <resources>
+    <resource>/var/lib/somi/conf/storageTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>dcmlocals</type>
+   <description>Local DICOM devices</description>
+   <resources>
+    <resource>/var/lib/somi/conf/aeLocalTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>dcmremotes</type>
+   <description>Remote DICOM devices</description>
+   <resources>
+    <resource>/var/lib/somi/conf/aeRemoteTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>dcmacl</type>
+   <description>DICOM Access Control List</description>
+   <resources>
+    <resource>/var/lib/somi/conf/aeACLTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>routing</type>
+   <description>DICOM Routing and queue</description>
+   <resources>
+    <resource>/var/lib/somi/conf/routeTable.xml</resource>
+    <resource>/var/lib/somi/conf/queue.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>priors</type>
+   <description>DICOM Prior puller</description>
+   <resources>
+    <resource>/var/lib/somi/conf/priorTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>priors</type>
+   <description>DICOM Proxy</description>
+   <resources>
+    <resource>/var/lib/somi/conf/proxyTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>file</type>
+   <description>Default DICOM parameters</description>
+   <resources>
+    <resource>/var/lib/somi/conf/globals.xml</resource>
+    <resource>/var/lib/somi/conf/aeDefaults.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>file</type>
+   <description>DICOM SOP Classes</description>
+   <resources>
+    <resource>/var/lib/somi/conf/aeSOPClassTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>rules</type>
+   <description>Filters and rules</description>
+   <resources>
+    <resource>/var/lib/somi/conf/ruleTable.xml</resource>
+    <resource>/var/lib/somi/conf/filterTable.xml</resource>
+    <resource>/var/lib/somi/conf/mapping.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>rules</type>
+   <description>Statistics analyzer</description>
+   <resources>
+    <resource>/var/lib/somi/conf/statistics.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>hl7locals</type>
+   <description>HL7 Local devices</description>
+   <resources>
+    <resource>/var/lib/somi/conf/hl7ServiceTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>hl7remotes</type>
+   <description>HL7 Remote devices</description>
+   <resources>
+    <resource>/var/lib/somi/conf/hl7RemoteTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>hl7acl</type>
+   <description>HL7 Access Control List</description>
+   <resources>
+    <resource>/var/lib/somi/conf/hl7ACLTable.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>file</type>
+   <description>VNA. Study Retantion Rule</description>
+   <resources>
+    <resource>/var/lib/somi/conf/vnaStudyRetentionTable.xml</resource>
+   </resources>
+  </config>  
+  <config>
+   <type>file</type>
+   <description>VNA. Study Compression Rule</description>
+   <resources>
+    <resource>/var/lib/somi/conf/vnaStudyCompressionTable.xml</resource>
+   </resources>
+  </config>  
+    <config>
+   <type>document:algorithms</type>
+   <description>User Workflow</description>
+   <resources>
+    <resource>/var/lib/somi/workflow/algorithms</resource>
+   </resources>
+  </config> 
+ </group>
+ <group name="interface" description="User interface" type="somi">
+  <config>
+   <type>file</type>
+   <description>Registration</description>
+   <resources>
+    <resource>/var/lib/somi/registration</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>file</type>
+   <description>Data views</description>
+   <resources>
+    <resource>/var/lib/somi/conf/database.xml</resource>
+   </resources>
+  </config> 
+  <config>
+   <type>dir</type>
+   <description>LUA scripts</description>
+   <resources>
+    <resource>/var/lib/somi/scripts</resource>
+   </resources>
+  </config>
+  <config>
+   <type>dir</type>
+   <description>Certificates</description>
+   <resources>
+    <resource>/var/lib/somi/pki</resource>
+   </resources>
+  </config>
+  <config>
+   <type>dir</type>
+   <description>User-defined tables</description>
+   <resources>
+    <resource>/var/lib/somi/tables</resource>
+   </resources>
+  </config>
+  <config>
+   <type>file</type>
+   <description>Alerts</description>
+   <resources>
+    <resource>/var/lib/somi/stash/workers.config</resource>
+   </resources>
+  </config>
+  <config>
+   <type>file</type>
+   <description>Backup options</description>
+   <resources>
+    <resource>/var/lib/somi/conf/backup_options.cfg</resource>
+   </resources>
+  </config>
+  <config>
+   <type>file</type>
+   <description>Credentials</description>
+   <resources>
+    <resource>/var/lib/somi/conf/credentials.sql</resource>
+   </resources>
+  </config>
+  <config>
+   <type>dir</type>
+   <description>UI settings and user presets</description>
+   <resources>
+    <resource>/var/lib/somi/user_settings</resource>
+   </resources>
+  </config>
+ </group>
+</backup>

@@ -1,0 +1,8 @@
+# автоматически увеличиваемые последовательности (секвенции)
+
+S DICOM["(0008,0005)"] = "ISO_IR 192"
+
+S DICOM["PatientID"] = "ПАЦИЕНТ-#" + SEQUENCE["PREFIX" + "PATIENTID"]
+S DICOM["IssuerOfPatientID"] = "NS-SOMI"
+S DICOM["OtherPatientIDsSequence[0].PatientID"] = "ВНУТР-#" + PAD_LEFT(SEQUENCE["PREFIX" + "PATIENTID"], 6, "0")
+S DICOM["OtherPatientIDsSequence[1].PatientID"] = "ВНЕШ-#" + PAD_RIGHT(SEQUENCE["PREFIX" + "PATIENTID"], 8, "_")

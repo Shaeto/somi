@@ -1,0 +1,31 @@
+#!/usr/bin/bash
+
+if [ $# -lt 3 ] ; then
+  echo "Usage: $0 [file name] [days] [subj] [SAN]"
+  exit 255
+fi
+
+DIR=$(dirname "$0")
+CERTFILE=$1
+DAYS=$2
+BITS=4096
+SUBJ=$3
+SAN=$4
+
+DIR=$(dirname "$(realpath $0)")
+
+# export OPENSSL_CONF="$DIR/../CA/openssl.cnf"
+
+# generate a private key
+openssl genrsa -out $CERTFILE.key $BITS
+
+# make a self signed certificate
+ADD_OPTS=""
+if [ -n "$SUBJ" ] ; then
+  ADD_OPTS+=" -subj \"$SUBJ\""
+fi
+if [ -n "$SAN" ] ; then
+  ADD_OPTS+=" -addext \"subjectAltName = $SAN\""
+fi
+echo openssl req -new -key $CERTFILE.key -x509 -days "$DAYS" -out $CERTFILE.crt $ADD_OPTS
+openssl req -new -key $CERTFILE.key -x509 -days "$DAYS" -out $CERTFILE.crt $ADD_OPTS

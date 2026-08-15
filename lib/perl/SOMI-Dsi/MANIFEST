@@ -1,0 +1,17 @@
+Changes
+Dsi.xs
+Makefile.PL
+MANIFEST
+ppport.h
+README
+perlobject.map
+typemap
+t/dsi-sq.t
+t/dsi.t
+t/intl.t
+t/test.dsi
+t/test2.dsi
+lib/SOMI/Dsi.pm
+lib/SOMI/Dsi/Dataset.pm
+lib/SOMI/Dsi/StrElement.pm
+lib/SOMI/Dsi/TagElement.pm

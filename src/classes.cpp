@@ -1,0 +1,646 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <dcmtk/ofstd/ofstd.h>
+#include <dcmtk/dcmdata/dcuid.h>
+#include <somi/globals.h>
+#include <somi/properties/library.h>
+#include <somi/logger/library.h>
+#include <somi/classes.h>
+#include <somi/dicom/uid/list.h>
+#include <somi/dicom/access.h>
+#include <somi/dicom/conformance.h>
+#include <dcmtk/dcmdata/dcerror.h>
+#include <dcmtk/dcmdata/dcxfer.h>
+#include <dcmtk/dcmnet/assoc.h>
+#include <dcmtk/dcmnet/dul.h>
+#include <dcmtk/dcmnet/lst.h>
+#include <dcmtk/ofstd/ofcast.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <stddef.h>
+#include <somi/dicom/syntax.h>
+#include <somi/logfactory.h>
+#include <somi/net/session.h>
+#include <somi/properties/aeaclentry.h>
+#include <somi/properties/entities.h>
+#include <somi/properties/entity.h>
+#include <somi/properties/index.h>
+#include <algorithm>
+#include <functional>
+#include <list>
+#include <optional>
+#include <string>
+#include <unordered_map>
+#include <utility>
+#include <vector>
+
+#ifndef CLASSES_DISABLE_AES
+#include <somi/aes.h>
+#include <somi/localaes.h>
+#include <somi/remoteaes.h>
+#include <somi/properties/man.h>
+#endif
+
+SomiAeSOPClassManager::SomiAeSOPClassManager() : SomiLogger(somi::log::getFactory(), SOMI_AEMANAGER_LOG)
+{
+    m_opened = false;
+}
+
+SomiAeSOPClassManager::~SomiAeSOPClassManager()
+{
+}
+
+bool SomiAeSOPClassManager::open()
+{
+    if (m_opened)
+        return true;
+
+    m_opened = true;
+
+    return true;
+}
+
+static OFCondition iterateRequestedPresentationContexts(
+    T_ASC_Parameters& params, std::function<bool(T_ASC_Parameters&, DUL_PRESENTATIONCONTEXT&)> handler)
+{
+    if (!params.DULparams.requestedPresentationContext)
+        return EC_IllegalCall;
+
+    DUL_PRESENTATIONCONTEXT* presentationCtx
+        = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(params.DULparams.requestedPresentationContext->front());
+    while (presentationCtx != NULL)
+    {
+        handler(params, *presentationCtx);
+
+        presentationCtx = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(params.DULparams.requestedPresentationContext->next());
+    }
+
+    return EC_Normal;
+}
+
+static DUL_PRESENTATIONCONTEXT* findPresentationContextID(LST_HEAD* head, T_ASC_PresentationContextID presentationContextID)
+{
+    DUL_PRESENTATIONCONTEXT* pc;
+    LST_HEAD** l;
+    bool found = false;
+
+    if (head == NULL)
+        return NULL;
+
+    l = &head;
+
+    pc = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(LST_Head(l));
+    (void) LST_Position(l, reinterpret_cast<LST_NODE*>(pc));
+
+    while (pc && !found)
+    {
+        if (pc->presentationContextID == presentationContextID)
+        {
+            found = true;
+        }
+        else
+        {
+            pc = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(LST_Next(l));
+        }
+    }
+    return pc;
+}
+
+static OFCondition acceptPresentationContext(
+    T_ASC_Parameters& params, DUL_PRESENTATIONCONTEXT& proposedContext, const char* transferSyntax, DUL_SC_ROLE acceptedRole)
+{
+    DUL_PRESENTATIONCONTEXT* acceptedContext;
+    OFCondition cond = EC_Normal;
+    LST_HEAD* lst;
+
+    OFStandard::strlcpy(proposedContext.acceptedTransferSyntax, transferSyntax, sizeof(proposedContext.acceptedTransferSyntax));
+
+    /* we want to mark this proposed context as being ok */
+    proposedContext.result = ASC_P_ACCEPTANCE;
+    proposedContext.acceptedSCRole = acceptedRole;
+
+    acceptedContext
+        = findPresentationContextID(params.DULparams.acceptedPresentationContext, proposedContext.presentationContextID);
+
+    if (acceptedContext != NULL)
+    {
+        /* it is already in the list, mark it as accepted */
+        acceptedContext->result = ASC_P_ACCEPTANCE;
+        OFStandard::strlcpy(
+            acceptedContext->abstractSyntax, proposedContext.abstractSyntax, sizeof(acceptedContext->abstractSyntax));
+        OFStandard::strlcpy(
+            acceptedContext->acceptedTransferSyntax, transferSyntax, sizeof(acceptedContext->acceptedTransferSyntax));
+        acceptedContext->proposedSCRole = proposedContext.proposedSCRole;
+        acceptedContext->acceptedSCRole = acceptedRole;
+    }
+    else
+    {
+        /*
+         * make a new presentation context, mark it as accepted and add to
+         * end of accepted list
+         */
+
+        cond = DUL_MakePresentationCtx(&acceptedContext,
+            proposedContext.proposedSCRole,
+            acceptedRole,
+            proposedContext.presentationContextID,
+            ASC_P_ACCEPTANCE,
+            proposedContext.abstractSyntax,
+            const_cast<char*>(transferSyntax),
+            NULL);
+        if (cond.bad())
+            return cond;
+
+        lst = params.DULparams.acceptedPresentationContext;
+        if (lst == NULL)
+        {
+            lst = LST_Create();
+            if (lst == NULL)
+                return EC_MemoryExhausted;
+        }
+
+        LST_Enqueue(&lst, reinterpret_cast<LST_NODE*>(acceptedContext));
+        params.DULparams.acceptedPresentationContext = lst;
+    }
+    return EC_Normal;
+}
+
+static OFCondition refusePresentationContext(
+    T_ASC_Parameters& params, DUL_PRESENTATIONCONTEXT& proposedContext, T_ASC_P_ResultReason resultReason)
+{
+    DUL_PRESENTATIONCONTEXT* acceptedContext;
+    OFCondition cond = EC_Normal;
+    LST_HEAD* lst;
+
+    /* we want to mark this proposed context as being refused */
+    proposedContext.result = OFstatic_cast(unsigned char, resultReason);
+
+    acceptedContext
+        = findPresentationContextID(params.DULparams.acceptedPresentationContext, proposedContext.presentationContextID);
+
+    if (acceptedContext != NULL)
+    {
+        /* it is already in the list, mark it as refused */
+        acceptedContext->result = OFstatic_cast(unsigned char, resultReason);
+        OFStandard::strlcpy(
+            acceptedContext->abstractSyntax, proposedContext.abstractSyntax, sizeof(acceptedContext->abstractSyntax));
+        /* we must send back a transfer syntax even though this
+         * presentation context is refused.  Some software implementations
+         * seem to get confused if we don't.
+         */
+        OFStandard::strlcpy(acceptedContext->acceptedTransferSyntax,
+            UID_LittleEndianImplicitTransferSyntax,
+            sizeof(acceptedContext->acceptedTransferSyntax));
+    }
+    else
+    {
+        /*
+         * make a new presentation context, mark it as refused and add to end
+         * of accepted list -- yes, even though it is refused, refused
+         * presentation contexts must still be sent back
+         */
+        /* we must send back a transfer syntax even though this
+         * presentation context is refused.  Some software implementations
+         * seem to get confused if we don't.
+         */
+
+        cond = DUL_MakePresentationCtx(&acceptedContext,
+            DUL_SC_ROLE_DEFAULT,
+            DUL_SC_ROLE_DEFAULT,
+            proposedContext.presentationContextID,
+            OFstatic_cast(unsigned char, resultReason),
+            proposedContext.abstractSyntax,
+            UID_LittleEndianImplicitTransferSyntax,
+            NULL);
+        if (cond.bad())
+            return cond;
+
+        lst = params.DULparams.acceptedPresentationContext;
+        if (lst == NULL)
+        {
+            lst = LST_Create();
+            if (lst == NULL)
+                return EC_MemoryExhausted;
+        }
+        LST_Enqueue(&lst, reinterpret_cast<LST_NODE*>(acceptedContext));
+        params.DULparams.acceptedPresentationContext = lst;
+    }
+    return EC_Normal;
+}
+
+static void checkConfigurationCompliance(const somi::dicom::SyntaxConfiguration& conf,
+    LST_HEAD* proposedTransferSyntax,
+    const std::string& abstractSyntax,
+    bool& abstractSyntaxSupported,
+    std::string& acceptedTransferSyntax)
+{
+    if (!proposedTransferSyntax)
+        // такого быть не может
+        return;
+
+    const auto& it = conf.conf().find(abstractSyntax);
+    if (it == conf.conf().end())
+    {
+        // класс неизвестен в этой конфигурации, пропускаем
+        return;
+    }
+
+    if (!it->first.enabled())
+    {
+        // класс указан в конфигурации как выключенный (не поддерживаемый)
+        abstractSyntaxSupported = false;
+        return;
+    }
+
+    // проходим по списку запрошенных синтаксисов и формируем список разрешённых с весовыми
+    // коэффициентами
+    std::vector<std::pair<std::string, int>> acceptedTransferSyntaxes;
+    const DUL_TRANSFERSYNTAX* propXfer = reinterpret_cast<const DUL_TRANSFERSYNTAX*>(proposedTransferSyntax->front());
+    while (propXfer != NULL)
+    {
+        std::string propXferUID = propXfer->transferSyntax;
+        int w = it->second.weight(propXferUID);
+        if (w >= 0)
+        {
+            acceptedTransferSyntaxes.emplace_back(std::move(propXferUID), w);
+        }
+
+        propXfer = reinterpret_cast<DUL_TRANSFERSYNTAX*>(proposedTransferSyntax->next());
+    }
+
+    if (acceptedTransferSyntaxes.empty())
+    {
+        // ни одного разрешённого синтаксиса для данного класса, отказываем
+        abstractSyntaxSupported = false;
+        return;
+    }
+    // сортируем результат
+    std::sort(acceptedTransferSyntaxes.begin(),
+        acceptedTransferSyntaxes.end(),
+        [](const auto& lhs, const auto& rhs)
+        {
+            return lhs.second < rhs.second;
+        });
+
+    // выбираем самый приоритетный
+    acceptedTransferSyntax = acceptedTransferSyntaxes.front().first;
+}
+
+OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession& session,
+    std::optional<unsigned int> idx_local_device,
+    std::optional<unsigned int> idx_remote_device,
+    T_ASC_Parameters& params,
+    somi::props::AeACLEntry::AccessMode mode,
+    bool acceptUnknownClassesAsStorage) const
+{
+    DEFINE_LOCAL_LOG(cid_log);
+    chainLog(LOCAL_LOG(cid_log));
+    LOCAL_LOG(cid_log).addLogMetainfo("CID", std::to_string(session.cid()));
+
+    OFCondition cond = iterateRequestedPresentationContexts(params,
+        [&LOCAL_LOG(cid_log), &mode, &idx_local_device, &idx_remote_device](auto& params, auto& pc) -> bool
+        {
+            // пропускаем контексты с чистой SCP ролью
+            if (pc.proposedSCRole == DUL_SC_ROLE_SCP)
+                return true;
+
+            // DUL PC result поле можно сравнивать используя константы из assoc.h
+            // пропускаем контексты в которых уже отказали, продолжаем работать с подтвержденными или еще не проверенными
+            if (pc.result != ASC_P_NOTYETNEGOTIATED && pc.result != ASC_P_ACCEPTANCE)
+                return true;
+
+            /** у нас 4 источника информации, указаны в порядке их приоритета
+             * 1. aeRemoteTable.allowedSyntaxes - из таблицы свойств удалённых устройств, может отсутствовать
+             * 2. aeLocalTable.allowedSyntaxes   - из таблицы свойств локальных сервисов, может отсутствовать
+             * 3. aeDefaultAllowedTransferSyntaxes      - скаляр глобальной конфигурации, может отсутствовать
+             * 4. getSomiDefaultConformanceSCP()        - значения по умолчанию вшитые при сборке, присутствует всегда
+             * описание логики работы:
+             *  - вычисляем необходимый уровень доступа на основе UID класса и сверяем его с уровнем доступа клиента
+             *  - источник списка (А) запрошенных синтаксисов передачи для класса берется из запроса клиента
+             *  - список (Б) разрешенных синтаксисов получается из одного из вышеуказанных 4х источников, в порядке приоритета
+             *  - проходим по списку А и для каждого синтаксиса берем весовой коэф приоритета согласно списку Б,
+             *    убираем те что отсутствуют в Б
+             *  - принимаем класс с синтаксисом максимального приоритета, либо отказываем если ни одного нет
+             */
+
+            std::string abstractSyntax = pc.abstractSyntax;
+
+            // 1. выясняем допустим ли данный класс по предъявленному режиму доступа
+            int required_access_mode = somi::dicom::getClassAccessLevel(
+                abstractSyntax, somi::dicom::AccessLevelRead | somi::dicom::AccessLevelWrite);
+            bool hasAccess = false;
+            switch (mode)
+            {
+                case somi::props::AeACLEntry::AccessMode::kNoAccess:
+                    hasAccess = required_access_mode == 0;
+                    break;
+                case somi::props::AeACLEntry::AccessMode::kReadOnly:
+                    hasAccess = required_access_mode == somi::dicom::AccessLevelRead;
+                    break;
+                case somi::props::AeACLEntry::AccessMode::kWriteOnly:
+                    hasAccess = required_access_mode == somi::dicom::AccessLevelWrite;
+                    break;
+                case somi::props::AeACLEntry::AccessMode::kReadWrite:
+                    hasAccess = true;
+                    break;
+            }
+
+            if (!hasAccess)
+            {
+                _somiVLLOG_INFO(cid_log,
+                    "Reject abstract syntax %s (required access level is %s)",
+                    abstractSyntax.c_str(),
+                    somi::dicom::showClassAccessLevel(required_access_mode).c_str());
+                return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+            }
+
+            // 2. таблица синтаксисов передачи данных предложенных клиентом расположена в pc.proposedTransferSyntax
+
+            // 3. грузим таблицу разрешенных синтаксисов передачи данных последовательно проверяя каждый из источников
+            std::string acceptedTransferSyntax;
+            {
+
+#ifndef CLASSES_DISABLE_AES
+                if (idx_remote_device.has_value() /* && acceptedTransferSyntax.empty()*/)
+                {
+                    // проверяем aeRemoteTable.allowedSyntaxes
+                    bool abstractSyntaxSupported = true;
+                    if (getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
+                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
+                                const auto& index, const auto& entry)
+                            {
+                                checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
+                                    pc.proposedTransferSyntax,
+                                    abstractSyntax,
+                                    abstractSyntaxSupported,
+                                    acceptedTransferSyntax);
+                            }))
+                    {
+                        if (!abstractSyntaxSupported)
+                        {
+                            // класс не поддерживается согласно конфигурации, отказываемся
+                            _somiVLLOG_DEBUG(cid_log,
+                                "Reject abstract syntax %s (due to remote device %s configuration)",
+                                abstractSyntax.c_str(),
+                                std::to_string(idx_remote_device.value()).c_str());
+                            return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                        }
+                    }
+                    else
+                    {
+                        // удалённое устройство не найдено, отказываемся
+                        _somiVLLOG_WARN(cid_log,
+                            "Reject abstract syntax %s (failed to get remote device %s configuration)",
+                            abstractSyntax.c_str(),
+                            std::to_string(idx_remote_device.value()).c_str());
+                        return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+                    }
+                }
+#ifndef AES_ONLY_REMOTES
+                if (acceptedTransferSyntax.empty() && idx_local_device.has_value())
+                {
+                    // проверяем aeLocalTable.allowedSyntaxes
+                    bool abstractSyntaxSupported = true;
+                    if (getAES()->getLocalAEManager()->getEntry(idx_local_device.value(),
+                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
+                                const auto& index, const auto& entry)
+                            {
+                                checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
+                                    pc.proposedTransferSyntax,
+                                    abstractSyntax,
+                                    abstractSyntaxSupported,
+                                    acceptedTransferSyntax);
+                            }))
+                    {
+                        if (!abstractSyntaxSupported)
+                        {
+                            // класс не поддерживается согласно конфигурации, отказываемся
+                            _somiVLLOG_DEBUG(cid_log,
+                                "Reject abstract syntax %s (due to local service %s configuration)",
+                                abstractSyntax.c_str(),
+                                std::to_string(idx_local_device.value()).c_str());
+                            return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                        }
+                    }
+                    else
+                    {
+                        // удалённое устройство не найдено, отказываемся
+                        _somiVLLOG_WARN(cid_log,
+                            "Reject abstract syntax %s (failed to get local service %s configuration)",
+                            abstractSyntax.c_str(),
+                            std::to_string(idx_local_device.value()).c_str());
+                        return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+                    }
+                }
+#endif
+                if (acceptedTransferSyntax.empty())
+                {
+                    // проверяем scalar.aeDefaultAllowedTransferSyntaxes
+                    bool abstractSyntaxSupported = true;
+                    getPropertiesManager()->persistence().get_aeDefaultAllowedTransferSyntaxes().get(
+                        [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](const auto& scalar)
+                        {
+                            checkConfigurationCompliance(scalar.conf(),
+                                pc.proposedTransferSyntax,
+                                abstractSyntax,
+                                abstractSyntaxSupported,
+                                acceptedTransferSyntax);
+                        });
+
+                    if (!abstractSyntaxSupported)
+                    {
+                        // класс не поддерживается согласно конфигурации, отказываемся
+                        _somiVLLOG_DEBUG(cid_log,
+                            "Reject abstract syntax %s (due to local service %s configuration)",
+                            abstractSyntax.c_str(),
+                            std::to_string(idx_local_device.value()).c_str());
+                        return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                    }
+                }
+#endif
+                // cppcheck-suppress knownConditionTrueFalse
+                if (acceptedTransferSyntax.empty())
+                {
+                    bool abstractSyntaxSupported = true;
+                    checkConfigurationCompliance(somi::dicom::getSomiDefaultConformanceSCP(),
+                        pc.proposedTransferSyntax,
+                        abstractSyntax,
+                        abstractSyntaxSupported,
+                        acceptedTransferSyntax);
+
+                    if (!abstractSyntaxSupported)
+                    {
+                        // класс не поддерживается согласно базовой конфигурации СОМИ, отказываемся
+                        _somiVLLOG_DEBUG(
+                            cid_log, "Reject abstract syntax %s (disabled by default configuration)", abstractSyntax.c_str());
+                        return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                    }
+                }
+            }
+
+            if (acceptedTransferSyntax.empty())
+            {
+                _somiVLLOG_WARN(cid_log, "Reject abstract syntax %s (no active configuration)", abstractSyntax.c_str());
+
+                return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+            }
+
+            return acceptPresentationContext(params, pc, acceptedTransferSyntax.c_str(), pc.proposedSCRole).good();
+        });
+
+    return EC_Normal;
+}
+
+/** подтвердить допустимые для нас контексты имеющие роль "сервис"
+ *  то есть, мы указываем - какие классы и какие данные мы можем и хотим передавать в качестве пользователя на удаленный сервис
+ */
+OFCondition SomiAeSOPClassManager::acceptSCPRoles(const somi::net::DicomSession& session,
+    std::optional<unsigned int> idx_remote_device,
+    // cppcheck-suppress constParameterReference
+    T_ASC_Parameters& params,
+    somi::props::AeACLEntry::AccessMode mode,
+    bool acceptUnknownClassesAsStorage) const
+{
+    return EC_NotYetImplemented;
+}
+
+/** комплексное подтверждение контекстов
+ *  смотри описание acceptSCURoles и acceptSCPRoles
+ */
+OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession& session,
+    std::optional<unsigned int> idx_local_device,
+    std::optional<unsigned int> idx_remote_device,
+    T_ASC_Parameters& params,
+    somi::props::AeACLEntry::AccessMode mode,
+    bool acceptUnknownClassesAsStorage) const
+{
+    OFCondition cond
+        = acceptSCURoles(session, idx_local_device, idx_remote_device, params, mode, acceptUnknownClassesAsStorage);
+    if (cond.bad())
+        return cond;
+
+    cond = acceptSCPRoles(session, idx_remote_device, params, mode, acceptUnknownClassesAsStorage);
+
+    return cond;
+}
+
+OFCondition SomiAeSOPClassManager::createSCUContexts(const somi::net::DicomSession& session,
+    std::optional<unsigned int> idx_remote_device,
+    T_ASC_Parameters& params,
+    T_ASC_PresentationContextID& pcCurrentId,
+    const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
+    bool skipUnknownSOPClasses) const
+{
+    return EC_NotYetImplemented;
+}
+
+OFCondition SomiAeSOPClassManager::createSCPContexts(const somi::net::DicomSession& session,
+    std::optional<unsigned int> idx_local_device,
+    std::optional<unsigned int> idx_remote_device,
+    T_ASC_Parameters& params,
+    T_ASC_PresentationContextID& pcCurrentId,
+    const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
+    bool skipUnknownSOPClasses) const
+{
+    return EC_NotYetImplemented;
+}
+
+bool SomiAeSOPClassManager::isStorageClass(const std::string& SOPClassUID, const E_StorageSOPClassType type) const
+{
+    const auto it = somi::dicom::UIDMap().find(SOPClassUID);
+    if (it == somi::dicom::UIDMap().end())
+        return false;
+    return (it->second.properties.subType == EUST_Storage) && (it->second.storageType & type) != 0;
+}
+
+bool SomiAeSOPClassManager::getPreferredSyntaxes(std::optional<unsigned int> idx_remote_device,
+    const std::string& sopClassUID,
+    std::list<E_TransferSyntax>& transferSyntaxes) const
+{
+#ifndef CLASSES_DISABLE_AES
+    if (idx_remote_device.has_value())
+    {
+        bool found = false;
+        if (!getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
+                [&sopClassUID, &transferSyntaxes, &found](const auto& index, const auto& entry)
+                {
+                    const auto& it = entry.preferredSyntaxes.conf().find(sopClassUID);
+                    if (it == entry.preferredSyntaxes.conf().end())
+                        return;
+                    found = true;
+                    if (it->first.enabled())
+                    {
+                        transferSyntaxes.clear();
+                        for (const auto& x : it->second.syntaxes())
+                        {
+                            if (x.enabled())
+                                transferSyntaxes.push_back(x.xferSyn());
+                        }
+                    }
+                }))
+            return false;
+        if (found)
+            return true;
+    }
+#endif
+
+    return getPreferredSyntaxes(sopClassUID, transferSyntaxes);
+}
+
+bool SomiAeSOPClassManager::getPreferredSyntaxes(
+    const std::string& sopClassUID, std::list<E_TransferSyntax>& transferSyntaxes) const
+{
+#ifndef CLASSES_DISABLE_AES
+    bool found = false;
+    getPropertiesManager()->persistence().get_aeDefaultRemotePreferredSyntaxes().get(
+        [&sopClassUID, &transferSyntaxes, &found](const auto& conf)
+        {
+            const auto& it = conf.conf().find(sopClassUID);
+            if (it == conf.conf().end())
+                return;
+            found = true;
+            if (it->first.enabled())
+            {
+                transferSyntaxes.clear();
+                for (const auto& x : it->second.syntaxes())
+                {
+                    if (x.enabled())
+                        transferSyntaxes.push_back(x.xferSyn());
+                }
+            }
+        });
+    if (found)
+        return true;
+#endif
+
+    const auto& it = somi::dicom::getSomiDefaultConformanceSCU().conf().find(sopClassUID);
+    if (it == somi::dicom::getSomiDefaultConformanceSCU().conf().end())
+        return false;
+
+    if (it->first.enabled())
+    {
+        transferSyntaxes.clear();
+        for (const auto& x : it->second.syntaxes())
+        {
+            if (x.enabled())
+                transferSyntaxes.push_back(x.xferSyn());
+        }
+    }
+
+    return true;
+}

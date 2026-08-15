@@ -1,0 +1,96 @@
+#!/bin/bash
+#
+# chkconfig: 2345 49 79
+# description: somi dicom router
+#
+# processname: somid
+# pidfile: /run/somi/somid.pid
+#
+### BEGIN INIT INFO
+# Provides: somid
+# Required-Start: $local_fs $network dcmipcd
+# Required-Stop: $local_fs $network
+# Short-Description: start and stop somi dicom router
+# Description: somi dicom router
+### END INIT INFO
+
+# source function library
+. /etc/init.d/functions
+
+if [ -f /etc/sysconfig/somid ]; then
+        . /etc/sysconfig/somid
+fi
+
+RETVAL=0
+
+start() {
+	echo -n $"Starting somi services: "
+
+#	DAEMON_COREFILE_LIMIT="unlimited"
+
+	OPTIONS=""
+        if [ -n "$NOVSYSD_VALIDATE_STORAGES" ] ; then
+            OPTIONS="$OPTIONS --storage-validate"
+        fi
+
+	OPTIONS="$OPTIONS --log-config /var/lib/somi/conf/logger.cfg >/dev/null 2>&1"
+
+	touch /run/somid.pid && chown somi /run/somid.pid
+
+	if [ ! -d /run/somi/session/php ] ; then
+	    mkdir -p /run/somi/session/php && chown -R somi:somi /run/somi
+	fi
+
+	daemon --check=somid "/usr/sbin/somid --daemon -p /run/somid.pid -u somi" $OPTIONS
+
+	RETVAL=$?
+	echo
+	[ $RETVAL -eq 0 ] && touch /var/lock/subsys/somid
+
+        return $RETVAL
+}
+
+stop() {
+	echo -n $"Shutting down somi services: "
+	killproc -d 10 somid
+	RETVAL=$?
+
+	echo
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/somid /run/somid.pid
+
+        return $RETVAL
+}
+
+case "$1" in
+  start)
+	start
+        RETVAL=$?
+	;;
+  stop)
+	stop
+        RETVAL=$?
+	;;
+  restart|reload)
+	stop
+	start
+        RETVAL=$?
+	;;
+  condrestart)
+	if [ -f /var/lock/subsys/somid ]; then
+	    stop
+	    start
+            RETVAL=$?
+        else
+            exit 0
+	fi
+	;;
+  status)
+	status somid
+	RETVAL=$?
+	;;
+  *)
+	echo $"Usage: $0 {start|stop|restart|condrestart|status}"
+	exit 1
+esac
+
+exit $RETVAL

@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# конфигураций исполнителей общего плана
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.workerTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Worker::List
+    # строка для отображения в заголовке
+    title: Workers
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.workerTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Worker::List
+    # строка для отображения в заголовке
+    title: "View worker"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.workerTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Worker::List
+    # строка для отображения в заголовке
+    title: "New worker"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.workerTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Worker::List
+    # строка для отображения в заголовке
+    title: "Edit worker"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

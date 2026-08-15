@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>alert.dummy</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Alert::Dummy</class>
+    <schedule>10</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>Check license status</name>
+    <enabled>1</enabled>
+    <config>
+	<param name="value" type="number" description="Notify if license will expire in this number of days">1500</param>
+	<param name="mail" type="number" description="Send notify">1</param>
+	<param name="mailto" type="mail" description="Send notify to">support@novoscript.ru</param>
+    </config>
+  </record>
+</somi>

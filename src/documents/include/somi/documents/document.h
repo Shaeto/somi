@@ -1,0 +1,78 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef NSSOMI_DOCUMENTS_DOCUMENT_H
+#define NSSOMI_DOCUMENTS_DOCUMENT_H
+
+#include <somi/documents/data.h>
+#include <somi/documents/meta.h>
+
+namespace somi
+{
+
+namespace document
+{
+
+// this class is representing document
+class Document
+{
+public:
+    /// constructor
+    Document(Meta meta) : m_meta(meta)
+    {
+    }
+
+    Document(Meta meta, std::shared_ptr<const Data> data) : m_meta(meta), m_data(data)
+    {
+    }
+
+    /** get the document meta information record
+     * @return Meta information record
+     */
+    const Meta& meta() const
+    {
+        return m_meta;
+    }
+
+    /** get the document content data record
+     * @return document data record
+     */
+    std::shared_ptr<const Data> data() const
+    {
+        return m_data;
+    }
+
+    /** get the document content size in bytes
+     * @return size
+     */
+    unsigned long long size() const
+    {
+        return m_data ? m_data->size() : 0;
+    }
+
+protected:
+    /// the document meta data
+    Meta m_meta;
+
+    /// the document data
+    std::shared_ptr<const Data> m_data;
+};
+
+}
+}
+#endif

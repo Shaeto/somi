@@ -1,0 +1,5 @@
+# функции LC и UC а также конкатенации и удаление
+S DICOM["PatientName"] = "pAtIeNt"
+S DICOM["ReferringPhysicianName"] = "DoCtOr"
+M DICOM["PatientName"] = UC(DICOM["PatientName"]) + "^" + LC(DICOM["ReferringPhysicianName"])
+R DICOM["ReferringPhysicianName"]

@@ -1,0 +1,549 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/aeLocalTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "description" : "List of local DICOM services",
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "accept-unknown-sopclasses" : {
+         "default" : false,
+         "description" : "Allows/disallows to handle C-STORE requests with unknown/not standard SOP Class UID.",
+         "title" : "Accept unknown classes",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "additional-cipher-suites" : {
+         "description" : "List of negotiated Cipher suites.",
+         "maxContains": 300,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 10,
+         "title" : "Additional ciphers",
+         "type" : "array",
+         "widget" : "somi.widgets.control.tls.ciphers"
+      },
+      "address" : {
+         "class" : "somi::net::Address",
+         "default" : "dicom://*:104/somi",
+         "description" : "DICOM local device network address.",
+         "maxLength" : 1024,
+         "minLength" : 4,
+         "subid" : 2,
+         "title" : "Address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address"
+      },
+      "allowed-syntaxes" : {
+         "additionalProperties": true,
+         "class" : "somi::props::Dicom::SyntaxConfiguration",
+         "description" : "Link to the records group index in the aeSOPClassTable table.\n\t\tThese records define the list of allowed SOP classes and syntaxes of data transfer.\n\n\t\t0 - allow all the supported classes.",
+         "title" : "Allowed incoming syntaxes",
+         "type" : "object",
+         "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
+      },
+      "application-cluster" : {
+         "description" : "Application cluster name for an Application Entity.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 21,
+         "title" : "Application Cluster",
+         "type" : "string"
+      },
+      "bytes-originated" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Original size of sending data",
+         "readAllowed" : true,
+         "subid" : 48,
+         "title" : "Original size",
+         "type" : "string"
+      },
+      "bytes-received" : {
+         "format" : "uint64",
+         "description" : "Data size received on a local device since it was started.",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 46,
+         "title" : "Data received",
+         "type" : "string"
+      },
+      "bytes-sent" : {
+         "format" : "uint64",
+         "description" : "Data size sent from the device with this AETitle since it was started (in bytes).",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 47,
+         "title" : "Data sent",
+         "type" : "string"
+      },
+      "cert-verification" : {
+         "default" : "requireCertificate",
+         "description" : "Defines how peer certificates should be treated\n\t\twhen negotiating a TLS connection.\n\n\t\tIt is HIGHLY recommended to use requireCertificate value.",
+         "enum" : [
+            "ignoreCertificate",
+            "checkCertificate",
+            "requireCertificate"
+         ],
+         "subid" : 13,
+         "title" : "Certificate verification",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.verification"
+      },
+      "certificate" : {
+         "description" : "Defines local certificate name for this instance used for secure communication.",
+         "maxLength" : 255,
+         "subid" : 11,
+         "title" : "Client certificate",
+         "type" : "string",
+         "widget" : "somi.widgets.control.certificates.client"
+      },
+      "complete-study-mode" : {
+         "anyOf" : [
+            {
+               "maximum" : 0,
+               "minimum" : -3
+            },
+            {
+               "maximum" : 36000,
+               "minimum" : 1
+            }
+         ],
+         "default" : -1,
+         "description" : "Selects event then study changes status to 'COMPLETE'\n\t\t-3 - on first storage commitment request\n\t\t-2 - on MPPS request\n\t\t-1 - disabled\n\t\t0..XXX sec - on time-out in seconds after c-store association closed\n\n\t\t",
+         "subid" : 37,
+         "title" : "Complete Study Mode",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.study.complete.trigger"
+      },
+      "dhparameters" : {
+         "description" : "DH parameters.",
+         "hide" : true,
+         "subid" : 14,
+         "title" : "DH parameters",
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 16,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "name" : {
+         "description" : "Name for the device",
+         "maxLength" : 255,
+         "subid" : 15,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Status of local AeTitle instance. (disable/enable status).\n\t\tReflects the desired state that an AE should be in (enabled/disabled).",
+         "subid" : 6,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "forward-remote-ae" : {
+         "description" : "Remote device Aetitle where all messages must be forwarded in Dicom proxy mode.",
+         "hide" : true,
+         "maxLength" : 16,
+         "subid" : 26,
+         "type" : "string"
+      },
+      "forward-requests" : {
+         "default" : false,
+         "description" : "Proxy mode.\n\n\t\ttrue - forward all the received DICOM messages to the selected\n\t\t        remote destination(s)\n\t\tfalse - process messages locally (default).",
+         "hide" : true,
+         "subid" : 25,
+         "type" : "boolean"
+      },
+      "images-received" : {
+         "default" : 0,
+         "description" : "Number of images received for this AE title since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 42,
+         "type" : "integer"
+      },
+      "images-sent" : {
+         "default" : 0,
+         "description" : "Number of images sent from this AE title since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 43,
+         "type" : "integer"
+      },
+      "in-errors" : {
+         "default" : 0,
+         "description" : "Number of errors for incoming and outgoing requests since the device was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 54,
+         "type" : "integer"
+      },
+      "in-requests" : {
+         "default" : 0,
+         "description" : "Number of incoming dicom requests received on somi dicom device since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 50,
+         "type" : "integer"
+      },
+      "in-requests-rejected" : {
+         "default" : 0,
+         "description" : "Number of rejected incoming dicom requests received on a device since application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 52,
+         "title" : "Requests rejected",
+         "type" : "integer"
+      },
+      "last-in-error-date" : {
+         "description" : "Date of the last error for the given Dicom device.",
+         "memOnly" : true,
+         "format" : "date-time",
+         "readAllowed" : true,
+         "subid" : 55,
+         "type" : "string"
+      },
+      "last-in-error-hint" : {
+         "description" : "Last error Text transcription for the given Dicom device.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 56,
+         "title" : "Last receive error",
+         "type" : "string"
+      },
+      "last-in-request-date" : {
+         "description" : "Date of last incoming dicom request.",
+         "memOnly" : true,
+         "format" : "date-time",
+         "readAllowed" : true,
+         "subid" : 51,
+         "title" : "Last recv req time",
+         "type" : "string"
+      },
+      "last-in-request-rejected-date" : {
+         "description" : "Date of the last rejected incoming request.",
+         "memOnly" : true,
+         "format" : "date-time",
+         "readAllowed" : true,
+         "subid" : 53,
+         "type" : "string"
+      },
+      "log-level" : {
+         "default" : "default",
+         "description" : "The log level defines the types of messages written to the log.\n\n\t\tThe following table describes the logging levels:\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "enum" : [
+            "default",
+            "none",
+            "error",
+            "warning",
+            "notification",
+            "informational",
+            "debug"
+         ],
+         "subid" : 38,
+         "title" : "Logging level",
+         "type" : "string",
+         "widget" : "somi.widgets.control.log.level"
+      },
+      "mpps-mode" : {
+         "default" : "disabled",
+         "description" : "Selects MPPS SCP Mode:\n\n\t\tdisabled - disable MPPS processing\n\t\tignore - ignore incoming MPPS requests\n\t\tprocess - process all MPPS requests\n\n\t\t",
+         "enum" : [
+            "disabled",
+            "ignore",
+            "process"
+         ],
+         "subid" : 36,
+         "title" : "MPPS SCP",
+         "type" : "string",
+         "widget" : "somi.widgets.control.scp.mpps.mode"
+      },
+      "manufacturer" : {
+         "description" : "The device Manufacturer name. If the value is empty, the router will use factory default string.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 18,
+         "title" : "Manufacturer",
+         "type" : "string"
+      },
+      "manufacturer-model-name" : {
+         "description" : "The device Manufacturer Model Name. If the value is empty, the router will use factory default string.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 19,
+         "title" : "Model name",
+         "type" : "string"
+      },
+      "max-concurrent-connections" : {
+         "anyOf" : [
+            {
+               "const" : -1
+            },
+            {
+               "maximum" : 100,
+               "minimum" : 1
+            }
+         ],
+         "default" : -1,
+         "description" : "The maximum number of concurrent active DICOM requests that are allowed within an AE.\n\t\tA value of -1 for this object implies that there is no limit for the number of concurrent\n\t\tactive requests in effect.",
+         "subid" : 7,
+         "title" : "Max connections",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.connection.maxnumpar"
+      },
+      "pdu-scaling-mode" : {
+         "default" : "default",
+         "description" : "PDU Mode for optimized Dicom transfer.\n\n\t\t'default'       - use router default PSU size\n\t\t'userDefined'   - PDU size used from aeLocalTCPPDUSize\n\t\t'auto'          - automated mode for selecting optimized PDU size for given network condition/statistics.",
+         "enum" : [
+            "default",
+            "userdefined",
+            "auto"
+         ],
+         "hide" : true,
+         "subid" : 31,
+         "title" : "PDU scaling",
+         "type" : "string"
+      },
+      "pdu-size" : {
+         "default" : 131072,
+         "description" : "PDU size can be manually set by administrator if aeLocalPDUScalingMode == userDefined.\n\t\tIn any other cases, it displays current value of PDU size.",
+         "maximum" : 131072,
+         "minimum" : 4096,
+         "subid" : 32,
+         "title" : "PDU size",
+         "type" : "integer",
+         "units" : "bytes",
+         "widget" : "somi.widgets.control.scp.pdu.size"
+      },
+      "receive-time" : {
+         "format" : "uint64",
+         "description" : "Total time in seconds spent for the device with this AEtitle to receive data.",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 48,
+         "type" : "string"
+      },
+      "register-unknown-modalities" : {
+         "default" : "rumDisabled",
+         "description" : "Allows automatic registration of unregistered modalities/dicom devices.\n\t\tIf registration is turned on, ACL should allow to receive data from the unknown modality/dicom devices.",
+         "enum" : [
+            "rumAeOnly",
+            "rumAeAndAddr",
+            "rumDisabled"
+         ],
+         "subid" : 33,
+         "title" : "Auto registration",
+         "type" : "string",
+         "widget" : "somi.widgets.control.scp.register.device"
+      },
+      "sopclass" : {
+         "description" : "A SOP Class UID. If the value is empty, the router will use factory default string.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 22,
+         "title" : "SOP Class",
+         "type" : "string"
+      },
+      "secure-transport-connection-profile" : {
+         "data-somi-control" : "tls-profile",
+         "default" : "BCP-195",
+         "description" : "Set the Secure Transport Connection Profile",
+         "enum" : [
+            "NONE",
+            "BASIC",
+            "AES",
+            "BCP-195-EXT",
+            "BCP-195-ND",
+            "BCP-195-RFC-8996-MOD",
+            "BCP-195-RFC-8996",
+            "BCP-195"
+         ],
+         "subid" : 9,
+         "title" : "TLS profile",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.profile"
+      },
+      "software-version" : {
+         "description" : "The device software version. If the value is empty, the router will use factory default string.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 20,
+         "title" : "Software version",
+         "type" : "string"
+      },
+      "state" : {
+         "description" : "State of the local DICOM Application",
+         "enum" : [
+           "INACTIVE",
+           "LISTEN",
+           "FAIL"
+         ],
+         "default" : "INACTIVE",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "title" : "State",
+         "type" : "string"
+      },
+      "status" : {
+         "description" : "Text status of the local DICOM Application",
+         "memOnly" : true,
+         "maxLength" : 255,
+         "readAllowed" : true,
+         "title" : "Status",
+         "type" : "string"
+      },
+      "storage-commit-mode" : {
+         "default" : "sync",
+         "description" : "Selects mode for Dicom Storage Commit response.\n\n\t\t'disabled' - do not receive storage commit requests\n\t\t'sync' - result in the same association\n\t\t'async' - initiate a different association and use it to send a dicom commit request result back.",
+         "enum" : [
+            "disabled",
+            "sync",
+            "async"
+         ],
+         "subid" : 35,
+         "title" : "Storage commit mode",
+         "type" : "string",
+         "widget" : "somi.widgets.control.scp.commit.mode"
+      },
+      "storage-name" : {
+         "description" : "Data Storage Identification (NAME) associated with database for local virtual Dicom device.\n\t\tDefining Dicom storage identification is mandatory for All DICOM write/read operations.",
+         "maxLength" : 64,
+         "minLength" : 1,
+         "subid" : 5,
+         "title" : "Storage",
+         "type" : "string",
+         "widget" : "somi.widgets.control.storage.select"
+      },
+      "studies-received" : {
+         "default" : 0,
+         "description" : "Number of new studies received on this AEtitle since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 44,
+         "title" : "Studies received",
+         "type" : "integer"
+      },
+      "studies-sent" : {
+         "default" : 0,
+         "description" : "Number of new studies sent from this AEtitle since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 45,
+         "title" : "Studies sent",
+         "type" : "integer"
+      },
+      "supported-character-set" : {
+         "description" : "The Character Set(s) used for Worklist C-FIND resulting datasets.",
+         "maxLength" : 255,
+         "subid" : 24,
+         "title" : "Character set",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.charset"
+      },
+      "tcp-window-scaling-mode" : {
+         "default" : "default",
+         "description" : "TCP window size mode for optimized TCP transfer.\n\n\t\t'default' - use application default setting.\n\t\t'userDefined' - size of TCP window defined in aeLocalTCPWindowSize\n\t\t'auto' - automated mode for calculating the optimized size for given network condition/statistics.",
+         "enum" : [
+            "default",
+            "userdefined",
+            "auto"
+         ],
+         "hide" : true,
+         "subid" : 28,
+         "title" : "TCP window mode",
+         "type" : "string"
+      },
+      "tcp-window-size" : {
+         "default" : 4128,
+         "description" : "TCPwindowsSize can be manually set by administrator if aeLocalTCPWindowScalingMode == userDefined.\n\t\tIn any other cases, it displays current value.",
+         "hide" : true,
+         "minimum" : 0,
+         "subid" : 29,
+         "type" : "integer"
+      },
+      "tags" : {
+         "additionalProperties": true,
+         "class" : "map-of-string-set",
+         "description" : "Additional attributes",
+         "subid" : 18,
+         "title" : "Tags",
+         "type" : "object",
+         "widget" : "somi.widgets.control.tags"
+      },
+      "timeout" : {
+         "default" : 0,
+         "description" : "Timeout for incoming tcp requests (in seconds).\n\n\t\t0 - use default timeout X sec\n\t\t1..XXX - timeout in XXX seconds.",
+         "minimum" : 0,
+         "subid" : 27,
+         "title" : "Connection timeout",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.dicom.scp.tcp.timeout"
+      },
+      "transmit-time" : {
+         "format" : "uint64",
+         "description" : "Total time in seconds spent for device with this AEtitle to send data.",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 49,
+         "type" : "string"
+      },
+      "trusted-certs" : {
+         "description" : "List of Trusted Certificates.\n\n\t\tIf you require certificates from connecting clients before\n\t\tthey can connect, then their certificate must be in the Trusted\n\t\tCertificates field.",
+         "maxContains": 30,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 12,
+         "title" : "Trusted certificates",
+         "type" : "array",
+         "widget" : "somi.widgets.control.certificates.trusted"
+      },
+      "worklist-scheduled-station-aetitle" : {
+         "description" : "Controls content of the worklist response scheduled station ae title field:\n\t\t<empty> - do not change field\n\t\t+ - set calling station ae title\n\t\t<NAME> - put NAME to this field",
+         "maxLength" : 16,
+         "subid" : 39,
+         "title" : "Scheduled Workstation AE",
+         "type" : "string"
+      }
+   },
+   "order" : [ "uid", "address", "storage-name", "enabled", "timeout",
+               "secure-transport-connection-profile", "additional-cipher-suites",
+               "certificate", "trusted-certs", "cert-verification",
+               "allowed-syntaxes", "accept-unknown-sopclasses", "pdu-size",
+               "max-concurrent-connections", "name", "comment",
+               "tags", "bytes-received", "bytes-sent", "bytes-originated",
+               "receive-time", "transmit-time", "state", "status"
+             ],
+   "uniqueKeys" : [
+      "address"
+   ],
+   "required" : [ "address", "storage-name" ],
+   "list" : [ "address", "enabled",
+              "storage-name", "tags", "state", "status", "comment" ],
+   "confirmation" : [ "address", "storage-name", "enabled", "name" ],
+   "title" : "aeLocalTable",
+   "type" : "object",
+   "scope" : "somi:dicom:local"
+}

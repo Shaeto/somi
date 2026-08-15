@@ -1,0 +1,68 @@
+/*
+body {
+    --bs-body-font-size: 0.875rem
+}
+*/
+
+.bi {
+    display: inline-block;
+    width: 1em;
+    height: 1em;
+    vertical-align: -.125em;
+    fill: currentcolor
+}
+
+.somi-callout {
+    --bs-link-color-rgb: var(--somi-callout-link);
+    --bs-code-color: var(--somi-callout-code-color);
+    padding: 1.25rem;
+    margin-top: 1.25rem;
+    margin-bottom: 1.25rem;
+    color: var(--somi-callout-color, inherit);
+    background-color: var(--somi-callout-bg, var(--bs-gray-100));
+    border-left: .25rem solid var(--somi-callout-border, var(--bs-gray-300))
+}
+
+.somi-callout h4 {
+    margin-bottom: .25rem
+}
+
+.somi-callout>:last-child {
+    margin-bottom: 0
+}
+
+.somi-callout+.somi-callout {
+    margin-top: -.25rem
+}
+
+.somi-callout .highlight {
+    background-color: #0000000d
+}
+
+.somi-callout-info {
+    --somi-callout-color: var(--bs-info-text-emphasis);
+    --somi-callout-bg: var(--bs-info-bg-subtle);
+    --somi-callout-border: var(--bs-info-border-subtle)
+}
+
+.somi-callout-warning {
+    --somi-callout-color: var(--bs-warning-text-emphasis);
+    --somi-callout-bg: var(--bs-warning-bg-subtle);
+    --somi-callout-border: var(--bs-warning-border-subtle)
+}
+
+.somi-callout-danger {
+    --somi-callout-color: var(--bs-danger-text-emphasis);
+    --somi-callout-bg: var(--bs-danger-bg-subtle);
+    --somi-callout-border: var(--bs-danger-border-subtle)
+}
+
+.text-bg-debug {
+    color: #000!important;
+    background-color: RGBA(158,234,249,var(--bs-bg-opacity,1))!important
+}
+
+.text-bg-audit {
+    color: #000!important;
+    background-color: RGBA(255,153,102,var(--bs-bg-opacity,1))!important
+}

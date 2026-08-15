@@ -1,0 +1,14 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+use SOMI::Statistics::Network;
+
+if ( -f SOMI::Const::VAR_LIB_PATH . '/upgrading' ) {
+    print "Waiting for upgrade to finish\n";
+    exit(0);
+}
+
+SOMI::Statistics::Network->new(1)->update;

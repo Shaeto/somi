@@ -1,0 +1,23 @@
+TYPEMAP
+char *          T_STRING
+const char *    T_STRING
+OFBool		T_IV
+
+INPUT
+T_STRING
+        {
+            if ($arg == &PL_sv_undef)
+                $var = ($type)NULL;
+            else
+                $var = ($type)SvPV($arg,PL_na);
+        }
+
+# Ok, this next section covers strings returned from C++ functions or methods (hence the OUTPUT),
+# that need to be transformed back into scalars for perl to deal with. The "sv_setpvn" macro sets
+# the value of a scalar.
+
+OUTPUT
+T_STRING
+        if ($var != NULL) {
+            sv_setpv((SV *)$arg, $var);
+        }

@@ -1,0 +1,43 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+use SOMI::SysConst;
+
+use SOMI::CLI;
+use SOMI::Model::Router;
+
+use Encode qw(decode_utf8);
+
+@ARGV = map { decode_utf8($_, 1) } @ARGV;
+
+# уведомляем поток вывода что будем выводить utf-8 последовательности
+binmode(STDOUT, ":utf8");
+binmode(STDERR, ":utf8");
+
+# стандартный поток ввода также хотим и можем видеть в UTF-8
+binmode(STDIN, ":encoding(UTF-8)");
+
+# this script is required to be run as root or as somi
+my $powner = getpwuid($<);
+print STDERR sprintf( "You should run cli as root or as %s!", SOMI::SysConst::VENDOR_USER ) and exit(1)
+  unless ( $powner eq 'root' or $powner eq SOMI::SysConst::VENDOR_USER );
+
+my $serial = SOMI::Model::Router::serial;
+
+# suppress banner if we have to run commands from cmd line parameters
+if ( scalar(@ARGV) == 0 ) {
+    print "NS SOMI, serial [" . $serial . "], version [" . SOMI::Model::Router::version . "]\n\n";
+}
+my $title = "somi\@$serial";
+
+my $cli = SOMI::CLI->new( { title => $title, ARGV => \@ARGV } );
+die "Failed to allocate SOMI cli!" unless defined($cli);
+
+$cli->init();
+
+my $r = $cli->run();
+
+exit($r ? 0 : 1);

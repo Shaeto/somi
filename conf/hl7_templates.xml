@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <tmplAccess>0</tmplAccess>
+    <tmplIndex>2</tmplIndex>
+    <tmplMap>	FIELD_SEPARATOR	|		
+	HL7_SEPARATORS	^~\&amp;		
+	MSH-3-0	NOVSYS	const	
+	MSH-4-0	NOVSYS	const	
+	MSH-7-0	[HL7_DATE_TIME]	const	
+	MSH-9-0	ORM^O01	const	
+	MSH-10-0	12345	const	
+	MSH-11-0	P	const	
+	MSH-12-0	2.3	const	
+	MSH-15-0	AL	const	
+	MSH-18-0	ASCII	const	
+	PID-1-0	1	const	
+	PID-2-0	1234567	const	
+	PID-3-0	1234567	const	
+	PID-5-0	PATIENT^NAME	const	
+	PID-7-0	19501010	const	
+	PID-8-0	M	const	
+	ORC-1-0	NW	const	
+	ORC-2-0	O7654321	const	
+	ORC-3-0	O7654321	const	
+	ORC-17-0	ON^Online Radiology	const	
+	OBR-2-0	O7654321	const	
+	OBR-3-0	O7654321	const	
+	OBR-4-0	70450^CT HEAD/BRAIN W/O CONTRAST^CPT4	const	</tmplMap>
+    <tmplName>ORM^O01</tmplName>
+  </record>
+  <record>
+    <tmplAccess>0</tmplAccess>
+    <tmplIndex>2</tmplIndex>
+    <tmplMap>	FIELD_SEPARATOR	|		
+	HL7_SEPARATORS	^~\&amp;		
+	MSH-3-0	NOVSYS	const	
+	MSH-4-0	NOVSYS	const	
+	MSH-7-0	[HL7_DATE_TIME]	const	
+	MSH-9-0	ORM^O01	const	
+	MSH-10-0	[HL7_DATE_TIME]	const	
+	MSH-11-0	P	const	
+	MSH-12-0	2.3	const	
+	MSH-15-0	AL	const	
+	MSH-18-0	ASCII	const	
+	PID-1-0	1	const	
+	PID-2-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-3-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-5-1	json-&gt;{subject}-&gt;{name}[0]-&gt;{family}[0]	fhir	
+	PID-5-2	json-&gt;{subject}-&gt;{name}[0]-&gt;{given}[0]	fhir	
+	PID-7-0	json-&gt;{subject}-&gt;{birthDate}	fhir	
+	PID-8-0	json-&gt;{subject}-&gt;{gender}	fhir	
+	ORC-1-0	NW	const	
+	ORC-2-0	json-&gt;{id}	fhir	
+	ORC-3-0	json-&gt;{id}	fhir	
+	ORC-7-0	json-&gt;{somiReceived}	fhir	
+	ORC-17-0	json-&gt;{subject}-&gt;{managingOrganization}-&gt;{name}	fhir	
+	OBR-2-0	json-&gt;{id}	fhir	
+	OBR-3-0	json-&gt;{id}	fhir	
+	OBR-4-1	json-&gt;{code}-&gt;{coding}[0]-&gt;{code}	fhir	
+	OBR-4-2	json-&gt;{code}-&gt;{coding}[0]-&gt;{display}	fhir	
+	OBR-6-0	[HL7_DATE_TIME]	fhir	Date
+	OBR-7-0	json-&gt;{somiReceived}	fhir	Date</tmplMap>
+    <tmplName>FHIRtoORM</tmplName>
+  </record>
+  <record>
+    <tmplAccess>1</tmplAccess>
+    <tmplIndex>3</tmplIndex>
+    <tmplMap>	FIELD_SEPARATOR	|		
+	HL7_SEPARATORS	^~\&amp;		
+	MSH-3-0	NOVSYS	const	
+	MSH-4-0	NOVSYS	const	
+	MSH-7-0	[HL7_DATE_TIME]	const	
+	MSH-9-0	ORM^O01	const	
+	MSH-10-0	[HL7_DATE_TIME]	const	
+	MSH-11-0	P	const	
+	MSH-12-0	2.3	const	
+	MSH-15-0	AL	const	
+	MSH-18-0	ASCII	const	
+	PID-1-0	1	const	
+	PID-2-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-3-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-5-1	json-&gt;{subject}-&gt;{name}[0]-&gt;{family}[0]	fhir	
+	PID-5-2	json-&gt;{subject}-&gt;{name}[0]-&gt;{given}[0]	fhir	
+	PID-7-0	json-&gt;{subject}-&gt;{birthDate}	fhir	
+	PID-8-0	json-&gt;{subject}-&gt;{gender}	fhir	
+	ORC-1-0	NW	const	
+	ORC-2-0	json-&gt;{id}	fhir	
+	ORC-3-0	json-&gt;{id}	fhir	
+	ORC-7-0	json-&gt;{somiReceived}	fhir	
+	ORC-17-0	json-&gt;{subject}-&gt;{managingOrganization}-&gt;{name}	fhir	
+	OBR-2-0	json-&gt;{id}	fhir	
+	OBR-3-0	json-&gt;{id}	fhir	
+	OBR-4-1	json-&gt;{code}-&gt;{coding}[0]-&gt;{code}	fhir	
+	OBR-4-2	json-&gt;{code}-&gt;{coding}[0]-&gt;{display}	fhir	
+	OBR-6-0	[HL7_DATE_TIME]	fhir	Date
+	OBR-7-0	json-&gt;{somiReceived}	fhir	Date</tmplMap>
+    <tmplName>eee</tmplName>
+  </record>
+  <record>
+    <tmplAccess>1</tmplAccess>
+    <tmplIndex>4</tmplIndex>
+    <tmplMap>	FIELD_SEPARATOR	|		
+	HL7_SEPARATORS	^~\&amp;		
+	MSH-3-0	NOVSYS	const	
+	MSH-4-0	NOVSYS	const	
+	MSH-7-0	[HL7_DATE_TIME]	const	
+	MSH-9-0	ORM^O01	const	
+	MSH-10-0	[HL7_DATE_TIME]	const	
+	MSH-11-0	P	const	
+	MSH-12-0	2.3	const	
+	MSH-15-0	AL	const	
+	MSH-18-0	ASCII	const	
+	PID-1-0	1	const	
+	PID-2-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-3-0	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	fhir	
+	PID-5-1	json-&gt;{subject}-&gt;{name}[0]-&gt;{family}[0]	fhir	
+	PID-5-2	json-&gt;{subject}-&gt;{name}[0]-&gt;{given}[0]	fhir	
+	PID-7-0	json-&gt;{subject}-&gt;{birthDate}	fhir	
+	PID-8-0	json-&gt;{subject}-&gt;{gender}	fhir	
+	ORC-1-0	NW	const	
+	ORC-2-0	json-&gt;{id}	fhir	
+	ORC-3-0	json-&gt;{id}	fhir	
+	ORC-7-0	json-&gt;{somiReceived}	fhir	
+	ORC-17-0	json-&gt;{subject}-&gt;{managingOrganization}-&gt;{name}	fhir	
+	OBR-2-0	json-&gt;{id}	fhir	
+	OBR-3-0	json-&gt;{id}	fhir	
+	OBR-4-1	json-&gt;{code}-&gt;{coding}[0]-&gt;{code}	fhir	
+	OBR-4-2	json-&gt;{code}-&gt;{coding}[0]-&gt;{display}	fhir	
+	OBR-6-0	[HL7_DATE_TIME]	fhir	Date
+	OBR-7-0	json-&gt;{somiReceived}	fhir	Date</tmplMap>
+    <tmplName>rrr</tmplName>
+  </record>
+</somi>

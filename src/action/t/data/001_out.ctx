@@ -1,0 +1,20 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"dicom" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00000110\":{\"vr\":\"US\"},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Hello^World\"}]},\"00181020\":{\"vr\":\"LO\",\"Value\":[\"NS\\\"SOMI\"]},\"00340002\":{\"vr\":\"OB\"}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "dicom"
+			}
+		}
+	}
+}

@@ -1,0 +1,140 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use SOMI::Utils::Path;
+use SOMI::Model::Storages;
+use SOMI::Utils::DateTime;
+use Archive::Zip qw( :ERROR_CODES :CONSTANTS );
+use File::Path   qw(make_path remove_tree);
+use File::Copy   qw(copy);
+
+$| = 1;
+
+sub print_usage {
+    print STDERR "Usage:\n\t$0 [storage name] [study uid]\n\n";
+}
+
+if ( scalar(@ARGV) < 2 ) {
+    print_usage();
+    exit 255;
+}
+
+my $storage_name = SOMI::Utils::Path::decode_name( $ARGV[0] );
+my $study_uid    = SOMI::Utils::Path::decode_name( $ARGV[1] );
+
+if ( $storage_name eq "" || $study_uid eq "" ) {
+    print_usage();
+    exit 255;
+}
+
+### check storage
+my $st = SOMI::Model::Storages::load_storage($storage_name);
+if ( !($st) ) { print STDERR "Unable to open storage: $storage_name \n"; exit 255; }
+
+### check study in storage
+for ( my $s = 1 ; $s < scalar(@ARGV) ; $s++ ) {
+    my $study_uid = SOMI::Utils::Path::decode_name( $ARGV[$s] );
+    if ( !$st->is_study_exists($study_uid) ) {
+        print STDERR "Unable to open study $storage_name:" . $study_uid . "\n";
+        exit 255;
+    }
+}
+
+### create temp iso dir
+my $iso_tmp_dir = SOMI::Const::VAR_PATH . '/work/create_iso' . time . $$;
+
+mkdir $iso_tmp_dir;
+
+my $iso_dicom_dir = $iso_tmp_dir . '/dicom';
+mkdir $iso_dicom_dir;
+
+### Copy iso template to temp iso dir
+
+system("/usr/bin/somi_build_viewer $iso_tmp_dir");
+
+### copy study in temp iso dir
+my $iso_study_num = 1;
+for ( my $s = 1 ; $s < scalar(@ARGV) ; $s++ ) {
+    my $iso_study_dir = $iso_study_num;
+    while ( length($iso_study_dir) < 8 ) {
+        $iso_study_dir = '0' . $iso_study_dir;
+    }
+    $iso_study_dir = $iso_dicom_dir . '/' . $iso_study_dir;
+    $iso_study_num++;
+    mkdir $iso_study_dir;
+
+    copy_study( SOMI::Utils::Path::decode_name( $ARGV[$s] ), $st, $iso_study_dir );
+}
+
+### Create dicom dir file
+
+system("cd $iso_dicom_dir; dcmmkdir -q -W +I --recurse ./ 2>/dev/null 1>/dev/null");
+
+### Create iso
+
+system("cd $iso_dicom_dir; dcmmkdir -q -W +I --recurse ./ 2>/dev/null 1>/dev/null");
+
+my $iso_file_name =
+
+  #    'disk_image_'
+  #  . $$ . '_'
+  SOMI::Utils::DateTime::format_datetime( time, "%Y%m%d_%H%M%S" ) . '.iso';
+my $iso_file_full_name = SOMI::Const::VAR_PATH . '/work/' . $iso_file_name;
+
+#   my $cmd="mkisofs -quiet -allow-multidot --iso-level 4 --joliet-long -o $iso_file_full_name $iso_tmp_dir";
+
+my $cmd = "mkisofs -quiet -allow-multidot --iso-level 3 --joliet-long -o $iso_file_full_name $iso_tmp_dir";
+
+my $res = `$cmd >/dev/null 2>/dev/null 1>/dev/null`;
+
+### create zip
+
+my $zip = Archive::Zip->new();
+
+$zip->addFile( $iso_file_full_name, $iso_file_name );
+
+binmode STDOUT;
+
+my $status = $zip->writeToFileHandle(*STDOUT);
+
+#    my $zip_name_file='iso_'.$$.'_'.SOMI::Utils::DateTime::format_datetime(time, "%Y%m%d_%H%M%S").'.zip';
+#    my $status = $zip->writeToFileNamed( $zip_name_file );
+
+### del temp files
+unlink($iso_file_full_name);
+remove_tree($iso_tmp_dir);
+
+exit $status;
+
+exit;
+
+sub copy_study {
+    my $suid    = $_[0];
+    my $storage = $_[1];
+    my $iso_dir = $_[2];
+
+    my $study = $storage->study($suid);
+
+    my $objects = $study->objects;
+
+    my $obj_num = 1;
+    foreach my $obj ( @{$objects} ) {
+
+        my $obj_path = $study->path . '/' . $obj->[0] . '.dcm';
+
+        my $iso_file_name = $obj_num;
+        while ( length($iso_file_name) < 8 ) {
+            $iso_file_name = '0' . $iso_file_name;
+        }
+
+        #        system("cp $obj_path $iso_dir/$iso_file_name");
+        copy( $obj_path, "$iso_dir/$iso_file_name" ) or die "copy failed: $!";
+
+        $obj_num++;
+    }
+}
+

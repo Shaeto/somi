@@ -1,0 +1,88 @@
+#!/usr/bin/sh
+# altering database schema script
+
+#su postgres -c "psql template1 -f 000_init_pgsql.sql"
+
+BASEDIR=$(dirname $0)
+SCHEMA_VER="0.01"
+DATABASE="somi"
+
+while getopts "d:" arg; do
+  case $arg in
+    d)
+      DATABASE=$OPTARG
+      ;;
+  esac
+done
+
+if ! pg_isready > /dev/null ; then
+  systemctl enable postgresql.service
+  systemctl start postgresql.service
+  sleep 10
+fi
+
+if ! pg_isready > /dev/null ; then
+  echo "PostgreSQL server is down !!!"
+  exit 255
+fi
+
+# get current schema version
+if [ -z "$SOMI_CYGWIN" ]; then
+  VERSION=$(su -s /bin/sh somi -c "psql $DATABASE -A -t -c \"select value from config where name='version'\"")
+else
+  VERSION=$(psql -U somi -d $DATABASE -A -t -c "select value from config where name='version'")
+fi
+
+VERSION=$(echo $VERSION)
+
+if [ "$VERSION" = "$SCHEMA_VER" ] ; then
+  echo "Schema is up to date"
+  exit 0
+fi
+
+# check if postgresql db is initialized
+# if [ -z "$SOMI_CYGWIN" ]; then
+# if [ ! -f "/var/lib/pgsql/data/postgresql.conf" ] ; then
+#   if [ -x "/usr/bin/postgresql-setup" ] ; then
+#     /usr/bin/postgresql-setup --initdb --unit postgresql
+#   else
+#     service postgresql initdb
+#   fi
+#   systemctl start postgresql.service
+#   systemctl enable postgresql.service
+#   sleep 10
+# fi
+# fi
+
+# look for somi role and database
+if [ -z "$SOMI_CYGWIN" ]; then
+  SOMI_CHECK=$(su -s /bin/sh somi -c "psql $DATABASE -A -t -c \"select 'somi'\"")
+else
+  SOMI_CHECK=$(psql -U somi -d $DATABASE -A -t -c "select 'somi'")
+fi
+
+if [ "$SOMI_CHECK" != "somi" ] ; then
+  cp -f $BASEDIR/000_init_pgsql.sql /tmp/000_init_pgsql.sql
+  su -s /bin/sh postgres -c "psql template1 --variable=DATABASE=$DATABASE -f /tmp/000_init_pgsql.sql"
+  rm -f /tmp/000_init_pgsql.sql
+fi
+
+files="010_create_config.sql \
+100_create_all.sql \
+200_insert_config.sql"
+
+for f in $files ; do
+echo "Running schema file $f"
+if [ -z "$SOMI_CYGWIN" ]; then
+su -s /bin/sh somi -c "psql $DATABASE --variable=DATABASE=$DATABASE -f $BASEDIR/$f"
+else
+psql -U somi -d $DATABASE --variable=DATABASE=$DATABASE -f $BASEDIR/$f
+fi
+r=$?
+
+if [ $r -ne 0 ] ; then
+ echo "Failed ! exit code = $r"
+# exit $r
+fi
+
+done

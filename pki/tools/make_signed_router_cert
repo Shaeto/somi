@@ -1,0 +1,34 @@
+#!/usr/bin/sh
+
+if [ $# -lt 1 ] ; then
+  echo "Usage: $0 [file name] [days]"
+  exit 255
+fi
+
+DIR=$(dirname "$(realpath $0)")
+CERTFILE=$1
+DAYS=$2
+
+if [ -z "$DAYS" ] ; then
+  DAYS=365
+fi
+
+export OPENSSL_CONF="$DIR/../CA/openssl.cnf"
+
+pushd $DIR/../CA
+# generate a private key
+openssl ecparam -name secp384r1 -genkey -noout | openssl ec -aes256 -out $DIR/$CERTFILE.key
+
+# make a certificate request
+openssl req -new -key $DIR/$CERTFILE.key -out $DIR/$CERTFILE.csr
+
+# sign csr
+openssl ca -in $DIR/$CERTFILE.csr -out $DIR/$CERTFILE.crt -extensions v3_tls -days "$DAYS" -rand_serial
+
+# remove csr file
+rm -f $DIR/$CERTFILE.csr
+
+# export certificate and key to PKCS12 container
+# openssl pkcs12 -export -chain -in $DIR/$CERTFILE.crt -inkey $DIR/$CERTFILE.key -name "OOO NovoScript SOMI Certificate" -out $DIR/$CERTFILE.p12
+
+popd

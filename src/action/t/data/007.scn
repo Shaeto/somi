@@ -1,0 +1,40 @@
+# скрипты как данные и как действия, папки контекста, функции
+
+# указываем что набор данных использует UTF-8
+S DICOM["(0008,0005)"] = "ISO_IR 192"
+
+# источником данных является скрипт, действие - встроенный оператор
+S DICOM["PatientName"] = ${ return ("Привет" .. "^" .. "Мир!") }
+
+S DICOM["StudyDate"] = DICOM_DATE("2011-02-03")
+S DICOM["SeriesDate"] = DICOM_DATE("это-не-дата", "19710101")
+
+S DICOM["StudyTime"] = DICOM_TIME("21:11:15")
+S DICOM["SeriesTime"] = DICOM_TIME("плохое, гадкое время", "111753")
+S DICOM["(0008,041F)"] = DICOM_DATETIME("2025-08-18T12:06:14")
+
+# источник и получатель данных - контекст автоматизации, все операции контролируются lua скриптом
+${
+  -- забираем документ из контекста, становясь его владельцем
+  local dcm1 = SOMI.Context.take("dicom")
+  if dcm1 ~= nil then
+    -- изменяем его содержимое
+    dcm1:put("ReferringPhysicianName", "Добрый^Доктор")
+
+    -- возвращаем документ обратно в контекст
+    SOMI.Context.insert(dcm1, "dicom")
+  end
+  -- создаем дополнительный документ
+  local dcm2 = SOMI.Dicom.new()
+  dcm2:put("InstitutionName", "НовоСкрипт");
+
+  -- перемещаем его в папку контекста
+  SOMI.Context.insert(dcm2, "мои документы")
+
+  -- создаем еще документ но уже HL7
+  local hl7 = SOMI.HL7Message.new()
+  hl7:put("Hello^World", "PID-5")
+
+  -- перемещаем его в папку контекста, вторым по счету
+  SOMI.Context.insert(hl7, "мои документы", 1)
+}

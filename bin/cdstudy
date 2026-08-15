@@ -1,0 +1,38 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+use SOMI::Utils::Path;
+use SOMI::Model::Storages;
+
+binmode STDERR, ':utf8';
+
+my $arg1 = shift;
+my $arg2 = shift;
+
+die "usage: $0 <storage name> STUDY UID\n"
+  unless ( defined($arg1) && length($arg1) )
+  || ( defined($arg2) && length($arg2) );
+
+my ( $storage_name, $study_uid ) = ( 'default', undef );
+
+if ( defined($arg2) && length($arg2) ) {
+    $storage_name = $arg1;
+    $study_uid    = SOMI::Utils::Path::decode_name($arg2);
+}
+else {
+    $study_uid = SOMI::Utils::Path::decode_name($arg1);
+}
+
+my $storage = SOMI::Model::Storages::load_storage($storage_name);
+die "failed to open storage $storage_name" unless defined($storage);
+
+my $path = $storage->object_dcm_path($study_uid);
+
+die "failed to get study [$storage_name:$study_uid] folder!\n" unless $path && -d $path;
+
+print "$path\n";
+
+chdir($path) or die "$!";

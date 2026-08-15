@@ -1,0 +1,59 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+use SOMI::Utils::Path;
+use SOMI::Model::Storages;
+
+use Archive::Zip qw( :ERROR_CODES :CONSTANTS );
+
+sub print_usage {
+    print STDERR "Usage:\n\t$0 [storage name] [study uid]\n\n";
+}
+
+if ( scalar(@ARGV) < 2 ) {
+    print_usage();
+    exit 255;
+}
+
+my $storage = SOMI::Utils::Path::decode_name( $ARGV[0] );
+my $study   = SOMI::Utils::Path::decode_name( $ARGV[1] );
+
+if ( $storage eq "" || $study eq "" ) {
+    print_usage();
+    exit 255;
+}
+
+my $st = SOMI::Model::Storages::load_storage($storage);
+
+if ($st) {
+
+    for ( my $s = 1 ; $s < scalar(@ARGV) ; $s++ ) {
+        my $study_uid = SOMI::Utils::Path::decode_name( $ARGV[$s] );
+        if ( !$st->is_study_exists($study_uid) ) {
+            print STDERR "Unable to open study $storage:" . $study_uid . "\n";
+            exit 255;
+        }
+    }
+
+    my $zip = Archive::Zip->new();
+
+    for ( my $s = 1 ; $s < scalar(@ARGV) ; $s++ ) {
+        my $study_uid = SOMI::Utils::Path::decode_name( $ARGV[$s] );
+        my $path      = $st->object_dcm_path($study_uid);
+
+        $zip->addTreeMatching( $path, $ARGV[$s], '\.dcm$' );
+    }
+
+    binmode STDOUT;
+
+    my $status = $zip->writeToFileHandle(*STDOUT);
+
+    exit $status;
+}
+else {
+    print STDERR "Unable to open storage $storage\n";
+    exit 255;
+}

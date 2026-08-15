@@ -1,0 +1,113 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/hl7RouteTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "src-address",
+      "local-address",
+      "dst-address",
+      "priority"
+   ],
+   "description" : "HL7 routing table.",
+   "list" : [
+      "src-address",
+      "local-address",
+      "condition",
+      "dst-address",
+      "enabled",
+      "priority"
+   ],
+   "order" : [
+      "src-address",
+      "local-address",
+      "dst-address",
+      "enabled",
+      "priority",
+      "messages-routed"
+   ],
+   "properties" : {
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The HL7 routing condition expression.",
+         "maxLength" : 16384,
+         "subid" : 13,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "dst-address" : {
+         "description" : "List of network addresses of the destination devices.",
+         "items" : {
+             "class" : "somi::net::Address",
+             "maxLength" : 1024,
+             "minLength" : 4,
+             "type" : "string"
+         },
+         "minItems" : 1,
+         "maxItems" : 100,
+         "subid" : 7,
+         "title" : "Destinations",
+         "type" : "array",
+         "widget" : "somi.widgets.control.hl7.remote.addresses.selector"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Enables or disables this route.",
+         "subid" : 10,
+         "type" : "boolean",
+         "title" : "Enabled",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Condition for placing a message into the queue:\n\n\t\tDefines network address of the local HL7 device data is delivered to.\n\n\t\tUse '*' to set up 'any local network address' condition.",
+         "maxLength" : 1024,
+         "minLength" : 4,
+         "subid" : 4,
+         "type" : "string",
+         "title" : "Service",
+         "widget" : "somi.widgets.control.hl7.local.address.condition"
+      },
+      "messages-routed" : {
+         "description" : "Number of messages sent by this route.",
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 14,
+         "title" : "Messages sent",
+         "type" : "integer"
+      },
+      "priority" : {
+         "default" : 50,
+         "description" : "The message priority: 0..99\n\n\t\t00 - lowest priority\n\t\t99 - highest priority",
+         "maximum" : 99,
+         "minimum" : 0,
+         "subid" : 11,
+         "title" : "Priority",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.queue.task.priority"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Conditions for placing a message into the queue.\n\n\t\tDefines network address of the sender.\n\n\t\tUse '*' to allow any name.",
+         "maxLength" : 1024,
+         "minLength" : 4,
+         "subid" : 3,
+         "type" : "string",
+         "title" : "Source",
+         "widget" : "somi.widgets.control.hl7.remote.address.condition"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "src-address",
+      "local-address",
+      "dst-address"
+   ],
+   "title" : "hl7RouteTable",
+   "type" : "object",
+   "scope" : "somi:hl7:routing"
+}

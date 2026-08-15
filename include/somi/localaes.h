@@ -1,0 +1,122 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef NSSOMI_DICOM_LOCAL_DEVICES_H
+#define NSSOMI_DICOM_LOCAL_DEVICES_H
+
+#include <somi/lru.h>
+#include <somi/net/address.h>
+#include <somi/statistics.h>
+#include <somi/logfactory.h>
+#include <somi/properties.h>
+#include <somi/properties/aelocaltable.h>
+#include <somi/net/layer.h>
+#include <dcmtk/dcmtls/tlslayer.h>
+#include <dcmtk/dcmtls/tlsciphr.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <stdint.h>
+#include <somi/properties/aelocalentry.h>
+#include <memory>
+#include <functional>
+#include <iterator>
+#include <string>
+
+class SomiAeLocalManager : public somi::TableManager<somi::props::AeLocalTable>,
+                           public SomiLogger,
+                           public somi::net::AddressResolver,
+                           public SomiNetworkTableStatistics
+{
+public:
+    SomiAeLocalManager(somi::props::AeLocalTable& table);
+
+    ~SomiAeLocalManager() override;
+
+    bool open();
+
+    void close();
+
+    bool findEntry(
+        const somi::net::Address& address, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
+
+    bool updateEntry(
+        const somi::net::Address& address, std::function<bool(const index_type& index, entry_type& entry)> updater);
+
+    somi::net::Addresses resolve(const somi::net::Address& address) const override;
+
+    /** доступ до объекта транспортного уровня соответствующего настройкам искомого локального DICOM TCP сервиса
+     *  @param address - адрес локального сервиса
+     *  @param[out] transportAddress - адрес транспортного канала
+     *  @param[out] transportLayer - указатель на объект транспортного уровня
+     *  @return EC_Normal если успех или код ошибки
+     */
+    OFCondition allocTransportLayer(const somi::net::Address& address,
+        somi::net::Address& transportAddress,
+        std::shared_ptr<somi::net::Layer>& transportLayer);
+
+    /** получить параметры конфигурации DICOM Net устройства
+     *  @param address - адрес локального сервиса
+     *  @param[out] maxReceivePDULength - максимальный размер PDU который может принять сервис
+     *  @return EC_Normal если успех или код ошибки
+     */
+    OFCondition getServiceConfiguration(const somi::net::Address& address, unsigned int& maxReceivePDULength);
+
+    static DcmTLSSecurityProfile tlsProfile(somi::props::AeLocalEntry::SecureTransportConnectionProfile value);
+    static DcmCertificateVerification certVerification(somi::props::AeLocalEntry::CertVerification value);
+    static enum_somiLogLevel logLevel(somi::props::AeLocalEntry::LogLevel value);
+
+    OFCondition updateStatusMessage(const index_type& index, const std::string& msg, bool failed);
+
+    void updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images);
+
+    void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
+
+    void updateTableNetworkStatistics(unsigned int entry_index,
+        int64_t received,
+        int64_t receive_time,
+        int64_t sent,
+        int64_t sent_orig,
+        int64_t transmit_time) override;
+
+private:
+    bool m_opened;
+
+    struct _SomiAeLocalTransport
+    {
+        // время создания структуры
+        uint64_t created;
+        // указатель на объект сетевой конфигурации соединений сервиса
+        std::shared_ptr<somi::net::Layer> tLayer;
+        // название схемы сервиса
+        somi::net::Scheme tScheme;
+    };
+    // MT-безопасный кэш инициализированных классов транспортного уровня
+    somi::LRUCache<somi::net::Address, std::pair<typename somi::props::AeLocalTable::index_type, _SomiAeLocalTransport>, true>
+        m_tlayer_cache;
+
+    struct _SomiAeLocalConfig
+    {
+        // время создания структуры
+        uint64_t created;
+        unsigned int maxReceivePDULength;
+    };
+    // MT-безопасный кэш некоторых параметров сервисных классов
+    somi::LRUCache<somi::net::Address, std::pair<typename somi::props::AeLocalTable::index_type, _SomiAeLocalConfig>, true>
+        m_config_cache;
+};
+
+#endif  // NSSOMI_DICOM_LOCAL_DEVICES_H

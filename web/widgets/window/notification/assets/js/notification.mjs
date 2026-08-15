@@ -1,0 +1,188 @@
+/*!
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+// интерфейс уведомлений пользователя через модальное окно
+
+class SomiNotificationInterface {
+  #modal_id;
+  #modal;
+
+  constructor(modal_id) {
+    this.#modal_id = modal_id;
+  }
+
+  init() {
+    if (this.#modal === undefined) {
+      let elem = document.getElementById(this.#modal_id);
+
+      // временный код
+      // исправляется странное уведомление браузера
+      // Blocked aria-hidden on an element because its descendant retained focus...
+      elem.addEventListener("hide.bs.modal", (event) => {
+        if (document.activeElement instanceof HTMLElement) {
+          document.activeElement.blur();
+        }
+      });
+
+      this.#modal = new bootstrap.Modal(elem, {});
+    }
+  }
+
+  // отображение окна уведомления
+  // возвращает обещание на реакцию пользователя
+  show(options) {
+    this.init();
+
+    let elem = document.getElementById(this.#modal_id);
+
+    let btn_prim = elem.querySelector(".modal-footer .btn-primary");
+    let btn_sec = elem.querySelector(".modal-footer .btn-secondary");
+
+    if (typeof options !== "undefined") {
+      if (options.btn1_text !== undefined) {
+        if (typeof btn_prim !== "undefined") {
+          btn_prim.innerHTML = "";
+          btn_prim.appendChild(document.createTextNode(options.btn1_text));
+        }
+      }
+
+      if (options.btn2_text !== undefined) {
+        btn_sec.classList.remove("d-none");
+        if (typeof btn_sec !== "undefined") {
+          btn_sec.innerHTML = "";
+          btn_sec.appendChild(document.createTextNode(options.btn2_text));
+        }
+      } else {
+        btn_sec.classList.add("d-none");
+      }
+
+      let titleIcon = document.getElementById("modalNotificationWindowIcon");
+      if (typeof titleIcon !== "undefined") {
+        if (options.titleIcon !== undefined) {
+          titleIcon.setAttribute("href", "#" + options.titleIcon);
+        } else {
+          titleIcon.setAttribute("href", "");
+        }
+      }
+
+      let titleText = document.getElementById("modalNotificationWindowTitle");
+      if (typeof titleText !== "undefined") {
+        titleText.innerHTML = "";
+
+        if (options.title !== undefined) {
+          titleText.appendChild(document.createTextNode(options.title));
+        }
+      }
+
+      let body = elem.querySelector(".modal-body");
+      if (typeof body !== "undefined") {
+        body.innerHTML = "";
+
+        if ("body" in options) {
+          // за тела уведомления построение отвечает вызывающий
+          if (typeof options.body === "function") {
+            body.appendChild(options.body());
+          } else if (options.body !== undefined) {
+            body.appendChild(document.createElement("p").appendChild(document.createTextNode(options.body)));
+          }
+        } else if ("table" in options) {
+          // строим таблицу на основе информации о колонках и ссылке на данные
+          const columns = options.table.columns;
+          const entries = options.table.data;
+
+          let d1 = document.createElement("div");
+          d1.appendChild(
+            document
+              .createElement("p")
+              .appendChild(
+                document.createTextNode(
+                  somi.locale
+                    .ngettext(
+                      "You have selected to delete one record",
+                      "You have selected to delete %d records",
+                      entries.length,
+                    )
+                    .replace("%d", entries.length),
+                ),
+              ),
+          );
+
+          let tbl = document.createElement("table");
+          tbl.setAttribute("class", "table");
+
+          // формируем заголовок
+          let tblHead = document.createElement("thead");
+          let row = document.createElement("tr");
+          for (let i = 0; i <= columns.length; i++) {
+            let th = document.createElement("th");
+            th.setAttribute("scope", "col");
+            if (i == 0) {
+              th.appendChild(document.createTextNode("#"));
+            } else {
+              th.appendChild(document.createTextNode(columns[i - 1].title));
+            }
+            row.appendChild(th);
+          }
+          tblHead.appendChild(row);
+          tbl.appendChild(tblHead);
+
+          // формируем тело таблицы
+          let tblBody = document.createElement("tbody");
+          for (let i = 0; i < entries.length; i++) {
+            row = document.createElement("tr");
+            for (let j = 0; j <= columns.length; j++) {
+              if (j == 0) {
+                let th = document.createElement("th");
+                th.setAttribute("scope", "row");
+                th.appendChild(document.createTextNode(`${i + 1}`));
+                row.appendChild(th);
+              } else {
+                let td = document.createElement("td");
+                td.innerHTML = columns[j - 1].render(entries[i]);
+                row.appendChild(td);
+              }
+            }
+            tblBody.appendChild(row);
+          }
+          tbl.appendChild(tblBody);
+
+          d1.appendChild(tbl);
+          body.appendChild(d1);
+        }
+      }
+    }
+
+    this.#modal.show();
+
+    return new Promise((resolve) => {
+      let primaryButton = false;
+
+      if (typeof btn_prim !== "undefined") {
+        btn_prim.addEventListener("click", (event) => {
+          primaryButton = true;
+        });
+      }
+
+      elem.addEventListener("hidden.bs.modal", (event) => {
+        resolve(primaryButton);
+      });
+    });
+  }
+}
+
+export { SomiNotificationInterface };

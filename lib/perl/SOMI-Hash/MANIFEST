@@ -1,0 +1,9 @@
+Changes
+Hash.xs
+Makefile.PL
+MANIFEST
+README
+perlobject.map
+typemap
+lib/SOMI/Hash.pm
+t/sfhash.t

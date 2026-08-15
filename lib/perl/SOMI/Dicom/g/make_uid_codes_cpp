@@ -1,0 +1,134 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+
+require "./Code.pm";
+
+use List::Util qw(min);
+
+sub compare_uids {
+  my $a = shift;
+  my $b = shift;
+
+  my @aa = split(/\./, $a);
+  my @bb = split(/\./, $b);
+
+  my $size_aa = scalar(@aa);
+  my $size_bb = scalar(@bb);
+  my $size = min($size_aa, $size_bb);
+
+  for (my $i = 0; $i < $size; $i++) {
+    my $c = $aa[$i] <=> $bb[$i];
+    return $c unless $c == 0;
+  }
+  return $size_aa <=> $size_bb;
+}
+
+
+my %codes;
+{
+    no warnings qw(once);
+    %codes = %SOMI::Dicom::UID::Code::Somi;
+}
+
+print <<EOF;
+#include "somi/dicom/uid/code.h"
+#include "somi/dicom/uid/list.h"
+
+#include <string>
+#include <unordered_map>
+#include <algorithm>
+
+// Этот файл сгенерирован автоматически [@{[ strftime( "%d-%m-%Y %H:%M:%S", localtime )]}]
+
+namespace somi {
+namespace dicom {
+
+static const std::unordered_map<std::string, std::string>& UIDToCodeMap()
+{
+// Таблица перевода DICOM UID в короткий код используемый в СОМИ
+static const std::unordered_map<std::string, std::string> _uid_to_code_map = {
+EOF
+
+my $first = 1;
+foreach (sort { compare_uids($a, $b) } keys(%codes)) {
+    my $uid = $_;
+    my $code = $codes{$uid};
+
+    print ",\n" unless $first;
+
+    print "\t";
+    print "{ \"$uid\", \"$code\" }";
+
+    $first = 0;
+}
+
+print <<EOF;
+};
+    return _uid_to_code_map;
+}
+EOF
+
+print <<EOF;
+
+static const std::unordered_map<std::string, std::string>& CodeToUIDMap()
+{
+// Таблица перевода из короткого кода используемого СОМИ в DICOM UID
+static std::unordered_map<std::string, std::string> _code_to_uid_map = {
+EOF
+
+$first = 1;
+foreach (sort { compare_uids($a, $b) } keys(%codes)) {
+    my $uid = $_;
+    my $code = $codes{$uid};
+
+    print ",\n" unless $first;
+
+    print "\t";
+    print "{ \"$code\", \"$uid\" }";
+
+    $first = 0;
+}
+
+print <<EOF;
+};
+    return _code_to_uid_map;
+}
+
+bool UidToCode(const std::string& uid, std::string & code)
+{
+    auto it = UIDToCodeMap().find(uid);
+    if (it == UIDToCodeMap().end())
+        return false;
+    code = it->second;
+    return true;
+}
+
+bool CodeToUid(const std::string& code, std::string & uid)
+{
+    auto it = CodeToUIDMap().find(uid);
+    if (it == CodeToUIDMap().end())
+        return false;
+    uid = it->second;
+    return true;
+}
+
+std::list<std::string> UIDList()
+{
+    std::list<std::string> list;
+    std::transform(UIDToCodeMap().cbegin(),
+        UIDToCodeMap().cend(),
+        std::back_inserter(list),
+        [](const auto& it) -> auto
+        {
+            return it.first;
+        });
+    return list;
+}
+EOF
+
+print "}\n";
+print "}\n";

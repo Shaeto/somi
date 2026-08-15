@@ -1,0 +1,20 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"dicom" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"AHAM^BUDDHI\"}]},\"300A073F\":{\"vr\":\"SQ\",\"Value\":[{\"7D730010\":{\"vr\":\"LO\",\"Value\":[\"NS-SOMI-TEST\"]},\"7D731000\":{\"vr\":\"US\",\"Value\":[1]},\"7D731001\":{\"vr\":\"US\",\"Value\":[2]},\"7D731002\":{\"vr\":\"US\",\"Value\":[3]}},{\"7D750010\":{\"vr\":\"LO\",\"Value\":[\"NS-SOMI-TEST\"]},\"7D751000\":{\"vr\":\"US\",\"Value\":[4]},\"7D751001\":{\"vr\":\"US\",\"Value\":[5]},\"7D751002\":{\"vr\":\"US\",\"Value\":[6]}},{\"7D770010\":{\"vr\":\"LO\",\"Value\":[\"NS-SOMI-TEST\"]},\"7D771000\":{\"vr\":\"US\",\"Value\":[7]},\"7D771001\":{\"vr\":\"US\",\"Value\":[8]},\"7D771002\":{\"vr\":\"US\",\"Value\":[9]}}]},\"7D750010\":{\"vr\":\"LO\",\"Value\":[\"NS-SOMI-TEST\"]},\"7D751000\":{\"vr\":\"US\",\"Value\":[4]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "dicom"
+			}
+		}
+	}
+}

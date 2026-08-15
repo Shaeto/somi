@@ -1,0 +1,153 @@
+$id: https://www.novoscript.ru/somi/study_tracking
+$schema: https://json-schema.org/draft/2020-12/schema
+title: Study properties database schema
+description: Описание структуры хранилища основных свойств исследования используемых процессами СОМИ.
+
+$defs:
+  ObjectProperties:
+    type: object
+    properties:
+      crt:
+        format: uint64
+        type: integer
+        description: Unix (ms) date/time of the record
+        x-units: milliseconds
+      ser:
+        type: string
+        description: Series Instance UID
+      mod:
+        type: string
+        description: Instance Modality Name
+      cid:
+        type: integer
+        format: uint64
+        description: Network Connection Identifier.
+          Reference to the network connection that was used to receive this object
+      t1:
+        type: integer
+        format: uint64
+        description: The date and time the object began to be received
+        x-units: milliseconds
+      t2:
+        type: integer
+        format: uint64
+        description: The date and time the object was received completely
+        x-units: milliseconds
+      t3:
+        type: integer
+        format: uint64
+        description: The date and time the object began to be registered
+        x-units: milliseconds
+      s1:
+        type: integer
+        format: uint64
+        description: The object size
+        x-units: bytes
+      xfr:
+        type: string
+        description: Transfer syntax UID
+      sop:
+        type: string
+        description: SOP Class UID
+
+  StudyProperties:
+    type: objects
+    properties:
+      created:
+        format: uint64
+        type: integer
+        description: Дата и время создания исследования в хранилище
+      modified:
+        format: uint64
+        type: integer
+        description: Дата и время изменения свойств исследования в хранилище
+      status:
+        type: string
+        description: Текущее состояние исследования, общий статус
+        oneOf:
+          - const: COMPLETED
+            description: Исследование имеет полный набор данных
+          - const: RESET
+            description: Признак сброса предыдущего статуса
+      completed:
+        format: uint64
+        type: integer
+        description: Дата и время наступления события обретения исследованием полноты
+      onhold:
+        $ref: 'storage_study.yaml#/$defs/StudyOnHoldStatus'
+      routed:
+        type: integer
+        description: Общий статус завершения всех автоматических отправок исследования
+        oneOf:
+          - const: 0
+            description: Отправка не завершена
+          - const: 1
+            description: Отправка полностью завершена
+      commit_status:
+        $ref: 'storage_study.yaml#/$defs/StudyCommitStatus'
+      route_status:
+        $ref: 'storage_study.yaml#/$defs/StudySendStatus'
+      last_added:
+        format: uint64
+        type: integer
+        description: Дата и время последнего добавления объекта к составу исследования
+      commitreq:
+        format: uint64
+        type: integer
+        description: Дата и время последнего обращения к удалённым устройствам с commitment запросом
+      caller:
+        format: url
+        type: string
+        description: URL адрес клиента от которого поступили первые сохраняемые данные связанные с исследованием
+      callee:
+        format: url
+        type: string
+        description: URL адрес вызванного сервиса СОМИ на который поступили первые сохраняемые данные исследования
+      cid:
+        type: integer
+        format: uint64
+        description: Идентификатор сетевого соединения в рамках которого поступили первые сохраняемые данные исследования
+      objects:
+        description: список объектов входящих в состав исследования
+        type: object
+        properties:
+          patternProperties:
+            '^\d+(\.\d+)+$':
+              type: object
+              description: свойства объекта
+              properties:
+                allOf:
+                  - $ref: "#/$defs/ObjectProperties"
+                  - type: object
+                    properties:
+                      dups:
+                        type: array
+                        items:
+                          $ref: "#/$defs/ObjectProperties"
+      cids:
+        description: Список свойств сетевых соединений связанных с данным исследованием
+        type: object
+        properties:
+          patternProperties:
+            '^\d+$':
+              type: object
+              description: свойства соединения
+              properties:
+                caller:
+                  type: string
+                  format: url
+                  description: Адрес вызывающего
+                callee:
+                  type: string
+                  format: url
+                  description: Адрес получателя
+                t1:
+                  type: integer
+                  format: uint64
+                  description: Дата и время установки соединения
+                  x-units: milliseconds
+                t2:
+                  type: integer
+                  format: uint64
+                  description: Дата и время закрытия соединения
+                  x-units: milliseconds

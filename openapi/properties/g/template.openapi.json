@@ -1,0 +1,29 @@
+{
+    "openapi": "3.1.0",
+    "info": {
+        "title": "NS SOMI Properties",
+        "description": "",
+        "contact": {
+            "name": "API Support",
+            "url": "https://www.novoscript.ru/support",
+            "email": "support@novoscript.ru"
+        },
+        "version": "1.0.0"
+    },
+    "servers": [{
+        "url": "https://somi.novoscript.ru/api/properties"
+    }],
+    "security": [{
+        "bearerAuth": []
+    }],
+    "paths": {},
+    "components": {
+        "schemas": {},
+        "securitySchemes": {
+            "bearerAuth": {
+                "type": "http",
+                "scheme": "bearer"
+            }
+        }
+    }
+}

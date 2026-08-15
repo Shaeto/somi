@@ -1,0 +1,294 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/net/tcp/connection.h>
+#include <dcmtk/dcmnet/dcmtrans.h>
+#include <dcmtk/dcmdata/dcerror.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <dcmtk/ofstd/oferror.h>
+#include <errno.h>
+#include <stddef.h>
+#include <stdint.h>
+#include <sys/types.h>
+#include <somi/net/connection.h>
+#include <somi/net/layer.h>
+#include <memory>
+#include <string>
+#include <utility>
+
+namespace somi
+{
+
+namespace net
+{
+class Scheme;
+
+ConnectionTCP::ConnectionTCP(
+    int socketTimeout, std::shared_ptr<somi::net::Layer> tl, std::unique_ptr<DcmTransportConnection> tc)
+: m_socketTimeout(socketTimeout)
+, m_tl(tl)
+, m_tc(std::move(tc))
+, m_lastErrorCode(0)
+{
+}
+
+ConnectionTCP::ConnectionTCP(const somi::net::Scheme& transfer_scheme,
+    int socketTimeout,
+    std::shared_ptr<somi::net::Layer> tl,
+    std::unique_ptr<DcmTransportConnection> tc)
+: Connection(transfer_scheme)
+, m_socketTimeout(socketTimeout)
+, m_tl(tl)
+, m_tc(std::move(tc))
+, m_lastErrorCode(0)
+{
+}
+
+ConnectionTCP::~ConnectionTCP()
+{
+    ConnectionTCP::close();
+}
+
+OFCondition ConnectionTCP::serverSideHandshake()
+{
+    return EC_Normal;
+}
+
+OFCondition ConnectionTCP::clientSideHandshake()
+{
+    return EC_Normal;
+}
+
+OFCondition ConnectionTCP::renegotiate([[maybe_unused]] const char* newSuite)
+{
+    return EC_NotYetImplemented;
+}
+
+ssize_t ConnectionTCP::read(void* buf, size_t nbyte)
+{
+    if (!m_tc)
+        return -1;
+
+    ssize_t rc;
+    int stimeout = m_socketTimeout;
+
+    while (1)
+    {
+        rc = m_tc->read(buf, nbyte);
+
+        if (rc < 0)
+        {
+#ifdef HAVE_WINSOCK_H
+            m_lastErrorCode = WSAGetLastError();
+            if (m_lastErrorCode == WSAEINTR || m_lastErrorCode == WSAEWOULDBLOCK)
+#else
+            m_lastErrorCode = errno;
+            if (m_lastErrorCode == EINTR || m_lastErrorCode == EAGAIN || m_lastErrorCode == EWOULDBLOCK)
+#endif
+            {
+                while (stimeout > 0)
+                {
+                    if (networkDataAvailable(1))
+                        break;
+                    if (canContinue())
+                        stimeout--;
+                    else
+                        stimeout = 0;
+                }
+                if (stimeout > 0)
+                    continue;
+                m_lastErrorCode = ETIMEDOUT;
+            }
+            else if (m_lastErrorCode == 0)
+            {
+                // not possible ?
+                m_lastErrorCode = EIO;
+            }
+        }
+        else if (rc == 0)
+        {
+            m_lastErrorCode = ECONNABORTED;
+        }
+
+        break;
+    }
+
+    if (rc > 0)
+        updatePeerStatistics(static_cast<uint64_t>(rc), 0);
+
+    return rc;
+}
+
+ssize_t ConnectionTCP::write(void* buf, size_t nbyte)
+{
+    if (!m_tc || !buf)
+        return -1;
+
+    int stimeout = m_socketTimeout;
+    char* pdata = reinterpret_cast<char*>(buf);
+    size_t len = nbyte;
+
+    while (len > 0)
+    {
+        ssize_t rc = m_tc->write(reinterpret_cast<void*>(pdata), len);
+
+        if (rc <= 0)
+        {
+#ifdef HAVE_WINSOCK_H
+            m_lastErrorCode = WSAGetLastError();
+            if (m_lastErrorCode == WSAEINTR || m_lastErrorCode == WSAEWOULDBLOCK)
+#else
+            m_lastErrorCode = errno;
+            if (m_lastErrorCode == EINTR || m_lastErrorCode == EAGAIN || m_lastErrorCode == EWOULDBLOCK)
+#endif
+            {
+                while (stimeout > 0)
+                {
+                    if (networkReadyForWrite(1))
+                        break;
+                    if (canContinue())
+                        stimeout--;
+                    else
+                        stimeout = 0;
+                }
+                if (stimeout > 0)
+                    continue;
+
+                m_lastErrorCode = ETIMEDOUT;
+            }
+            else if (m_lastErrorCode == 0)
+            {
+                // not possible ?
+                m_lastErrorCode = EIO;
+            }
+            return rc;
+        }
+        len -= (static_cast<size_t>(rc) > len) ? len : static_cast<size_t>(rc);
+        pdata += (static_cast<size_t>(rc) > len) ? len : static_cast<size_t>(rc);
+    }
+    updatePeerStatistics(0, nbyte);
+    return static_cast<ssize_t>(nbyte);
+}
+
+bool ConnectionTCP::networkReadyForWrite(int timeout)
+{
+    if (!m_tc)
+        return false;
+
+    bool avail = false;
+    while (!avail && (timeout > 0))
+    {
+        avail = m_tc->networkReadyForWrite(1);
+
+        if (avail)
+            break;
+        if (canContinue())
+            timeout--;
+        else
+            timeout = 0;
+    }
+
+    return avail;
+}
+
+bool ConnectionTCP::networkDataAvailable(int timeout)
+{
+    if (!m_tc)
+        return false;
+
+    bool avail = false;
+    while (!avail && (timeout > 0))
+    {
+        avail = m_tc->networkDataAvailable(1);
+
+        if (avail)
+            break;
+        if (canContinue())
+            timeout--;
+        else
+            timeout = 0;
+    }
+
+    return avail;
+}
+
+int ConnectionTCP::getDataSizeAvailable()
+{
+    if (!m_tc)
+        return 0;
+
+    return m_tc->getDataSizeAvailable();
+}
+
+OFerror_code ConnectionTCP::getLastErrorCode()
+{
+    if (m_tc.get() == nullptr)
+        return OFerror_code(EINVAL, OFgeneric_category());
+
+    if (m_lastErrorCode)
+        return OFerror_code(m_lastErrorCode, OFsystem_category());
+
+    return m_tc->getLastErrorCode();
+}
+
+void ConnectionTCP::close()
+{
+    ConnectionTCP::closeTransportConnection();
+}
+
+void ConnectionTCP::closeTransportConnection()
+{
+    m_tc.reset();
+}
+
+std::string& ConnectionTCP::dumpConnectionParameters(std::string& str)
+{
+    if (m_tc)
+        return m_tc->dumpConnectionParameters(str);
+    return str;
+}
+
+bool ConnectionTCP::isTransparentConnection()
+{
+    return true;
+}
+
+OFCondition ConnectionTCP::getConnectionAddressName(std::string& str)
+{
+    if (m_tc.get() == nullptr)
+        return EC_IllegalCall;
+    return m_tc->getConnectionAddressName(str);
+}
+
+unsigned long ConnectionTCP::getPeerCertificateLength()
+{
+    return 0;
+}
+
+unsigned long ConnectionTCP::getPeerCertificate(void* /* buf */, unsigned long /* bufLen */)
+{
+    return 0;
+}
+
+int ConnectionTCP::getTransferTimeout() const
+{
+    return m_socketTimeout;
+}
+
+}
+}

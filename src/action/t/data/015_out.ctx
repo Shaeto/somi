@@ -1,0 +1,32 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"dicom" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080005\":{\"vr\":\"CS\",\"Value\":[\"ISO_IR 100\"]},\"00080050\":{\"vr\":\"SH\",\"Value\":[\"ORDER-000001\"]},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Hello^World\"}]},\"00100020\":{\"vr\":\"LO\",\"Value\":[\"PATIENT123456789\"]},\"00100030\":{\"vr\":\"DA\",\"Value\":[\"20110101\"]},\"00100040\":{\"vr\":\"CS\"},\"0020000D\":{\"vr\":\"UI\",\"Value\":[\"1.2.643.2.133.3.1.4.8323329.13405.1758386472.240667\"]},\"00321060\":{\"vr\":\"LO\"},\"00400100\":{\"vr\":\"SQ\",\"Value\":[{\"00080060\":{\"vr\":\"CS\",\"Value\":[\"CR\"]},\"00400001\":{\"vr\":\"AE\",\"Value\":[\"MODALITY_AE\"]},\"00400002\":{\"vr\":\"DA\",\"Value\":[\"20250102\"]},\"00400003\":{\"vr\":\"TM\",\"Value\":[\"105959\"]},\"00400007\":{\"vr\":\"LO\"},\"00400009\":{\"vr\":\"SH\"}}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "dicom"
+			},
+			"hl7" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/hl7-v2",
+						"url" : "data:application/hl7-v2,MSH|^~\\&\rPID|||PATIENT123456789^5||Hello^World||20110101\rOBR|1|2156286||MRSHLR-C^MR Shoulder right wo/contrast|||||||||R/O RCT VS TENDONITIS|||TBU^BUTLER JR. MD^THOMAS^E^^^||\rTQ1|||||||20250102135959+0300\r",
+						"urn" : "urn:somi:hl7:message:0"
+					}
+				],
+				"name" : "hl7"
+			}
+		}
+	}
+}

@@ -1,0 +1,153 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/userAccountTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "auditor" : "somi::props::Auditors::UserAccount",
+   "confirmation" : [
+      "idp",
+      "name",
+      "email",
+      "fullname"
+   ],
+   "description" : "User accounts",
+   "list" : [
+      "name",
+      "enabled",
+      "email",
+      "fullname",
+      "last-sign-in"
+   ],
+   "order" : [
+      "uid",
+      "idp",
+      "name",
+      "password",
+      "fullname",
+      "email",
+      "enabled",
+      "can-edit-own-record",
+      "require-change-password",
+      "locale",
+      "location",
+      "comment",
+      "last-sign-in"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "can-edit-own-record" : {
+         "default" : true,
+         "description" : "Allows users to manage their own account record",
+         "title" : "Can manage own account",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "require-change-password" : {
+         "default" : true,
+         "description" : "Require user to change password",
+         "format" : "password",
+         "title" : "Require user to change password",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "name" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Username",
+         "maxLength" : 255,
+         "minLength" : 1,
+         "title" : "Username",
+         "type" : "string"
+      },
+      "email" : {
+         "description" : "Email address",
+         "maxLength" : 255,
+         "title" : "Email Address",
+         "type" : "string"
+      },
+      "fullname" : {
+         "description" : "User full name",
+         "maxLength" : 255,
+         "title" : "Full name",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Account enable status",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "locale" : {
+         "default" : "default",
+         "description" : "User preferred language and region settings",
+         "enum" : [ "default", "en_EN", "ru_RU" ],
+         "title" : "Locale",
+         "type" : "string",
+         "widget" : "somi.widgets.control.locale"
+      },
+      "idp" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication Source",
+         "default" : "Local",
+         "maxLength" : 255,
+         "title" : "Authentication Source",
+         "type" : "string"
+      },
+      "password" : {
+         "class" : "somi::crypto::PBKDF2_HMAC_String",
+         "description" : "Password",
+         "format" : "password",
+         "help" : "Leave the password empty to keep it unchanged.",
+         "maxLength" : 64,
+         "title" : "Password",
+         "type" : "string",
+         "createAllowed" : true,
+         "writeAllowed" : true
+      },
+      "last-sign-in" : {
+         "default" : 0,
+         "description" : "User account last sign-in date",
+         "format": "date-time",
+         "readAllowed" : true,
+         "title" : "Last Sign-In",
+         "type" : "string"
+      },
+      "last-password-change" : {
+         "default" : 0,
+         "description" : "User account last password change date",
+         "format": "date-time",
+         "readAllowed" : true,
+         "title" : "Last password change",
+         "type" : "string"
+      },
+      "location" : {
+         "description" : "User's location",
+         "maxLength" : 255,
+         "title" : "Location",
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "name"
+   ],
+   "uniqueKeys" : [
+      "name"
+   ],
+   "title" : "User accounts",
+   "type" : "object",
+   "scope" : "somi:identity:user"
+}

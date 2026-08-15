@@ -1,0 +1,56 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"document 1" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"PATIENT^1^NAME\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "document 1"
+			},
+			"document 3" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"PATIENT^1^NAME\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "document 3"
+			},
+			"document 4" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"PATIENT^2^NAME\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "document 4"
+			},
+			"document 5" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "text/plain",
+						"url" : "data:text/plain,1234567890",
+						"urn" : "urn:somi:string:0"
+					}
+				],
+				"name" : "document 5"
+			}
+		}
+	}
+}

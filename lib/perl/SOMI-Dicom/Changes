@@ -1,0 +1,9 @@
+Revision history for Perl extension SOMI::Dicom.
+
+0.02  Fri Jun 22 20:00:00 2012
+	- implemented dcmtk class wrappers for DcmFileFormat, DcmDataset, DcmItem, DcmElement and DcmSequenceOfItems
+
+0.01  Thu Oct 20 18:22:54 2011
+	- original version; created by h2xs 1.23 with options
+		-An SOMI::Dicom -F '-DHAVE_CONFIG_H -DPTHREADS -D_REENTRANT' dcmtk/dcmdata/dcfilefo.h
+

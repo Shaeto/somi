@@ -1,0 +1,9 @@
+#!/usr/bin/sh
+
+PID=`pidof somid`
+
+if [ "$PID" ]; then
+  for f in `find /proc/$PID/task/ -name "status"` ; do
+    grep -e "^Name:" $f | awk '{print $2}'
+  done
+fi

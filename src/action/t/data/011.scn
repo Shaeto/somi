@@ -1,0 +1,22 @@
+# механизм ключевых значений (KEYVALUE)
+
+SET HL7["MSH-15"] = "UNICODE UTF-8"
+
+# создаем значения с периодом жизни 60 секунд
+SET KEYVALUE["Моя прелесть", 60] = "Кольцо"
+SET KEYVALUE["test_StudyUid", 60] = "1.2.3.4.5.6.7.8.9.0"
+
+SET HL7["PID-5"] = KEYVALUE["Моя прелесть"]
+SET DICOM["StudyInstanceUID"] = KEYVALUE["test_StudyUid"]
+
+# обращаемся к ключу "test_SeriesUid" указав значение по умолчанию которое мы хотим получить в случае отсутствия ключа
+SET DICOM["SeriesInstanceUID"] = KEYVALUE["test_SeriesUid", KEYVALUE["test_StudyUid"] + ".123"]
+
+# тоже что выше но приводит еще и к созданию ключевого значения содержащего то что мы указали как значение по умолчанию!!!
+SET DICOM["SOPInstanceUID"] = KEYVALUE["test_ObjectUid", KEYVALUE["test_StudyUid"] + ".123.0.1", 60]
+
+# проверяем утверждение данное выше
+SET HL7["PID-19"] = KEYVALUE["test_ObjectUid"]
+
+# а вот "test_SeriesUid" должно остаться несуществующим
+SET HL7["PID-18"] = KEYVALUE["test_SeriesUid", "нет его"]

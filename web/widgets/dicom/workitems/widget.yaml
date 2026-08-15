@@ -1,0 +1,23 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# DICOM Worklist
+---
+widget:
+  - name: somi.widgets.workitems
+    package: SOMI::Widgets::DICOM::WorkItems
+    title: Worklist
+    view:
+      handler: draw_list
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+      svg:
+        - chevron-compact-right
+        - chevron-compact-down
+
+  - name: somi.widgets.workitems.details
+    package: SOMI::Widgets::DICOM::WorkItems
+    view:
+      handler: draw_workitem_details

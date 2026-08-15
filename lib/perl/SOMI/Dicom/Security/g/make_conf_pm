@@ -1,0 +1,108 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use Mojo::File;
+use Mojo::DOM;
+use POSIX qw(strftime);
+
+use feature 'say';
+
+my $path  = Mojo::File->new( $ARGV[0] );
+my $bytes = $path->slurp;
+die 'Failed to read definition file: ' . $ARGV[0] unless defined($bytes);
+
+my $dom = Mojo::DOM->new($bytes);
+
+my $link  = $dom->find('#table_E\.1-1')->first;
+my $table = $link->parent->find('table')->first;
+
+my ( @columns, @data );
+
+$table->find('thead tr th')->each(
+    sub {
+        my $hdr  = shift;
+        my $name = $hdr->all_text;
+        $name =~ s/^\s*//g;
+        $name =~ s/\s*$//g;
+        push @columns, $name;
+    }
+);
+
+$table->find('tbody tr')->each(
+    sub {
+        my $row = shift;
+        my @cols;
+        $row->find('td')->each(
+            sub {
+                my $td    = shift;
+                my $value = $td->all_text;
+                $value =~ s/[^\w\(\)-_\[\] ]//g;
+                $value =~ s/^\s*//g;
+                $value =~ s/\s*$//g;
+                push @cols, $value;
+            }
+        );
+        push @data, \@cols;
+    }
+);
+
+print <<EOF;
+package SOMI::Dicom::Security::Confidentiality;
+
+use strict;
+use warnings;
+
+# DICOM PS 3.15-2025, Table E.1-1
+# Application Level Confidentiality Profile Attributes
+# adopted by evgeny.sabelskiy\@yandex.ru
+
+# D – replace with a non-zero length value that may be a dummy value and consistent with the VR
+# Z – replace with a zero length value, or a non-zero length value that may be a dummy value and consistent with the VR
+# X – remove
+# K – keep (unchanged for non-sequence attributes, cleaned for sequences)
+# C – clean, that is replace with values of similar meaning known not to contain identifying information and consistent with the VR
+# U – replace with a non-zero length UID that is internally consistent within a set of Instances
+# Z/D – Z unless D is required to maintain IOD conformance (Type 2 versus Type 1)
+# X/Z – X unless Z is required to maintain IOD conformance (Type 3 versus Type 2)
+# X/D – X unless D is required to maintain IOD conformance (Type 3 versus Type 1)
+# X/Z/D – X unless Z or D is required to maintain IOD conformance (Type 3 versus Type 2 versus Type 1)
+# X/Z/U* - X unless Z or replacement of contained instance UIDs (U) is required to maintain IOD conformance (Type 3 versus Type 2 versus Type 1 sequences containing UID references)
+
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . '] из ' . $ARGV[0] . "\n";
+print "\n";
+
+say 'our %AppLevelConfProfileAttrs = (';
+say '    Tag => [';
+for ( my $i = 0 ; $i < scalar(@columns) ; $i++ ) {
+    my $s = $columns[$i];
+    $s =~ s/'/\\'/g;
+    say '        \'' . $s . '\'' . ( $i != ( scalar(@columns) - 1 ) ? ',' : '' );
+}
+say '    ],';
+
+for ( my $i = 0 ; $i < scalar(@data) ; $i++ ) {
+    say '    \'' . $data[$i]->[1] . '\' => [';
+    my $s = $data[$i]->[0];
+    $s =~ s/'/\\'/g;
+    say '        \'' . $s . '\',';
+    print '        ';
+    for ( my $j = 1 ; $j < scalar( @{ $data[$i] } ) ; $j++ ) {
+        $s = $data[$i]->[$j];
+        $s =~ s/'/\\'/g;
+        print '\'' . $s . '\'' . ( $j != ( scalar( @{ $data[$i] } ) - 1 ) ? ', ' : '' );
+    }
+    print "\n";
+    print '    ]';
+    if ( $i != ( scalar(@data) - 1 ) ) {
+        print ',';
+    }
+    print "\n";
+}
+say ');';
+
+print "\n1;\n";

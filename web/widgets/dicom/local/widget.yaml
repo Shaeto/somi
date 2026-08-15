@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# локальных DICOM устройств НС-СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.aeLocalTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Local::List
+    # строка для отображения в заголовке
+    title: DICOM services
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.aeLocalTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Local::List
+    # строка для отображения в заголовке
+    title: "View DICOM service"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.aeLocalTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Local::List
+    # строка для отображения в заголовке
+    title: "Add DICOM service"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.aeLocalTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Local::List
+    # строка для отображения в заголовке
+    title: "Edit DICOM service"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

@@ -1,0 +1,17 @@
+[Unit]
+Description=somi audit service
+Wants=dcmipcd.service
+After=dcmipcd.service
+
+[Service]
+Type=simple
+User=somi
+Group=somi
+RemainAfterExit=yes
+SyslogIdentifier=dcmauditd
+PIDFile=/run/somi/dcmauditd.pid
+PermissionsStartOnly=true
+ExecStart=/usr/sbin/dcmauditd
+
+[Install]
+WantedBy=multi-user.target

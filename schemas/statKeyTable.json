@@ -1,0 +1,129 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/statKeyTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "comment"
+   ],
+   "description" : "Management table of statistical user data templates.",
+   "list" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "condition",
+      "key-format",
+      "enabled",
+      "comment"
+   ],
+   "order" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "condition",
+      "enabled",
+      "key-format",
+      "increment",
+      "comment"
+   ],
+   "properties" : {
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The statistics condition expression.",
+         "maxLength" : 16384,
+         "subid" : 16,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 2,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "dst-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The destination device network address.",
+         "maxLength" : 1024,
+         "subid" : 7,
+         "title" : "Destination",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.target.address.condition"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "This flag status defines whether this statistics accumulation is allowed (true)\n\t\tor forbidden (false).",
+         "subid" : 17,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "key-format" : {
+         "description" : "Defines the key format of statistical value.",
+         "maxLength" : 1024,
+         "subid" : 3,
+         "title" : "Format",
+         "type" : "string"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The local device network address.",
+         "maxLength" : 1024,
+         "subid" : 6,
+         "title" : "Service",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.local.address.condition"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The source device network address.",
+         "maxLength" : 1024,
+         "subid" : 5,
+         "title" : "Source",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.remote.address.condition"
+      },
+      "trigger" : {
+         "description" : "Defines Event event that changes statistical value.",
+         "enum" : [
+            "urn:somi:event:storage:dicom:object:new",
+            "urn:somi:event:storage:dicom:study:new",
+            "urn:somi:event:storage:hl7:message:new",
+            "urn:somi:event:storage:dicom:object:dup",
+            "urn:somi:event:storage:dicom:study:dup",
+            "urn:somi:event:router:dicom:object:sent",
+            "urn:somi:event:router:dicom:study:sent",
+            "urn:somi:event:router:hl7:message:sent"
+         ],
+         "subid" : 4,
+         "title" : "Event",
+         "type" : "string",
+         "widget" : "somi.widgets.control.select.statistics.trigger"
+      },
+      "increment" : {
+         "default" : 1,
+         "description" : "Value delta of statistical value after the even occurred.",
+         "minimum" : 1,
+         "subid" : 18,
+         "title" : "Increment",
+         "type" : "integer"
+      }
+   },
+   "required" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "key-format",
+      "increment"
+   ],
+   "title" : "statKeyTable",
+   "type" : "object",
+   "scope" : "somi:statkey"
+}

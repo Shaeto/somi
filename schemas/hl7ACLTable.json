@@ -1,0 +1,78 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/hl7ACLTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "remote-address",
+      "local-address",
+      "access-mode"
+   ],
+   "description" : "HL7 Access Level Table.",
+   "list" : [
+      "remote-address",
+      "local-address",
+      "access-mode",
+      "enabled"
+   ],
+   "order" : [
+      "remote-address",
+      "local-address",
+      "access-mode"
+   ],
+   "properties" : {
+      "access-mode" : {
+         "default" : "noAccess",
+         "description" : "Access mode.",
+         "enum" : [
+            "noAccess",
+            "readOnly",
+            "writeOnly",
+            "readWrite"
+         ],
+         "subid" : 5,
+         "title" : "Access mode",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.scp.acl.mode"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "HL7 Local device network address",
+         "maxLength" : 255,
+         "minLength" : 4,
+         "subid" : 3,
+         "title" : "Service address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.local.address.condition"
+      },
+      "remote-address" : {
+         "class" : "somi::net::Address",
+         "description" : "HL7 remove device network address",
+         "maxLength" : 255,
+         "minLength" : 4,
+         "subid" : 2,
+         "title" : "Remote address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.remote.address.condition"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Disables / Enables the current ACL rule",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "remote-address",
+      "local-address",
+      "access-mode"
+   ],
+   "title" : "hl7ACLTable",
+   "type" : "object",
+   "scope" : "somi:hl7:acl"
+}

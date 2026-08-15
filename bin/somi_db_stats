@@ -1,0 +1,23 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use POSIX qw(strftime);
+
+use DateTime::TimeZone;
+
+use SOMI::Model::Router;
+use SOMI::Utils::DateTime;
+
+my $config = SOMI::Model::Router->new->config;
+die "Failed to create config session\n" unless $config;
+
+my $sysUpTime = $config->get_scalar('sysUpTime');
+die $config->last_error . "\n" unless $sysUpTime;
+
+my $somiUpTime = $config->get_scalar('somiUpTime');
+
+print "$sysUpTime $somiUpTime\n";

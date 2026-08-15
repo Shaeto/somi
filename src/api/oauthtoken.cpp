@@ -1,0 +1,452 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/api/oauthtoken.h>
+#include <somi/api/utils.h>
+#include <somi/utils/strutil.h>
+#include <somi/utils/decode.h>
+#include <somi/globals.h>
+#include <somi/properties/library.h>
+#include <somi/authman.h>
+#include <somi/properties/man.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <somi/logfactory.h>
+#include <somi/properties/clientaccounttable.h>
+#include <somi/properties/entities.h>
+#include <somi/properties/entity.h>
+#include <somi/properties/groupaccesstable.h>
+#include <somi/properties/index.h>
+#include <somi/properties/oauthaccessentry.h>
+#include <somi/properties/oauthaccesstable.h>
+#include <somi/properties/useraccountentry.h>
+#include <somi/properties/useraccounttable.h>
+#include <somi/utils/utils.h>
+#include <somi/webapi/webapi.h>
+#include <algorithm>
+#include <ctime>
+#include <exception>
+#include <functional>
+#include <utility>
+#include <vector>
+
+#include "json/value.h"
+#include "json/writer.h"
+
+namespace somi
+{
+namespace api
+{
+
+using namespace std::literals;
+
+SomiWebOAuthTokenHandler::SomiWebOAuthTokenHandler(somi::props::Persistence& persistence)
+: m_scopes(somi::access::SCOPE_ANY)
+, m_persistence(persistence)
+{
+}
+
+SomiWebOAuthTokenHandler::~SomiWebOAuthTokenHandler()
+{
+}
+
+void SomiWebOAuthTokenHandler::audit(std::string_view message) const
+{
+    somiLOG_AUDIT(message);
+}
+
+bool SomiWebOAuthTokenHandler::reportError(
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+{
+    Json::Value j;
+
+    j["error"] = text;
+    if (detail.size())
+    {
+        j["error_description"] = detail;
+        _somiVLOG_ERR("%d - %s [%s]", status_code, text.c_str(), detail.c_str());
+    }
+    else
+    {
+        _somiVLOG_ERR("%d - %s", status_code, text.c_str());
+    }
+
+    return rsp.reportErrorJson(status_code, j);
+}
+
+bool SomiWebOAuthTokenHandler::waPost(
+    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+{
+    StopWatch(*this, credential, req);
+
+    std::string grant_type = req.param("grant_type");
+    if (grant_type == "password")
+    {
+        // проверяем разрешение на доступ от системы защиты
+        if (unsigned int block_timer = getAuthorisationManager()->blocked(req.remote_addr(), "userAccountTable"))
+        {
+            return reportError(rsp, 403, "invalid_request", 0, "blocked for " + std::to_string(block_timer) + " seconds");
+        }
+
+        std::string username = req.param("username");
+        std::string password = req.param("password");
+        std::string client_id = req.param("client_id");
+
+        if (client_id.empty())
+            return reportError(rsp, 400, "invalid_request", 0, "A required parameter \"client_id\" is missing");
+
+        somi::props::OauthAccessEntry tokens;
+        somi::access::Scopes scopes_;
+
+        bool acc_found = false;
+        bool acc_enabled = false;
+        bool password_valid = false;
+        bool required_change_password = false;
+
+        std::time_t acc_prevLoginTime;
+        somi::props::UserAccountTable::index_type acc_index;
+        std::string acc_uid;
+
+        m_persistence.get_userAccountTable().getByName(username,
+            [&client_id,
+                &username,
+                &password,
+                &required_change_password,
+                &acc_found,
+                &password_valid,
+                &acc_enabled,
+                &acc_prevLoginTime,
+                &acc_index,
+                &acc_uid,
+                &tokens,
+                &scopes_](const auto& index, const auto& entry)
+            {
+                acc_found = true;
+                acc_index = index;
+                acc_uid = entry.uid;
+                if (entry.password == password)
+                {
+                    acc_enabled = entry.enabled;
+                    acc_prevLoginTime = entry.lastSignIn;
+
+                    password_valid = true;
+
+                    required_change_password = entry.requireChangePassword;
+
+                    tokens.client_id = client_id;
+                    tokens.auth_id = username;
+                    tokens.auth_role = "user";
+                    tokens.preferred_username = entry.name;
+
+                    tokens.auth_name = entry.fullname;
+                    tokens.auth_email = entry.email;
+                    if (entry.locale != somi::props::UserAccountEntry::Locale::kDefault)
+                        tokens.auth_locale = somi::props::UserAccountEntry::Locale_to_string_view(entry.locale);
+
+                    // даем пользователю доступ до openid профиля
+                    scopes_.assign(somi::access::Scope({ { "openid" } }, somi::access::Permission::Empty));
+                    scopes_.assign(somi::access::Scope({ { "profile" } }, somi::access::Permission::Empty));
+                    scopes_.assign(somi::access::Scope({ { "email" } }, somi::access::Permission::Empty));
+
+                    // даем доступ до записи с данными пользователя
+                    scopes_.assign(somi::access::Scope({ { "somi"s }, { "identity"s }, { "user"s }, { (std::string) index } },
+                        entry.canEditOwnRecord ? somi::access::Permission::Write : somi::access::Permission::Read));
+                }
+            });
+
+        if (!acc_found)
+        {
+            // сообщаем об атаке на таблицу пользователей
+            auto block_time = getAuthorisationManager()->attacked(req.remote_addr(), "userAccountTable");
+
+            std::string msg = "unknown user account name";
+
+            if (block_time)
+                msg += ", caller blocked for " + std::to_string(block_time) + " seconds";
+
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username + "\" \"CREATE ACCESS TOKEN\" " + msg);
+
+            return reportError(rsp, 400, "invalid_request", 0, "The provided credentials are invalid, expired or disabled");
+        }
+
+        if (!password_valid)
+        {
+            // сообщаем об атаке на таблицу пользователей
+            auto block_time = getAuthorisationManager()->attacked(req.remote_addr(), "userAccountTable");
+
+            std::string msg = "incorrect password";
+
+            if (block_time)
+                msg += ", caller blocked for " + std::to_string(block_time) + " seconds";
+
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username + "\" \"CREATE ACCESS TOKEN\" " + msg);
+
+            return reportError(rsp, 400, "invalid_request", 0, "The provided credentials are invalid, expired or disabled");
+        }
+
+        if (!acc_enabled)
+        {
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username
+                + "\" \"CREATE ACCESS TOKEN\" disabled account");
+            return reportError(rsp, 400, "invalid_request", 0, "The provided credentials are invalid, expired or disabled");
+        }
+
+        if (!required_change_password)
+        {
+            m_persistence.get_groupAccessTable().getEach(
+                [&acc_uid, &scopes_](const auto& index, const auto& entry) -> bool
+                {
+                    if (!entry.enabled)
+                        return true;
+
+                    if (std::any_of(entry.members.cbegin(),
+                            entry.members.cend(),
+                            [&acc_uid](const auto& m)
+                            {
+                                return m == acc_uid;
+                            }))
+                    {
+                        scopes_.assign(entry.roles);
+                    }
+                    return true;
+                });
+        }
+        else
+        {
+            // указываем окружению что требуется запустить приложение смены пароля пользователя
+            scopes_.assign(somi::access::Scope({ { "somi", "app", "change_password" } }, somi::access::Permission::Empty));
+
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username
+                + "\" \"CREATE ACCESS TOKEN\" group permissions are not assigned because user is required to change password");
+        }
+
+        unsigned int access_token_expires_in = getAuthorisationManager()->accessTokenExpiresIn(client_id);
+        unsigned int refresh_token_expires_in = getAuthorisationManager()->refreshTokenExpiresIn(client_id);
+
+        tokens.issuer = "somi";
+
+        tokens.client_id = client_id;
+        tokens.auth_id = username;
+        tokens.auth_role = "user";
+        tokens.auth_addr = req.remote_addr();
+
+        tokens.access_token = getAuthorisationManager()->make_token();
+        tokens.issued = std::time(nullptr);
+        tokens.expires = tokens.issued + access_token_expires_in;
+
+        tokens.refresh_token = getAuthorisationManager()->make_token();
+        tokens.rt_issued = std::time(nullptr);
+        tokens.rt_expires = tokens.issued + refresh_token_expires_in;
+
+        tokens.scopes = std::move(scopes_.list());
+
+        if (m_persistence.get_oauthAccessTable()
+                .add(
+                    [&tokens](const auto& index, auto& entry, auto& creator) -> OFCondition
+                    {
+                        entry = tokens;
+                        creator = "somi";
+                        return EC_Normal;
+                    })
+                .bad())
+        {
+            std::string detail = "failed to issue tokens for index " + (std::string) acc_index;
+
+            _somiLOG_ERR(
+                "\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username + "\" \"CREATE ACCESS TOKEN\" " + detail);
+
+            return reportError(rsp, 400, "internal_error", 0, detail);
+        }
+
+        std::time_t acc_curLoginTime;
+
+        if (m_persistence.get_userAccountTable()
+                .update(acc_index,
+                    [&acc_curLoginTime](const auto& index, auto& entry) -> bool
+                    {
+                        acc_curLoginTime = std::time(nullptr);
+                        entry.lastSignIn = acc_curLoginTime;
+                        return true;
+                    })
+                .bad())
+        {
+            _somiLOG_ERR("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username
+                + "\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index " + (std::string) acc_index);
+        }
+
+        Json::Value answer;
+
+        try
+        {
+            answer["access_token"] = tokens.access_token;
+            answer["token_type"] = "Bearer";
+            // answer["issued_token_type"] = "urn:ietf:params:oauth:token-type:access_token";
+            answer["expires_in"] = access_token_expires_in;
+            answer["refresh_token"] = tokens.refresh_token;
+            answer["refresh_token_expires_in"] = refresh_token_expires_in;
+            answer["scope"] = somi::access::to_string(tokens.scopes);
+
+            {
+                // уведомляем аудитора о факте создания новых токенов доступа
+                std::string msg;
+
+                Json::StreamWriterBuilder builder;
+                builder.settings_["emitUTF8"] = true;
+                msg = Json::writeString(builder, answer);
+
+                audit(
+                    "\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username + "\" \"CREATE ACCESS TOKEN\" " + msg);
+            }
+        }
+        catch (const std::exception& e)
+        {
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username
+                + "\" \"CREATE ACCESS TOKEN\" internal error");
+            return rsp.reportInternalError();
+        }
+
+        rsp.status_code(200);
+        return rsp.replyJson(answer);
+    }
+    else if (grant_type == "refresh_token"sv)
+    {
+        // клиент желает обновить токен доступа
+
+        std::string refresh_token = req.param("refresh_token");
+        std::string client_id = req.param("client_id");
+        Json::Value answer;
+        OFCondition cond = getAuthorisationManager()->auth_refresh_token(req.remote_addr(),
+            client_id,
+            refresh_token,
+            [&answer](const auto& access_token,
+                auto access_token_expires_in,
+                const auto& refresh_token,
+                auto refresh_token_expires_in,
+                const auto& scopes)
+            {
+                answer["access_token"] = access_token;
+                answer["token_type"] = "Bearer";
+                answer["expires_in"] = access_token_expires_in;
+                answer["refresh_token"] = refresh_token;
+                answer["refresh_token_expires_in"] = refresh_token_expires_in;
+                answer["scope"] = std::string(scopes);
+            });
+
+        if (cond.bad())
+        {
+            return reportError(rsp, 400, "invalid_request", 0, cond.text());
+        }
+
+        try
+        {
+            // уведомляем аудитора о факте обновления токенов доступа
+            std::string msg;
+
+            Json::StreamWriterBuilder builder;
+            builder.settings_["emitUTF8"] = true;
+            msg = Json::writeString(builder, answer);
+
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + refresh_token + "\" \"REFRESH TOKEN\" " + msg);
+        }
+        catch (const std::exception& e)
+        {
+            audit("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + refresh_token
+                + "\" \"REFRESH TOKEN\" internal error");
+            return rsp.reportInternalError();
+        }
+
+        rsp.status_code(200);
+        return rsp.replyJson(answer);
+    }
+    else if (grant_type == "client_credentials"sv)
+    {
+        std::string client_id = req.param("client_id");
+        std::string client_secret = req.param("client_secret");
+
+        if (client_id.empty())
+        {
+            // пытаемся получить из заголовка Authorization
+            std::string auth = req.header("Authorization"s);
+            if (auth.length())
+            {
+                if (auth.substr(0, 6) == "Basic "sv)
+                {
+                    const std::string basic_auth = auth.substr(6);
+                    try
+                    {
+                        auto auth_req_data_len = Base64DecodeGetLength(basic_auth.length());
+                        std::string auth_req_data(auth_req_data_len, '\0');
+                        Base64Decode(auth_req_data.data(), basic_auth.c_str(), basic_auth.length());
+
+                        auto basic_auth_params = somi::strutil::split(auth_req_data, ":"sv);
+                        if (basic_auth_params.size() == 2)
+                        {
+                            client_id = basic_auth_params[0];
+                            client_secret = basic_auth_params[1];
+                        }
+                    }
+                    catch (const std::exception& e)
+                    {
+                    }
+                }
+            }
+        }
+
+        if (client_id.empty())
+        {
+            if (debugLevelVerbosity())
+            {
+                _somiVLOG_DEBUG("oauth2::client_credentials %s", req.info().c_str());
+            }
+            return reportError(rsp, 400, "invalid_request", 0, "A required parameter \"client_id\" is missing");
+        }
+
+        Json::Value answer;
+        OFCondition cond = getAuthorisationManager()->auth_by_secret(req.remote_addr(),
+            client_id,
+            client_id,
+            client_secret,
+            [&answer](somi::access::Credential&& credential)
+            {
+                answer["access_token"] = credential.get_access_token();
+                answer["token_type"] = "Bearer";
+                // answer["issued_token_type"] = "urn:ietf:params:oauth:token-type:access_token";
+                answer["expires_in"] = credential.get_access_token_expires_in();
+                answer["refresh_token"] = credential.get_refresh_token();
+                answer["refresh_token_expires_in"] = credential.get_refresh_token_expires_in();
+                answer["scope"] = std::string{ credential.scopes() };
+            });
+
+        if (cond.bad())
+        {
+            return reportError(rsp, 400, "invalid_request", 0, cond.text());
+        }
+        rsp.status_code(200);
+        return rsp.replyJson(answer);
+    }
+    else if (grant_type == "authorization_code"sv) {}
+
+    if (grant_type.empty())
+    {
+        return reportError(rsp, 400, "invalid_request", 0, "A required parameter \"grant_type\" is missing");
+    }
+
+    return reportError(rsp, 400, "invalid_request");
+}
+
+}
+}

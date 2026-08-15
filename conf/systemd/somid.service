@@ -1,0 +1,15 @@
+[Unit]
+Description=somi dicom router
+Wants=dcmipcd.service
+After=dcmipcd.service
+
+[Service]
+Type=forking
+PIDFile=/run/somi/somid.pid
+EnvironmentFile=-/etc/sysconfig/somid
+PermissionsStartOnly=true
+ExecStart=/usr/sbin/somid --daemon -p /run/somi/somid.pid -u somi
+Restart=on-abort
+
+[Install]
+WantedBy=multi-user.target

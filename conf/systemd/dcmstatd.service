@@ -1,0 +1,17 @@
+[Unit]
+Description=somi statistics service
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+User=somi
+Group=somi
+RemainAfterExit=yes
+SyslogIdentifier=dcmstatd
+PIDFile=/run/somi/dcmstatd.pid
+PermissionsStartOnly=true
+ExecStart=/usr/sbin/dcmstatd
+
+[Install]
+WantedBy=multi-user.target

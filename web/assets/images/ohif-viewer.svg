@@ -1,0 +1,8 @@
+<svg width="16" height="16" fill="currentColor" preserveAspectRatio="xMinYMin meet" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+ <g fill="none" stroke="currentColor" stroke-width="1.2299px">
+  <rect id="e1_rectangle" x=".61495" y=".61495" width="6.2701" height="6.2701" rx=".8899" ry=".87595"/>
+  <rect id="e2_rectangle" x="9.1149" y=".61495" width="6.2701" height="6.2701" rx=".8899" ry=".87595"/>
+  <rect id="e3_rectangle" x=".61495" y="9.1149" width="6.2701" height="6.2701" rx=".8899" ry=".87595"/>
+  <rect id="e4_rectangle" x="9.1149" y="9.1149" width="6.2701" height="6.2701" rx=".8899" ry=".87595"/>
+ </g>
+</svg>

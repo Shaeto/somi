@@ -1,0 +1,30 @@
+#!/usr/bin/sh
+
+if [ $# -lt 4 ] ; then
+  echo "Usage: $0 [file name] [signer file name] [days] [subj]"
+  exit 255
+fi
+
+DIR=$(dirname "$0")
+CERTFILE=$1
+SIGNERCERT=$2
+DAYS=$3
+BITS=4096
+SUBJ=$4
+
+SIGNER_CERT_FILE="/var/lib/somi/pki/tls/certs/$SIGNERCERT.crt"
+SIGNER_KEY_FILE="/var/lib/somi/pki/tls/private/$SIGNERCERT.key"
+
+# generate a private key
+openssl genrsa -out $CERTFILE.key $BITS
+
+# make a certificate request
+openssl req -new -key $CERTFILE.key -out $CERTFILE.csr -subj "$SUBJ"
+
+# sign csr
+echo "$SIGNER_CERT_FILE     $SIGNER_KEY_FILE        $CERTFILE.csr       $CERTFILE.crt" >> /var/run/somi/cert_log.log
+openssl x509 -req -CA $SIGNER_CERT_FILE -CAkey $SIGNER_KEY_FILE -in $CERTFILE.csr -out $CERTFILE.crt -extfile "$DIR/signed_router_cert.conf" -extensions usr_cert -days "$DAYS" -set_serial 01
+
+# remove crs file
+rm -f $CERTFILE.csr
+

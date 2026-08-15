@@ -1,0 +1,595 @@
+# глобальная переменная для получения результатов выполнения функций
+somi_func_results=()
+
+## @fn somi_cli_cmd()
+## @brief возвращает массив содержащий команду somi-cli и минимально необходимый набор опций
+somi_cli_cmd() {
+  somi_func_results=("/usr/bin/somi-cli")
+}
+
+## @fn somi_cli()
+## @brief вызов интерпретатора команд SOMI
+## @param $@ набор команд для исполнения
+somi_cli() {
+  somi_cli_cmd
+  somi_func_results+=("$1")
+  "${somi_func_results[@]}"
+}
+
+log_begin_msg_pre() { :; }
+log_begin_msg_post() { :; }
+log_end_msg_pre() { :; }
+log_end_msg_post() { :; }
+log_action_msg_pre() { :; }
+log_action_msg_post() { :; }
+
+log_begin_msg() {
+  log_begin_msg_pre "$@"
+  if [ -z "${1:-}" ]; then
+    return 1
+  fi
+  echo -n "$@" || true
+  log_begin_msg_post "$@"
+}
+
+log_end_msg() {
+  # If no arguments were passed, return
+  if [ -z "${1:-}" ]; then
+    return 1
+  fi
+
+  log_end_msg_pre "$@"
+
+  if [ $1 -eq 0 ]; then
+    echo "." || true
+  elif [ $1 -eq 255 ]; then
+    echo " (warning)." || true
+  else
+    echo " failed!" || true
+  fi
+  log_end_msg_post "$@"
+  return $1
+}
+
+log_success_msg() {
+  if [ -n "${1:-}" ]; then
+    log_begin_msg "$@"
+  fi
+  log_end_msg 0
+}
+
+log_failure_msg() {
+  if [ -n "${1:-}" ]; then
+    log_begin_msg "$@" "..."
+  fi
+  log_end_msg 1 || true
+}
+
+log_warning_msg() {
+  if [ -n "${1:-}" ]; then
+    log_begin_msg "$@" "..."
+  fi
+  log_end_msg 255 || true
+}
+
+log_action_msg() {
+  log_action_msg_pre "$@"
+  echo "$@." || true
+  log_action_msg_post "$@"
+}
+
+## @fn test_storage_name()
+## @brief генерация имени хранилища на основе тестового идентификатора
+test_storage_name() {
+  somi_func_results="test-$1"
+}
+
+## @fn test_dicom_local_aetitle()
+## @brief генерация DICOM AE Title локального устройства на основе тестового идентификатора
+test_dicom_local_aetitle() {
+  somi_func_results="test-local-$1"
+}
+
+## @fn test_dicom_remote_aetitle()
+## @brief генерация DICOM AE Title на основе тестового идентификатора
+test_dicom_remote_aetitle() {
+  somi_func_results="test-remote-$1"
+}
+
+## @fn init_test_storage()
+## @brief создание и инициализация тестового хранилища
+## @param $1 тестовый идентификатор хранилища
+## @param $2 параметры хранилища в виде строки "type=<storage type>,size=<storage max size>,..."
+init_test_storage() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_env_id=$1
+  local -A test_profile
+  local profile
+
+  # разбираем переменные профиля из строки параметра вида "name=value,...,name=value"
+  IFS=',' read -ra profile <<<"$2"
+  for pair in "${profile[@]}"; do
+    IFS="=" read -r k v <<<"$pair"
+    test_profile["$k"]="$v"
+  done
+
+  # формируем имя хранилища
+  test_storage_name ${test_env_id}
+  local storage_name=$somi_func_results
+
+  # проверяем наличие хранилища
+  local storage_id
+  storage_id=$(somi_cli "/storage find name=\"${storage_name}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # хранилища еще нет, создаём
+    local cli_cmd="/storage add name=\"${storage_name}\" comment=\"#test#${test_env_id}\""
+    if [[ ! -v test_profile["type"] ]]; then
+      cli_cmd="$cli_cmd type=standard"
+    fi
+    if [[ ! -v test_profile["enabled"] ]]; then
+      cli_cmd="$cli_cmd enabled=yes"
+    fi
+    local key
+    for key in "${!test_profile[@]}"; do
+      if [[ "$key" != _* ]]; then
+        cli_cmd="$cli_cmd $key=\"${test_profile[$key]}\""
+      fi
+    done
+    storage_id=$(somi_cli "$cli_cmd")
+    rc=$?
+    if [ $rc -eq 0 ]; then
+      log_success_msg "Create storage ${storage_name}"
+    else
+      log_failure_msg "Create storage ${storage_name}"
+      return $rc
+    fi
+  fi
+  # дожидаемся состояния хранилища == ACTIVE
+  local i
+  rc=1
+  for i in {1..10}; do
+    if somi_cli "/storage find name=\"${storage_name}\" state=ACTIVE" >/dev/null; then
+      rc=0
+      break
+    else
+      sleep 1
+    fi
+  done
+
+  # статус ACTIVE не наступил за отведённое время
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Init storage ${storage_name}"
+    return $rc
+  fi
+
+  # возвращаем идентификатор хранилища
+  somi_func_results=("${storage_id}")
+  log_success_msg "Init storage ${storage_name}"
+
+  return 0
+}
+
+## @fn remove_test_storage()
+## @brief уничтожение тестового хранилища
+## @param $1 тестовый идентификатор хранилища
+remove_test_storage() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_env_id=$1
+
+  # формируем имя хранилища
+  test_storage_name ${test_env_id}
+  local storage_name=$somi_func_results
+
+  # проверяем наличие хранилища
+  local storage_id
+  storage_id=$(somi_cli "/storage find name=\"${storage_name}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # хранилища нет
+    log_success_msg "Remove storage ${storage_name} (does not exist)"
+    return 0
+  fi
+
+  # переводим в выключенное состояние
+  somi_cli "/storage set ${storage_id} enabled=no"
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Disable storage ${storage_name}"
+    return $rc
+  fi
+
+  # TODO: тут нужно ждать какого-то статуса о переходе в неактивное состояние
+
+  # удаляем
+  somi_cli "/storage remove ${storage_id}"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    log_success_msg "Remove storage ${storage_name}"
+  else
+    log_failure_msg "Remove storage ${storage_name}"
+    return $rc
+  fi
+  return 0
+}
+
+## @fn init_test_dicom_local()
+## @brief создание тестового DICOM сервиса
+## @param $1 тестовый идентификатор хранилища
+## @param $2 тестовый идентификатор DICOM SCP
+## @param $3 параметры DICOM SCP в виде строки "_protocol=<протокол>,_ae=<ae title>,..."
+init_test_dicom_local() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_scp_id=$1
+  # получаем идентификатор хранилища
+  local test_storage_id=$2
+  local -A test_profile
+  local profile
+
+  # разбираем переменные профиля из строки параметра вида "name=value,...,name=value"
+  IFS=',' read -ra profile <<<"$3"
+  for pair in "${profile[@]}"; do
+    IFS="=" read -r k v <<<"$pair"
+    test_profile["$k"]="$v"
+  done
+
+  # формируем имя хранилища
+  test_storage_name ${test_storage_id}
+  local storage_name=$somi_func_results
+
+  # вычисляем параметры устройства
+  if [[ ! -v test_profile["enabled"] ]]; then
+    test_profile["enabled"]="yes"
+  fi
+  local protocol="dicom"
+  if [[ -v test_profile["_protocol"] ]]; then
+    protocol=${test_profile["_protocol"]}
+  fi
+  local host="localhost"
+  if [[ -v test_profile["_host"] ]]; then
+    host=${test_profile["_host"]}
+  fi
+  local port
+  case "$protocol" in
+  dicom)
+    # raw TCP DICOM
+    port="20000"
+    ;;
+  dicoms)
+    # TLS DICOM
+    port="20001"
+    ;;
+  *)
+    # other protocols
+    port="20003"
+    ;;
+  esac
+  if [[ -v test_profile["_port"] ]]; then
+    port=${test_profile["_port"]}
+  fi
+  test_dicom_local_aetitle ${test_scp_id}
+  local aetitle=$somi_func_results
+  if [[ -v test_profile["_ae"] ]]; then
+    aetitle=${test_profile["_ae"]}
+  fi
+
+  local address="${protocol}://${host}:${port}/${aetitle}"
+  test_profile["address"]=$address
+
+  # проверяем наличие DICOM SCP
+  local dicom_scp_id
+  dicom_scp_id=$(somi_cli "/dicom/local find comment=\"#test#${test_scp_id}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # SCP еще нет, создаём
+    local cli_cmd="/dicom/local add storage-name=\"${storage_name}\" comment=\"#test#${test_scp_id}\""
+
+    local key
+    for key in "${!test_profile[@]}"; do
+      if [[ "$key" != _* ]]; then
+        cli_cmd="$cli_cmd $key=\"${test_profile[$key]}\""
+      fi
+    done
+
+    dicom_scp_id=$(somi_cli "$cli_cmd")
+    rc=$?
+    if [ $rc -eq 0 ]; then
+      log_success_msg "Create DICOM SCP ${test_scp_id} [${address}]"
+    else
+      log_failure_msg "Create DICOM SCP ${test_scp_id} [${address}]"
+      return $rc
+    fi
+  fi
+  # дожидаемся состояния SCP == LISTEN
+  local i
+  rc=1
+  for i in {1..10}; do
+    if somi_cli "/dicom/local find comment=\"#test#${test_scp_id}\" state=LISTEN" >/dev/null; then
+      rc=0
+      break
+    else
+      sleep 1
+    fi
+  done
+
+  # статус LISTEN не наступил за отведённое время
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Init DICOM SCP ${test_scp_id} [${dicom_scp_id}]"
+    return $rc
+  fi
+
+  # возвращаем (уникальный идентификатор устройства, протокол, хост, порт, ae title)
+  somi_func_results=("${dicom_scp_id}" "$address" "$protocol" "$host" "$port" "$aetitle")
+  log_success_msg "Init DICOM SCP ${test_scp_id} [${dicom_scp_id}]"
+
+  return 0
+}
+
+## @fn remove_test_dicom_local()
+## @brief уничтожение тестового DICOM SCP
+## @param $1 тестовый идентификатор DICOM SCP
+remove_test_dicom_local() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_scp_id=$1
+
+  # проверяем наличие DICOM SCP
+  local dicom_scp_id
+  dicom_scp_id=$(somi_cli "/dicom/local find comment=\"#test#${test_scp_id}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # SCP нет
+    log_success_msg "Remove DICOM SCP ${test_scp_id} (does not exist)"
+    return 0
+  fi
+
+  # переводим в выключенное состояние
+  somi_cli "/dicom/local set ${dicom_scp_id} enabled=no"
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Disable DICOM SCP ${dicom_scp_id}"
+    return $rc
+  fi
+
+  # дожидаемся состояния сервиса == INACTIVE
+  rc=1
+  local i
+  for i in {1..10}; do
+    if somi_cli "/dicom/local find comment=\"#test#${test_scp_id}\" state=INACTIVE" >/dev/null; then
+      rc=0
+      break
+    else
+      sleep 1
+    fi
+  done
+
+  # статус INACTIVE не наступил за отведённое время
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Remove DICOM SCP ${test_scp_id} [${dicom_scp_id}/ACTIVE]"
+    return $rc
+  fi
+
+  # удаляем
+  somi_cli "/dicom/local remove ${dicom_scp_id}"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    log_success_msg "Remove DICOM SCP ${test_scp_id} [${dicom_scp_id}]"
+  else
+    log_failure_msg "Remove DICOM SCP ${test_scp_id} [${dicom_scp_id}]"
+    return $rc
+  fi
+  return 0
+}
+
+## @fn init_test_dicom_remote()
+## @brief создание тестового удалённого DICOM устройства
+## @param $1 тестовый идентификатор устройства
+## @param $2 параметры DICOM SCU в виде строки "_protocol=<протокол>,_ae=<ae title>,..."
+init_test_dicom_remote() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_id=$1
+  local -A test_profile
+  local profile
+
+  # разбираем переменные профиля из строки параметра вида "name=value,...,name=value"
+  IFS=',' read -ra profile <<<"$2"
+  for pair in "${profile[@]}"; do
+    IFS="=" read -r k v <<<"$pair"
+    test_profile["$k"]="$v"
+  done
+
+  # вычисляем параметры устройства
+  if [[ ! -v test_profile["enabled"] ]]; then
+    test_profile["enabled"]="yes"
+  fi
+  local protocol="dicom"
+  if [[ -v test_profile["_protocol"] ]]; then
+    protocol=${test_profile["_protocol"]}
+  fi
+  local host="localhost"
+  if [[ -v test_profile["_host"] ]]; then
+    host=${test_profile["_host"]}
+  fi
+  local port
+  if [[ -v test_profile["_port"] ]]; then
+    port=${test_profile["_port"]}
+  else
+    port="999"
+  fi
+  test_dicom_remote_aetitle ${test_id}
+  local aetitle=$somi_func_results
+  if [[ -v test_profile["_ae"] ]]; then
+    aetitle=${test_profile["_ae"]}
+  fi
+
+  local address="${protocol}://${host}:${port}/${aetitle}"
+  test_profile["address"]=$address
+
+  # проверяем наличие DICOM SCU
+  local dicom_scu_id
+  dicom_scu_id=$(somi_cli "/dicom/remote find comment=\"#test#${test_id}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # SCU еще нет, создаём
+    local cli_cmd="/dicom/remote add comment=\"#test#${test_id}\""
+
+    local key
+    for key in "${!test_profile[@]}"; do
+      if [[ "$key" != _* ]]; then
+        cli_cmd="$cli_cmd $key=\"${test_profile[$key]}\""
+      fi
+    done
+
+    dicom_scu_id=$(somi_cli "$cli_cmd")
+    rc=$?
+    if [ $rc -eq 0 ]; then
+      log_success_msg "Create DICOM SCU ${test_id} [${address}]"
+    else
+      log_failure_msg "Create DICOM SCU ${test_id} [${address}]"
+      return $rc
+    fi
+  fi
+
+  # возвращаем (уникальный идентификатор устройства, протокол, хост, порт, ae title)
+  somi_func_results=("${dicom_scu_id}" "$address" "$protocol" "$host" "$port" "$aetitle")
+
+  log_success_msg "Init DICOM SCU ${test_id} [${dicom_scu_id}]"
+
+  return 0
+}
+
+## @fn remove_test_dicom_remote()
+## @brief уничтожение тестового DICOM SCU
+## @param $1 тестовый идентификатор DICOM SCU
+remove_test_dicom_remote() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  # получаем идентификатор тестового окружения
+  local test_id=$1
+
+  # проверяем наличие DICOM SCU
+  local dicom_scu_id
+  dicom_scu_id=$(somi_cli "/dicom/remote find comment=\"#test#${test_id}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # SCU нет
+    log_success_msg "Remove DICOM SCU ${test_id} (does not exist)"
+    return 0
+  fi
+
+  # переводим в выключенное состояние
+  somi_cli "/dicom/remote set ${dicom_scu_id} enabled=no"
+  rc=$?
+  if [ $rc -ne 0 ]; then
+    log_failure_msg "Disable DICOM SCU ${dicom_scu_id}"
+    return $rc
+  fi
+
+  # удаляем
+  somi_cli "/dicom/remote remove ${dicom_scu_id}"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    log_success_msg "Remove DICOM SCU ${test_id} [${dicom_scu_id}]"
+  else
+    log_failure_msg "Remove DICOM SCU ${test_id} [${dicom_scu_id}]"
+    return $rc
+  fi
+  return 0
+}
+
+## @fn init_test_dicom_acl()
+## @brief создание правила доступа удалённого DICOM тестового устройства к локальному
+## @param $1 тестовый идентификатор удалённого устройства
+## @param $2 адрес удалённого устройства
+## @param $3 тестовый идентификатор локального устройства
+## @param $4 адрес локального устройства
+## @param $5 параметры новой записи DICOM ACL в виде строки "name=value,..."
+init_test_dicom_acl() {
+  # сбрасываем результат функции
+  somi_func_results=()
+  local remote_test_id=$1
+  local remote_addr=$2
+  local local_test_id=$3
+  local local_addr=$4
+
+  local -A test_profile
+  local profile
+
+  # разбираем переменные профиля из строки параметра вида "name=value,...,name=value"
+  IFS=',' read -ra profile <<<"$5"
+  for pair in "${profile[@]}"; do
+    IFS="=" read -r k v <<<"$pair"
+    test_profile["$k"]="$v"
+  done
+
+  # вычисляем параметры устройства
+  if [[ ! -v test_profile["enabled"] ]]; then
+    test_profile["enabled"]="yes"
+  fi
+  test_profile["remote-address"]="${remote_addr}"
+  test_profile["local-address"]="${local_addr}"
+
+  # проверяем наличие DICOM ACL
+  local dicom_acl_id
+  dicom_acl_id=$(somi_cli "/dicom/acl find comment=\"#test#${remote_test_id}->${local_test_id}\"")
+  local rc=$?
+  if [ $rc -ne 0 ]; then
+    # ACL еще нет, создаём
+    local cli_cmd="/dicom/acl add comment=\"#test#${remote_test_id}->${local_test_id}\""
+
+    local key
+    for key in "${!test_profile[@]}"; do
+      if [[ "$key" != _* ]]; then
+        cli_cmd="$cli_cmd $key=\"${test_profile[$key]}\""
+      fi
+    done
+
+    dicom_acl_id=$(somi_cli "$cli_cmd")
+    rc=$?
+    if [ $rc -eq 0 ]; then
+      log_success_msg "Create DICOM ACL [${remote_test_id}->${local_test_id}]"
+    else
+      log_failure_msg "Create DICOM ACL [${remote_test_id}->${local_test_id}]"
+      return $rc
+    fi
+  fi
+
+  # возвращаем уникальный идентификатор правила
+  somi_func_results=("${dicom_acl_id}")
+
+  log_success_msg "Init DICOM ACL [${remote_test_id}->${local_test_id}]"
+
+  return 0
+}
+
+## @fn remove_test_dicom_acl()
+## @brief уничтожение тестового правила DICOM ACL
+## @param $1 тестовый идентификатор удалённого устройства
+## @param $2 тестовый идентификатор локального устройства
+remove_test_dicom_acl() {
+  # сбрасываем результат функции
+  somi_func_results=()
+
+  local remote_test_id=$1
+  local local_test_id=$2
+
+  # удаляем
+  somi_cli "/dicom/acl remove [find comment=\"#test#${remote_test_id}->${local_test_id}\"]"
+  rc=$?
+  if [ $rc -eq 0 ]; then
+    log_success_msg "Remove DICOM ACL [${remote_test_id}->${local_test_id}]"
+  else
+    log_failure_msg "Remove DICOM ACL [${remote_test_id}->${local_test_id}]"
+    return $rc
+  fi
+  return 0
+}

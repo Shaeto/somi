@@ -1,0 +1,777 @@
+# Библиотека управляющих компонентов DICOM устройств НС-СОМИ
+---
+widget:
+  # выбор true/false
+  - name: somi.widgets.control.bool
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_bool
+
+  # выбор языка интерфейса
+  - name: somi.widgets.control.locale
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_locale
+
+  # выбор режима проверки сертификата удаленной стороны
+  - name: somi.widgets.control.tls.verification
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_tls_verification
+
+  # выбор TLS профиля из тех что понимает DCMTK
+  - name: somi.widgets.control.tls.profile
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_tls_profile
+
+  # выбор криптографических алгоритмов
+  - name: somi.widgets.control.tls.ciphers
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_tls_ciphers
+      assets:
+        - name: bootstrap
+
+  # выбор адреса сетевого интерфейса для привязки сервиса
+  - name: somi.widgets.control.service.bindaddr
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_interface_binding
+
+  # выбор режима безопасности траспорта соединения
+  - name: somi.widgets.control.connection.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_conn_mode
+
+  # выбор максимального количества параллельных соединения
+  - name: somi.widgets.control.connection.maxnumpar
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_max_connections
+
+  # выбор хранилища из списка
+  - name: somi.widgets.control.storage.select
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_select
+
+  # просмотр базового пути в файловой системе до хранилища
+  - name: somi.widgets.control.storage.path
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_path
+
+  # просмотр базового пути в файловой системе до медицинских данных в хранилище
+  - name: somi.widgets.control.storage.path.dataset
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_path_dataset
+
+  # просмотр базового пути в файловой системе до мета данных в хранилище
+  - name: somi.widgets.control.storage.path.metadata
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_path_metadata
+
+  # выбор типа хранилища при создании
+  - name: somi.widgets.control.storage.type
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_type
+
+  # установка квоты на количество исследований
+  - name: somi.widgets.control.storage.study.quota
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_study_quota
+
+  # установка квоты на объем данных исследований
+  - name: somi.widgets.control.storage.size.quota
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_size_quota
+
+  # выбор поведения хранилища в отношении для неотправленных исследований
+  - name: somi.widgets.control.storage.unrouted
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_unrouted
+
+  # выбор периода жизни DICOM исследования в хранилище
+  - name: somi.widgets.control.storage.study.retention
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_study_retention
+
+  # выбор периода жизни HL7 сообщения в хранилище
+  - name: somi.widgets.control.storage.hl7.retention
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_hl7_retention
+
+  # выбор периода жизни заказа в хранилище
+  - name: somi.widgets.control.storage.order.retention
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_storage_order_retention
+
+  # выбор режима разговорчивости журнала
+  - name: somi.widgets.control.log.level
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_log_level
+
+  # выбор режима фильтрации отображения содержимого журналов
+  - name: somi.widgets.control.log.filter.level
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_log_filter_level
+
+  # выбор события установки статуса полноты исследования
+  - name: somi.widgets.control.study.complete.trigger
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_study_complete_trigger
+
+  # выбор режима работы сервиса MPPS
+  - name: somi.widgets.control.scp.mpps.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_mpps_mode
+
+  # выбор режима работы сервиса Commitment
+  - name: somi.widgets.control.scp.commit.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_commit_mode
+
+  # выбор режима работы клиента Commitment
+  - name: somi.widgets.control.scu.commit.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scu_commit_mode
+
+  # выбор режима работы клиента MPPS
+  - name: somi.widgets.control.scu.mpps.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scu_mpps_mode
+
+  # выбор режима работы регистратора новых устройств
+  - name: somi.widgets.control.scp.register.device
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_register_device
+
+  # выбор размера DICOM PDU
+  - name: somi.widgets.control.scp.pdu.size
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_pdu_size
+
+  # выбор режима таймаута соединения
+  - name: somi.widgets.control.dicom.scp.tcp.timeout
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scp_tcp_timeout
+
+  # выбор набора символов для DICOM
+  - name: somi.widgets.control.dicom.charset
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_dicom_charset
+
+  # выбор набора символов для HL7
+  - name: somi.widgets.control.hl7.charset
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scp_hl7_charset
+
+  # выбор режима таймаута соединения
+  - name: somi.widgets.control.hl7.scp.tcp.timeout
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scp_tcp_timeout
+
+  # максимальное количество попыток послать HL7 сообщение
+  - name: somi.widgets.control.hl7.scu.retry.maxcount
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scu_retry_maxcount
+
+  # минимальный интервал между попытками послать HL7 сообщение
+  - name: somi.widgets.control.hl7.scu.retry.interval
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scu_retry_interval
+
+  # выбор клиентского сертификата
+  - name: somi.widgets.control.certificates.client
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_certs_client
+      assets:
+        - name: bootstrap
+
+  # выбор списка доверенных сертификатов
+  - name: somi.widgets.control.certificates.trusted
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_certs_trusted
+      assets:
+        - name: bootstrap
+
+  # набор стандартных элементов для управления формой с отправкой данных
+  - name: somi.widgets.control.form.submit
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_form_submit
+      assets:
+        - name: bootstrap
+
+  # набор стандартных элементов для управления формой просмотра
+  - name: somi.widgets.control.form.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_form_view
+      assets:
+        - name: bootstrap
+
+  # выбор режима переустановки связи DICOM C-STORE
+  - name: somi.widgets.control.dicom.assoc.cstore
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_assoc_cstore_mode
+
+  # выбор периодичности проверки связи с удаленным устройством
+  - name: somi.widgets.control.dicom.remote.check_time
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scu_check_time
+
+  # выбор типа удаленного устройства
+  - name: somi.widgets.control.dicom.scu.type
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_scu_type
+
+  # строка ввода имени AE удаленного устройства с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.dicom.scu.ae.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scu_ae_selinput
+
+  # строка ввода сетевого имени удаленного DICOM устройства с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.dicom.scu.host.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scu_host_selinput
+
+  # строка ввода имени AE локального DICOM сервиса с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.dicom.scp.ae.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scp_ae_selinput
+
+  # строка ввода TCP порта локального DICOM сервиса с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.dicom.scp.port.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scp_port_selinput
+
+  # выбор режима доступа удаленных DICOM устройств к локальным сервисам
+  - name: somi.widgets.control.dicom.scp.acl.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scp_acl_mode
+
+  # строка ввода сетевого имени удаленного HL7 устройства с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.hl7.scu.host.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scu_host_selinput
+
+  # строка ввода TCP порта локального HL7 сервиса с возможностью выбора из списка уже известных
+  - name: somi.widgets.control.hl7.scp.port.selinput
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scp_port_selinput
+
+  # выбор режима доступа удаленных HL7 устройств к локальным сервисам
+  - name: somi.widgets.control.hl7.scp.acl.mode
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_hl7_scp_acl_mode
+
+  # выбор разрешенных областей доступа
+  - name: somi.widgets.control.roles
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_roles
+
+  # редактирование поля списка пользователей
+  - name: somi.widgets.control.accounts
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_accounts
+
+  # поле редактирования секретной фразы oauth клиента
+  - name: somi.widgets.control.client_secret
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_client_secret
+
+  # класс редактирование конфигурации абстрактных синтаксисов DICOM SCP
+  - name: somi.widgets.control.dicom.scp.syntaxes
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_dicom_scp_syntaxes
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-rowReorder
+
+  # класс редактирования поля формы хранящего конфигурацию абстрактных синтаксисов DICOM SCP
+  - name: somi.widgets.form.input.dicom.scp.syntaxes
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_form_input_dicom_scp_syntaxes
+      assets:
+        - name: bootstrap
+
+  # класс редактирование конфигурации абстрактных синтаксисов DICOM SCU
+  - name: somi.widgets.control.dicom.scu.syntaxes
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_scu_syntaxes
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-rowReorder
+
+  # класс редактирования поля формы хранящего конфигурацию абстрактных синтаксисов DICOM SCU
+  - name: somi.widgets.form.input.dicom.scu.syntaxes
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_form_input_dicom_scu_syntaxes
+      assets:
+        - name: bootstrap
+
+  # редактирования адреса удаленного DICOM сервиса
+  - name: somi.widgets.control.dicom.remote.address
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_remote_address
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на адрес(а) удаленного DICOM сервиса
+  - name: somi.widgets.control.dicom.remote.address.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_remote_address_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на список адресов удалённых DICOM сервисов
+  - name: somi.widgets.control.dicom.remote.addresses.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_remote_addresses_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адрес(ам) удаленного DICOM сервиса
+  - name: somi.widgets.control.dicom.remote.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_remote_address_condition
+      assets:
+        - name: bootstrap
+
+  # редактирования адреса локального DICOM сервиса
+  - name: somi.widgets.control.dicom.local.address
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_local_address
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на адрес(а) локального DICOM сервиса
+  - name: somi.widgets.control.dicom.local.address.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_local_address_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресам локальных DICOM сервисов
+  - name: somi.widgets.control.dicom.local.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_local_address_condition
+      assets:
+        - name: bootstrap
+
+  # редактирования адреса удалённого HL7 сервиса
+  - name: somi.widgets.control.hl7.remote.address
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_remote_address
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на адрес(а) удалённого HL7 сервиса
+  - name: somi.widgets.control.hl7.remote.address.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_remote_address_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на список адресов удалённых HL7 сервисов
+  - name: somi.widgets.control.hl7.remote.addresses.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_remote_addresses_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресу удалённого HL7 сервиса
+  - name: somi.widgets.control.hl7.remote.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_remote_address_condition
+      assets:
+        - name: bootstrap
+
+  # редактирования адреса локального HL7 сервиса
+  - name: somi.widgets.control.hl7.local.address
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_local_address
+      assets:
+        - name: bootstrap
+
+  # конструктор указателя на адрес(а) локального HL7 сервиса
+  - name: somi.widgets.control.hl7.local.address.selector
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_local_address_selector
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресу локального HL7 сервиса
+  - name: somi.widgets.control.hl7.local.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_hl7_local_address_condition
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресу любого локального сервиса
+  - name: somi.widgets.control.any.local.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_any_local_address_condition
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресу любого удалённого источника
+  - name: somi.widgets.control.any.remote.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_any_remote_address_condition
+      assets:
+        - name: bootstrap
+
+  # конструктор условия по адресу любого удалённого получателя
+  - name: somi.widgets.control.any.target.address.condition
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_any_target_address_condition
+      assets:
+        - name: bootstrap
+
+  # редактирование набора меток (тэгов)
+  - name: somi.widgets.control.tags
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_tags
+      assets:
+        - name: bootstrap
+
+  # редактирование приоритета исполнения задачи в очереди
+  - name: somi.widgets.control.queue.task.priority
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_queue_task_priority
+      assets:
+        - name: bootstrap
+
+  # редактирование типа логики алгоритма DICOM раутинга
+  - name: somi.widgets.control.dicom.route.type
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_route_type
+      assets:
+        - name: bootstrap
+
+  # редактирование типа предмета DICOM раутинга
+  - name: somi.widgets.control.dicom.route.subject
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_route_subject
+      assets:
+        - name: bootstrap
+
+  # редактирование конфигурации поведения маршрутизации дубликатов 
+  - name: somi.widgets.control.dicom.route.dups
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_route_dups
+      assets:
+        - name: bootstrap
+
+  # редактирование типа правила DICOM прокси
+  - name: somi.widgets.control.dicom.proxy.type
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_proxy_type
+      assets:
+        - name: bootstrap
+
+  # редактирование триггера запуска сборщика DICOM приоров
+  - name: somi.widgets.control.dicom.priors.trigger
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_priors_trigger
+      assets:
+        - name: bootstrap
+
+  # редактирование типа применяемого запроса для сбора DICOM приоров
+  - name: somi.widgets.control.dicom.priors.request.type
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_dicom_priors_request_type
+      assets:
+        - name: bootstrap
+
+  # редактирования текста языка описания условий
+  - name: somi.widgets.control.conditions
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_conditions
+      assets:
+        - name: bootstrap
+
+  # редактирования текста языка сценариев действия
+  - name: somi.widgets.control.actions
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_actions
+      assets:
+        - name: bootstrap
+
+  # выбор одного из стандартных событий СОМИ в качестве источника для статистики
+  - name: somi.widgets.control.select.statistics.trigger
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_select_statistics_trigger
+      assets:
+        - name: bootstrap
+
+  # выбор одного из стандартных событий СОМИ в качестве источника для сценария автоматизации
+  - name: somi.widgets.control.select.automation.trigger
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_select_automation_trigger
+      assets:
+        - name: bootstrap
+
+  # URI поле SSL/TLS сертификата
+  - name: somi.widgets.control.certificate.uri
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_certificate_uri
+      assets:
+        - name: bootstrap
+
+  # URI поле крипто ключа
+  - name: somi.widgets.control.cryptokey.uri
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_cryptokey_uri
+      assets:
+        - name: bootstrap
+
+  # x509v3extensions поле SSL/TLS сертификата
+  - name: somi.widgets.control.certificate.x509v3extensions
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_certificate_x509v3extensions
+      assets:
+        - name: bootstrap

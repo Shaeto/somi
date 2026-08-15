@@ -1,0 +1,25 @@
+# работа с документами контекста
+
+# создаем DICOM документ
+C DICOM["document 1", "PatientName"] = "PATIENT^1^NAME"
+
+# создаем DICOM документ
+C DICOM["document 2", "PatientName"] = "PATIENT^2^NAME"
+
+# создаем документ копированием существующего
+C CONTEXT["document 3"] = CONTEXT["document 1"]
+
+# создаем документ копированием существующего через SET
+S CONTEXT["document 4"] = CONTEXT["document 2"]
+
+# пытаемся создать документ поверх существующего - исполнено не будет но без ошибки
+C CONTEXT["document 1"] = "test string"
+
+# заменяем документ
+S CONTEXT["document 2"] = 1234567890
+
+# копируем документ
+C CONTEXT["document 5"] = CONTEXT["document 2"]
+
+# удаляем
+R CONTEXT["document 2"]

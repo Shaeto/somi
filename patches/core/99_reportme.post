@@ -1,0 +1,5 @@
+#!/usr/bin/sh
+
+# if [ -x "/usr/bin/somi_reportme" ] ; then
+#   /usr/bin/somi_reportme > /dev/null 2>&1
+# fi

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<databases>
+ <database name="studies">
+  <table name="studies">
+   <fields>
+    <field name="D0002_0016" type="dicom" shortname="Src.AE">Source AE Title</field>
+    <field name="D0002_0017" type="dicom" shortname="Send.AE">Sending AE Title</field>
+    <field name="D0002_0018" type="dicom" shortname="Local.AE">Local Receiving AE Title</field>
+    <field name="D0008_0020" type="dicom" shortname="Date">Study Date</field>
+    <field name="D0008_0030" type="dicom" shortname="Time">Study Time</field>
+    <field name="D0008_0050" type="dicom" shortname="Acc.#">Accession Number</field>
+    <field name="D0008_0060" type="dicom" shortname="Mod">Modality</field>
+    <field name="D0008_0080" type="dicom">Institution</field>
+    <field name="D0008_0090" type="dicom">Referring</field>
+    <field name="D0008_1010" type="dicom">Station</field>
+    <field name="D0008_1030" type="dicom">Study Description</field>
+    <field name="D0010_0010" type="dicom" indexed="true">Patient Name</field>
+    <field name="D0010_0020" type="dicom" indexed="true">Patient ID</field>
+    <field name="D0010_0030" type="dicom" shortname="Birth date">Patient Birth date</field>
+    <field name="D0010_0040" type="dicom">Sex</field>
+    <field name="D0010_1010" type="dicom" shortname="Age">Patient Age</field>
+    <field name="D0010_21b0" type="dicom" shortname="Add. history">Additional Patient History</field>
+    <field name="D0010_4000" type="dicom">Patient Comments</field>
+    <field name="D0018_1030" type="dicom">Protocol Name</field>
+    <field name="D0020_0010" type="dicom">Study ID</field>
+   </fields>
+  </table>
+ </database>
+ <database name="certificates">
+  <table name="certificates">
+   <fields>
+    <field name="subject_hash" type="x509" shortname=""></field>
+    <field name="issuer_hash" type="x509" shortname=""></field>
+    <field name="subject" type="x509" shortname=""></field>
+    <field name="issuer" type="x509" shortname=""></field>
+    <field name="start_date" type="x509" shortname=""></field>
+    <field name="stop_date" type="x509" shortname=""></field>
+    <field name="ca" type="x509" shortname=""></field>
+    <field name="cert_text" type="x509" shortname=""></field>
+   </fields>   
+  </table>
+ </database>
+</databases>

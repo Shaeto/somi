@@ -1,0 +1,18 @@
+# Оператор установки значения поля DICOM
+SET DICOM["PatientName"] = "Hello^World"
+SET DICOM["SoftwareVersions"] = "NS\"SOMI"
+
+# операция создания поля, при его наличии не должна сработать
+CREATE DICOM["PatientName"] = "World^Hello"
+
+# операция модификации несуществующего поля не должна сработать
+MODIFY DICOM["OperatorsName"] = "Operator1\\Operator2"
+
+# удаление несуществующего поля не должно производить ошибки
+REMOVE DICOM["MessageID"]
+
+# US поле длиной ноль
+CREATE DICOM["MessageID"] = ""
+
+# OB поле длиной ноль
+CREATE DICOM["FlowIdentifier"] = ""

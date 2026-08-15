@@ -1,0 +1,61 @@
+# время массовых удалений
+
+S DICOM["PatientName"] = "AHAM^BUDDHI"
+S DICOM["HumanPerformerName"] = "Tester" + "^" + "Strong"
+
+# устанавливаем имя владельцы приватной группы элементов (7D73, 1000-10FF)
+SET DICOM["(7D73,0010)", VR="LO"] = "NS-SOMI-TEST"
+
+# устанавливаем имя владельцы приватной группы элементов (7D75, 1000-10FF)
+SET DICOM["(7D75,0010)", VR="LO"] = "NS-SOMI-TEST"
+
+# устанавливаем имя владельцы приватной группы элементов (7D77, 1000-10FF)
+SET DICOM["(7D77,0010)", VR="LO"] = "NS-SOMI-TEST"
+
+S DICOM["(7D73,1000)", VR="US"] = 1
+S DICOM["(7D73,1001)", VR="US"] = 2
+S DICOM["(7D73,1002)", VR="US"] = 3
+
+S DICOM["(7D75,1000)", VR="US"] = 4
+S DICOM["(7D75,1001)", VR="US"] = 5
+S DICOM["(7D75,1002)", VR="US"] = 6
+
+S DICOM["(7D77,1000)", VR="US"] = 7
+S DICOM["(7D77,1001)", VR="US"] = 8
+S DICOM["(7D77,1002)", VR="US"] = 9
+
+# сохраним доказательства что поля были
+S DICOM["ConfirmationSequence[0].(7D73,0010)", VR="LO"] = "NS-SOMI-TEST"
+S DICOM["ConfirmationSequence[0].(7D73,1000)", VR="US"] = DICOM["(7D73,1000)"]
+S DICOM["ConfirmationSequence[0].(7D73,1001)", VR="US"] = DICOM["(7D73,1001)"]
+S DICOM["ConfirmationSequence[0].(7D73,1002)", VR="US"] = DICOM["(7D73,1002)"]
+
+S DICOM["ConfirmationSequence[1].(7D75,0010)", VR="LO"] = "NS-SOMI-TEST"
+S DICOM["ConfirmationSequence[1].(7D75,1000)", VR="US"] = DICOM["(7D75,1000)"]
+S DICOM["ConfirmationSequence[1].(7D75,1001)", VR="US"] = DICOM["(7D75,1001)"]
+S DICOM["ConfirmationSequence[1].(7D75,1002)", VR="US"] = DICOM["(7D75,1002)"]
+
+S DICOM["ConfirmationSequence[2].(7D77,0010)", VR="LO"] = "NS-SOMI-TEST"
+S DICOM["ConfirmationSequence[2].(7D77,1000)", VR="US"] = DICOM["(7D77,1000)"]
+S DICOM["ConfirmationSequence[2].(7D77,1001)", VR="US"] = DICOM["(7D77,1001)"]
+S DICOM["ConfirmationSequence[2].(7D77,1002)", VR="US"] = DICOM["(7D77,1002)"]
+
+# удаляем, эта строка ничего удалить не должна потому что в этом диапазоне четных мы не создавали
+REMOVE DICOM["(7D70-e-7D80,0000-FFFF)"]
+
+# удаляем группу 7D73
+R DICOM["(7D70-o-7D73,0000-FFFF)"]
+
+# удаляем группу 7D77
+R DICOM["(7D77-o-FFFF,0000-FFFF)"]
+
+# из группы 7D75 вырезаем один элемент
+R DICOM["(7D75,1001-1001)"]
+
+# и еще один
+R DICOM["(7D75,1002)"]
+
+# удаляем все теги с номером элемента 4037
+R DICOM["(0000-FFFF,4037)"]
+
+# должен остаться только (7D75,1000) == 4

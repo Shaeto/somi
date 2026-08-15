@@ -1,0 +1,60 @@
+<?xml version="1.0"  encoding="ISO-8859-1"?>
+<somi table="loglevels" name="Novsys Daemon Log Levels">
+ <log node="logs.logStorages.0" name="Data Storage" description="Enables data storages logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logHL7.0" name="HL7" description="Enables HL7 subsystem logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logSystem.0" name="Global level" description="Enables system level logs">
+  <level value="-1"></level>
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logDicomRules.0" name="Routing rules" description="Enables DICOM/HL7 rules logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logDicomFilters.0" name="Filters and Processing" description="Enables DICOM/HL7 filters and processing logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logDicomRoutes.0" name="Dicom Router" description="Enables DICOM router logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+ <log node="logs.logDicomAE.0" name="Local Dicom AEs" description="Enables local DICOM devices (AE titles) logs">
+  <level value="0">No logs</level>
+  <level value="3">Error</level>
+  <level value="4">Warning</level>
+  <level value="5">Notification</level>
+  <level value="6">Informational</level>
+  <level value="7">Debug</level>
+ </log>
+</somi>

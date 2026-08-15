@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>alert.uid.1</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Worker::TestAlert1</class>
+    <schedule>1</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>Incoming exams, time in queue: more than X minutes</name>
+    <enabled>1</enabled>
+    <config>
+	<param name="value" type="number" description="Alert value">15</param>
+	<param name="mail" type="number" description="Send notify">1</param>
+	<param name="mailto" type="mail" description="Send notify to">test@novoscript.ru</param>
+	<param name="interval" type="interval" description="Alert every">300</param>
+    </config>
+  </record>
+  <record>
+    <uid>alert.uid.2</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Worker::TestAlert2</class>
+    <schedule>1</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>License expire</name>
+    <enabled>1</enabled>
+    <config>
+	<param name="value" type="number" description="Alert value">30</param>
+	<param name="mail" type="number" description="Send notify">1</param>
+	<param name="mailto" type="mail" description="Send notify to">dev@novoscript.ru</param>
+	<param name="interval" type="interval" description="Alert every">444</param>
+    </config>
+  </record>
+</somi>

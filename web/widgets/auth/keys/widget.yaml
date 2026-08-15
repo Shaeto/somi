@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# таблицы криптографических ключей
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.cryptoKeyTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Identity::CryptoKeys
+    # строка для отображения в заголовке
+    title: "Crypto Key Management"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.cryptoKeyTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Identity::CryptoKeys
+    # строка для отображения в заголовке
+    title: "View Crypto Key"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.cryptoKeyTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Identity::CryptoKeys
+    # строка для отображения в заголовке
+    title: "Create Crypto Key"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.cryptoKeyTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Identity::CryptoKeys
+    # строка для отображения в заголовке
+    title: "Edit Crypto Key"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

@@ -1,0 +1,23 @@
+#!/usr/bin/sh
+
+if [ $# -lt 2 ] ; then
+  echo "Usage: $0 [file name] [days] <key bitness>"
+  exit 255
+fi
+
+DIR=$(dirname "$0")
+CERTFILE=$1
+DAYS=$2
+BITS=$3
+
+if [ -z "$BITS" ] ; then
+BITS=4096
+fi
+
+# generate a private key
+# openssl genrsa -out $CERTFILE.key $BITS
+openssl ecparam -name prime256v1 -genkey -noout -out $CERTFILE.key
+# make a self signed certificate
+openssl req -new -key $CERTFILE.key -x509 -days "$DAYS" -out $CERTFILE.crt -utf8 -nameopt utf8 -config "$DIR/self_signed_router_cert.conf"
+# export certificate and key to PKCS12 container
+openssl pkcs12 -export -in $CERTFILE.crt -inkey $CERTFILE.key -name "NS-SOMI Certificate" -out $CERTFILE.p12

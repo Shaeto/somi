@@ -1,0 +1,96 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use Getopt::Long;
+use Mojo::Log;
+use SOMI::Const;
+use SOMI::Alerts;
+use SOMI::IPC::Client;
+use Time::HiRes qw( clock_gettime CLOCK_MONOTONIC );
+
+my ( $log_path, $log_level ) = ( SOMI::Const::WORKERS_LOG_FILE, 'warn' );
+
+my $debug;
+
+# fetch and validate command line parameters
+
+GetOptions( 'debug' => \$debug );
+
+if ($debug) {
+    $log_path  = '';
+    $log_level = 'debug';
+}
+
+# application termination trigger
+my $cancelled = 0;
+
+$SIG{INT}  = \&signal_handler;
+$SIG{TERM} = \&signal_handler;
+
+sub signal_handler {
+    warn "Caught a signal $!";
+    $cancelled = 1;
+}
+
+my $alerts_last_run  = 0;
+my $workers_last_run = 0;
+
+mkdir SOMI::Const::STASH_PATH unless -d SOMI::Const::STASH_PATH;
+
+# initialize somi ipc client, assign my name = AUDIT-MAIN-AUDITOR to receive all messages sent to AUDIT-*
+my $c = SOMI::IPC::Client->new('AUDIT-ALERT-MAN');
+
+my @events;
+
+# application main loop
+while ( !$cancelled ) {
+
+    # try to read event from IPC, timeout = 1 sec
+    my $e = $c->read_event(1);
+    if ( defined($e) ) {
+        push @events, $e;
+    }
+
+    my $current_time = clock_gettime(CLOCK_MONOTONIC);
+    if ( abs( $current_time - $alerts_last_run ) > 1 * 60 ) {
+        my $log = Mojo::Log->new( path => $log_path, level => $log_level );
+        $log->format(
+            sub {
+                '[' . POSIX::strftime( "%Y-%m-%d %H:%M:%S", localtime(shift) ) . '] [' . shift() . '] ' . join "\n", @_, '';
+            }
+        );
+        my $alerts = SOMI::Alerts->new( { log => $log } );
+
+        if ( defined($alerts) ) {
+            $alerts->run( { events => \@events } );
+            $alerts_last_run = clock_gettime(CLOCK_MONOTONIC);
+
+            undef $alerts;
+        }
+        @events = ();
+    }
+
+    if ( abs( $current_time - $workers_last_run ) > 1 * 60 ) {
+        my $log = Mojo::Log->new( path => $log_path, level => $log_level );
+        $log->format(
+            sub {
+                '[' . POSIX::strftime( "%Y-%m-%d %H:%M:%S", localtime(shift) ) . '] [' . shift() . '] ' . join "\n", @_, '';
+            }
+        );
+        my $workers = SOMI::Workers->new( { log => $log } );
+
+        if ( defined($workers) ) {
+            $workers->run();
+            $workers_last_run = clock_gettime(CLOCK_MONOTONIC);
+
+            undef $workers;
+        }
+    }
+}
+
+# destroy IPC client
+$c = undef;

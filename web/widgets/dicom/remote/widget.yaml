@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# удалённых DICOM устройств НС-СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.aeRemoteTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Remote::List
+    # строка для отображения в заголовке
+    title: Remote DICOM devices
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.aeRemoteTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Remote::List
+    # строка для отображения в заголовке
+    title: "View remote DICOM device"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.aeRemoteTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Remote::List
+    # строка для отображения в заголовке
+    title: "Add remote DICOM device"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.aeRemoteTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::DICOM::Remote::List
+    # строка для отображения в заголовке
+    title: "Edit remote DICOM device"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

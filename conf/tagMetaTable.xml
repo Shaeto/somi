@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<somi>
+   <slowtags>
+    <field tag="(5200,9229)" name="SharedFunctionalGroupsSequence"/>
+    <field tag="(5200,9230)" name="PerFrameFunctionalGroupsSequence"/>
+    <field tag="(0040,0555)" name="AcquisitionContextSequence"/>
+    <field tag="(0018,9507)" name="XRay3DAcquisitionSequence"/>
+    <field tag="(0018,9538)" name="PerProjectionAcquisitionSequence"/>
+    <field tag="(0018,991F)" name="AcquisitionProtocolElementSpecificationSequence"/>
+    <field tag="(0018,9920)" name="AcquisitionProtocolElementSequence"/>
+   </slowtags>
+</somi>

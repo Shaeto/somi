@@ -1,0 +1,172 @@
+$id: https://www.novoscript.ru/somi/study_tracking
+$schema: https://json-schema.org/draft/2020-12/schema
+title: study information and tracking
+description: A Study information and tracking API
+
+$defs:
+  StudyTrackingInfo:
+    type: object
+    readOnly: true
+    properties:
+      patient:
+        type: object
+        properties:
+          age:
+            type: string
+            description: Patient's Age. Content of the DICOM Tag (0010,1010)
+          dob:
+            type: string
+            description: Patient's Date of Birth. Content of the DICOM Tag (0010,0030)
+          tob:
+            type: string
+            description: Patient's Time of Birth. Content of the DICOM Tag (0010,0032)
+          id:
+            type: string
+            description: Patient's ID. Content of the DICOM Tag (0010,0020)
+          name:
+            type: string
+            description: Patient's Name. Content of the DICOM Tag (0010,0010)
+          sex:
+            type: string
+            description: Patient's Sex. Content of the DICOM Tag (0010,0040)
+        description: Patient Identification Module Attributes
+      study:
+        type: object
+        description: Study Identification Module Attributes
+        properties:
+          accnum:
+            type: string
+            description: Accession Number. Content of the DICOM Tag (0008,0050)
+          id:
+            type: string
+            description: Study ID. Content of the DICOM Tag (0020,0010)
+      series:
+        type: array
+        description: Series
+        items:
+          type: object
+          description: General Series Module Attributes
+          properties:
+            uid:
+              type: string
+              description: Unique identifier of the Series. Content of the DICOM Tag (0020,000E)
+            modality:
+              type: string
+              description:
+                Type of equipment that originally acquired the data used to
+                create the images in this Series. Content of the DICOM Tag (0008,0060)
+            institution:
+              type: string
+              description:
+                Institution where the equipment is located. Content of the
+                DICOM Tag (0008,0080)
+            station:
+              type: string
+              description:
+                User defined name identifying the Display System. Content of
+                the DICOM Tag (0008,1010)
+            number:
+              type: string
+              description:
+                A number that identifies this Series. Content of the DICOM
+                Tag (0020,0011)
+      objects:
+        type: array
+        description: All objects related to the series.
+        items:
+          type: object
+          properties:
+            uid:
+              type: string
+              description: Uniquely identifies the SOP Instance
+            series_uid:
+              type: string
+              description: Unique identifier of the Series
+            versions:
+              type: array
+              description: List of the properties for each version of the object instance
+              items:
+                $ref: "storage_study.yaml#/$defs/ObjectReceiveInfo"
+      connections:
+        description: The list of network connections
+        type: array
+        items:
+          $ref: 'storage_study.yaml#/$defs/ConnectionInfo'
+      tasks:
+        type: array
+        items:
+          allOf:
+            - type: object
+              required:
+                - urn
+              properties:
+                urn:
+                  type: string
+                  minLength: 1
+                  description: Task URN
+            - anyOf:
+                - $ref: "processes.yaml#/$defs/DICOMSendTask"
+      processes:
+        type: object
+        properties:
+          routes:
+            type: array
+            items:
+              allOf:
+                - type: object
+                  required:
+                    - urn
+                  properties:
+                    urn:
+                      type: string
+                      format: urn
+                      description: Process URN
+                - $ref: "processes.yaml#/$defs/DICOMRoutingProcess"
+          sends:
+            type: array
+            items:
+              allOf:
+                - type: object
+                  required:
+                    - urn
+                  properties:
+                    urn:
+                      type: string
+                      description: Process URN
+                - $ref: "processes.yaml#/$defs/DICOMSendingProcess"
+      state:
+        type: object
+        description: "A general study state"
+        properties:
+          commited:
+            $ref: "storage_study.yaml#/$defs/StudyCommitStatus"
+          completed:
+            $ref: "storage_study.yaml#/$defs/StudyCompletenessStatus"
+          completed_time:
+            type: string
+            format: date-time
+            description: The Date and time this study was completely received
+          created:
+            type: string
+            format: date-time
+            description: The Date and time this study was registered. ISO 8601
+          dicom_size:
+            type: string
+            format: uint64
+            description: ""
+          modified:
+            type: string
+            format: date-time
+            description: The Date and time this study was modified. ISO 8601
+          num_objects:
+            type: integer
+            minimum: 0
+            description: Number of all dicom objects related to this study
+          num_series:
+            type: integer
+            minimum: 0
+            description: Number of all series related to this study
+          onhold:
+            $ref: "storage_study.yaml#/$defs/StudyOnHoldStatus"
+          routed:
+            $ref: "storage_study.yaml#/$defs/StudySendStatus"

@@ -1,0 +1,97 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+use List::Util qw(min);
+use SOMI::Utils::Execute;
+
+# from https://metacpan.org/pod/Package::Constants
+sub constants {
+    my $pkg = shift;
+    return unless defined $pkg;
+
+    my @rv;
+    {
+        no strict 'refs';
+        my $stash = $pkg . '::';
+
+        for my $name ( sort keys %$stash ) {
+
+            ### is it a subentry?
+            my $sub = $pkg->can($name);
+            next unless defined $sub;
+
+            next
+              unless defined prototype($sub)
+              and not length prototype($sub);
+
+            push @rv, $name;
+        }
+    }
+
+    return sort @rv;
+}
+
+sub get_uids {
+    my @r = constants("SOMI::Dicom::UID");
+    return map { SOMI::Dicom::UID->$_ } grep( /^UID_/, @r );
+}
+
+require "./UID.pm";
+
+print <<EOF;
+package SOMI::Dicom::UID::Prop;
+
+use strict;
+use warnings;
+
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . "]\n";
+print "\n";
+
+print "# UID mapping and properties table\n";
+print 'our %Mapping = (' . "\n";
+
+sub compare_uids {
+  my $a = shift;
+  my $b = shift;
+
+  my @aa = split(/\./, $a);
+  my @bb = split(/\./, $b);
+
+  my $size_aa = scalar(@aa);
+  my $size_bb = scalar(@bb);
+  my $size = min($size_aa, $size_bb);
+
+  for (my $i = 0; $i < $size; $i++) {
+    my $c = $aa[$i] <=> $bb[$i];
+    return $c unless $c == 0;
+  }
+  return $size_aa <=> $size_bb;
+}
+
+my $first = 1;
+my @uids  = sort { compare_uids($a, $b) } get_uids();
+
+for ( my $i = 0 ; $i < @uids ; $i++ ) {
+    my $oid = $uids[$i];
+
+    my ( $child_exit_status, $stdout_output, $stderr_output ) = SOMI::Utils::Execute::run( [ './print_dcmtk_uid', $oid ] );
+
+    if ( $child_exit_status == 0 && length($stdout_output) ) {
+        print ",\n" unless $first;
+        $first = 0;
+        print "\t'$oid' => {\n";
+        print $stdout_output;
+        print "\t}";
+    }
+}
+print "\n";
+
+print ");\n";
+
+print "\n1;\n";

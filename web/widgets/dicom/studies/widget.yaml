@@ -1,0 +1,50 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# DICOM исследований
+---
+widget:
+  - name: somi.widgets.studylist
+    package: SOMI::Widgets::DICOM::Studies
+    title: Studies
+    view:
+      handler: draw_list
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+        - name: d3
+      svg:
+        - copy
+        - ohif-viewer
+        - weasis-viewer
+        - chevron-compact-right
+        - chevron-compact-down
+        - monitor-waveform-left
+        - monitor-waveform-right
+        - x
+        - search
+        - list-columns
+
+# отрисовка детализации содержимого исследования
+  - name: somi.widgets.study.details
+    package: SOMI::Widgets::DICOM::Studies
+    view:
+      handler: draw_study_details
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+# отрисовка информации отслеживания изменения состояния данных исследования
+  - name: somi.widgets.study.tracking
+    package: SOMI::Widgets::DICOM::Studies
+    view:
+      handler: draw_study_tracking
+      assets:
+        - name: d3
+      svg:
+        - x
+        - search
+        - list-columns

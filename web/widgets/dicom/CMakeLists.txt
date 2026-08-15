@@ -1,0 +1,8 @@
+add_subdirectory(local)
+add_subdirectory(remote)
+add_subdirectory(acl)
+add_subdirectory(studies)
+add_subdirectory(workitems)
+add_subdirectory(route)
+add_subdirectory(proxy)
+add_subdirectory(priors)

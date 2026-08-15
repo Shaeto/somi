@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>alert.dummy</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Alert::Memory</class>
+    <schedule>10</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>Memory free size</name>
+    <enabled>1</enabled>
+    <config>
+        <param name="interval" type="second" description="Alert interval">3600</param>
+	<param name="value" type="percent" description="Notify if memory is used more than">80</param>
+	<param name="mail" type="number" description="Send notify">1</param>
+	<param name="mailto" type="mail" description="Send notify to">support@novoscript.ru</param>
+    </config>
+  </record>
+</somi>

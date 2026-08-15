@@ -1,0 +1,47 @@
+#!/usr/bin/perl
+
+use v5.10;
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+use SOMI::Const;
+use SOMI::Model::Router;
+require Mojo::UserAgent
+  or die "you need Mojolicious package to use this program";
+
+use constant CERT_PATH           => SOMI::Const::SHARE_PATH . '/support/';
+use constant SOMI_SUPPORT_HOST => 'support.novoscript.ru';
+use constant SOMI_SUPPORT_IP   => '172.16.3.3';
+
+my $hostname = SOMI_SUPPORT_HOST;
+if ( system("/usr/bin/host -W 5 -4 $hostname > /dev/null 2>&1") != 0 ) {
+    $hostname = SOMI_SUPPORT_IP;
+}
+
+my $ua = Mojo::UserAgent->new;
+$ua->connect_timeout(10);
+
+my $tx = $ua->cert( CERT_PATH . 'client.crt' )->key( CERT_PATH . 'client' )->post(
+        'https://'
+      . $hostname
+      . ':80/d/r.cgi' => json => {
+        serial       => SOMI::Model::Router->serial,
+        version      => SOMI::Model::Router->version,
+        registration => "" . SOMI::Model::Router->registration,
+        info         => SOMI::Model::Router->general_info
+      }
+);
+
+if (0) {
+    if ( my $res = $tx->success ) {
+        say $res->body;
+    }
+    else {
+        my $err = $tx->error;
+        say STDERR exists( $err->{code} )
+          ? ( $err->{code} . " response: " . $err->{message} )
+          : ( "Connection error: " . $err->{message} );
+    }
+}

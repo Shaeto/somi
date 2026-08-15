@@ -1,0 +1,9 @@
+# установка полей двух разных DICOM документов через явное указание их имен
+SET DICOM["doc1", "PatientName"] = "Hello^A^World"
+SET DICOM["doc2", "PatientName"] = "World^B^Hello"
+
+# установка полей двух разных DICOM документов через установку и использование имен документов по умолчанию
+DEF DICOM "doc2"
+SET DICOM["ReferringPhysicianName"] = "Hello^B^World"
+DEF DICOM "doc1"
+SET DICOM["ReferringPhysicianName"] = "Hello^A^World"

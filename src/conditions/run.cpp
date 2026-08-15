@@ -1,0 +1,308 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/config.h>
+#include <somi/conditions/context.h>
+#include <somi/conditions/interpreter.h>
+#include <somi/scripting/simple_factory.h>
+#include <somi/scripting/core.h>
+#include <somi/scripting/disk_registry.h>
+#include <somi/utils/utils.h>
+#include <somi/utils/strutil.h>
+#include <somi/documents/json_storage.h>
+#include <somi/documents/cached_registry.h>
+#include <somi/data/udt.h>
+#include <somi/data/keyvalues.h>
+#include <dcmtk/ofstd/ofconapp.h>
+#include <dcmtk/oflog/oflog.h>
+#include <dcmtk/oflog/logmacro.h>
+#include <dcmtk/ofstd/ofcmdln.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <dcmtk/ofstd/ofstream.h>
+#include <dcmtk/ofstd/ofstring.h>
+#include <stdint.h>
+#include <time.h>
+#include <somi/data/container.h>
+#include <somi/dataobj.h>
+#include <somi/hl7/message.h>
+#include <somi/logfactory.h>
+#include <filesystem>
+#include <vector>
+#include <utility>
+#include <exception>
+#include <iostream>
+#include <iterator>
+#include <list>
+#include <memory>
+#include <string>
+
+#include "json/value.h"
+
+// тестовое приложение для запуска и отладки выражений условий СОМИ
+
+#define NSSOMI_CONSOLE_APPLICATION "somi_run_cond"
+
+static OFLogger appLogger = OFLog::getLogger("somi.apps." NSSOMI_CONSOLE_APPLICATION);
+
+static char rcsid[] = "$somi: " NSSOMI_CONSOLE_APPLICATION " v" NSSOMI_VERSION_STRING " " NSSOMI_RELEASEDATE " $";
+
+static OFCmdString opt_work_path = ".";
+static OFCmdString opt_filepath_input_context = "";
+static OFCmdString opt_filepath_output_context = "";
+static std::vector<std::pair<std::string, std::string>> opt_input_dicom_files;
+static std::vector<std::pair<std::string, std::string>> opt_input_hl7_files;
+
+#define SHORTCOL 4
+#define LONGCOL 19
+
+int main(int argc, char* argv[])
+{
+    OFConsoleApplication app(NSSOMI_CONSOLE_APPLICATION, "Simple SOMI Condition executor", rcsid);
+    OFCommandLine cmd;
+
+    cmd.setParamColumn(LONGCOL + SHORTCOL + 4);
+    // cmd.addParam("action", "File path to action scenario");
+    // cmd.addParam("context", "File path to action context");
+
+    cmd.setOptionColumns(LONGCOL, SHORTCOL);
+    cmd.addGroup("general options:", LONGCOL, SHORTCOL + 2);
+    cmd.addOption("--help", "-h", "print this help text and exit", OFCommandLine::AF_Exclusive);
+    cmd.addOption("--version", "print version information and exit", OFCommandLine::AF_Exclusive);
+    cmd.addOption("--work-dir", "-wd", "application working directory (by default = .)");
+    OFLog::addOptions(cmd);
+
+    cmd.addGroup("input options:");
+    cmd.addSubGroup("input files:");
+    cmd.addOption("--read-context", "-rc", "file path to read input context");
+    cmd.addSubGroup("input documents:");
+    cmd.addOption("--input-dicom",
+        "-di",
+        1,
+        "\"[d]ocument name=[f]ile-path\"",
+        "insert DICOM document to input context at name d\nwith value from file f",
+        OFCommandLine::AF_NoWarning);
+    cmd.addOption("--input-hl7",
+        "-hi",
+        1,
+        "\"[d]ocument name=[f]ile-path=\"",
+        "insert HL7 document to input context at name d\nwith value from file f",
+        OFCommandLine::AF_NoWarning);
+    // cmd.addGroup("output options:");
+
+    /* evaluate command line */
+    if (app.parseCommandLine(cmd, argc, argv))
+    {
+        /* check exclusive options first */
+        if (cmd.hasExclusiveOption())
+        {
+            if (cmd.findOption("--version"))
+            {
+                app.printHeader(true /*print host identifier*/);
+                return 0;
+            }
+        }
+
+        /* command line parameters */
+        // cmd.getParam(1, opt_calledUrl);
+
+        OFLog::configureFromCommandLine(cmd, app);
+
+        if (cmd.findOption("--work-dir"))
+        {
+            app.checkValue(cmd.getValue(opt_work_path));
+        }
+        if (cmd.findOption("--read-context"))
+        {
+            app.checkValue(cmd.getValue(opt_filepath_input_context));
+        }
+
+        cmd.gotoFirstOption();
+        // iterate over commandline arguments from first to last
+        do
+        {
+            OFString option_string;
+            if (cmd.getCurrentOption(option_string))
+            {
+                if (option_string == "--input-dicom")
+                {
+                    OFString option_value;
+                    cmd.getValue(option_value);
+                    auto v = somi::strutil::split(option_value, "=");
+                    if (v.size() != 2)
+                    {
+                        OFLOG_ERROR(appLogger, "Invalid option of parameter " << option_string << ": " << option_value);
+                        return -1;
+                    }
+                    opt_input_dicom_files.emplace_back(v[0], v[1]);
+                }
+                else if (option_string == "--input-hl7")
+                {
+                    OFString option_value;
+                    cmd.getValue(option_value);
+                    auto v = somi::strutil::split(option_value, "=");
+                    if (v.size() != 2)
+                    {
+                        OFLOG_ERROR(appLogger, "Invalid option of parameter " << option_string << ": " << option_value);
+                        return -1;
+                    }
+                    opt_input_hl7_files.emplace_back(v[0], v[1]);
+                }
+            }
+        } while (cmd.gotoNextOption());
+    }
+
+    /* print resource identifier */
+    OFLOG_DEBUG(appLogger, rcsid << OFendl);
+
+    // инициализируем базу ключ/значение
+    somi::data::InitKeyValues(false, opt_work_path + std::filesystem::path::preferred_separator + "keyvalues.db");
+
+    Json::Value documents = Json::objectValue;
+    std::shared_ptr<somi::document::JSONObjectStorage> storage = std::make_shared<somi::document::JSONObjectStorage>(documents);
+    std::shared_ptr<somi::document::MemoryCachedRegistry> registry
+        = std::make_shared<somi::document::MemoryCachedRegistry>(64 * 1024 * 1024, 24 * 60 * 60, 60);
+
+    // инициализируем базу пользовательских таблиц
+    somi::data::InitUDT(opt_work_path, storage, registry, 60);
+
+    std::unique_ptr<somi::lua::SimpleFactory> luaFactory;
+
+    auto _ActiveScriptingModules
+        = somi::lua::CoreScriptingModules(std::make_shared<somi::lua::DiskRegistry>(std::list<std::string>{}), ".");
+
+    luaFactory = std::make_unique<somi::lua::SimpleFactory>(SomiLogger(), std::move(_ActiveScriptingModules));
+    luaFactory->setLogFilter(DELL_debug);
+
+    OFCondition cond;
+
+    // конструируем контейнер данных
+    somi::data::AutomationContainer data;
+    // создаем контекст исполнения
+    time_t event_time = time(0), event_horizon = event_time + 364 * 24 * 60 * 60;
+    somi::condition::Context ctx(&data, event_time, event_horizon, nullptr, luaFactory.get());
+
+    if (opt_filepath_input_context.length())
+    {
+        // если есть такой параметр то читаем контекст из внешнего источника
+        std::string inp_ctx_text;
+        if (!deFileToString(opt_filepath_input_context, inp_ctx_text))
+        {
+            OFLOG_ERROR(appLogger, "Unable to read input context from file " << opt_filepath_input_context);
+            return -1;
+        }
+
+        cond = ctx.read(inp_ctx_text);
+        if (cond.bad())
+        {
+            OFLOG_ERROR(appLogger, "Failed to parse input context: " << cond.text());
+            return -1;
+        }
+    }
+
+    // подгружаем DICOM документы в контекст
+    for (const auto& [docname, filepath] : opt_input_dicom_files)
+    {
+        std::unique_ptr<somi::data::object> dobj = std::make_unique<somi::data::object>();
+        if (dobj == nullptr)
+        {
+            OFLOG_ERROR(appLogger, "Memory exhausted");
+            return -1;
+        }
+
+        cond = dobj->readDicom(filepath);
+        if (cond.bad())
+        {
+            OFLOG_ERROR(appLogger, "Failed to read DICOM document from file " << filepath << ": " << cond.text());
+            return -1;
+        }
+        // добавляем файл в конец папки документа
+        data.insert(std::move(dobj), docname, -1);
+    }
+
+    // подгружаем HL7 документы в контекст
+    for (const auto& [docname, filepath] : opt_input_hl7_files)
+    {
+        std::unique_ptr<somi::hl7::Message> msg = std::make_unique<somi::hl7::Message>();
+        if (msg == nullptr)
+        {
+            OFLOG_ERROR(appLogger, "Memory exhausted");
+            return -1;
+        }
+
+        if (!msg->fromFile(filepath))
+        {
+            OFLOG_ERROR(appLogger, "Failed to read HL7 document from file " << filepath);
+            return -1;
+        }
+        // добавляем файл в конец папки документа
+        data.insert(std::move(msg), docname, -1);
+    }
+
+    std::unique_ptr<std::string> scn_text;
+
+    try
+    {
+        scn_text = std::make_unique<std::string>((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+    }
+    catch (const std::exception& ex)
+    {
+        OFLOG_ERROR(appLogger, "Failed to read scenario from stdin: " << ex.what());
+        return -1;
+    }
+
+    if (scn_text == nullptr)
+    {
+        OFLOG_ERROR(appLogger, "Memory exhausted");
+        return -1;
+    }
+
+    int64_t timeUntilTruth{ -1 };
+    try
+    {
+        somi::condition::Interpreter I(*scn_text);
+
+        cond = I.solve(ctx, timeUntilTruth);
+        if (cond.bad())
+        {
+            OFLOG_ERROR(appLogger, "Failed to execute scenario " << *scn_text << " : " << cond.text());
+            return -1;
+        }
+    }
+    catch (const std::exception& ex)
+    {
+        OFLOG_ERROR(appLogger, "Failed to parse scenario " << *scn_text << " : " << ex.what());
+        return -1;
+    }
+
+    if (timeUntilTruth < 0)
+    {
+        std::cout << "false" << std::endl;
+    }
+    else if (timeUntilTruth == 0)
+    {
+        std::cout << "true" << std::endl;
+    }
+    else
+    {
+        std::cout << "will be true in " << timeUntilTruth << " seconds" << std::endl;
+    }
+
+    int exitCode = 0;
+
+    return exitCode;
+}

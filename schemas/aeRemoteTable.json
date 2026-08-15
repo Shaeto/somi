@@ -1,0 +1,726 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/aeRemoteTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "address"
+   ],
+   "description" : "List of remote DICOM services",
+   "list" : [
+      "address",
+      "enabled",
+      "tags",
+      "comment"
+   ],
+   "order" : [
+      "uid",
+      "address",
+      "enabled",
+      "timeout",
+      "secure-transport-connection-profile",
+      "additional-cipher-suites",
+      "cert-verification",
+      "certificate",
+      "trusted-certs",
+      "dhparameters",
+      "comment",
+      "local-ae",
+      "local-addr",
+      "user-identity-type",
+      "user-credential",
+      "user-credential2",
+      "vendor",
+      "max-concurrent-connections",
+      "allowed-syntaxes",
+      "preferred-syntaxes",
+      "send-mpps",
+      "check-connection",
+      "storage-commit-mode",
+      "tags",
+      "tcp-window-scaling-mode",
+      "tcp-window-size",
+      "pdu-scaling-mode",
+      "pdu-size",
+      "bit-preserving",
+      "accept-unknown-sopclasses",
+      "log-level",
+      "allow-update-host-name",
+      "supported-character-set",
+      "dimse-status-options",
+      "cmove-store-syntax-negotiation",
+      "ignore-cstore-data",
+      "images-received",
+      "images-sent",
+      "studies-received",
+      "studies-sent",
+      "rejected-requests",
+      "bytes-received",
+      "bytes-sent",
+      "bytes-originated",
+      "receive-time",
+      "transmit-time",
+      "in-requests",
+      "last-in-request-date",
+      "out-requests",
+      "last-out-request-date",
+      "in-requests-rejected",
+      "last-in-request-rejected-date",
+      "out-requests-rejected",
+      "last-out-request-rejected-date",
+      "in-errors",
+      "last-in-error-date",
+      "last-in-error-hint",
+      "out-errors",
+      "last-out-error-date",
+      "last-out-error-hint",
+      "last-check-connection-date",
+      "last-check-connection-status",
+      "check-connection-num-tries",
+      "check-connection-num-failed"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "accept-unknown-sopclasses" : {
+         "default" : false,
+         "description" : "Allows/disallows receiving and processing C-STORE requests from remote device which forwards objects with unknown SOP Class UID.",
+         "subid" : 34,
+         "title" : "Accept unknown classes",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "additional-cipher-suites" : {
+         "description" : "Additional ciphers",
+         "maxContains": 300,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 21,
+         "title" : "Additional ciphers",
+         "type" : "array",
+         "widget" : "somi.widgets.control.tls.ciphers"
+      },
+      "address" : {
+         "class" : "somi::net::Address",
+         "description" : "DICOM remove device network address including protocol,\n\t\thost name, port number and AE title.",
+         "maxLength" : 1024,
+         "minLength" : 4,
+         "subid" : 2,
+         "title" : "Address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.remote.address"
+      },
+      "allow-update-host-name" : {
+         "default" : false,
+         "description" : "Allows auto-update of the remote device host name.\n\t\tThis option works in pair with 'Register Unknown Modalities' local device option.",
+         "subid" : 36,
+         "title" : "Update host name",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "allowed-syntaxes" : {
+         "additionalProperties": true,
+         "class" : "somi::props::Dicom::SyntaxConfiguration",
+         "description" : "Link to records group index in the aeSOPClassTable table.\n\t\tThese records define the list of SOP classes and syntaxes of data transfer\n\t\tallowed for receiving from this device.\n\n\t\t0 - allow all supported classes.",
+         "subid" : 16,
+         "title" : "Allowed incoming syntaxes",
+         "type" : "object",
+         "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
+      },
+      "bit-preserving" : {
+         "default" : false,
+         "description" : "Defines the saving mode of the original dicom data structure objects on the current storage\n\n\t\t'true' - save dicom data objects in the same format as they were received\n\t\t'false' - save dicom data object according to dicom standard and application configuration.",
+         "subid" : 33,
+         "title" : "Bit preserving mode",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "bytes-originated" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Original size of sending data",
+         "readAllowed" : true,
+         "subid" : 48,
+         "title" : "Original size",
+         "type" : "string"
+      },
+      "bytes-received" : {
+         "format" : "uint64",
+         "description" : "Data size received from remote device since the application was started (in bytes).",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 47,
+         "title" : "Data received",
+         "type" : "string"
+      },
+      "bytes-sent" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Data size sent to remote device since application was started (in bytes).",
+         "readAllowed" : true,
+         "subid" : 48,
+         "type" : "string"
+      },
+      "cmove-store-syntax-negotiation" : {
+         "default" : "default",
+         "description" : "Allows you to select an algorithm for selecting the optimal data transfer syntax. May result in re-establishment of the association.",
+         "enum" : [
+            "default",
+            "once",
+            "renegotiate"
+         ],
+         "subid" : 41,
+         "title" : "Retrieve association",
+         "type" : "string"
+      },
+      "ignore-cstore-data" : {
+         "default" : false,
+         "description" : "Receive and ignore data from C-STORE requests",
+         "title" : "Ignore C-Store data",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "cert-verification" : {
+         "default" : "requireCertificate",
+         "description" : "Remote certificate verification mode for incoming traffic. 'requireCertificate' is recommended.",
+         "enum" : [
+            "ignoreCertificate",
+            "checkCertificate",
+            "requireCertificate"
+         ],
+         "subid" : 24,
+         "title" : "Certificate verification",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.verification"
+      },
+      "certificate" : {
+         "description" : "Name of certificate used for authorization of any local dicom device with the remote dicom device.\n\t\tIf this field is not defined, it uses certificate from the local device which requests communication to the remote one.",
+         "maxLength" : 255,
+         "subid" : 22,
+         "title" : "Client certificate",
+         "type" : "string",
+         "widget" : "somi.widgets.control.certificates.client"
+      },
+      "check-connection" : {
+         "anyOf" : [
+            {
+               "const" : 0
+            },
+            {
+               "maximum" : 31536000,
+               "minimum" : 30
+            }
+         ],
+         "default" : 0,
+         "description" : "Sets frequency for remote device check monitoring (using DICOM C-Echo).\n\n\t\t0 - disables monitoring for this device.\n\t\t300..31536000 - check it every XXX seconds.",
+         "minimum" : 0,
+         "subid" : 26,
+         "title" : "Check Connection",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.dicom.remote.check_time"
+      },
+      "check-connection-num-failed" : {
+         "default" : 0,
+         "description" : "Number of failed monitor checks of the current remote device since application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 68,
+         "title" : "Failed checks",
+         "type" : "integer"
+      },
+      "check-connection-num-tries" : {
+         "default" : 0,
+         "description" : "Number of monitoring requests to this remote device since application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 67,
+         "title" : "Number of checks",
+         "type" : "integer"
+      },
+      "dhparameters" : {
+         "description" : "DH parameters",
+         "hide" : true,
+         "subid" : 25,
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 14,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "dimse-status-options" : {
+         "additionalProperties": true,
+         "class" : "map-of-string-set",
+         "description" : "Changes router behavior according to the DIMSE status code.",
+         "subid" : 40,
+         "title" : "DIMSE status options",
+         "type" : "object"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Enables/Disables dicom remote device in Novsys router.",
+         "subid" : 12,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "images-received" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Number of images received from the remote device since application was started.",
+         "readAllowed" : true,
+         "subid" : 42,
+         "title" : "Images received",
+         "type" : "string"
+      },
+      "images-sent" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Number of images sent to remote device since the application was started.",
+         "readAllowed" : true,
+         "subid" : 43,
+         "title" : "Images sent",
+         "type" : "string"
+      },
+      "in-errors" : {
+         "default" : 0,
+         "description" : "Number of errors occurred during the processing requests from this remote device since it was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 59,
+         "title" : "Receive errors",
+         "type" : "integer"
+      },
+      "in-requests" : {
+         "default" : 0,
+         "description" : "Number or request received from this remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 51,
+         "title" : "Incoming requests",
+         "type" : "integer"
+      },
+      "in-requests-rejected" : {
+         "default" : 0,
+         "description" : "Number of rejected incoming dicom requests received from this remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 55,
+         "title" : "Requests rejected",
+         "type" : "integer"
+      },
+      "last-check-connection-date" : {
+         "description" : "Date and time of the last monitor check connection with this remote device using dicom C-ECHO request.",
+         "memOnly" : true,
+         "format" : "date-time",
+         "readAllowed" : true,
+         "subid" : 65,
+         "title" : "Last check date",
+         "type" : "string"
+      },
+      "last-check-connection-status" : {
+         "default" : "dccUnknown",
+         "description" : "The state of the last connection check with this remote device.",
+         "enum" : [
+            "dccUnknown",
+            "dccAlive",
+            "dccOnlyTCPAlive",
+            "dccDied"
+         ],
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 66,
+         "title" : "Last check status",
+         "type" : "string"
+      },
+      "last-in-error-date" : {
+         "description" : "Date and time of the last error occurred during the processing requests from this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 60,
+         "title" : "Last in. error date",
+         "type" : "string"
+      },
+      "last-in-error-hint" : {
+         "description" : "Text Error (Hint) of the last processing incoming data error from this remote device.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 61,
+         "title" : "Last in. error",
+         "type" : "string"
+      },
+      "last-in-request-date" : {
+         "description" : "Date and time of the last dicom request received from this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 52,
+         "title" : "Last in. request date",
+         "type" : "string"
+      },
+      "last-in-request-rejected-date" : {
+         "description" : "Date and time of the last rejected dicom request from this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 56,
+         "title" : "Last in. reject date",
+         "type" : "string"
+      },
+      "last-out-error-date" : {
+         "description" : "Date and time of the last error occurred when sending data to this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 63,
+         "title" : "Last out. error date",
+         "type" : "string"
+      },
+      "last-out-error-hint" : {
+         "description" : "Text Error ( Hint) of the last processing outgoing data error to this remote device.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 64,
+         "title" : "Last out. error",
+         "type" : "string"
+      },
+      "last-out-request-date" : {
+         "description" : "Date and time of the last dicom request sent to this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 54,
+         "title" : "Last out. request date",
+         "type" : "string"
+      },
+      "last-out-request-rejected-date" : {
+         "description" : "Date and time of the last rejected request from the local to this remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 58,
+         "title" : "Last out. reject date",
+         "type" : "string"
+      },
+      "local-ae" : {
+         "description" : "Overwrites source (local device) Aetitle when studies are sent to the remote dicom device.\n\t\tThis aetitle name doesn't have to be described in the local aetitle device list,\n\t\ttherefore, it can have any value.\n\n\t\tIf aeREmoteLocalAE is not defined, NOVSYS application will assign local AeTitle automatically.",
+         "maxLength" : 16,
+         "pattern" : "[a-zA-Z0-9\\._\\-]+",
+         "subid" : 6,
+         "title" : "Local AE",
+         "type" : "string"
+      },
+      "local-addr" : {
+         "default" : "*",
+         "description" : "IP address of local Network interface to use as DICOM TCP request source.\n\t\t'*' or empty string selects 'any suitable' interface.\n\t\t'+' string selects 'use study source interface' for C-STORE or 'any suitable' interface for other requests.",
+         "maxLength" : 255,
+         "subid" : 7,
+         "title" : "Request address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.service.bindaddr"
+      },
+      "log-level" : {
+         "default" : "default",
+         "description" : "The log level defines the types of messages written to the log for remote device.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "enum" : [
+            "default",
+            "none",
+            "error",
+            "warning",
+            "notification",
+            "informational",
+            "debug"
+         ],
+         "subid" : 35,
+         "title" : "Logging level",
+         "type" : "string",
+         "widget" : "somi.widgets.control.log.level"
+      },
+      "max-concurrent-connections" : {
+         "anyOf" : [
+            {
+               "const" : -1
+            },
+            {
+               "maximum" : 100,
+               "minimum" : 1
+            }
+         ],
+         "default" : -1,
+         "description" : "Number of maximum simultaneous connections which can be used by NOVSYS router with this remote dicom device.",
+         "subid" : 13,
+         "title" : "Max connections",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.connection.maxnumpar"
+      },
+      "out-errors" : {
+         "default" : 0,
+         "description" : "Number of errors, occurred during outgoing traffic to this remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 62,
+         "title" : "Outgoing errors",
+         "type" : "integer"
+      },
+      "out-requests" : {
+         "default" : 0,
+         "description" : "Number of requests sent to this remote device since application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 53,
+         "title" : "Outgoing requests",
+         "type" : "integer"
+      },
+      "out-requests-rejected" : {
+         "default" : 0,
+         "description" : "Number of rejected Dicom outgoing requests locally from this remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 57,
+         "title" : "Rejected outgoing requests",
+         "type" : "integer"
+      },
+      "pdu-scaling-mode" : {
+         "default" : "default",
+         "description" : "PDU Mode for optimized Dicom transfer for current remote device.\n\n\t\t'default' - use application default setting.\n\t\t'userDefined' - PDU size used from aeRemoteTCPPDUSize\n\t\t'auto' - automated mode for selecting the optimized PDU size for the given network condition/statistics.",
+         "enum" : [
+            "default",
+            "userdefined",
+            "auto"
+         ],
+         "hide" : true,
+         "subid" : 31,
+         "title" : "Mode",
+         "type" : "string"
+      },
+      "pdu-size" : {
+         "default" : 131072,
+         "description" : "PDU size for current remote device can be manually set by administrator\n\t\tif aeRemotePDUScalingMode == userDefined.\n\n\t\tIn any other cases, it displays current value of PDU size.",
+         "hide" : true,
+         "maximum" : 131072,
+         "minimum" : 4096,
+         "subid" : 32,
+         "title" : "Mode",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.scp.pdu.size",
+         "units" : "bytes"
+      },
+      "preferred-syntaxes" : {
+         "additionalProperties": true,
+         "class" : "somi::props::Dicom::SyntaxConfiguration",
+         "description" : "Link to the records group index in the aeSOPClassTable table.\n\t\tThese records define the list of SOP classes and syntaxes of data transfer\n\t\tallowed for sending to this device.\n\t\tIf necessary, data will be converted from one syntax to another.\n\n\t\t Default (-1) - use system default setting\n\t\tAuto     (0) - allow all supported classes.",
+         "subid" : 17,
+         "title" : "Preferred Outgoing Syntaxes",
+         "type" : "object",
+         "widget" : "somi.widgets.form.input.dicom.scu.syntaxes"
+      },
+      "receive-time" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Total time to receive and process all dicom data from this remote device since application was started.",
+         "readAllowed" : true,
+         "subid" : 49,
+         "title" : "Receive time",
+         "type" : "string",
+         "units" : "seconds"
+      },
+      "rejected-requests" : {
+         "default" : 0,
+         "description" : "Number of rejected dicom requests by the current remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 46,
+         "title" : "Rejected requests",
+         "type" : "integer"
+      },
+      "secure-transport-connection-profile" : {
+         "data-somi-control" : "tls-profile",
+         "default" : "BCP-195",
+         "description" : "Sets the Secure Transport Connection Profile",
+         "enum" : [
+            "NONE",
+            "BASIC",
+            "AES",
+            "BCP-195-EXT",
+            "BCP-195-ND",
+            "BCP-195-RFC-8996-MOD",
+            "BCP-195-RFC-8996",
+            "BCP-195"
+         ],
+         "subid" : 20,
+         "title" : "TLS profile",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.profile"
+      },
+      "send-mpps" : {
+         "default" : "disabled",
+         "description" : "Selects mode for SCU MPPS requests.\n\n\t\t'disabled' - do not send MPPS.\n\t\t'onlycomplete' - only send COMPLETE status\n\t\t'allevents' - send all MPPS events\n\n\t\t",
+         "enum" : [
+            "disabled",
+            "onlycomplete",
+            "allevents"
+         ],
+         "subid" : 18,
+         "title" : "Send MPPS",
+         "type" : "string",
+         "widget" : "somi.widgets.control.scu.mpps.mode"
+      },
+      "storage-commit-mode" : {
+         "default" : "disabled",
+         "description" : "Selects mode for SCU Commit request.\n\n\t\t'disabled' - do not send Commit request.\n\t\t'immediately' - commit immediately after c-store was finished\n\t\t'oncomplete' - wait for study 'COMPLETE' status then commit\n\n\t\t",
+         "enum" : [
+            "disabled",
+            "commitImmediately",
+            "commitOnComplete"
+         ],
+         "subid" : 27,
+         "title" : "Commit mode",
+         "type" : "string",
+         "widget" : "somi.widgets.control.scu.commit.mode"
+      },
+      "studies-received" : {
+         "default" : 0,
+         "description" : "Number of studies received from the current remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 44,
+         "title" : "Studies received",
+         "type" : "integer"
+      },
+      "studies-sent" : {
+         "default" : 0,
+         "description" : "Number of studies sent to the current remote device since the application was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 45,
+         "title" : "Studies sent",
+         "type" : "integer"
+      },
+      "supported-character-set" : {
+         "description" : "The Character Set(s) used for Worklist C-FIND resulting datasets.",
+         "maxLength" : 255,
+         "subid" : 37,
+         "title" : "Character set",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.charset"
+      },
+      "tcp-window-scaling-mode" : {
+         "default" : "default",
+         "description" : "TCP windows scaling mode for optimized TCP transfer for the current device.\n\n\t\t'default' - use application default setting.\n\t\t'userDefined' - size of TCP window defined in aeRemoteTCPWindowSize.\n\t\t'auto' - automated mode for calculating the optimized size for given network condition/statistics.",
+         "hide" : true,
+         "enum" : [
+            "default",
+            "userdefined",
+            "auto"
+         ],
+         "subid" : 29,
+         "type" : "string"
+      },
+      "tcp-window-size" : {
+         "default" : 4128,
+         "description" : "TCPwindowsSize for the current remote device can be manually set by\n\t\tadministrator if aeLocalTCPWindowScalingMode == userDefined.\n\n\t\tIn any other cases, it displays current value.",
+         "hide" : true,
+         "minimum" : 0,
+         "subid" : 30,
+         "type" : "integer"
+      },
+      "tags" : {
+         "additionalProperties": true,
+         "class" : "map-of-string-set",
+         "description" : "Additional attributes.",
+         "maxLength" : 1024,
+         "subid" : 16,
+         "title" : "Tags",
+         "type" : "object",
+         "widget" : "somi.widgets.control.tags"
+      },
+      "timeout" : {
+         "default" : 0,
+         "description" : "TCP connection timeout when sending to or receiving from this remote dicom device.\n\n\t\t0 - use default setting.\n\t\tAny other number is timeout in seconds.",
+         "minimum" : 0,
+         "subid" : 28,
+         "title" : "Connection timeout",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.dicom.scp.tcp.timeout"
+      },
+      "transmit-time" : {
+         "format" : "uint64",
+         "description" : "Total time to send dicom data to this remote device since the application was started.",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 50,
+         "title" : "Transmit time",
+         "type" : "string",
+         "units" : "seconds"
+      },
+      "trusted-certs" : {
+         "description" : "Defines list of trusted certificates which are authorized to establish connection from this remote device.",
+         "maxContains": 30,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 23,
+         "title" : "Trusted certificates",
+         "type" : "array",
+         "widget" : "somi.widgets.control.certificates.trusted"
+      },
+      "user-credential" : {
+         "description" : "This field shall convey the user identity, either the username\n\t\tas a series of characters, or the Kerberos Service ticket,\n\t\tor the OAuth resource credential identifier, or the JWT.",
+         "subid" : 9,
+         "title" : "Credential 1",
+         "type" : "string"
+      },
+      "user-credential2" : {
+         "description" : "This field shall contain the Passcode value if User Identification requires it.",
+         "subid" : 10,
+         "title" : "Credential 2",
+         "type" : "string"
+      },
+      "user-identity-type" : {
+         "description" : "This element contains details about the type of User identity\n\t\tthat makes the request, and which credentials is used.",
+         "subid" : 8,
+         "title" : "Identity type",
+         "type" : "string"
+      },
+      "vendor" : {
+         "description" : "Vendors name which will be used in Dicom requests communications to remote dicom device.\n\t\tIf it is not defined, NOVSYS application will assign Remote vendor automatically.",
+         "hide" : true,
+         "maxLength" : 255,
+         "subid" : 11,
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "address"
+   ],
+   "title" : "aeRemoteTable",
+   "type" : "object",
+   "scope" : "somi:dicom:remote",
+   "uniqueKeys" : [
+      "address"
+   ]
+}

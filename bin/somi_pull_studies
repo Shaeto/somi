@@ -1,0 +1,172 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use threads;
+use Thread::Queue;
+use Data::UUID;
+use File::Find;
+use File::Path qw(make_path remove_tree);
+use utf8;
+
+use constant WORK_PATH => SOMI::Const::VAR_PATH . '/work';
+
+my $number_of_workers = 1;
+my $myAE              = 'somi';
+my $srcAE             = 'DYNIM_QR';
+my $srcHost           = '192.168.1.131';
+my $srcPort           = 2104;
+my $csvFileName       = './qr-results.csv';
+my $move_storage      = 'default';
+
+my $q = Thread::Queue->new();
+
+sub is_study_exists {
+    my $storage   = shift;
+    my $study_uid = shift;
+
+    my $folder = SOMI::Const::STORAGES_PATH . '/' . $storage . '/studies/' . $study_uid;
+
+    return 1 if ( -d $folder );
+
+    return 0;
+}
+
+sub get_num_images {
+    my $storage   = shift;
+    my $study_uid = shift;
+
+    my $folder = SOMI::Const::STORAGES_PATH . '/' . $storage . '/studies/' . $study_uid;
+
+    return 0 if ( !-d $folder );
+
+    my $n = 0;
+
+    find(
+        {
+            wanted => sub { $n++ if (/\.dcm$/); }
+        },
+        $folder
+    );
+
+    return $n;
+}
+
+sub worker {
+    my $tmp_dir = WORK_PATH . '/' . Data::UUID->new()->create_str();
+
+    make_path($tmp_dir) unless ( -e $tmp_dir );
+
+    while ( my $item = $q->dequeue_nb() ) {
+
+        if ( is_study_exists( $move_storage, $item->{uid} ) ) {
+            print "Study " . $item->{uid} . " already exists\n";
+            next;
+        }
+        print "Moving study " . $item->{uid} . "...\n";
+
+        my $cmd =
+qq{/usr/bin/movescu -v -d -aet $myAE -aec $srcAE -aem $myAE --timeout 30 --study -k StudyInstanceUID="$item->{uid}" -k QueryRetrieveLevel="STUDY" $srcHost $srcPort > $tmp_dir/out 2>&1};
+
+        my $r = system($cmd);
+        if ( $r != 0 ) {
+            print "Move FAILED ($cmd) with exit status $r\n";
+        }
+        else {
+
+            my $status = '';
+
+            open( RESP, $tmp_dir . '/out' );
+            while (<RESP>) {
+                chomp;
+                if ( $_ =~ /DIMSE Status\s+:\s+(0x[[:alnum:]]+):/ ) {
+                    $status = $1;
+                    last;
+                }
+            }
+            close(RESP);
+
+            my $n = get_num_images( $move_storage, $item->{uid} );
+
+            if ( !$status || $status eq '0x0000' ) {
+                print "Study " . $item->{uid} . " moved OK ($n images)\n";
+            }
+            else {
+                print "Study " . $item->{uid} . " moved OK ($n images) DICOM SCP RESP ($status)\n";
+            }
+        }
+    }
+    remove_tree($tmp_dir) if ( -d $tmp_dir );
+}
+
+# read migration records
+
+print "Reading CSV migration records ($csvFileName)\n";
+my $skip_line = 1;
+open( CSVFILE, "<$csvFileName" ) or die "Failed to open migration CSV file $csvFileName: $!";
+
+while (<CSVFILE>) {
+    my ($line) = $_;
+    if ($skip_line) {
+        $skip_line = 0;
+        next;
+    }
+    chomp($line);
+
+    if ($line) {
+        my @values = split( ',', $line );
+
+        if ( $values[0] ) {
+            my $study_uid = $values[0];
+            my $study_acc = $values[2] || '';
+
+            if ($study_uid) {
+                my $r;
+
+                $r->{uid}    = $study_uid;
+                $r->{accnum} = $study_acc || '';
+                $q->enqueue($r);
+            }
+        }
+    }
+}
+
+print "Found " . $q->pending() . " studies\n\n";
+
+print "Creating $number_of_workers workers\n";
+
+my @workers;
+
+for ( my $i = 1 ; $i <= $number_of_workers ; $i++ ) {
+    my $thr = threads->create( \&worker );
+
+    print "Worker $i started\n";
+    push @workers, $thr;
+}
+
+print "\n";
+
+# wait for workers
+my $running = 1;
+while ($running) {
+    $running = 0;
+    for ( my $i = 0 ; $i < @workers ; $i++ ) {
+        my $thr = $workers[$i];
+        if ($thr) {
+            if ( !$thr->is_running() ) {
+                if ( $thr->is_joinable() ) {
+                    $workers[$i]->join();
+                }
+                $workers[$i] = undef;
+                print "Worker " . ( $i + 1 ) . " finished\n";
+            }
+            else {
+                $running = 1;
+            }
+        }
+    }
+    if ($running) {
+        sleep(3);
+    }
+}

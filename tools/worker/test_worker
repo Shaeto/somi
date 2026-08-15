@@ -1,0 +1,23 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use SOMI::Const;
+use SOMI::Workers;
+
+my ($worker_uid) = @ARGV;
+
+die "Need worker uid!" unless defined $worker_uid && length $worker_uid;
+
+my $stash_path = "/tmp/$worker_uid.stash";
+mkdir $stash_path;
+die "Failed to create stash folder $stash_path!" unless -d $stash_path;
+
+my $workers = SOMI::Workers->new( { log => Mojo::Log->new(), stash_path => $stash_path, config_file => "$worker_uid.xml" } );
+
+die "Failed to load workers from $worker_uid.xml!" unless defined $workers;
+
+$workers->run();

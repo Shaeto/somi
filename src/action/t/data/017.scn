@@ -1,0 +1,7 @@
+# числа
+
+C CONTEXT["text"] = "Hello World!"
+C CONTEXT["num10_prev"] = 123
+C CONTEXT["num16"] = 0xCEDABEDA
+C CONTEXT["num10"] = 3470442202
+C CONTEXT["num8"] = 031666537332

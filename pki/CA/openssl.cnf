@@ -1,0 +1,144 @@
+HOME			= .
+RANDFILE		= $ENV::HOME/.rnd
+
+[ ca ]
+default_ca	= CA_default		# The default ca section
+
+[ CA_default ]
+dir             = .
+certs		= $dir/certs
+crl_dir		= $dir/crl
+database	= $dir/index.txt
+new_certs_dir	= $dir/newcerts
+certificate	= $dir/certs/novoscript-network-ca-1.crt
+private_key	= $dir/private/novoscript-network-ca-1.key
+serial		= $dir/serial
+crlnumber	= $dir/crlnumber
+crl		= $dir/crl.pem
+RANDFILE	= $dir/private/.rand
+unique_subject	= no
+
+x509_extensions	= usr_cert
+
+name_opt 	= ca_default		# Subject Name options
+cert_opt 	= ca_default		# Certificate field options
+
+default_days	= 365			# how long to certify for
+default_crl_days= 30			# how long before next CRL
+default_md	= sha256		# which md to use.
+preserve	= no			# keep passed DN ordering
+
+policy		= policy_match
+
+# For the CA policy
+[ policy_match ]
+countryName		= match
+stateOrProvinceName	= optional
+organizationName	= match
+organizationalUnitName	= optional
+commonName		= supplied
+emailAddress		= optional
+
+[ policy_anything ]
+countryName		= optional
+stateOrProvinceName	= optional
+localityName		= optional
+organizationName	= optional
+organizationalUnitName	= optional
+commonName		= supplied
+emailAddress		= optional
+
+[ req_distinguished_name ]
+countryName			= Country Name (2 letter code)
+countryName_default		= RU
+countryName_min			= 2
+countryName_max			= 2
+
+stateOrProvinceName		= State or Province Name (full name)
+stateOrProvinceName_default	= Novgorod Oblast
+
+localityName			= Locality Name (eg, city)
+localityName_default		= Velikiy Novgorod
+
+0.organizationName		= Organization Name (eg, company)
+0.organizationName_default	= OOO NovoScript
+
+# we can do this but it is not needed normally :-)
+#1.organizationName		= Second Organization Name (eg, company)
+#1.organizationName_default	= World Wide Web Pty Ltd
+
+organizationalUnitName		= Organizational Unit Name (eg, section)
+#organizationalUnitName_default	=
+
+commonName			= Common Name (eg, your name or your server\'s hostname)
+commonName_max			= 64
+
+emailAddress			= Email Address
+emailAddress_max		= 64
+
+# SET-ex3			= SET extension number 3
+
+[ ca_req ]
+default_bits            = 4096
+default_md              = sha256
+default_keyfile         = privkey.pem
+distinguished_name      = req_distinguished_name
+attributes              = req_attributes
+x509_extensions         = v3_ca
+string_mask             = MASK:0x2002
+
+[ req_attributes ]
+challengePassword		= A challenge password huh
+challengePassword_min		= 0
+challengePassword_max		= 20
+
+unstructuredName		= An optional company name
+
+[ req ]
+default_bits            = 4096
+default_md              = sha256
+default_keyfile         = privkey.pem
+distinguished_name      = req_distinguished_name
+attributes              = req_attributes
+string_mask             = MASK:0x2002
+req_extensions          = v3_req
+x509_extensions         = v3_tls
+
+[ usr_cert ]
+basicConstraints       = CA:FALSE
+nsComment              = "OOO NovoScript SOMI Certificate"
+subjectKeyIdentifier   = hash
+authorityKeyIdentifier = keyid:always, issuer
+
+[ v3_req ]
+basicConstraints = CA:FALSE
+keyUsage = nonRepudiation, digitalSignature, keyEncipherment
+
+[ v3_tls ]
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid:always, issuer
+basicConstraints = CA:FALSE
+keyUsage = critical, digitalSignature, keyEncipherment
+extendedKeyUsage=serverAuth, clientAuth
+
+[ v3_dev ]
+basicConstraints = CA:FALSE
+keyUsage = digitalSignature, keyEncipherment, dataEncipherment
+extendedKeyUsage=critical, codeSigning
+authorityKeyIdentifier = keyid:always, issuer
+nsCertType = critical, objsign
+nsComment = "OOO NovoScript code signing certificate"
+
+[ v3_ca ]
+subjectKeyIdentifier=hash
+authorityKeyIdentifier=keyid:always, issuer
+basicConstraints = critical,CA:TRUE
+keyUsage = critical, digitalSignature, cRLSign, keyCertSign
+subjectAltName=email:copy,URI:http://www.novoscript.ru/
+issuerAltName=issuer:copy
+
+[ v3_intermediate_ca ]
+subjectKeyIdentifier = hash
+basicConstraints = critical, CA:TRUE, pathlen:0
+keyUsage = critical, digitalSignature, cRLSign, keyCertSign
+subjectAltName=email:copy,URI:http://www.novoscript.ru/

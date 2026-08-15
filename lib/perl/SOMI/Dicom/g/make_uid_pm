@@ -1,0 +1,104 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+
+open( my $FH, '<', $ARGV[0] ) or die "Failed to open dcmtk dcmuid definition file: $!";
+
+print <<EOF;
+package SOMI::Dicom::UID;
+
+use strict;
+use warnings;
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . '] из ' . $ARGV[0] . "\n";
+print "\n";
+
+my $prefix;
+
+while (<$FH>) {
+    chomp;
+
+    # ///
+    if (/^\s*\/\/\/\s*(.*)$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '#' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # //
+    if (/^\s*\/\/\s*(.*)$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '#' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # /* */
+    if (/^\s*\/\*\s*(.*)\s*\*\/$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '#' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # /**
+    if (/^\s*\/\*\*\s*(.*)$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '##' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # /*
+    if (/^\s*\/\*\s*(.*)$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '#' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # */
+    if (/^\s*\*\/.*$/g) {
+        $prefix .= "#\n";
+        next;
+    }
+
+    # **/
+    if (/^\s*\*\*\/.*$/g) {
+        $prefix .= "##\n";
+        next;
+    }
+
+    # **
+    if (/^\s*\*\*\s*(.*)$/g) {
+        my $s = $1;
+        $s =~ s/\s*$//g;
+        $prefix .= '##' . ( length($s) ? " $s" : '' ) . "\n";
+        next;
+    }
+
+    # *
+    if (/^\s*\*(\s*.*)$/g) {
+        $prefix .= '#' . ( length($1) ? "$1" : '' ) . "\n";
+        next;
+    }
+    if (/^\s*$/g) {
+        $prefix .= "\n";
+        next;
+    }
+    if (/^\s*#define\s+(UID_[^\s]+)\s+"([0-9\.a-zA-Z]+)"/g) {
+        print $prefix if length $prefix;
+        print "use constant $1 => '$2';\n";
+    }
+    $prefix = '';
+}
+
+close($FH);
+
+print "\n1;\n";

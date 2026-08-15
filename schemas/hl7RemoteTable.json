@@ -1,0 +1,521 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/hl7RemoteTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "address",
+      "enabled",
+      "comment"
+   ],
+   "description" : "List of remote HL7 services",
+   "list" : [
+      "address",
+      "enabled",
+      "comment"
+   ],
+   "order" : [
+      "address",
+      "enabled",
+      "comment",
+      "tags",
+      "log-level",
+      "secure-transport-connection-profile",
+      "additional-cipher-suites",
+      "certificate",
+      "trusted-certs",
+      "cert-verification",
+      "dhparameters",
+      "timeout",
+      "max-concurrent-connections",
+      "validate-response",
+      "retry-interval",
+      "max-retry-count",
+      "persistent-mode",
+      "default-character-set",
+      "preferred-character-set",
+      "tcp-window-scaling-mode",
+      "tcp-window-size",
+      "preferred-protocol",
+      "accept-acknowledgment-type",
+      "application-acknowledgment-type",
+      "msg-search-fields",
+      "messages-received",
+      "messages-sent",
+      "bytes-received",
+      "bytes-sent",
+      "receive-time",
+      "transmit-time",
+      "in-requests",
+      "last-in-request-date",
+      "in-requests-failed",
+      "last-in-request-failed-date",
+      "out-requests",
+      "last-out-request-date",
+      "out-requests-failed",
+      "last-out-request-failed-date",
+      "in-errors",
+      "last-in-error-date",
+      "last-in-error-hint",
+      "out-errors",
+      "last-out-error-date",
+      "last-out-error-hint"
+   ],
+   "properties" : {
+      "additional-cipher-suites" : {
+         "description" : "List of the negotiated suites.",
+         "maxContains": 300,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 13,
+         "title" : "Additional ciphers",
+         "type" : "array",
+         "widget" : "somi.widgets.control.tls.ciphers"
+      },
+      "address" : {
+         "class" : "somi::net::Address",
+         "description" : "HL7 remote device network address",
+         "maxLength" : 1024,
+         "minLength" : 4,
+         "subid" : 2,
+         "title" : "Address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.remote.address"
+      },
+      "bytes-received" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Bytes received from HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 27,
+         "title" : "Data received",
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "bytes-sent" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Bytes sent from HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 28,
+         "title" : "Data sent",
+         "type" : "string",
+         "units" : "bytes"
+      },
+      "cert-verification" : {
+         "default" : "requireCertificate",
+         "description" : "Defines how peer certificates should be treated when negotiating a TLS connection.",
+         "enum" : [
+            "ignoreCertificate",
+            "checkCertificate",
+            "requireCertificate"
+         ],
+         "subid" : 16,
+         "title" : "Certificate verification",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.verification"
+      },
+      "certificate" : {
+         "description" : "Sets certificate name.",
+         "maxLength" : 255,
+         "subid" : 14,
+         "title" : "Client certificate",
+         "type" : "string",
+         "widget" : "somi.widgets.control.certificates.client"
+      },
+      "dhparameters" : {
+         "description" : "DH parameters.",
+         "hide" : true,
+         "subid" : 17,
+         "title" : "DH parameters",
+         "type" : "string"
+      },
+      "default-character-set" : {
+         "description" : "Contains the default character set(s) for all messages received from this device.",
+         "maxLength" : 255,
+         "subid" : 23,
+         "title" : "Character set",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.charset"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 5,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "HL7 remote enabled.",
+         "subid" : 4,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "in-errors" : {
+         "default" : 0,
+         "description" : "Number of incoming Errors for remote HL7 device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 39,
+         "title" : "Receive errors",
+         "type" : "integer"
+      },
+      "in-requests" : {
+         "default" : 0,
+         "description" : "Number of Incoming hl7 requests from the HL7 remote device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 31,
+         "title" : "IN requests",
+         "type" : "integer"
+      },
+      "in-requests-failed" : {
+         "default" : 0,
+         "description" : "Number of failed incoming requests from the HL7 remote device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 33,
+         "title" : "Failed IN requests",
+         "type" : "integer"
+      },
+      "last-in-error-date" : {
+         "description" : "Time for the Last incoming error request from the remote HL7 device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 40,
+         "title" : "Last receive error date",
+         "type" : "string"
+      },
+      "last-in-error-hint" : {
+         "description" : "Last incoming error hint for remote HL7 device.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 41,
+         "title" : "Last receive error",
+         "type" : "string"
+      },
+      "last-in-request-date" : {
+         "description" : "Last incoming request date from the HL7 remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 32,
+         "title" : "Last IN req date",
+         "type" : "string"
+      },
+      "last-in-request-failed-date" : {
+         "description" : "Date/time of last failed incoming request from the HL7 remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 34,
+         "title" : "Last failed IN req date",
+         "type" : "string"
+      },
+      "last-out-error-date" : {
+         "description" : "Date/Time of last failed outgoing message sent to the remote HL7 device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 43,
+         "title" : "Last send error date",
+         "type" : "string"
+      },
+      "last-out-error-hint" : {
+         "description" : "Last outgoing Error hint for remote HL7 device.",
+         "memOnly" : true,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "subid" : 44,
+         "title" : "Last send error",
+         "type" : "string"
+      },
+      "last-out-request-date" : {
+         "description" : "Last outgoing request date for HL7 remote device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 36,
+         "title" : "Last OUT req date",
+         "type" : "string"
+      },
+      "last-out-request-failed-date" : {
+         "description" : "Last outgoing failed request time for remote HL7 device.",
+         "format" : "date-time",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "subid" : 38,
+         "title" : "Last OUT failed req date",
+         "type" : "string"
+      },
+      "log-level" : {
+         "default" : "default",
+         "description" : "The log level defines the types of messages written to the log for remote device.",
+         "enum" : [
+            "default",
+            "none",
+            "error",
+            "warning",
+            "notification",
+            "informational",
+            "debug"
+         ],
+         "title" : "Logging level",
+         "type" : "string",
+         "widget" : "somi.widgets.control.log.level"
+      },
+      "max-concurrent-connections" : {
+         "anyOf" : [
+            {
+               "const" : -1
+            },
+            {
+               "maximum" : 100,
+               "minimum" : 1
+            }
+         ],
+         "default" : -1,
+         "description" : "Max number of concurrent connections for remote hl7 server.",
+         "subid" : 6,
+         "title" : "Max connections",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.connection.maxnumpar"
+      },
+      "max-retry-count" : {
+         "default" : 0,
+         "description" : "Maximum retransmission count before message will be removed from outgoing queue, if 0 - unlimited",
+         "minimum" : 0,
+         "subid" : 20,
+         "title" : "Retry count",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.hl7.scu.retry.maxcount"
+      },
+      "messages-received" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "default" : "0",
+         "description" : "Number of HL7 Messages received from HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 25,
+         "title" : "Messages received",
+         "type" : "string"
+      },
+      "messages-sent" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "default" : "0",
+         "description" : "Number of HL7 Messages sent to the HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 26,
+         "title" : "Messages sent",
+         "type" : "string"
+      },
+      "msg-search-fields" : {
+         "description" : "This string presents mapping from the message fields to indexing database columns.",
+         "hide" : true,
+         "subid" : 22,
+         "type" : "string"
+      },
+      "out-errors" : {
+         "default" : 0,
+         "description" : "Number of outgoing errors for the HL7 remote device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 42,
+         "title" : "OUT errors",
+         "type" : "integer"
+      },
+      "out-requests" : {
+         "default" : 0,
+         "description" : "Number of outgoing requests sent to the HL7 remote device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 35,
+         "title" : "OUT requests",
+         "type" : "integer"
+      },
+      "out-requests-failed" : {
+         "default" : 0,
+         "description" : "Number of Outgoing Requests failed from remote HL7 device.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 37,
+         "title" : "Failed OUT req.",
+         "type" : "integer"
+      },
+      "persistent-mode" : {
+         "default" : false,
+         "description" : "If enabled router keeps TCP connection alive",
+         "subid" : 21,
+         "title" : "Keep connection",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "preferred-character-set" : {
+         "description" : "Specifies a list of character sets preferred for use when encoding messages sent to this device.",
+         "maxLength" : 255,
+         "subid" : 24,
+         "title" : "Preferred charset",
+         "type" : "string",
+         "widget" : "somi.widgets.control.hl7.charset"
+      },
+      "preferred-protocol" : {
+         "default" : "2.8",
+         "description" : "Remote Preferred Protocol for HL7 remote device",
+         "subid" : 10,
+         "title" : "Preferred HL7 version",
+         "type" : "string"
+      },
+      "accept-acknowledgment-type" : {
+         "default" : "",
+         "enum" : [
+           "",
+           "AL",
+           "ER",
+           "NE",
+           "SU"
+         ],
+         "description" : "Identifies the conditions under which accept acknowledgments are required to be returned in response to this message",
+         "title" : "Accept Acknowledgment",
+         "type" : "string"
+      },
+      "application-acknowledgment-type" : {
+         "default" : "",
+         "enum" : [
+           "",
+           "AL",
+           "ER",
+           "NE",
+           "SU"
+         ],
+         "description" : "Identifies the conditions under which application acknowledgments are required to be returned in response to this message",
+         "title" : "Application Acknowledgment",
+         "type" : "string"
+      },
+      "receive-time" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Total Receive time for HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 29,
+         "title" : "Receive time",
+         "type" : "string"
+      },
+      "retry-interval" : {
+         "default" : 30,
+         "description" : "Retransmission interval",
+         "minimum" : 0,
+         "subid" : 19,
+         "title" : "Retry interval",
+         "type" : "integer",
+         "units" : "seconds",
+         "widget" : "somi.widgets.control.hl7.scu.retry.interval"
+      },
+      "secure-transport-connection-profile" : {
+         "data-somi-control" : "tls-profile",
+         "default" : "BCP-195",
+         "description" : "Set the Secure Transport Connection Profile",
+         "enum" : [
+            "NONE",
+            "BASIC",
+            "AES",
+            "BCP-195-EXT",
+            "BCP-195-ND",
+            "BCP-195-RFC-8996-MOD",
+            "BCP-195-RFC-8996",
+            "BCP-195"
+         ],
+         "subid" : 12,
+         "title" : "TLS profile",
+         "type" : "string",
+         "widget" : "somi.widgets.control.tls.profile"
+      },
+      "tags" : {
+         "additionalProperties": true,
+         "class" : "map-of-string-set",
+         "description" : "Additional attributes",
+         "title" : "Tags",
+         "type" : "object",
+         "widget" : "somi.widgets.control.tags"
+      },
+      "tcp-window-scaling-mode" : {
+         "default" : "default",
+         "description" : "TCP window Scaling Mode for HL7 remote device.",
+         "hide" : true,
+         "enum" : [
+            "default",
+            "userdefined",
+            "auto"
+         ],
+         "subid" : 8,
+         "title" : "TCP window scaling",
+         "type" : "string"
+      },
+      "tcp-window-size" : {
+         "default" : 4128,
+         "description" : "Remote TCP Windows Size for HL7 remote device.",
+         "hide" : true,
+         "minimum" : 0,
+         "subid" : 9,
+         "title" : "TCP window size",
+         "type" : "integer"
+      },
+      "timeout" : {
+         "default" : 0,
+         "description" : "Timeout for remote HL7 server.",
+         "minimum" : 0,
+         "subid" : 7,
+         "title" : "Connection timeout",
+         "type" : "integer",
+         "widget" : "somi.widgets.control.hl7.scp.tcp.timeout"
+      },
+      "transmit-time" : {
+         "format" : "uint64",
+         "memOnly" : true,
+         "description" : "Total Remote transmission time for HL7 remote device.",
+         "readAllowed" : true,
+         "subid" : 30,
+         "title" : "Transmit time",
+         "type" : "string"
+      },
+      "trusted-certs" : {
+         "description" : "List of trusted certificates.",
+         "maxContains": 30,
+         "items" : {
+             "maxLength" : 512,
+             "type" : "string"
+         },
+         "subid" : 15,
+         "title" : "Trusted certificates",
+         "type" : "array",
+         "widget" : "somi.widgets.control.certificates.trusted"
+      },
+      "validate-response" : {
+         "default" : true,
+         "description" : "If enabled router validates response (ACK/NACK) and decides if retransmission is required",
+         "subid" : 18,
+         "title" : "Validate ACK",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      }
+   },
+   "required" : [
+      "address"
+   ],
+   "uniqueKeys" : [
+      "address"
+   ],
+   "title" : "hl7RemoteTable",
+   "type" : "object",
+   "scope" : "somi:hl7:remote"
+}

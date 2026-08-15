@@ -1,0 +1,38 @@
+TYPEMAP
+deDsiFileW *	O_OBJECT
+deDsiDatasetW * O_OBJECT
+deDsiStrElementW * O_OBJECT
+deDsiTagElementW * O_OBJECT
+char *          T_STRING
+const char *    T_STRING
+OFString	T_OFSTRING
+OFBool		T_IV
+
+INPUT
+T_OFSTRING
+        {
+            STRLEN len;
+            const char *tmp = SvPV($arg, len);
+            $var = tmp ?  OFString(tmp, len) : OFString();
+        }
+
+T_STRING
+        {
+            if ($arg == &PL_sv_undef)
+                $var = ($type)NULL;
+            else
+                $var = ($type)SvPV($arg,PL_na);
+        }
+
+# Ok, this next section covers strings returned from C++ functions or methods (hence the OUTPUT),
+# that need to be transformed back into scalars for perl to deal with. The "sv_setpvn" macro sets
+# the value of a scalar.
+
+OUTPUT
+T_OFSTRING
+        sv_setpvn($arg, $var.c_str(), $var.size());
+
+T_STRING
+        if ($var != NULL) {
+            sv_setpv((SV *)$arg, $var);
+        }

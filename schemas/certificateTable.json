@@ -1,0 +1,242 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/certificateTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+     "subject",
+     "issuer",
+     "expires",
+     "comment"
+   ],
+   "description" : "SSL/TLS Certificates",
+   "list" : [
+     "subject",
+     "issuer",
+     "issued",
+     "expires",
+     "signalg",
+     "privkeyalg",
+     "hasprivkey",
+     "comment"
+   ],
+   "order" : [
+     "version",
+     "serial",
+     "signalg",
+     "signkeyalg",
+     "signkeysize",
+     "issuer",
+     "issued",
+     "expires",
+     "subject",
+     "x509v3extensions",
+     "san",
+     "skid",
+     "akid",
+     "pubkeyalg",
+     "pubkeysize",
+     "pubkeyfingerprint",
+     "hasprivkey",
+     "privkeyalg",
+     "privkeysize",
+     "fingerprint",
+     "comment",
+     "uri",
+     "privkeyuri"
+   ],
+   "properties" : {
+      "akid" : {
+         "description" : "Authority Key Identifier",
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "title" : "AKID",
+         "type" : "string"
+      },
+      "x509v3extensions" : {
+         "additionalProperties": true,
+         "class" : "map-of-string-set",
+         "description" : "X509v3 extensions",
+         "readAllowed" : true,
+         "title" : "X509v3 extensions",
+         "type" : "object",
+         "widget" : "somi.widgets.control.certificate.x509v3extensions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "expires" : {
+         "description" : "Certificate expiration date/time",
+         "format" : "time-stamp",
+         "readAllowed" : true,
+         "title" : "Expires",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "fingerprint" : {
+         "description" : "Certificate Unique Identifier",
+         "minLength" : 1,
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "Certificate ID",
+         "type" : "string"
+      },
+      "hasprivkey" : {
+         "description" : "Flag indicating the existence of a private key matching to the certificate",
+         "default" : false,
+         "readAllowed" : true,
+         "title" : "Has PrivKey",
+         "type" : "boolean"
+      },
+      "issued" : {
+         "description" : "Certificate issue date/time",
+         "format" : "time-stamp",
+         "readAllowed" : true,
+         "title" : "Issued",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "issuer" : {
+         "description" : "Certificate issuer name",
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "title" : "Issuer",
+         "type" : "string"
+      },
+      "san" : {
+         "description" : "Subject Alternative Names",
+         "items" : {
+             "maxLength" : 256,
+             "type" : "string"
+         },
+         "readAllowed" : true,
+         "title" : "SAN",
+         "type" : "array"
+      },
+      "signalg" : {
+         "description" : "Signature Algorithm",
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "Signature Alg",
+         "type" : "string"
+      },
+      "signkeyalg" : {
+         "description" : "Signature Public Key Algorithm",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "title" : "Signature Key Alg",
+         "type" : "string"
+      },
+      "signkeysize" : {
+         "description" : "Signature Key Size",
+         "default" : 0,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "title" : "Signature Key Size",
+         "type" : "integer"
+      },
+      "skid" : {
+         "description" : "Subject Key Identifier",
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "title" : "SKID",
+         "type" : "string"
+      },
+      "subject" : {
+         "description" : "Information identifying the entity to which the certificate is issued",
+         "minLength" : 1,
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "title" : "Subject",
+         "type" : "string"
+      },
+      "privkeyalg" : {
+         "description" : "Private Key Algorithm",
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "PrivKey Alg",
+         "type" : "string"
+      },
+      "privkeypsw" : {
+         "createAllowed" : true,
+         "description" : "Private Key Password",
+         "format" : "password",
+         "maxLength" : 256,
+         "memOnly" : true,
+         "title" : "Priv Key PSW",
+         "type" : "string"
+      },
+      "privkeysize" : {
+         "description" : "Private Key Size",
+         "minimum" : 0,
+         "readAllowed" : true,
+         "title" : "Priv Key Size",
+         "type" : "integer"
+      },
+      "privkeyuri" : {
+         "description" : "Private Key URI",
+         "createAllowed" : true,
+         "maxLength" : 16384,
+         "title" : "Private Key URI",
+         "type" : "string",
+         "widget" : "somi.widgets.control.certificate.uri"
+      },
+      "pubkeyalg" : {
+         "description" : "Public Key Algorithm",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "title" : "Public Key Algorithm",
+         "type" : "string"
+      },
+      "pubkeysize" : {
+         "description" : "Public Key Size",
+         "default" : 0,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "title" : "Public Key Size",
+         "type" : "integer"
+      },
+      "pubkeyfingerprint" : {
+         "description" : "Public Key Unique Identifier",
+         "minLength" : 1,
+         "maxLength" : 256,
+         "readAllowed" : true,
+         "title" : "Pub Key ID",
+         "type" : "string"
+      },
+      "serial" : {
+         "description" : "Certificate Serial Number",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "title" : "Serial Number",
+         "type" : "string"
+      },
+      "version" : {
+         "default" : 0,
+         "description" : "Certificate version",
+         "readAllowed" : true,
+         "title" : "Version",
+         "type" : "integer"
+      },
+      "uri" : {
+         "description" : "Certificate URI",
+         "createAllowed" : true,
+         "maxLength" : 16384,
+         "title" : "Certificate URI",
+         "type" : "string",
+         "widget" : "somi.widgets.control.certificate.uri"
+      }
+   },
+   "class" : "somi::props::Classes::CertificateTable",
+   "required" : [
+      "uri"
+   ],
+   "uniqueKeys" : [
+      "fingerprint",
+      "subject"
+   ],
+   "title" : "certificateTable",
+   "type" : "object",
+   "scope" : "somi:identity:certificate"
+}

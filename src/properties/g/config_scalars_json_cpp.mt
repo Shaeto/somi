@@ -1,0 +1,440 @@
+% use genutils;
+% my ($schemas, $args) = @_;
+% use POSIX qw(strftime);
+<%
+  # в данном шаблоне нас интересует только одна схема
+  my $schema = $schemas->[0];
+
+  # инициализируем инструменты
+  my $gt = genutils->new();
+
+  # берем список скаляров
+  my $props = $schema->{ properties };
+
+  # сортировать скаляры будем по имени
+  my @properties = sort { $a cmp $b } keys %$props;
+
+  # список требуемых заголовков
+  my %includes;
+
+  # проходим свойства и, в зависимости от их типов, дополняем список заголовков
+  foreach my $pn (@properties) {
+    next if $props->{ $pn }->{ hide };
+
+    my ($form, $type, $subtype) = $gt->get_property_type($props->{ $pn });
+
+    if ($subtype eq 'datetime') {
+      $includes{'somi/utils/utils.h'} = 2;
+      next;
+    }
+
+    if ($type eq 'somi::props::Dicom::SyntaxConfiguration') {
+      $includes{'somi/properties/dicom/json_syntaxconf.h'} = 2;
+      next;
+    }
+  }
+
+%>/* Этот шаблон сгенерирован автоматически [<%= strftime "%d-%m-%Y %H:%M:%S", localtime %>]
+   любые изменения внесенные в данный файл будут потеряны */
+
+#include <somi/properties/json_scalar.h>
+#include <somi/properties/json_scalars.h>
+
+% foreach my $header (sort { my $c = $includes{$a} <=> $includes{$b}; return ($c == 0) ? ($a cmp $b) : $c } keys %includes) {
+%   if ($includes{$header} == 1) {
+#include <<%= $header %>>
+%   } else {
+#include <<%= $header %>>
+%   }
+% }
+
+namespace somi
+{
+
+namespace props
+{
+<%
+  foreach my $pn (@properties) {
+    next if $props->{ $pn }->{ hide };
+
+    my ($form, $type, $subtype) = $gt->get_property_type($props->{ $pn });
+    my $cpp_type = $gt->get_property_cpp_type($pn, $form, $type, $subtype);
+
+    my $ext_class = $cpp_type eq ($props->{ $pn }->{ class } // '');
+
+    my $scalar_class_name = ucfirst($pn) . 'Scalar';
+    my $storage_class_name = $ext_class ? $cpp_type : ucfirst($pn) . 'Prop';
+
+    if ($type eq 'string') {
+      if ($subtype eq 'enum') {
+%>
+static bool <%= $storage_class_name %>_<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(std::string_view value, <%= $storage_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>& e)
+{
+%     my $enums = scalar(@{$props->{ $pn }->{ enum }});
+%     for (my $i = 0; $i < $enums; $i++) {
+%       if ($i == 0) {
+    if (value == "<%= $props->{ $pn }->{ enum }->[ $i ] %>") {
+%       } else {
+    } else if (value == "<%= $props->{ $pn }->{ enum }->[ $i ] %>") {
+%       }
+        e = <%= $storage_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>::<%= $gt->get_property_enum_name($props->{ $pn }->{ enum }->[ $i ]) %>;
+%       if ($i == ($enums - 1)) {
+    } else
+        return false;
+%       }
+%     }
+    return true;
+}
+
+static std::string_view <%= $storage_class_name %>_<%= $gt->get_property_enum_type_name($pn) %>_to_string_view(<%= $storage_class_name %>::<%= $gt->get_property_enum_type_name($pn) %> value)
+{
+    using namespace std::literals;
+
+    switch (value) {
+%  for (my $i = 0; $i < $enums; $i++) {
+    case <%= $storage_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>::<%= $gt->get_property_enum_name($props->{ $pn }->{ enum }->[ $i ]) %>:
+        return "<%= $props->{ $pn }->{ enum }->[ $i ] %>"sv;
+%  }
+    }
+    return ""sv; // to suppress warning
+}
+<%
+      }
+    }
+  }
+
+  foreach my $pn (@properties) {
+    next if $props->{ $pn }->{ hide };
+
+    my ($form, $type, $subtype, $class) = $gt->get_property_type($props->{ $pn });
+    my $cpp_type = $gt->get_property_cpp_type($pn, $form, $type, $subtype, $class);
+
+    my $ext_class = $cpp_type eq $class;
+
+    my $scalar_class_name = ucfirst($pn) . 'Scalar';
+    my $storage_class_name = $ext_class ? $cpp_type : ucfirst($pn) . 'Prop';
+    my $property_name = ucfirst($pn) . 'Prop';
+%>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wunused-parameter"
+
+OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $storage_class_name %>& result, bool storage_operation)
+{
+    try {
+        if (value.type() == Json::nullValue)
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "scalar <%= $pn %> has invalid type");
+%  if ($form eq 'scalar') {
+%    if ($type eq 'string') {
+        if (!value.isString())
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid type");
+%      if ($subtype eq 'enum') {
+         <%= $storage_class_name %>::<%= $gt->get_property_enum_type_name($pn) %> <%= $pn %>;
+         if (!<%= $storage_class_name %>_<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(value.asCString(), <%= $pn %>))
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid value");
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%      } elsif ($subtype eq 'datetime') {
+         std::string <%= $pn %>_str = value.asCString();
+         std::time_t <%= $pn %>;
+         if (!date8601_to_epoch(<%= $pn %>, <%= $pn %>_str))
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> is invalid datetime");
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%      } elsif ($subtype eq 'int64') {
+         std::string <%= $pn %> = value.asString();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%        if ($ext_class) {
+          result.set(std::stoll(<%= $pn %>));
+%        } else {
+          result.<%= $pn %> = std::stoll(<%= $pn %>);
+%        }
+%      } elsif ($subtype eq 'uint64') {
+         std::string <%= $pn %> = value.asString();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%        if ($ext_class) {
+          result.set(std::stoull(<%= $pn %>));
+%        } else {
+          result.<%= $pn %> = std::stoull(<%= $pn %>);
+%        }
+%      } elsif ($cpp_type eq 'somi::crypto::PBKDF2_HMAC_String') {
+        std::string <%= $pn %> = c.asString();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+        if (storage_operation) {
+          result.<%= $pn %> = <%= $cpp_type %>(<%= $pn %>);
+        } else {
+          // cppcheck-suppress knownConditionTrueFalse
+          if (!<%= $pn %>.empty())
+            result.<%= $pn %> = <%= $cpp_type %>("sha256", 600000, 32, <%= $pn %>);
+        }
+%      } else {
+         std::string <%= $pn %> = value.asString();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%      }
+%    } elsif ($type eq 'boolean') {
+        if (!value.isBool())
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid type");
+%       if ($ext_class) {
+         result.set(value.asBool());
+%       } else {
+         result.<%= $pn %> = value.asBool();
+%       }
+%    } elsif ($cpp_type eq 'int') {
+        int <%= $pn %> = value.asInt();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%    } elsif ($cpp_type eq 'unsigned int') {
+        unsigned int <%= $pn %> = value.asUInt();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%    } elsif ($cpp_type eq 'int64_t') {
+        int64_t <%= $pn %> = value.asInt64();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%    } elsif ($cpp_type eq 'uint64_t') {
+        uint64_t <%= $pn %> = value.asUInt64();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%    } elsif ($cpp_type eq 'double') {
+        double <%= $pn %> = value.asDouble();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%    } else {
+        std::string <%= $pn %> = value.asString();
+<%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
+%       if ($ext_class) {
+         result.set(<%= $cpp_type %>(<%= $pn %>));
+%       } else {
+         result.<%= $pn %> = <%= $cpp_type %>(<%= $pn %>);
+%       }
+%    }
+%  } elsif ($form eq 'array') {
+        if (!value.isArray())
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid type");
+        <%= $cpp_type %> <%= $pn %>;
+        for (Json::ArrayIndex i = 0; i < value.size(); i++) {
+%    if ($subtype eq 'string') {
+            <%= $pn %>.push_back(c[i].asString());
+%    } else {
+            <%= $pn %>.emplace_back(c[i].asString());
+%    }
+        }
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%  } elsif ($form eq 'map') {
+        if (!value.isObject())
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid type");
+        <%= $cpp_type %> <%= $pn %>;
+%  if ($type eq 'string' || $type eq 'integer') {
+        auto members = value.getMemberNames();
+        for (const auto & m : members) {
+%    if ($subtype eq 'string') {
+            <%= $pn %>.emplace(m, value[m].asString());
+%    } elsif ($subtype eq 'string-array') {
+            Json::Value strings = value[m];
+            if (strings.isArray()) {
+                for (Json::ArrayIndex j = 0; j < strings.size(); j++) {
+                    <%= $pn %>[m].push_back(strings[j].asString());
+                }
+            } else
+                <%= $pn %>[m].push_back(strings.asString());
+%    } elsif ($subtype eq 'string-set') {
+            Json::Value strings = value[m];
+            if (strings.isArray()) {
+                for (Json::ArrayIndex j = 0; j < strings.size(); j++) {
+                    <%= $pn %>[m].insert(strings[j].asString());
+                }
+            } else
+                <%= $pn %>[m].insert(strings.asString());
+%    } else {
+            <%= $pn %>.insert(m, value[m].asInt());
+%    }
+        }
+%       if ($ext_class) {
+         result.set(<%= $pn %>);
+%       } else {
+         result.<%= $pn %> = <%= $pn %>;
+%       }
+%  } else {
+        OFCondition class_from_json_rc = somi::props::from_json(value, <%= $pn %>, storage_operation);
+        if (class_from_json_rc.bad())
+            return class_from_json_rc;
+        result = <%= $pn %>;
+%  }
+%  }
+    } catch (const std::exception & e) {
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, e.what());
+    }
+
+    return EC_Normal;
+}
+#pragma GCC diagnostic pop
+
+Json::Value <%= $property_name %>_to_json(const <%= $storage_class_name %>& s)
+{
+    Json::Value r;
+<%
+  my $fn;
+  if ($ext_class) {
+    $fn = "get()";
+  } else {
+    $fn = "$pn";
+  }
+%>
+% if ($form eq 'scalar') {
+%   if ($type eq 'string') {
+%     if ($subtype eq 'enum') {
+    r = std::string(<%= $storage_class_name %>_<%= $gt->get_property_enum_type_name($pn) %>_to_string_view(s.<%= $fn %>));
+%     } elsif ($cpp_type eq 'int64_t') {
+    r = std::to_string(s.<%= $fn %>);
+%     } elsif ($cpp_type eq 'uint64_t') {
+    r = std::to_string(s.<%= $fn %>);
+%     } else {
+    r = s.<%= $fn %>;
+%     }
+%   } elsif ($type eq 'boolean') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'int') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'unsigned int') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'int64_t') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'uint64_t') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'double') {
+    r = s.<%= $fn %>;
+%   } elsif ($cpp_type eq 'std::time_t') {
+    r = epoch2local8601_str(s.<%= $fn %>);
+%   } else {
+    r = (std::string(s.<%= $fn %>).c_str();
+%   }
+% } elsif ($form eq 'array') {
+    {
+        Json::Value ar = Json::arrayValue;
+        for (const auto & n : s.<%= $fn %>) {
+%    if ($type eq 'string' || $type eq 'address') {
+            ar.append(std::string(n));
+%    } else {
+            ar.append(n);
+%    }
+        }
+        r = ar;
+    }
+% } elsif ($form eq 'map') {
+%   if ($type eq 'string' || $type eq 'integer') {
+    {
+        Json::Value obj = Json::objectValue;
+        for (const auto & [key, value] : s.<%= $fn %>) {
+%    if ($subtype eq 'string') {
+            obj[key] = value;
+%    } elsif ($subtype eq 'string-array') {
+            Json::Value ar = Json::arrayValue;
+            for (const auto & s : value) {
+                ar.append(s);
+            }
+            obj[key] = ar;
+%    } elsif ($subtype eq 'string-set') {
+            Json::Value ar = Json::arrayValue;
+            for (const auto & s : value) {
+                ar.append(s);
+            }
+            obj[key] = ar;
+%    } else {
+            obj[key] = value;
+%    }
+        }
+        r = obj;
+    }
+%   } else {
+    r = to_json(s, true);
+%   }
+%  }
+    return r;
+}
+% }
+<%
+  foreach my $pn (@properties) {
+    next if $props->{ $pn }->{ hide };
+
+    my ($form, $type, $subtype, $class) = $gt->get_property_type($props->{ $pn });
+    my $cpp_type = $gt->get_property_cpp_type($pn, $form, $type, $subtype, $class);
+
+    my $ext_class = $cpp_type eq ($props->{ $pn }->{ class } // '');
+
+    my $scalar_class_name = ucfirst($pn) . 'Scalar';
+    my $storage_class_name = $ext_class ? $cpp_type : ucfirst($pn) . 'Prop';
+    my $property_name = ucfirst($pn) . 'Prop';
+%>
+
+OFCondition <%= $scalar_class_name %>_from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation)
+{
+    if (!node.isObject())
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "scalar node has invalid type");
+
+    try {
+        OFCondition cond = scalar.setMeta([storage_operation, &node](<%= $storage_class_name %>& s, ScalarMeta& m) {
+              OFCondition cond = <%= $property_name %>_from_json(node["value"], s, storage_operation);
+              if (cond.bad())
+                  throw std::invalid_argument(std::string("scalar value : ") + cond.text());
+              cond = ScalarMeta_from_json(node, m);
+              if (cond.bad())
+                  throw std::invalid_argument(std::string("scalar meta : ") + cond.text());
+        });
+
+        if (cond.bad()) {
+            return cond;
+        }
+    } catch (const std::exception & e) {
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, e.what());
+    }
+    return EC_Normal;
+}
+
+Json::Value <%= $scalar_class_name %>_to_json(const <%= $scalar_class_name %>& scalar)
+{
+    Json::Value value;
+    scalar.getMeta([&value](const <%= $storage_class_name %>& s, const ScalarMeta& m) {
+        value = Json::objectValue;
+        ScalarMeta_to_json(value, m);
+        value["value"] = <%= $property_name %>_to_json(s);
+    });
+
+    return value;
+}
+% }
+}
+}

@@ -1,0 +1,317 @@
+#!/usr/bin/perl
+
+# утилита формирования данных о структуре Информационных объектов DICOM (IOD)
+# на основе содержимого документа https://dicom.nema.org/medical/dicom/current/output/html/part03.html
+
+use strict;
+use warnings;
+
+use Mojo::File;
+use Mojo::DOM;
+use POSIX qw(strftime);
+
+use feature 'say';
+
+select(STDOUT);
+$| = 1;
+
+my $path  = Mojo::File->new( $ARGV[0] );
+my $bytes = $path->slurp;
+die 'Failed to read definition file: ' . $ARGV[0] unless defined($bytes);
+
+my $dom = Mojo::DOM->new($bytes);
+
+my @hrefs;
+
+my $links = $dom->find('div.list-of-tables')->first->find('a')->each(
+    sub {
+        my $a     = shift;
+        my $href  = $a->attr('href');
+        my $title = $a->all_text;
+
+        $title =~ s/^\s*//g;
+        $title =~ s/\s*$//g;
+
+        if ( $title =~ /Attributes$/ && $href =~ /^#table_/ ) {
+            push @hrefs, { href => $href, title => $title };
+        }
+    }
+);
+
+sub resolved {
+    my $node = shift;
+    my $db   = shift;
+
+    foreach my $n ( @{ $node->{attributes} } ) {
+        if ( exists( $n->{href} ) ) {
+            if ( !exists( $db->{ $n->{href} } ) ) {
+                return 0;
+            }
+        }
+        elsif ( exists( $n->{attributes} ) ) {
+            if ( !resolved( $n, $db ) ) {
+                return 0;
+            }
+        }
+    }
+    return 1;
+}
+
+sub resolve {
+    my $unresolved = shift;
+    my $solved     = shift;
+
+    $solved->{hash}  = {} unless exists( $solved->{hash} );
+    $solved->{array} = [] unless exists( $solved->{array} );
+
+    my @result;
+
+    foreach my $href ( keys(%$unresolved) ) {
+        my $table = $unresolved->{$href};
+        if ( resolved( $table, $solved->{hash} ) ) {
+            $table->{href} = $href;
+            my @sortkey;
+            while ( $href =~ m/(\d+)/g ) {
+                push @sortkey, $1 + 0;
+            }
+            $table->{sortkey} = \@sortkey;
+
+            push @result, $table;
+        }
+    }
+
+    foreach (
+        sort {
+            my $la = scalar( @{ $a->{sortkey} } );
+            my $lb = scalar( @{ $b->{sortkey} } );
+
+            my $l = $la <= $lb ? $la : $lb;
+            for ( my $i = 0 ; $i < $l ; $i++ ) {
+                my $c = $a->{sortkey}->[$i] <=> $b->{sortkey}->[$i];
+                return $c unless $c == 0;
+            }
+            my $c = $la <=> $lb;
+            return $c unless $c == 0;
+            return $a->{href} cmp $b->{href};
+        } @result
+      )
+    {
+        $solved->{hash}->{ $_->{href} } = $_;
+        push @{ $solved->{array} }, $_;
+    }
+
+    foreach my $r (@result) {
+        delete $unresolved->{ $r->{href} };
+    }
+}
+
+sub push_attr {
+    my $table = shift;
+    my $depth = shift;
+    my $node  = shift;
+
+    if ( $depth == 0 ) {
+        push @{ $table->{attributes} }, $node;
+    }
+    else {
+        die "Invalid table structure" if scalar( @{ $table->{attributes} } ) == 0;
+        $table->{attributes}->[-1]->{attributes} = [] unless exists( $table->{attributes}->[-1]->{attributes} );
+        push_attr( $table->{attributes}->[-1], $depth - 1, $node );
+    }
+}
+
+my %tables;
+
+my $debug_counter = 100;
+
+for ( my $ti = 0 ; $ti < scalar(@hrefs) ; $ti++ ) {
+    my $h = $hrefs[$ti];
+
+    #    last unless $debug_counter--;
+    warn $h->{href} . ' => ' . $h->{title};
+
+    my $table = $dom->at( 'a' . ( $h->{href} =~ s/\./\\./gr ) )->parent->at('table');
+    if ( defined($table) ) {
+        my @attributes;
+
+        my $tid = 'Table' . ($h->{title} =~ s/[^\w\d]//gr);
+
+        my $tn  = { name => $tid, title => $h->{title}, attributes => \@attributes };
+
+        die "Duplicate table " . $h->{href} if exists( $tables{ $h->{href} } );
+
+        my $skip_table = 0;
+        my $rows       = $table->find('tbody tr');
+        for ( my $ri = 0 ; $ri < $rows->size ; $ri++ ) {
+            my $row    = $rows->[$ri];
+            my $colnum = 1;
+            my $cols   = $row->find('td');
+
+            my $colspan = $cols->[0]->attr('colspan') // 1;
+
+            if ( $cols->size == 4 ) {
+                my $name = ( $cols->[0]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+                my $tag  = ( $cols->[1]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+                my $type = ( $cols->[2]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+
+                my $depth = 0;
+                if ( $name =~ /^(>*).*$/ ) {
+                    $depth = length($1);
+                }
+
+                push_attr( $tn, $depth, { name => ( $name =~ s/^>*//gr ), tag => $tag, type => $type } );
+            }
+            elsif ( $cols->size == 3 ) {
+                my $name = ( $cols->[0]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+                my $tag  = ( $cols->[1]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+
+                my $depth = 0;
+                if ( $name =~ /^\s*(>*).*$/ ) {
+                    $depth = length($1);
+                }
+
+                push_attr( $tn, $depth, { name => ( $name =~ s/^>*//gr ), tag => $tag } );
+            }
+            elsif ( $cols->size == 2 ) {
+                my $name = ( $cols->[0]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+
+                if ( $name !~ /^>*\s*Include/ ) {
+                    warn "Unsupported tag name: $name";
+                    next;
+                }
+
+                if ( $name =~ /Functional Group Macros/ || $name =~ /Record Selection Keys/ ) {
+                    $skip_table = 1;
+                    last;
+                }
+
+                my $depth = 0;
+                if ( $name =~ /^\s*(>*).*$/ ) {
+                    $depth = length($1);
+                }
+
+                my $href = $cols->[0]->at('a.xref')->attr('href');
+                if (index($href, '#table') < 0) {
+                    warn "Unsupported reference type [$href] in: $name";
+                    next;
+                }
+
+                push_attr( $tn, $depth, { href => $href } );
+            }
+            elsif ( $cols->size == 1 ) {
+                my $name = ( $cols->[0]->all_text =~ s/^\s*//gr ) =~ s/\s*$//gr;
+
+                if ( $name !~ /^>*\s*Include/ ) {
+                    warn "Unsupported tag name: $name";
+                    next;
+                }
+
+                if ( $name =~ /Functional Group Macros/ || $name =~ /Record Selection Keys/ ) {
+                    $skip_table = 1;
+                    last;
+                }
+
+                my $depth = 0;
+                if ( $name =~ /^\s*(>*).*$/ ) {
+                    $depth = length($1);
+                }
+
+                my $href = $cols->[0]->at('a.xref')->attr('href');
+                if (index($href, '#table') < 0) {
+                    warn "Unsupported reference type [$href] in: $name";
+                    next;
+                }
+
+                push_attr( $tn, $depth, { href => $href } );
+            }
+            else {
+                die "wrong number of columns: " . $cols->size . ", " . $h->{href};
+            }
+        }
+
+        if ($skip_table) {
+            warn 'skipt : ' . $h->{title};
+        }
+        else {
+            $tables{ $h->{href} } = $tn unless $skip_table;
+        }
+    }
+}
+
+my $num    = scalar( keys(%tables) );
+my $solved = {};
+
+{
+    do {
+        resolve( \%tables, $solved );
+
+        my $num2 = scalar( keys(%tables) );
+        last if ( $num2 == 0 || $num == $num2 );
+        $num = $num2;
+    } while (1);
+}
+
+$num = scalar( keys(%tables) );
+if ($num) {
+    warn "$num tables left unresolved: " . join( ', ', map { $_->{title} } values(%tables) );
+}
+
+#use Data::Dumper;
+
+#print Dumper( $solved->{array} );
+
+print <<EOF;
+package SOMI::Dicom::Module;
+
+use strict;
+use warnings;
+
+EOF
+
+sub render_node {
+    my $node  = shift;
+    my $db    = shift;
+    my $depth = shift;
+
+    my $s;
+
+    $s = '';
+
+    foreach my $n ( @{ $node->{attributes} } ) {
+        $s .= ', ' if length($s);
+        if ( exists( $n->{href} ) ) {
+            $s .= '$' . $db->{ $n->{href} }->{name};
+        }
+        elsif ( exists( $n->{attributes} ) ) {
+            $s .= '{ tag => \'' . $n->{tag} . '\'';
+            if ( exists( $n->{type} ) ) {
+                $s .= ', type => \'' . $n->{type} . '\'';
+            }
+            $s .= ', attributes => ' . render_node( $n, $db, $depth + 1 );
+            $s .= ' }';
+        }
+        else {
+            $s .= '{ tag => \'' . $n->{tag} . '\'';
+            if ( exists( $n->{type} ) ) {
+                $s .= ', type => \'' . $n->{type} . '\'';
+            }
+            $s .= ' }';
+        }
+    }
+
+    $s = "[ $s ]";
+
+    return $s;
+}
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . '] из ' . $ARGV[0] . "\n";
+print "\n";
+
+foreach ( @{ $solved->{array} } ) {
+    print 'our $' . $_->{name} . ' = ';
+    print render_node( $_, $solved->{hash}, 0 );
+    print ";\n\n";
+}
+
+print "\n1;\n";

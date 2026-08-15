@@ -1,0 +1,17 @@
+<%
+  my ($page, $widget) = @_;
+
+  my $baseId = $widget->id;
+  my $StudyInstanceUID = $widget->wparams->param('StudyInstanceUID');
+  my $storage = $widget->wparams->param('storage');
+  my $series_list_ctrl_id = $baseId;
+%>
+<table id="<%= $series_list_ctrl_id %>" class="table table-striped small">
+ </thead>
+</table>
+<script type="module">
+  import { somi } from "#somi/somiweb.mjs";
+  import { SomiStudySeriesTable } from "somi/studies/series";
+
+  somi.controls.add('<%= $baseId %>', new SomiStudySeriesTable("<%= $series_list_ctrl_id %>", "<%== $storage %>", "<%== $StudyInstanceUID %>"));
+</script>

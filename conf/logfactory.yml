@@ -1,0 +1,76 @@
+# a default configuration for /usr/sbin/somid controlled log files
+---
+logrotate:
+  # this section defines the default configuration for each file
+  # default maximum size for a single log file
+  size: 100M
+  # keep last 10 versions
+  rotate: 10
+  # compress log file if /var/log is more than 50% full
+  compress: 50
+  # delete oldest rotated (compressed .log.gz and uncompressed .log) log files if used
+  # space in /var/log reach 80%
+  cleanup: 80
+  # the default log file priority for compress and cleanup
+  # must be between 0 and 100 inclusive, otherwise the default value 0 will be used
+  # the lower the number, the earlier the rotated or comprerssed file will be processed
+  priority: 10
+  # the log file flush interval in seconds
+  # must be between 0 and 30 inclusive, otherwise the default value 3 will be used
+  # if 0, the log file will be flushed after each write operation
+  flush: 3
+
+  # below we override the default configuration for specific files
+  modules:
+    audit:
+      # exclude audit.log from processing, we leave it under logrotate's responsibility
+      exclude: yes
+    dicom_handler:
+      # DICOM SCP handler
+      priority: 60
+    storages:
+      # router storage events
+      priority: 60
+    dcmnet:
+      # incoming dicom connections
+      rotate: 5
+      priority: 70
+    dicom_access:
+      # incoming dicom requests
+      rotate: 5
+      priority: 70
+    queue:
+      # dicom routing queue
+      priority: 65
+    studies_recv:
+      # the list of new studies
+      priority: 70
+    studies_sent:
+      # the list of sent/routed studies
+      priority: 70
+    hl7net:
+      # incoming HL7 connections
+      priority: 70
+    hl7_handler:
+      # HL7 SCP handler
+      priority: 60
+    ae_manager:
+    data_processor:
+    somid:
+    deid:
+    destinations:
+    dicom_monitor:
+    dicom_mon_manager:
+    dicom_scp:
+    dicom_scu:
+    filters:
+    hl7_access:
+    hl7_scp:
+    local_ae:
+    priors:
+    proxies:
+    routes:
+    rules:
+    vna:
+    webapi:
+    automan:

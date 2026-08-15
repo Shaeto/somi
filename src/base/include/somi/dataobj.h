@@ -1,0 +1,291 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef NSSOMI_DATA_OBJECT_H
+#define NSSOMI_DATA_OBJECT_H
+
+#include <dcmtk/ofstd/ofstd.h>
+#include <dcmtk/dcmdata/dcvr.h>
+#include <dcmtk/dcmdata/dcxfer.h>
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+#include <somi/dsi.h>
+#include <somi/net/session.h>
+#endif
+
+#include <somi/dicom/path.h>
+
+#include <stdint.h>
+
+class DcmElement;
+class DcmDataset;
+class DcmMetaInfo;
+class DcmFileFormat;
+class DcmTag;
+class DcmItem;
+
+namespace somi
+{
+
+namespace data
+{
+
+class element
+{
+public:
+public:
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    element(somi::dsi::node* obj, somi::dsi::tag_item* e);
+    element(somi::dsi::node* obj, somi::dsi::str_item* e);
+#endif
+    element(DcmElement* e);
+
+    bool isLeaf() const;
+    std::string getName() const;
+    OFCondition getAsBytes(std::string& data, long pos) const;
+    OFCondition getAsString(std::string& str, long pos) const;
+    DcmTag getTag() const;
+    DcmEVR getEVR() const;
+    DcmVR getVR() const;
+    unsigned int getVM() const;
+    Uint16 getGTag() const;
+    Uint16 getETag() const;
+    Uint32 getLength() const;
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    somi::dsi::node* getDsiTagOwner() const;
+    somi::dsi::node* getDsiSubTag() const;
+    somi::dsi::tag_item* getDsiTag() const;
+#endif
+    DcmElement* getElement() const;
+
+protected:
+private:
+    DcmElement* m_elem;
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    somi::dsi::node* m_obj;
+    somi::dsi::str_item* m_str_item;
+    somi::dsi::tag_item* m_tag_item;
+#endif
+};
+
+class object
+{
+public:
+    enum match_result
+    {
+        morNotFound = -1,
+        morEmpty,
+        morString,
+        morInteger,
+        morDouble,
+        morInt64
+    };
+
+    object();
+    object(DcmFileFormat* dff, const char* storageName = NULL, bool free_at_exit = false);
+    object(DcmDataset* dset, DcmMetaInfo* dmeta = NULL, const char* storageName = NULL, bool free_at_exit = false);
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    object(somi::dsi::node* dsi, const char* storageName = NULL, bool free_at_exit = false);
+#endif
+    object(const object& that);
+    object(object&& that) noexcept;
+    object(const DcmDataset& data) : object(new DcmDataset(data), NULL, NULL, true){};
+
+    object& operator=(const object& that);
+
+    virtual ~object();
+
+    bool checkExists(const somi::dicom::PathNodes& path) const;
+    bool checkExists(const DcmTag& tag) const;
+
+    unsigned int getNumElements(const somi::dicom::PathNodes& path) const;
+
+    std::unique_ptr<element> getElement(unsigned int num) const;
+    std::unique_ptr<element> getElement(const somi::dicom::PathNodes& path) const;
+    std::unique_ptr<element> getElement(const std::string& path) const;
+
+    OFCondition getElementAsString(std::string& r, const somi::dicom::PathNodes& path) const;
+    OFCondition getElementAsString(std::string& r, const DcmTag& tag, long pos = -1) const;
+
+    OFCondition getElementAsStrings(std::vector<std::string>& r, const somi::dicom::PathNodes& path) const;
+    OFCondition getElementAsStrings(std::vector<std::string>& r, const DcmTag& tag) const;
+    OFCondition getElementAsStrings(std::vector<std::string>& r, const std::string& path) const;
+
+    std::string getElementAsString(const DcmTag& tag, long pos = -1) const
+    {
+        std::string s;
+        getElementAsString(s, tag, pos);
+        return s;
+    }
+
+    match_result getElement(const std::string& path,
+        std::string& strRes,
+        long int& intRes,
+        double& dblRes,
+        bool asString = false,
+        DcmEVR* evr = NULL) const;
+    match_result getElement(const somi::dicom::PathNodes& path,
+        std::string& strRes,
+        long int& intRes,
+        double& dblRes,
+        bool asString = false,
+        DcmEVR* evr = NULL) const;
+    match_result getElement(
+        const DcmTag& tag, long pos, std::string& strRes, long int& intRes, double& dblRes, bool asString = false) const;
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    match_result getDsiNamedElement(const std::string& path,
+        std::string& strRes,
+        long int& intRes,
+        double& dblRes,
+        int64_t& llRes,
+        bool asString = false) const;
+#endif
+
+    static OFCondition setElement(DcmItem& item,
+        const somi::dicom::PathNodes& path,
+        bool checkPrivateReservations,
+        const std::string& strRes,
+        DcmEVR evr = EVR_UNKNOWN);
+    OFCondition setElement(const somi::dicom::PathNodes& path,
+        const std::string& strRes,
+        DcmEVR evr = EVR_UNKNOWN,
+        bool checkPrivateReservations = false);
+    OFCondition setElement(
+        const std::string& path, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
+    OFCondition setElement(
+        const DcmTag& tag, long pos, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
+
+    // cppcheck-suppress functionConst
+    OFCondition removeElement(long unsigned int, DcmObject** removedElement = NULL);
+    // cppcheck-suppress functionConst
+    OFCondition removeElement(const somi::dicom::PathNodes& path, DcmObject** removedElement = NULL) const;
+    // cppcheck-suppress functionConst
+    OFCondition removeElement(const std::string& path, DcmObject** removedElement = NULL) const;
+
+    OFCondition setPixelData(
+        const somi::dicom::PathNodes& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+    OFCondition setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    // copy network parameters from another object
+    void setNetworkParams(const object& that);
+
+    // copy network parameters from session object
+    void setNetworkParams(const somi::net::DicomSession& session);
+
+    const somi::net::DicomSession& getNetworkParams() const;
+
+    somi::net::DicomSession& setNetworkParams(void)
+    {
+        return m_session;
+    }
+#endif
+
+    std::string getInstanceUid() const;
+    std::string getSeriesInstanceUid() const;
+    std::string getStudyInstanceUid() const;
+
+    const std::string& getStorageName() const;
+
+    static void convertPath(const DcmTag& tag, long pos, somi::dicom::PathNodes& pathInt);
+
+    bool writeXML(std::string fileName) const;
+    OFCondition writeDicom(std::string fileName, bool skipPixels) const;
+    OFCondition writeDicomWithCurrentTransferSyntax(std::string fileName) const;
+    OFCondition readDicom(std::string fileName, bool loadAllDataIntoMemory = false);
+
+    DcmFileFormat* getDff() const
+    {
+        return m_dff;
+    }
+
+    DcmDataset* getDset() const
+    {
+        if (m_dset)
+            return m_dset;
+        if (m_dff)
+            return m_dff->getDataset();
+        return nullptr;
+    }
+
+    DcmMetaInfo* getMeta() const
+    {
+        return m_dmeta;
+    }
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    // return dsi object, reference to m_index if create == false, can return NULL if source object is not dsi
+    // create new dsi object and return pointer if create == true, caller is responsible for deletion
+    somi::dsi::node* getDSI(bool create = false) const;
+#endif
+
+    bool getFreeAtExit() const
+    {
+        return m_freeDataAtExit;
+    }
+
+    void setFreeAtExit(bool value)
+    {
+        m_freeDataAtExit = value;
+    }
+
+    void setCheckPrivateReservations(bool value)
+    {
+        m_checkPrivateReservations = value;
+    }
+
+    object* attach(const object& that);
+
+    int rejected() const
+    {
+        return m_rejected;
+    }
+    void reject(int v)
+    {
+        m_rejected = v;
+    }
+
+    std::string toString() const;
+
+protected:
+    void free();
+
+private:
+    DcmFileFormat* m_dff;
+    DcmDataset* m_dset;
+    DcmMetaInfo* m_dmeta;
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    somi::dsi::node* m_index;
+#endif
+    std::string m_storageName;
+
+    int m_rejected;
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    somi::net::DicomSession m_session;
+#endif
+
+    bool m_freeDataAtExit;
+    bool m_checkPrivateReservations;
+
+    void freeDSet();
+    void freeIndex();
+};
+
+}
+}
+#endif

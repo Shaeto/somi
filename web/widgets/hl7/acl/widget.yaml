@@ -1,0 +1,60 @@
+# описание нескольких элементов пользовательского интерфейса
+# предназначенного для управления и отображения списка
+# таблицы разрешенных взаимоотношений HL7 устройств НС-СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  - name: somi.widgets.config.hl7ACLTable.list
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::HL7::ACL::List
+    # строка для отображения в заголовке
+    title: HL7 access rules
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_list
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+        - name: datatables-buttons
+
+  - name: somi.widgets.config.hl7ACLTable.view
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::HL7::ACL::List
+    # строка для отображения в заголовке
+    title: "View HL7 access rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_view
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.hl7ACLTable.add
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::HL7::ACL::List
+    # строка для отображения в заголовке
+    title: "Add HL7 access rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_add
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.config.hl7ACLTable.modify
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::HL7::ACL::List
+    # строка для отображения в заголовке
+    title: "Edit HL7 access rule"
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_modify
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: bootstrap

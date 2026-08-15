@@ -1,0 +1,440 @@
+openapi: '3.1.0'
+info:
+  title: The Data Tables
+  version: '2.0'
+servers:
+  - url: https://somi.novoscript.ru/api
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+  schemas:
+    DataTable:
+      type: array
+      description: Data table as a two dimension json array
+      example: [ [ 'header2','header2' ], [ 'field1', 'field2' ]]
+      items:
+        type: array
+        items:
+          type: string
+
+    DataTableCSV:
+      type: string
+      format: binary
+      description: Data table as a CSV
+      example: 'field1;field2;field3;'
+
+    DataTableMeta:
+      type: object
+      additionalProperties: true
+
+    DataTableContent:
+      allOf:
+        - $ref: '../../schemas/common.yaml#/$defs/DocumentContent'
+        - type: object
+          properties:
+            mimeType:
+              enum:
+                - application/json
+                - text/csv
+            content: # override content
+              anyOf:
+                - $ref: '#/components/schemas/DataTable'
+                - $ref: '#/components/schemas/DataTableCSV'
+
+    DataTableMetaResponse:
+      allOf:
+        - $ref: '../../schemas/common.yaml#/$defs/DocumentMetaResponse'
+        - $ref: '#/components/schemas/DataTableMeta'
+        - type: object
+    
+    DataTableContentResponse:
+      allOf:
+        - $ref: '#/components/schemas/DataTableMetaResponse'
+        - $ref: '#/components/schemas/DataTableContent'
+        - type: object
+
+paths:
+  /datatables:
+    get:
+      operationId: listDataTables
+      summary: Lists or searches datatables
+      parameters:
+        - name: q
+          in: query
+          style: form
+          explode: false
+          required: false
+          description: A query for filtering the results.
+          schema:
+            type: array
+            items:
+              type: string
+              example: created >= '2012-06-04T12:00:00'
+        - name: order
+          in: query
+          style: form
+          explode: false
+          required: false
+          description: Ordering for the results
+          schema:
+            type: array
+            items:
+              type: string
+              pattern: '^[\+\-]?.+$'
+              example: '+created,-updated'
+        - name: fields
+          in: query
+          style: form
+          explode: false
+          required: false
+          description: "The paths of the fields you want included in the response.
+            If not specified, the response includes a default set of fields specific to this method."
+          schema:
+            type: array
+            items:
+              type: string
+        - name: limit
+          in: query
+          required: false
+          description: The maximum number of items to return per page
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 1000
+            default: 100
+        - name: offset
+          in: query
+          required: false
+          description: The number of first items to exclude from the result.
+          schema:
+            type: integer
+            minimum: 0
+            default: 0
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: List of DataTables found
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatables
+                properties:
+                  datatables:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DataTableMetaResponse'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+    post:
+      operationId: createDataTable
+      summary: creates the DataTable
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataTable'
+          text/csv:
+            schema:
+              $ref: '#/components/schemas/DataTableCSV'
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: CREATED                
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatable
+                properties:
+                  datatable:
+                    $ref: '#/components/schemas/DataTableMetaResponse'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+
+  /datatables:batchGet:
+    get:
+      operationId: getDataTablesBatch
+      summary: gets a bunch of datatables
+      parameters:
+        - name: 'ids'
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              example: '1,2,3'
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of datatables
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatables
+                properties:
+                  datatables:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/DataTableContentResponse'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+
+  /datatables:batchDelete:
+    delete:
+      operationId: deleteDataTablesBatch
+      summary: deletes a bunch of datatables
+      parameters:
+        - name: 'ids'
+          in: query
+          required: true
+          style: form
+          explode: false
+          schema:
+            type: array
+            items:
+              type: string
+              example: '♥,2,3'
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Array of datatables
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatables
+                properties:
+                  datatables:
+                    type: array
+                    items:
+                      $ref: '../../schemas/common.yaml#/$defs/ResourceIdentifier'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+
+  /datatables/{id}:
+    get:
+      operationId: getDataTable
+      summary: gets the DataTable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          example: ♥
+          description: the identifier of the DataTable
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: the DataTable
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatable
+                properties:
+                  datatable:
+                    $ref: '#/components/schemas/DataTableContentResponse'
+            text/csv:
+              schema:
+                $ref: '#/components/schemas/DataTableCSV'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+    put:
+      operationId: updateDataTable
+      summary: changes the DataTable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          example: ♥
+          description: the identifier of the DataTable
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataTable'
+          text/csv:
+            schema:
+              $ref: '#/components/schemas/DataTableCSV'
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: UPDATED
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatable
+                properties:
+                  datatable:
+                    $ref: '#/components/schemas/DataTableMetaResponse'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+    post:
+      operationId: createDataTableUsingID
+      summary: creates the DataTable with required identifier
+      parameters:
+        - name: id
+          in: path
+          required: true
+          example: ♥
+          description: the identifier of the DataTable
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DataTable'
+          text/csv:
+            schema:
+              $ref: '#/components/schemas/DataTableCSV'
+      security:
+        - bearerAuth: []
+      responses:
+        '201':
+          description: CREATED
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatable
+                properties:
+                  datatable:
+                    $ref: '#/components/schemas/DataTableMetaResponse'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+    delete:
+      operationId: deleteDataTable
+      summary: removes the DataTable
+      parameters:
+        - name: id
+          in: path
+          required: true
+          example: ♥
+          description: the identifier of the DataTable
+          schema:
+            type: string
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - datatable
+                properties:
+                  datatable:
+                    $ref: '../../schemas/common.yaml#/$defs/ResourceIdentifier'
+        '400':
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'
+        default:
+          description: Unexpected error
+          content:
+            application/json:
+              schema:
+                $ref: '../../schemas/common.yaml#/$defs/ErrorMessage'

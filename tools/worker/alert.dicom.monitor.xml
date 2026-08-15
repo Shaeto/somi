@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>alert.dicom.monitor</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Alert::DicomMonitor</class>
+    <schedule>60</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>Remote Dicom device monitoring</name>
+    <enabled>1</enabled>
+    <config>
+	<param name="value" type="number" description="Number of failed connections to alert on">1</param>
+	<param name="mail" type="boolean" description="Notify">1</param>
+	<param name="interval" type="second" description="Alert interval">3600</param>
+	<param name="mailto" type="mail" description="Send email to">support@novoscript.ru</param>
+    </config>
+  </record>
+</somi>

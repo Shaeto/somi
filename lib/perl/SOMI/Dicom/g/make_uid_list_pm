@@ -1,0 +1,227 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+use List::Util qw(min);
+use SOMI::Utils::Execute;
+
+require "./UID.pm";
+require "./Prop.pm";
+
+sub get_oids {
+    return keys(%SOMI::Dicom::UID::Prop::Mapping);
+}
+
+# таблица приоритетов transfer syntaxes применяемых для storage классов
+# используем ее для сортировки, неизвестные синтаксисы помещаются с самым низким приоритетом
+my @StorageXferPriority;
+
+{
+    no strict 'subs';
+    @StorageXferPriority = (
+        SOMI::Dicom::UID->UID_JPEG2000LosslessOnlyTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEG2000TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEG2000Part2MulticomponentImageCompressionLosslessOnlyTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEG2000Part2MulticomponentImageCompressionTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess1TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess2_4TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess3_5TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess6_8TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess7_9TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess10_12TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess11_13TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess14TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess15TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess16_18TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess17_19TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess20_22TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess21_23TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess24_26TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess25_27TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess28TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess29TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGProcess14SV1TransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGLSLosslessTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGLSLossyTransferSyntax,
+        SOMI::Dicom::UID->UID_RLELosslessTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGXLLosslessTransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG4BDcompatibleHighProfileLevel4_1TransferSyntax,
+        SOMI::Dicom::UID->UID_EncapsulatedUncompressedExplicitVRLittleEndianTransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG4HighProfileLevel4_1TransferSyntax,
+        SOMI::Dicom::UID->UID_JPIPReferencedDeflateTransferSyntax,
+        SOMI::Dicom::UID->UID_JPIPHTJ2KReferencedDeflateTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGXLJPEGRecompressionTransferSyntax,
+        SOMI::Dicom::UID->UID_JPIPReferencedTransferSyntax,
+        SOMI::Dicom::UID->UID_HighThroughputJPEG2000ImageCompressionTransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG2MainProfileHighLevelTransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG4StereoHighProfileLevel4_2TransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG4HighProfileLevel4_2_For2DVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_HEVCMain10ProfileLevel5_1TransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG2MainProfileMainLevelTransferSyntax,
+        SOMI::Dicom::UID->UID_HighThroughputJPEG2000RPCLImageCompressionLosslessOnlyTransferSyntax,
+        SOMI::Dicom::UID->UID_JPEGXLTransferSyntax,
+        SOMI::Dicom::UID->UID_FragmentableMPEG4HighProfileLevel4_2_For3DVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_JPIPHTJ2KReferencedTransferSyntax,
+        SOMI::Dicom::UID->UID_HEVCMainProfileLevel5_1TransferSyntax,
+        SOMI::Dicom::UID->UID_HighThroughputJPEG2000ImageCompressionLosslessOnlyTransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG4HighProfileLevel4_2_For3DVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG4StereoHighProfileLevel4_2TransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG4HighProfileLevel4_2_For2DVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG4HighProfileLevel4_1TransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG4BDcompatibleHighProfileLevel4_1TransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG2MainProfileAtHighLevelTransferSyntax,
+        SOMI::Dicom::UID->UID_MPEG2MainProfileAtMainLevelTransferSyntax,
+        SOMI::Dicom::UID->UID_SMPTEST2110_20_UncompressedProgressiveActiveVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_SMPTEST2110_20_UncompressedInterlacedActiveVideoTransferSyntax,
+        SOMI::Dicom::UID->UID_SMPTEST2110_30_PCMDigitalAudioTransferSyntax,
+        SOMI::Dicom::UID->UID_DeflatedExplicitVRLittleEndianTransferSyntax,
+        SOMI::Dicom::UID->UID_LittleEndianExplicitTransferSyntax,
+        SOMI::Dicom::UID->UID_BigEndianExplicitTransferSyntax,
+        SOMI::Dicom::UID->UID_LittleEndianImplicitTransferSyntax
+    );
+}
+
+sub compare_uids {
+  my $a = shift;
+  my $b = shift;
+
+  my @aa = split(/\./, $a);
+  my @bb = split(/\./, $b);
+
+  my $size_aa = scalar(@aa);
+  my $size_bb = scalar(@bb);
+  my $size = min($size_aa, $size_bb);
+
+  for (my $i = 0; $i < $size; $i++) {
+    my $c = $aa[$i] <=> $bb[$i];
+    return $c unless $c == 0;
+  }
+  return $size_aa <=> $size_bb;
+}
+
+print <<EOF;
+package SOMI::Dicom::UID::List;
+
+use strict;
+use warnings;
+
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . "]\n";
+print "\n";
+
+my @oids = sort { compare_uids($a, $b) } get_oids();
+
+print "# a list of " . scalar(@oids) . " known DICOM UIDs\n";
+print 'our @All = (' . "\n";
+
+for ( my $i = 0 ; $i < @oids ; $i++ ) {
+    my $oid = $oids[$i];
+
+    print "\t";
+    print "'$oid'";
+    print ',' unless $i == ( scalar(@oids) - 1 );
+    print "\n";
+}
+
+print ");\n\n";
+
+{
+    my @res;
+    for ( my $i = 0 ; $i < @oids ; $i++ ) {
+        my $oid  = $oids[$i];
+        my $prop = $SOMI::Dicom::UID::Prop::Mapping{$oid};
+
+        next unless defined($prop);
+        next unless $prop->{subType} eq 'Storage';
+        next unless !$prop->{NonPatient};
+        push @res, $oid;
+    }
+
+    print "# Patient Storage Classes (" . scalar(@res) . ")\n";
+    print 'our @PatientStorage = (' . "\n";
+
+    for ( my $i = 0 ; $i < scalar(@res) ; $i++ ) {
+        my $oid = $res[$i];
+        print "\t";
+        print "'$oid'";
+        print ',' unless $i == ( scalar(@res) - 1 );
+        print "\n";
+    }
+
+    print ");\n\n";
+}
+
+{
+    my @res;
+    for ( my $i = 0 ; $i < @oids ; $i++ ) {
+        my $oid  = $oids[$i];
+        my $prop = $SOMI::Dicom::UID::Prop::Mapping{$oid};
+
+        next unless defined($prop);
+        next unless $prop->{subType} eq 'Storage';
+        next unless $prop->{NonPatient};
+        push @res, $oid;
+    }
+
+    print "# Non-Patient Storage Classes (" . scalar(@res) . ")\n";
+    print 'our @NonPatientStorage = (' . "\n";
+
+    for ( my $i = 0 ; $i < scalar(@res) ; $i++ ) {
+        my $oid = $res[$i];
+        print "\t";
+        print "'$oid'";
+        print ',' unless $i == ( scalar(@res) - 1 );
+        print "\n";
+    }
+
+    print ");\n\n";
+}
+
+{
+    my @res;
+    for ( my $i = 0 ; $i < @oids ; $i++ ) {
+        my $oid  = $oids[$i];
+        my $prop = $SOMI::Dicom::UID::Prop::Mapping{$oid};
+
+        next unless defined($prop);
+        next unless $prop->{uidType} eq 'TransferSyntax';
+
+        #        next if $prop->{validity} eq 'Private';
+
+        my $priority = -1;
+        for ( my $p = 0 ; $p < @StorageXferPriority ; $p++ ) {
+            if ( $StorageXferPriority[$p] eq $oid ) {
+                $priority = $p;
+                last;
+            }
+        }
+        if ( $priority < 0 ) {
+            push @StorageXferPriority, $oid;
+            $priority = scalar(@StorageXferPriority) - 1;
+        }
+
+        push @res, [ $oid => { priority => $priority } ];
+    }
+
+    @res = sort { $a->[1]->{priority} <=> $b->[1]->{priority} } @res;
+
+    print "# Transfer Syntaxes (" . scalar(@res) . ")\n";
+    print "# This list is sorted by xfer syntax priority!\n";
+    print 'our @TransferSyntax = (' . "\n";
+
+    for ( my $i = 0 ; $i < scalar(@res) ; $i++ ) {
+        my $oid = $res[$i]->[0];
+        print "\t";
+        print "'$oid'";
+        print ',' unless $i == ( scalar(@res) - 1 );
+        print "\n";
+    }
+
+    print ");\n\n";
+}
+
+print "1;\n";

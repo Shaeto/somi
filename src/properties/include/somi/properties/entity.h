@@ -1,0 +1,256 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#ifndef NSSOMI_PROPERTIES_ENTITY_H
+#define NSSOMI_PROPERTIES_ENTITY_H
+
+#include <queue>
+#include <list>
+#include <tuple>
+#include <mutex>
+
+#include <somi/properties/table.h>
+#include <somi/properties/scalar.h>
+
+namespace somi
+{
+
+namespace props
+{
+
+template<class T>
+class TableEntity : public T
+{
+public:
+    enum class EventType
+    {
+        kAny,
+        kLoad,
+        kAdd,
+        kSet,
+        kUpdate,
+        kRemove
+    };
+
+public:
+    TableEntity() : T(), has_any_handler_(false)
+    {
+    }
+
+public:
+    using Handler = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&)>;
+
+    void addEventListener(EventType et, std::string listenerId, Handler const& handler)
+    {
+        std::lock_guard lock(mutex_l_);
+        handlers_.emplace_back(et, listenerId, handler);
+        has_any_handler_ = true;
+    }
+
+    void removeEventListener(EventType et, std::string listenerId)
+    {
+        std::lock_guard lock(mutex_l_);
+        for (auto it = handlers_.begin(); it != handlers_.end();)
+        {
+            if ((et == EventType::kAny || std::get<0>(*it) == et) && (std::get<1>(*it) == listenerId))
+            {
+                it = handlers_.erase(it);
+            }
+            else
+                it++;
+        }
+        has_any_handler_ = handlers_.size() != 0;
+    }
+
+    void dispatchEvents()
+    {
+        while (1)
+        {
+            mutex_e_.lock();
+            if (events_.size() == 0)
+            {
+                mutex_e_.unlock();
+                break;
+            }
+            auto e = events_.front();
+            events_.pop();
+            mutex_e_.unlock();
+
+            std::lock_guard lock(mutex_l_);
+            for (const auto& f : handlers_)
+            {
+                if (std::get<0>(f) == EventType::kAny || std::get<0>(f) == std::get<0>(e))
+                {
+                    std::get<2>(f)(std::get<0>(e), std::get<1>(e), std::get<2>(e));
+                }
+            }
+        }
+    }
+
+protected:
+    void eventLoad(const typename T::index_type& index, const typename T::entry_type& entry) override
+    {
+        T::eventLoad(index, entry);
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kLoad, index, entry);
+    }
+
+    void eventAdd(const typename T::index_type& index, const typename T::entry_type& entry) override
+    {
+        T::eventAdd(index, entry);
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kAdd, index, entry);
+    }
+
+    void eventSet(const typename T::index_type& index, const typename T::entry_type& entry) override
+    {
+        T::eventSet(index, entry);
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kSet, index, entry);
+    }
+
+    void eventUpdate(const typename T::index_type& index, const typename T::entry_type& entry) override
+    {
+        T::eventUpdate(index, entry);
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kUpdate, index, entry);
+    }
+
+    void eventRemove(const typename T::index_type& index, const typename T::entry_type& entry) override
+    {
+        T::eventRemove(index, entry);
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kRemove, index, entry);
+    }
+
+private:
+    std::mutex mutex_l_;
+    std::mutex mutex_e_;
+    std::list<std::tuple<const EventType, const std::string, const Handler>> handlers_;
+    std::queue<std::tuple<const EventType, const typename T::index_type, const typename T::entry_type>> events_;
+
+    volatile bool has_any_handler_;
+};
+
+template<class T>
+class ScalarEntity : public T
+{
+public:
+    enum class EventType
+    {
+        kAny,
+        kInit,
+        kSet
+    };
+
+public:
+    ScalarEntity() : has_any_handler_(false)
+    {
+    }
+
+public:
+    using Handler = std::function<void(EventType, const typename T::scalar_type&)>;
+
+    void addEventListener(EventType et, std::string listenerId, Handler const& handler)
+    {
+        std::lock_guard lock(mutex_l_);
+        handlers_.emplace_back(et, listenerId, handler);
+        has_any_handler_ = true;
+    }
+
+    void removeEventListener(EventType et, std::string listenerId)
+    {
+        std::lock_guard lock(mutex_l_);
+        for (auto it = handlers_.begin(); it != handlers_.end();)
+        {
+            if ((et == EventType::kAny || std::get<0>(*it) == et) && (std::get<1>(*it) == listenerId))
+            {
+                it = handlers_.erase(it);
+            }
+            else
+                it++;
+        }
+        has_any_handler_ = handlers_.size() != 0;
+    }
+
+    void dispatchEvents()
+    {
+        while (1)
+        {
+            mutex_e_.lock();
+            if (events_.size() == 0)
+            {
+                mutex_e_.unlock();
+                break;
+            }
+            auto e = events_.front();
+            events_.pop();
+            mutex_e_.unlock();
+
+            std::lock_guard lock(mutex_l_);
+            for (const auto& f : handlers_)
+            {
+                if (std::get<0>(f) == EventType::kAny || std::get<0>(f) == std::get<0>(e))
+                {
+                    std::get<2>(f)(e.first, e.second);
+                }
+            }
+        }
+    }
+
+protected:
+    void eventSet(const typename T::scalar_type& scalar) override
+    {
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kSet, scalar);
+    }
+
+    void eventInit(const typename T::scalar_type& scalar) override
+    {
+        if (!has_any_handler_)
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kInit, scalar);
+    }
+
+private:
+    // для работы со списком слушателей
+    std::mutex mutex_l_;
+    // для обработки событий
+    std::mutex mutex_e_;
+    std::list<std::tuple<EventType, std::string, const Handler>> handlers_;
+    std::queue<std::pair<EventType, typename T::scalar_type>> events_;
+
+    volatile bool has_any_handler_;
+};
+
+}
+}
+#endif  // NSSOMI_PROPERTIES_ENTITY_H

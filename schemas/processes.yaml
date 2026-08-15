@@ -1,0 +1,178 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://somi.novoscript.ru/schemas/processes.yaml"
+description: "Description of data structures used in the automation of SOMI"
+
+$defs:
+  Task:
+    type: object
+    description: "General task"
+    required:
+      - created
+    properties:
+      creator:
+        type: string
+        format: urn
+        description: URN of the task creator
+      created:
+        type: string
+        format: date-time
+        description: The date and time this task was added
+      started:
+        type: string
+        format: date-time
+        description: The date and time this task was started to execute
+      finished:
+        type: string
+        format: date-time
+        description: The date and time this task was finished
+      priority:
+        type: number
+        description: The task priority
+        minimum: 0
+        maximum: 100
+      status:
+        type: integer
+        oneOf:
+          - const: 0
+            description: Cancelled
+          - const: 1
+            description: Active
+          - const: 2
+            description: Finished
+
+  TransferTask:
+    allOf:
+      - $ref: "#/$defs/Task"
+      - type: object
+        description: "General data transfer task"
+        required:
+          - caller
+          - callee
+        properties:
+          caller:
+            type: string
+            format: url
+            description: Address of the caller
+          callee:
+            type: string
+            format: url
+            description: Address of the callee
+
+  DICOMSendTask:
+    allOf:
+      - $ref: "#/$defs/TransferTask"
+      - type: object
+        description: "DICOM study send task"
+        properties:
+          send_status:
+            $ref: "storage_study.yaml#/$defs/StudySendStatus"
+          commit_status:
+            $ref: "storage_study.yaml#/$defs/StudyCommitStatus"
+          objects:
+            type: array
+            description: Data sending statuses
+            items:
+              allOf:
+                - $ref: "storage_study.yaml#/$defs/ObjectSendInfo"
+                - type: object
+                  description: The DICOM object sending status
+                  required:
+                    - status
+                    - uid
+                  properties:
+                    uid:
+                      type: string
+                      description: Uniquely identifies the SOP Instance
+                    status:
+                      type: string
+                      description: The sending status
+                    commited:
+                      type: string
+                      format: date-time
+                      description: The date and time the commitment request
+                        included this object was sent. ISO 8601
+
+  Process:
+    type: object
+    description: "General process"
+    required:
+      - created
+    properties:
+      creator:
+        type: string
+        format: urn
+        description: URN of the process creator
+      created:
+        type: string
+        format: date-time
+        description: The date and time this process was created
+      started:
+        type: string
+        format: date-time
+        description: The date and time this process was started to execute
+      finished:
+        type: string
+        format: date-time
+        description: The date and time this process was finished
+      priority:
+        type: number
+        description: The process priority
+        minimum: 0
+        maximum: 100
+      status:
+        type: integer
+        oneOf:
+          - const: 0
+            description: Cancelled
+          - const: 1
+            description: Active
+          - const: 2
+            description: Finished
+      tasks:
+        type: array
+        description: Process tasks identifiers
+        items:
+          type: string
+          format: urn
+
+  TransferProcess:
+    allOf:
+      - $ref: "#/$defs/Process"
+      - type: object
+        description: "General data transfer process"
+        required:
+          - caller
+          - callee
+        properties:
+          caller:
+            type: string
+            format: url
+            description: Address of the caller
+          callee:
+            type: string
+            format: url
+            description: Address of the callee
+
+  DICOMRoutingProcess:
+    allOf:
+      - $ref: "#/$defs/Process"
+      - type: object
+        properties:
+          route_uid:
+            type: string
+            description: UID of the route table entry
+          subject:
+            type: string
+            description: The routing subject
+            enum:
+              - image
+              - series
+              - study
+          subjects:
+            type: array
+            description: Unique identifiers of selected for routing subjects
+            items:
+              type: string
+
+  DICOMSendingProcess:
+    $ref: "#/$defs/TransferProcess"

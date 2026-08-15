@@ -1,0 +1,103 @@
+#!/usr/bin/sh
+
+DEBUG=0
+QUIET=0
+SUPPORT_KEY=/usr/share/somi/support/client
+SERVERS=/var/lib/somi/support/servers.list
+OPTIONS=/var/lib/somi/support/support
+ENABLED=/var/lib/somi/auto.report_state
+SSH=/usr/bin/ssh
+
+function log_message {
+
+  local logfile="/var/log/somi/report_state.log"
+  local message=$1
+  local timestamp=$(/bin/date +"%Y-%m-%d %H:%M:%S")
+
+  echo "$timestamp - $message" >> $logfile
+  if [ $QUIET -eq 0 ] ; then
+    echo "$message"
+  fi
+}
+
+check_service_enabled=0
+
+for var in "$@"
+do
+    if [ "$var" == "--check-service-enabled" ]
+    then
+	check_service_enabled=1
+    elif [ "$var" == "--debug" ]
+    then
+	DEBUG=1
+    elif [ "$var" == "--quiet" ]
+    then
+	QUIET=1
+    fi
+done
+
+if [ $check_service_enabled -ne 0 ] ; then
+    if [ ! -f "$ENABLED" ] ; then
+	# service is not enabled
+	if [ $DEBUG -ne 0 ] ; then
+	    log_message "router state auto-reporting is disabled"
+	fi
+	exit 0
+    fi
+fi
+
+# OUT_PORT corresponds with the "Remote binding port" value from the GUI.
+if [ -f "$OPTIONS" ] ; then
+  OUT_PORT=$(/bin/grep out_port "$OPTIONS" | cut -d= -f2 2> /dev/null)
+else
+  OUT_PORT=22
+fi
+
+# If the extracted value is empty or contains anything besides digits, then use the default port.
+if [[ -z "$OUT_PORT" || "$OUT_PORT" =~ [^0-9] ]] ; then
+	OUT_PORT=22
+fi
+
+SSH_OPTIONS="-p $OUT_PORT -2 -o ConnectTimeout=30 -o ChallengeResponseAuthentication=no -o PasswordAuthentication=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes"
+
+if [ $DEBUG -ne 0 ]; then
+	SSH_OPTIONS="-v $SSH_OPTIONS"
+else
+	SSH_OPTIONS="-q $SSH_OPTIONS"
+fi
+
+log_message "Starting NOVSYS router state reporting..."
+
+if [ ! -x "$SSH" ]; then
+    log_message "Cannot find SSH at $SSH"
+    exit 1
+fi
+
+if [ ! -f "$SUPPORT_KEY" ] ; then
+    log_message "client certificate is not available"
+    exit 1
+fi
+
+REPORT_RESULT=$(/usr/bin/somi-cli "/check format=json")
+
+if [ -f "$SERVERS" ] ; then
+  SERVER_LIST=$(/usr/bin/cat "$SERVERS" 2> /dev/null)
+else
+  SERVER_LIST="support.novoscript.ru"
+fi
+
+for server in $SERVER_LIST; do
+    log_message "Initiating an SSH connection to ${server}:${OUT_PORT}"
+    # Ask the allocator to provide a port number that is available.
+    RESULT=$($SSH $SSH_OPTIONS -i $SUPPORT_KEY somi@$server -s router_state <<< "$REPORT_RESULT")
+
+    if [ $? -eq 0 ]; then
+        log_message "router state has been sent"
+        exit 0  # report sent successfully
+    else
+        log_message "Failed to connect to ${server}:${OUT_PORT}"
+    fi
+done
+
+log_message "All attempts to send router state failed."
+exit 2  # error, report not sent to all servers

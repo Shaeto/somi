@@ -1,0 +1,21 @@
+# описание элемента пользовательского интерфейса
+# предназначенного для изменения цветовой гаммы пользовательского интерфейса
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  name: somi.widgets.style.colormodes
+  # имя perl модуля который реализует логику данного элемента
+  package: SOMI::Widgets::Style::ColorModes
+  # параметры отображения
+  view:
+    # список ресурсов необходимых элементу для работы
+    assets:
+      # нужна последняя версия bootstrap
+      - bootstrap
+      # подключаем доп библиотеку
+      - '/assets/bootstrap/js/color-modes.js'
+    svg:
+      - moon-stars-fill
+      - sun-fill
+      - check2
+      - circle-half

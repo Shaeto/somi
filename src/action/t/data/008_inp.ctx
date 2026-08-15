@@ -1,0 +1,37 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"dicom" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080005\":{\"vr\":\"CS\",\"Value\":[\"ISO_IR 192\"]},\"00080020\":{\"vr\":\"DA\",\"Value\":[\"20110203\"]},\"00080021\":{\"vr\":\"DA\",\"Value\":[\"19710101\"]},\"00080030\":{\"vr\":\"TM\",\"Value\":[\"211115\"]},\"00080031\":{\"vr\":\"TM\",\"Value\":[\"111753\"]},\"00080090\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Добрый^Доктор\"}]},\"0008041F\":{\"vr\":\"DT\",\"Value\":[\"20250818120614\"]},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Привет^Мир!\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "dicom"
+			},
+			"мои документы" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080080\":{\"vr\":\"LO\",\"Value\":[\"НовоСкрипт\"]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					},
+					{
+						"mimeType" : "application/hl7-v2",
+						"url" : "data:application/hl7-v2,MSH|^~\\&\rPID|||||Hello^World\r",
+						"urn" : "urn:somi:hl7:message:1"
+					}
+				],
+				"name" : "мои документы"
+			}
+		}
+	}
+}

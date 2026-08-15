@@ -1,0 +1,215 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>metric.reporter.debug.0</uid>
+    <type>reporter</type>
+    <class>SOMI::Metrics::Report::Debug</class>
+    <enabled>0</enabled>
+    <name>Test reporter</name>
+  </record>
+  <record>
+    <uid>metric.reporter.db.0</uid>
+    <type>reporter</type>
+    <class>SOMI::Metrics::Report::DB</class>
+    <enabled>1</enabled>
+    <name>Local database reporter</name>
+  </record>
+  <record>
+    <uid>metric.reporter.prometheus.0</uid>
+    <type>reporter</type>
+    <class>SOMI::Metrics::Report::Prometheus</class>
+    <enabled>1</enabled>
+    <name>Push metrics to prometheus gateway</name>
+    <config>
+      <param name="url" type="url" description="Prometheus gateway API URL"></param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.reporter.support.prometheus.0</uid>
+    <type>reporter</type>
+    <class>SOMI::Metrics::Report::SupportPrometheus</class>
+    <enabled>1</enabled>
+    <name>Push metrics to prometheus gateway located in support infrastructure</name>
+    <config>
+      <param name="url" type="url" description="Prometheus gateway API URL"></param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.system.loadavg.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::System::LoadAvg</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Load average</name>
+    <config>
+      <param name="label" type="string" description="Metric name">system_load</param>
+      <param name="type" type="string" description="Metric type">gauge</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.system.memory.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::System::Memory</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Memory usage</name>
+    <config>
+      <param name="label" type="string" description="Metric name">system_memory</param>
+      <param name="type" type="string" description="Metric type">gauge</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.dicomqueuesize.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Dicom queue size</name>
+    <config>
+      <param name="label" type="string" description="Metric name">dicom_queue_size</param>
+      <param name="type" type="string" description="Metric type">gauge</param>
+      <param name="scalar" type="string" description="Config Scalar">routeQueueSize</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.hl7queuesize.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::Router::HL7QueueSize</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>HL7 queue size</name>
+    <config>
+      <param name="label" type="string" description="Metric name">hl7_queue_size</param>
+      <param name="type" type="string" description="Metric type">gauge</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.objectsrouted.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Dicom objects routed</name>
+    <config>
+      <param name="label" type="string" description="Metric name">objects_routed</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">routeImagesRouted</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.studiesrouted.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Dicom studies routed</name>
+    <config>
+      <param name="label" type="string" description="Metric name">studies_routed</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">routeStudiesRouted</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.datarouted.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Volume of dicom data routed</name>
+    <config>
+      <param name="label" type="string" description="Metric name">data_routed</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">routeBytesRouted</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.objectsreceived.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Number of received dicom objects</name>
+    <config>
+      <param name="label" type="string" description="Metric name">objects_received</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">aeImagesReceived</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.studiesreceived.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Number of received dicom studies</name>
+    <config>
+      <param name="label" type="string" description="Metric name">studies_received</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">aeStudiesReceived</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.dcmdatareceived.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Volume of dicom data received</name>
+    <config>
+      <param name="label" type="string" description="Metric name">dicomdata_received</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">aeBytesReceived</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.hl7datareceived.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Volume of hl7 data received</name>
+    <config>
+      <param name="label" type="string" description="Metric name">hl7data_received</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">hl7BytesReceived</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.hl7msgreceived.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Number of received hl7 messages</name>
+    <config>
+      <param name="label" type="string" description="Metric name">hl7msg_received</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">hl7MessagesReceived</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.router.priorsrequested.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::ConfigScalar</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Number of priors studies requested</name>
+    <config>
+      <param name="label" type="string" description="Metric name">priors_requested</param>
+      <param name="type" type="string" description="Metric type">counter</param>
+      <param name="scalar" type="string" description="Config Scalar">priorStudiesRequests</param>
+    </config>
+  </record>
+  <record>
+    <uid>metric.system.disk_util.0</uid>
+    <type>metric</type>
+    <class>SOMI::Metrics::System::DiskUtil</class>
+    <enabled>1</enabled>
+    <schedule>60</schedule>
+    <name>Disks utilization</name>
+    <config>
+      <param name="label" type="string" description="Metric name">total_disk_util</param>
+      <param name="type" type="string" description="Metric type">gauge</param>
+    </config>
+  </record>
+</somi>

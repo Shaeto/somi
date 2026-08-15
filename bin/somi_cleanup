@@ -1,0 +1,65 @@
+#!/bin/sh
+# Clean up NS-SOMI files and databases
+
+cd /var/lib/somi
+
+if [ -f /var/lib/somi/upgrading ] ; then
+  echo "Waiting for upgrade to finish"
+  exit 0
+fi
+
+# removing obsolete events
+find /var/somi/events/ -mindepth 1 -maxdepth 1 -mtime +1 -type d -exec rm -rf {} \;
+
+# removing obsolete sessions
+find /var/run/somi/session/ -mindepth 1 -maxdepth 1 -mtime +1 -type f -exec rm -rf {} \;
+
+# removing obsolete work and temp files
+find /var/somi/work/ -mindepth 1 -maxdepth 1 -mtime +1 -type f -exec rm -rf {} \;
+
+# enumerate somi storages
+for s in `find /var/somi/storages -mindepth 1 -maxdepth 1 -type d` ; do
+  STORAGE=$(basename $s)
+
+  # removing obsolete hl7 objects
+  if [ -e "/var/run/somi/oldhl7info.txt" ]; then
+    rm -f "/var/run/somi/oldhl7info.txt"
+  fi
+
+  # set default number of days for hl7 and hl7 route records
+  HDAYS="7"
+
+  BAD_DIR="$s/hl7queue/bad"
+  if [ -d "$BAD_DIR" ]; then 
+    find "$BAD_DIR" -mindepth 1 -maxdepth 1 -mtime +$HDAYS -exec sh -c "rm -rf {}" \;
+  fi
+
+  BAD_DIR="$s/hl7route/bad"
+  if [ -d "$BAD_DIR" ]; then
+    find "$BAD_DIR" -mindepth 1 -maxdepth 1 -mtime +$HDAYS -exec sh -c "rm -rf {}" \;
+  fi
+
+  if [ -d "$s/hl7" ]; then
+    HDAYS=$(perl -e "use SOMI::Lib; use SOMI::Model::Storages; my \$s=SOMI::Model::Storages::load_storage('$STORAGE'); if ( !(\$s) ) { print '0'; exit(-1); }; print int((\$s->howLongKeepHL7 + 86399)/86400);")
+    if [ $? -eq 0 -a "$HDAYS" -gt "0" ] ; then
+	# delete old hl7 files
+	find "$s/hl7" -mindepth 2 -maxdepth 2 -mtime +$HDAYS -exec sh -c "rm -rf {}" \;
+    fi
+  fi
+
+  if [ "$HDAYS" -gt "0" ]; then
+    # delete old hl7 messages and hl7 route info from DB
+#    echo "/usr/bin/psql -U somi -d router -c \"delete from hl7message as M where fk_storage in (select recid from storage where name = '$STORAGE' ) and M.created < now() - interval '$HDAYS days'\"";
+    /usr/bin/psql -U somi -d router -c "delete from hl7_messages as M where fk_storage in (select recid from storage where name = '$STORAGE' ) and M.created < now() - interval '$HDAYS days'"
+ 
+#    echo "/usr/bin/psql -U somi -d router -c \"delete from hl7route as M where fk_storage in (select recid from storage where name = '$STORAGE' ) and M.created < now() - interval '$HDAYS days'\"";
+    /usr/bin/psql -U somi -d router -c "delete from hl7route as M where fk_storage in (select recid from storage where name = '$STORAGE' ) and M.created < now() - interval '$HDAYS days'";
+  fi
+
+  if [ -d "$s/tmp/upload" ]; then
+    find "$s/tmp/upload" -mindepth 1 -maxdepth 1 -mtime +1 -exec rm -rf {} \;
+  fi
+done
+
+# cleanup db table for workflow sessions
+/usr/bin/psql -U somi -d router -c "delete from workflow_session as S where S.created < now() - interval '1 days'";

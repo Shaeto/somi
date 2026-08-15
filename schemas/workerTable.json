@@ -1,0 +1,90 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/workerTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+     "name",
+     "wtype",
+     "enabled",
+     "wclass"
+   ],
+   "description" : "Workers Table",
+   "list" : [
+     "name",
+     "wtype",
+     "enabled",
+     "wclass"
+   ],
+   "order" : [
+     "uid",
+     "name",
+     "wtype",
+     "enabled",
+     "wclass",
+     "schedule",
+     "config"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "name" : {
+         "description" : "The name of the worker",
+         "minLength" : 1,
+         "maxLength" : 256,
+         "type" : "string",
+         "title" : "Name"
+      },
+      "wtype" : {
+         "description" : "Worker type",
+         "enum" : [ "worker", "alert", "metric", "reporter" ],
+         "type" : "string",
+         "title" : "Type"
+      },
+      "wclass" : {
+         "description" : "The name of the worker class",
+         "maxLength" : 256,
+         "type" : "string",
+         "title" : "Class"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Disables / Enables the current worker",
+         "type" : "boolean",
+         "title" : "Enabled",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "schedule" : {
+         "description" : "Sets the frequency of worker startup",
+         "default" : 60,
+         "minimum" : 0,
+         "type" : "integer",
+         "units" : "seconds",
+         "title" : "Schedule"
+      },
+      "config" : {
+         "class" : "map-of-string-array",
+         "description" : "Worker configuration parameters",
+         "title" : "Configuration",
+         "type" : "object"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "wtype",
+      "name",
+      "wclass"
+   ],
+   "title" : "workerTable",
+   "type" : "object",
+   "scope" : "somi:worker"
+}

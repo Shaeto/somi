@@ -1,0 +1,161 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/proxyTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "name",
+      "type",
+      "src-address",
+      "local-address",
+      "my-address",
+      "target-address",
+      "enabled",
+      "comment"
+   ],
+   "description" : "This table contains a set of records, describing\n\t\tDICOM application proxy rules.",
+   "list" : [
+      "name",
+      "type",
+      "src-address",
+      "local-address",
+      "my-address",
+      "target-address",
+      "enabled",
+      "comment",
+      "requests"
+   ],
+   "order" : [
+      "type",
+      "src-address",
+      "local-address",
+      "condition",
+      "enabled",
+      "my-address",
+      "target-address",
+      "name",
+      "comment",
+      "find-ret-ae-onmove",
+      "fix-ret-ae-onfind",
+      "requests"
+   ],
+   "properties" : {
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The proxying condition expression.",
+         "maxLength" : 16384,
+         "subid" : 18,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 3,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "Disables / Enables the current proxy rule.",
+         "subid" : 17,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "find-ret-ae-onmove" : {
+         "default" : false,
+         "description" : "Find out 'retrieve ae title' before send c-move.",
+         "subid" : 27,
+         "title" : "Find Retrieve AE",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "fix-ret-ae-onfind" : {
+         "default" : false,
+         "description" : "Fix 'Retrieve AE:' - if enabled, replaces the value of the 'RetrieveAETitle (0008,0054)' tag with the Local device AETitle value of the proxy rule. This option applies to response data received for C-FIND (C-FIND-RSP) and N-ACTION (N-REPORT-RQ) requests.",
+         "subid" : 28,
+         "title" : "Fix Retrieve AE",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the local device.",
+         "maxLength" : 1024,
+         "subid" : 16,
+         "title" : "Service",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.condition"
+      },
+      "my-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The network address of the proxying device.",
+         "maxLength" : 1024,
+         "subid" : 25,
+         "title" : "Proxy Address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.selector"
+      },
+      "name" : {
+         "description" : "Optional field, can be used to call this rule from another somi application.",
+         "maxLength" : 255,
+         "subid" : 2,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "requests" : {
+         "default" : 0,
+         "description" : "Number of proxied C-Find requests since the router was started.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 29,
+         "title" : "Requests",
+         "type" : "integer"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the source device.",
+         "maxLength" : 1024,
+         "subid" : 15,
+         "title" : "Source",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.remote.address.condition"
+      },
+      "target-address" : {
+         "description" : "List of addresses of the target DICOM devices.",
+         "items" : {
+             "class" : "somi::net::Address",
+             "maxLength" : 1024,
+             "type" : "string"
+         },
+         "subid" : 26,
+         "title" : "Targets",
+         "type" : "array",
+         "widget" : "somi.widgets.control.dicom.remote.addresses.selector"
+      },
+      "type" : {
+         "default" : "ptQuery",
+         "description" : "Defines a class of DICOM SCP functionality to be proxied.",
+         "enum" : [
+            "ptQuery",
+            "ptWorklist",
+            "ptRetrieve",
+            "ptCommitment"
+         ],
+         "subid" : 22,
+         "title" : "Type",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.proxy.type"
+      }
+   },
+   "required" : [
+      "src-address",
+      "local-address",
+      "type",
+      "target-address"
+   ],
+   "title" : "proxyTable",
+   "type" : "object",
+   "scope" : "somi:dicom:proxy"
+}

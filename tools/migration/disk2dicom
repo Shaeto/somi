@@ -1,0 +1,192 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use threads 'exit' => 'threads_only';
+use threads::shared;
+use Thread::Queue;
+use Time::HiRes qw(usleep nanosleep);
+
+use Data::Dumper;
+
+use SOMI::Lib;
+
+use DateTime;
+use DateTime::TimeZone;
+
+our $LocalTZ = DateTime::TimeZone->new( name => 'local' );
+
+sub my_datetime {
+    my $t = shift;
+
+    return '--/--/--' unless $t;
+
+    my $dt = DateTime->from_epoch( epoch => $t, time_zone => $LocalTZ );
+
+    return $dt->strftime('%F %T');
+}
+
+# application termination trigger
+my $cancelled : shared = 0;
+
+# initialize main queue
+my $q = Thread::Queue->new();
+
+my $import_manager_thread;
+
+$SIG{INT}  = \&signal_handler;
+$SIG{TERM} = \&signal_handler;
+
+sub signal_handler {
+    warn "Caught a signal $!";
+    $cancelled = 1;
+}
+
+# do import work here!!!
+sub import_worker {
+    my ($event) = @_;
+
+    eval { warn "hello world, i am processing event $event!"; };
+}
+
+# service queue waiting for new tasks and dispatching them to workers
+sub import_manager {
+    my $num_workers = shift || 5;
+
+    warn "Dicom import manager is started";
+
+    # array of workers
+    my @workers;
+
+    # array of tasks (queue)
+    my @queue;
+
+    # initialize array of workers
+    $workers[ $num_workers - 1 ] = undef;
+
+    # run while main termination signal is 0
+    while ( !$cancelled ) {
+        my $e = $q->dequeue_timed(0.1);
+        if ($e) {
+
+            # push event to appropriate queue
+            push @queue, $e;
+        }
+
+        if ( scalar(@queue) > 0 ) {
+
+            # iterate while we can find finished or empty worker slot
+            while (
+                defined(
+                    my $free_worker_idx = sub {
+
+                        # this lambda function is searching for free or finished worker slot
+                        for ( my $widx = 0 ; $widx < scalar(@workers) ; $widx++ ) {
+                            if ( !defined( $workers[$widx] ) ) {
+
+                                # okay it is already free, return index
+                                return $widx;
+                            }
+                            if ( !$workers[$widx]->is_running() ) {
+
+                                # not free but worker is already finished
+                                $workers[$widx]->join();
+
+                                # destroy thread object
+                                $workers[$widx] = undef;
+                                return $widx;
+                            }
+                        }
+
+                        # no free slots for now, return undef
+                        undef;
+                      }
+                      ->()
+                )
+              )
+            {
+                my $event_for_processing = shift @queue;
+
+                last unless defined $event_for_processing;
+
+                warn "start worker for event " . $event_for_processing;
+
+                # okay now we have all parts of the puzzle - empty worker slot index and event, lets start
+                $workers[$free_worker_idx] = threads->create( \&import_worker, $event_for_processing );
+            }
+        }
+
+        # check and free all finished workers
+        for ( my $widx = 0 ; $widx < scalar(@workers) ; $widx++ ) {
+            if ( $workers[$widx] && !$workers[$widx]->is_running() ) {
+                $workers[$widx]->join();
+
+                # destroy thread object
+                $workers[$widx] = undef;
+            }
+        }
+
+    }
+
+    # free all UNfinished workers
+    for ( my $widx = 0 ; $widx < scalar(@workers) ; $widx++ ) {
+        if ( $workers[$widx] ) {
+            if ( $workers[$widx]->is_running() ) {
+                $workers[$widx]->join();
+            }
+            $workers[$widx] = undef;
+        }
+    }
+
+    warn "Import queue manager is finished";
+}
+
+warn "Import Engine is started";
+
+# initialize and start queue management thread
+$import_manager_thread = threads->create( \&import_manager );
+
+# DEMO data set
+my @demo_files = (
+    '/data1/dicom/test1.dcm', '/data1/dicom/test3.dcm', '/data1/dicom/test5.dcm', '/data1/dicom/test11.dcm',
+    '/data1/dicom/test14.dcm'
+);
+
+sub get_next_object_for_processing {
+    return shift @demo_files;
+}
+
+# application main loop
+while ( !$cancelled ) {
+
+    # get next object for processing here (file name ?)
+    my $e = get_next_object_for_processing();
+    if ( defined($e) ) {
+
+        # if received and is valid push it to main queue
+        $q->enqueue($e);
+    }
+    else {
+        # no new objects for processing, well
+        # now we have to check queue size and wait
+        last if !$q->pending();
+        usleep( 1000 * 100 );
+    }
+}
+
+# signal queue management thread
+$cancelled = 1;
+$q->end();
+
+# wait for the thread termination
+$import_manager_thread->join() if $import_manager_thread;
+
+# calculate number of events left in main queue and warn if > 0
+my $left = $q->pending();
+
+if ($left) {
+    die "Still $left events in queue!";
+}
+
+warn "Import Engine is terminated";

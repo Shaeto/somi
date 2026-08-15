@@ -1,0 +1,14 @@
+# описание элемента уведомления пользователя
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  name: somi.widgets.control.notification
+  # имя perl модуля который реализует логику данного элемента
+  package: SOMI::Widgets::Control::Notification
+  # параметры отображения
+  view:
+    # список ресурсов необходимых элементу для работы
+    assets:
+      # нужна последняя версия bootstrap
+      - bootstrap
+      - 'assets/somi/css/somi.css'

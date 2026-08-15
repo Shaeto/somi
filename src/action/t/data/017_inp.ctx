@@ -1,0 +1,32 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"num10_prev" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "text/plain",
+						"url" : "data:text/plain,123",
+						"urn" : "urn:somi:string:0"
+					}
+				],
+				"name" : "num10_prev"
+			},
+			"text" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "text/plain",
+						"url" : "data:text/plain,Hello World!",
+						"urn" : "urn:somi:string:0"
+					}
+				],
+				"name" : "text"
+			}
+		}
+	}
+}

@@ -1,0 +1,74 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/aeACLTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "remote-address",
+      "local-address",
+      "access-mode"
+   ],
+   "description" : "ACL table defines access to local devices.",
+   "list" : [
+      "remote-address",
+      "local-address",
+      "access-mode",
+      "enabled"
+   ],
+   "order" : [
+      "remote-address",
+      "local-address",
+      "access-mode",
+      "comment"
+   ],
+   "properties" : {
+      "access-mode" : {
+         "default" : "noAccess",
+         "description" : "ACL MODE\n\t\treadOnly - only C-Find/C-Move/C-Get etc requests\n\t\twriteOnly - only C-Store/N-Set requests\n\t\treadWrite - all requests are permitted\n\t\tnoaccess - disable access.",
+         "enum" : [
+            "noAccess",
+            "readOnly",
+            "writeOnly",
+            "readWrite"
+         ],
+         "title" : "Access mode",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.scp.acl.mode"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address for local device to setup ACL rule.",
+         "maxLength" : 1024,
+         "title" : "Service address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.condition"
+      },
+      "remote-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address for remote device to setup ACL rule.",
+         "maxLength" : 1024,
+         "title" : "Remote address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.remote.address.condition"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Disables / Enables the current ACL rule",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "remote-address",
+      "local-address",
+      "access-mode"
+   ],
+   "title" : "aeACLTable",
+   "type" : "object",
+   "scope" : "somi:dicom:acl"
+}

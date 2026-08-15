@@ -1,0 +1,55 @@
+#!/usr/bin/bash
+
+# удаление тестового сервиса DICOM SCP СОМИ
+
+SCRIPT_DIR=$(dirname "$0")
+. ${SCRIPT_DIR}/functions
+
+VERBOSE=false
+
+usage() {
+  echo "Usage: $0 [options] <argument>"
+  echo ""
+  echo "Options:"
+  echo "  -h,   --help     Show this help message and exit"
+  echo "  -t,   --test-id  Test storage identifier"
+  exit 1
+}
+
+if [[ $# -eq 0 ]]; then
+  usage
+fi
+
+TEST_ID="000000"
+POSITIONAL_ARGS=()
+
+while [[ $# -gt 0 ]]; do
+  case $1 in
+  -h | --help)
+    usage
+    ;;
+  -v | --verbose)
+    VERBOSE=true
+    shift
+    ;;
+  -t | --test-id)
+    TEST_ID="$2"
+    shift 2
+    ;;
+  --)
+    shift
+    break
+    ;;
+  *)
+    POSITIONAL_ARGS+=("$1")
+    shift
+    ;;
+  esac
+done
+
+remove_test_dicom_local ${TEST_ID}
+rc=$?
+if [ $rc -ne 0 ] ; then
+  exit $rc
+fi
+exit 0

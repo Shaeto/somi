@@ -1,0 +1,20 @@
+# описание главного элемента приложения
+# административного интерфейса НС-СОМИ
+---
+widget:
+  # имя, на основе него формируется id
+  - name: somi.widgets.app.main
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::App::Main
+    # строка для отображения в заголовке
+    title: NS-SOMI
+    # параметры отображения
+    view:
+      # список ресурсов необходимых элементу для работы
+      assets:
+        - name: 'assets/somi/css/somi.css'
+
+  - name: somi.widgets.app.init
+    package: SOMI::Widgets::App::Main
+    view:
+      handler: draw_init

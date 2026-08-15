@@ -1,0 +1,13 @@
+# группировка скобками, регулярные выражения, юникод
+
+# указываем что набор данных использует UTF-8
+S DICOM["(0008,0005)"] = "ISO_IR 192"
+
+S DICOM["PatientName"] = "pAtIeNt"
+S DICOM["ReferringPhysicianName"] = "DuCtur"
+M DICOM["PatientName"] = DICOM["PatientName"] + "^" + DICOM["ReferringPhysicianName"]
+M DICOM["PatientName"] = DICOM["PatientName"] =~ s/(\w+)\^(\w+)/$2^$1/i
+
+# /u флаг указывает использовать специальный вариант класса обработки рег. выр. применимый для UTF8
+M DICOM["ReferringPhysicianName"] = "U-" + ("ДухТур" + "^" + DICOM["ReferringPhysicianName"]) =~ s/[uу]/о/iu
+S DICOM["ReviewerName"] = ("U-" + "ДухТур" + "^") + DICOM["PatientName"] =~ s/[uу]/о/iu

@@ -1,0 +1,181 @@
+# список областей доступа, их своства и взаимоотношения
+# ветка access задает список вариантов доступа к ресурсу
+# и указание зависимых областей доступ до которых включается автоматически
+# ВНИМАНИЕ: области доступа описываются тэгами имеющими древовидную иерархическую структуру
+# то есть somi.write АВТОМАТИЧЕСКИ даст write доступ до всех областей имеющих начальный путь "somi:"
+---
+.order:
+  - "Global"
+  - "Statistics"
+  - "Product"
+  - "Storage"
+  - "Automation"
+  - "DICOM"
+  - "HL7"
+  - "Identity and Access"
+  - "Logs"
+
+"somi":
+  name: SOMI
+  group: "Global"
+  description: "Provides access to all functions"
+
+"somi:stat":
+  name: STAT
+  group: "Statistics"
+  description: "Network and storages statistics"
+
+"somi:info":
+  name: INFO
+  group: "Product"
+  description: "Product information"
+
+"somi:storage:study":
+  name: STUDYLIST
+  group: "Storage"
+  description: "DICOM studies"
+
+"somi:storage:order":
+  name: WORKLIST
+  group: "Storage"
+  description: "Worklist"
+
+"somi:storage:hl7":
+  name: HL7LIST
+  group: "Storage"
+  description: "HL7 messages"
+
+"somi:dicom":
+  name: DICOM
+  description: "Everything related to DICOM configuration"
+  group: "DICOM"
+
+"somi:dicom:acl":
+  name: DICOM_ACL
+  description: "DICOM Access Control List"
+  group: "DICOM"
+
+"somi:dicom:local":
+  name: DICOM_LOCALS
+  description: "DICOM Services"
+  group: "DICOM"
+
+"somi:dicom:remote":
+  name: DICOM_REMOTES
+  description: "DICOM Remote Devices"
+  group: "DICOM"
+
+"somi:dicom:routing":
+  name: DICOM_ROUTING
+  description: "DICOM Routing Rules"
+  group: "DICOM"
+
+"somi:dicom:proxy":
+  name: DICOM_PROXY
+  description: "DICOM Proxying Rules"
+  group: "DICOM"
+
+"somi:dicom:priors":
+  name: DICOM_PRIORS
+  description: "DICOM Priors Rules"
+  group: "DICOM"
+
+"somi:hl7":
+  name: HL7
+  description: "Everything related to HL7 configuration"
+  group: "HL7"
+
+"somi:hl7:acl":
+  name: HL7_ACL
+  description: "HL7 Access Control List"
+  group: "HL7"
+
+"somi:hl7:local":
+  name: HL7_LOCALS
+  description: "HL7 Services"
+  group: "HL7"
+
+"somi:hl7:remote":
+  name: HL7_REMOTES
+  description: "HL7 Remote Devices"
+  group: "HL7"
+
+"somi:hl7:routing":
+  name: HL7_ROUTING
+  description: "HL7 Routing Rules"
+  group: "HL7"
+
+"somi:auth:token":
+  name: AUTH_TOKENS
+  description: "Access Tokens"
+  group: "Identity and Access"
+
+"somi:storage":
+  name: STORAGES
+  description: "Storage data and configuration"
+  group: "Storage"
+
+"somi:storage:config":
+  name: STORAGE_CONFIG
+  description: "Storage configuration"
+  group: "Storage"
+
+"somi:identity":
+  name: IDENTITIES
+  description: "Everything related to Identities"
+  group: "Identity and Access"
+
+"somi:identity:group":
+  name: GROUPS
+  description: "Group permissions"
+  group: "Identity and Access"
+
+"somi:identity:user":
+  name: USERS
+  description: "User accounts"
+  group: "Identity and Access"
+
+"somi:identity:client":
+  name: CLIENTS
+  description: "Client accounts"
+  group: "Identity and Access"
+
+"somi:identity:certificate":
+  name: CERTIFICATES
+  description: "SSL/TLS certificates"
+  group: "Identity and Access"
+
+"somi:identity:cryptokey":
+  name: CRYPTOKEYS
+  description: "Cryptographic keys"
+  group: "Identity and Access"
+
+"somi:automation":
+  name: AUTOMATION
+  description: "Everything related to automation configuration"
+  group: "Automation"
+
+"somi:automation:event":
+  name: AUTOMATION_EVENT
+  description: "Automation Events"
+  group: "Automation"
+
+"somi:automation:process":
+  name: AUTOMATION_PROCESS
+  description: "Automation Processes"
+  group: "Automation"
+
+"somi:log":
+  name: LOG
+  description: "Logs"
+  group: "Logs"
+
+"somi:log:verbosity":
+  name: LOG_VERBOSITY
+  description: "Manage logs verbosity"
+  group: "Logs"
+
+"somi:worker":
+  name: WORKER_CONFIG
+  description: "Alerts, Reporters, Stastics etc workers"
+  group: "Workers"

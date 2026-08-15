@@ -1,0 +1,37 @@
+# описание элемента пользовательского интерфейса
+# предназначенного для просмотра и поиска информации в логах
+---
+widget:
+  - name: somi.widgets.logs.viewer
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Logs
+    # параметры отображения
+    view:
+      # список ресурсов необходимых элементу для работы
+      assets:
+        # нужна последняя версия bootstrap
+        - bootstrap
+
+    # список источников логов
+  - name: somi.widgets.logs.list
+    package: SOMI::Widgets::Logs
+    view:
+      handler: draw_list
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-select
+    call:
+      handler: call_list
+
+    # отображение выборки из логов
+  - name: somi.widgets.logs.history
+    package: SOMI::Widgets::Logs
+    view:
+      handler: draw_history
+      assets:
+        - name: jquery
+        - name: datatables
+        - name: datatables-buttons
+    call:
+      handler: call_history

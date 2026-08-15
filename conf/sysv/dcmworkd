@@ -1,0 +1,72 @@
+#!/bin/bash
+#
+# chkconfig: 2345 49 80
+# description: somi workers manager
+#
+# processname: dcmworkd
+# pidfile: /run/somi/dcmworkd.pid
+#
+### BEGIN INIT INFO
+# Provides: dcmworkd
+# Required-Start: $local_fs $network
+# Required-Stop: $local_fs $network
+# Short-Description: start and stop somi workers manager
+# Description: somi workers manager
+### END INIT INFO
+
+# source function library
+. /etc/init.d/functions
+
+RETVAL=0
+PIDFILE=/run/somi/dcmworkd.pid
+EXECFILE=/usr/sbin/dcmworkd
+
+start() {
+	echo -n $"Starting Novsys workers manager service: "
+
+        OPTIONS=">/var/log/somi/workers.log 2>&1"
+
+        touch $PIDFILE && chown somi $PIDFILE
+	/usr/sbin/somi_daemon --start --quiet --oknodo --pidfile $PIDFILE -c somi --background --make-pidfile --exec $EXECFILE -- >/dev/null 2>&1
+
+        RETVAL=$?
+        echo
+        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/dcmworkd
+}
+
+stop() {
+	echo -n $"Shutting down Novsys workers manager service: "
+	/usr/sbin/somi_daemon --stop --quiet --pidfile $PIDFILE
+	RETVAL=$?
+
+	echo
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/dcmworkd $PIDFILE
+}
+
+case "$1" in
+  start)
+	start
+	;;
+  stop)
+	stop
+	;;
+  restart|reload)
+	stop
+	start
+	;;
+  condrestart)
+	if [ -f /var/lock/subsys/dcmworkd ]; then
+	    stop
+	    start
+	fi
+	;;
+  status)
+	status dcmworkd
+	RETVAL=$?
+	;;
+  *)
+	echo $"Usage: $0 {start|stop|restart|condrestart|status}"
+	exit 1
+esac
+
+exit $RETVAL

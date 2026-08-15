@@ -1,0 +1,60 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+
+require "./UID.pm";
+require "./Prop.pm";
+require "./List.pm";
+
+print <<EOF;
+package SOMI::Dicom::Modality;
+
+use strict;
+use warnings;
+
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . "]\n";
+print "\n";
+
+sub get_oids {
+    no warnings qw(once);
+
+    return @SOMI::Dicom::UID::List::All;
+}
+
+my @oids = sort(get_oids());
+my %mods;
+
+foreach (@oids) {
+    my $prop;
+    {
+      no warnings qw(once);
+      $prop = $SOMI::Dicom::UID::Prop::Mapping{$_};
+    }
+    next unless defined($prop);
+
+    $mods{ $prop->{modality} } = 1 if exists( $prop->{modality} );
+}
+
+my @modalities = sort { $a cmp $b } keys %mods;
+
+print "# a list of " . scalar(@modalities) . " known modality identifiers\n";
+print 'our @All = (' . "\n";
+
+for ( my $i = 0 ; $i < @modalities ; $i++ ) {
+    my $name = $modalities[$i];
+
+    print "\t";
+    print "'$name'";
+    print ',' unless $i == ( scalar(@modalities) - 1 );
+    print "\n";
+}
+
+print ");\n\n";
+
+print "1;\n";

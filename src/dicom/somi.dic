@@ -1,0 +1,47 @@
+# Tag                           VR      Name                    VM      Version / Description
+#
+# sequence sets parameters for C-Find/Qido-RS requests
+(7D73,"NS SOMI",1001)	SQ	SomiFindSequence	1	PrivateTag
+# 0..n set fetch position for result records
+(7D73,"NS SOMI",1010)	UL	SomiFindOffsetPosition	1	PrivateTag
+# 0..n set limit for number of result records, 0 - no limit
+(7D73,"NS SOMI",1011)	UL	SomiLimitFindResults	1	PrivateTag
+# defines list of fields for result sorting, for example "PatientName:desc,StudyDate:asc"
+(7D73,"NS SOMI",1012)	LT	SomiFindSortFields	1	PrivateTag
+# defines selected storage name
+(7D73,"NS SOMI",1013)	ST	SomiFindStorageName	1	PrivateTag
+(7D73,"NS SOMI",1020)	UL	SomiFindNumMatched	1	PrivateTag
+
+# sequence containing somi private meta fields for study
+(7D73,"NS SOMI",1002)	SQ	SomiMetaSequence	1	PrivateTag
+
+# total number of  matched records
+(7D73,"NS SOMI",1030)	DT	SomiStudyArrived	1	PrivateTag
+(7D73,"NS SOMI",1031)	DT	SomiStudyModified	1	PrivateTag
+(7D73,"NS SOMI",1032)	US	SomiStudyHoldStatus	1	PrivateTag
+(7D73,"NS SOMI",1033)	US	SomiStudyRouteStatus	1	PrivateTag
+(7D73,"NS SOMI",1034)	US	SomiStudyCompleteStatus	1	PrivateTag
+(7D73,"NS SOMI",1035)	US	SomiStudyCommitStatus	1	PrivateTag
+
+(7D73,"NS SOMI",1036)	AE	SomiDataSourceAE	1	PrivateTag
+(7D73,"NS SOMI",1037)	AE	SomiDataSendingAE	1	PrivateTag
+(7D73,"NS SOMI",1039)	ST	SomiDataSendingHost	1	PrivateTag
+(7D73,"NS SOMI",1038)	AE	SomiDataReceivingAE	1	PrivateTag
+(7D73,"NS SOMI",1040)	ST	SomiDataReceivingHost	1	PrivateTag
+(7D73,"NS SOMI",1041)	US	SomiDataReceivingPort	1	PrivateTag
+
+(7D73,"NS SOMI",1042)	FD	SomiStudySize	1	PrivateTag
+(7D73,"NS SOMI",1043)	DT	SomiStudyLastRouted	1	PrivateTag
+(7D73,"NS SOMI",1044)	DT	SomiStudyLastSent	1	PrivateTag
+(7D73,"NS SOMI",1045)	SV	SomiConnectionID	1	PrivateTag
+
+# worklist related fields allowed to search and compare using c-find
+(7D73,"NS SOMI",10A0)	ST	SomiWorklistReservedST1	1-n	PrivateTag
+(7D73,"NS SOMI",10A1)	ST	SomiWorklistReservedST2	1-n	PrivateTag
+(7D73,"NS SOMI",10A2)	DA	SomiWorklistReservedDA	1-n	PrivateTag
+(7D73,"NS SOMI",10A3)	TM	SomiWorklistReservedTM	1-n	PrivateTag
+(7D73,"NS SOMI",10A4)	DT	SomiWorklistReservedDT	1	PrivateTag
+(7D73,"NS SOMI",10A5)	US	SomiWorklistReservedUS	1-n	PrivateTag
+(7D73,"NS SOMI",10A6)	UL	SomiWorklistReservedUL	1-n	PrivateTag
+(7D73,"NS SOMI",10A7)	UI	SomiWorklistReservedUI	1-n	PrivateTag
+(7D73,"NS SOMI",10A8)	DT	SomiWorkitemSPSStart	1	PrivateTag

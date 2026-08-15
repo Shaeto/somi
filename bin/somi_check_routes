@@ -1,0 +1,239 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use Carp;
+use Getopt::Long;
+use Pod::Usage;
+use POSIX qw(strftime);
+use DateTime;
+use DateTime::TimeZone;
+
+use SOMI::Lib;
+use SOMI::Utils::DateTime;
+use SOMI::Model::Storages;
+
+our $LocalTZ = DateTime::TimeZone->new( name => 'local' );
+
+my $verbose          = '';
+my $affected_studies = 0;
+my $total_objects    = 0;
+my $checked_studies  = 0;
+
+sub get_study_desc {
+    my $study = shift;
+
+    my $s =
+        $study->dsi->getValueDef( '', 'PatientName' ) . ', '
+      . $study->dsi->getValueDef( '', 'PatientID' ) . ', '
+      . $study->dsi->getValueDef( '', 'AccessionNumber' ) . ', '
+      . $study->dsi->getValueDef( '', 'Modality' );
+}
+
+sub docheck {
+    my $storage_name = shift || 'default';
+    my $start_time   = shift || 0;
+    my $end_time     = shift || 0;
+
+    my $x = SOMI::Model::Storages::load_storage($storage_name);
+
+    croak "Failed to open storage $storage_name!" unless $x;
+
+    my $studies = $x->studies;
+
+    croak "Failed to get list of studies!" unless defined $studies;
+
+    my $unrouted = {};
+
+    for my $suid ( @{$studies} ) {
+        my $study = $x->study($suid);
+
+        next unless $study;
+        next if $start_time && $study->created < $start_time;
+        next if $end_time   && $study->created > $end_time;
+
+        $checked_studies++;
+
+        my $routes = $study->routes;
+        next unless $routes;
+
+        for ( my $i = 0 ; $i < $routes->num ; $i++ ) {
+            my $r = $routes->route($i);
+
+            if ( !$r ) {
+                print STDERR "invalid route record #$i\n";
+            }
+
+            my $rhash      = $r->ae . ':' . $r->host . ':' . $r->port;
+            my $image_uids = $r->uids;
+
+            if ($image_uids) {
+                foreach ( @{$image_uids} ) {
+                    if ( !$r->uid_is_routed($_) ) {
+                        $total_objects++;
+
+                        $unrouted->{$rhash} = {}
+                          unless exists $unrouted->{$rhash};
+
+                        my $rh = $unrouted->{$rhash};
+                        if ( !exists $rh->{$suid} ) {
+                            $rh->{$suid} = { images => {}, desc => get_study_desc($study), created => $study->created };
+                            $affected_studies++;
+                        }
+
+                        my $rhs = $rh->{$suid};
+                        my $obj = $study->object($_);
+
+                        my $im = $rhs->{images};
+                        $im->{$_} = {};
+                        if ($obj) {
+                            $im->{$_}->{xfr}     = $obj->xfr;
+                            $im->{$_}->{sop}     = $obj->sop;
+                            $im->{$_}->{created} = $obj->created;
+                            $im->{$_}->{size}    = $obj->size || 0;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    return $unrouted;
+}
+
+sub my_datetime {
+    my $t = shift || time();
+
+    my $dt = DateTime->from_epoch( epoch => $t, time_zone => $LocalTZ );
+
+    return $dt->strftime('%x %X %Z');
+}
+
+sub print_total {
+    my $r = shift;
+
+    print "Total $affected_studies (checked $checked_studies for all destinations) studies having $total_objects unrouted images\n";
+}
+
+sub print_report {
+    my $r = shift;
+
+    print "list of unrouted images by destination and study\n";
+    foreach my $p ( keys %{$r} ) {
+        print "\npath $p:\n";
+
+        my $studies = $r->{$p};
+
+        foreach my $s ( keys %{$studies} ) {
+            my $study = $studies->{$s};
+
+            print "  study \'" . $study->{desc} . "\' uid ($s) arrived \'" . my_datetime( $study->{created} ) . "\'\n";
+
+            my $images = $study->{images};
+            foreach my $i ( keys %{$images} ) {
+                my $image = $images->{$i};
+
+                print "    obj uid ($i) sop class ("
+                  . SOMI::Dsi::getUidName( $image->{sop} )
+                  . ") syntax ("
+                  . SOMI::Dsi::getXfrName( $image->{xfr} )
+                  . ") arrived ("
+                  . my_datetime( $image->{created} )
+                  . ") size ("
+                  . $image->{size} . ")\n";
+            }
+            print "\n";
+        }
+    }
+}
+
+sub make_report {
+    my $r = shift;
+}
+
+my $storage_name = '';
+my $help         = 0;
+my $print_report = 0;
+my $make_file    = '';
+my $start_date;
+my $end_date;
+my $rstart_date = 0;
+my $rend_date   = 0;
+
+GetOptions(
+    'help|?'         => \$help,
+    'verbose+'       => \$verbose,
+    'storage=s'      => \$storage_name,
+    'print-report|p' => \$print_report,
+    'make-report=s'  => \$make_file,
+    'start-date=s'   => \$start_date,
+    'end-date=s'     => \$end_date
+) or pod2usage(2);
+
+pod2usage(1) if $help;
+
+if ( !$storage_name ) {
+    pod2usage( -verbose => 0, -message => "$0: storage name argument is required\n" );
+}
+
+$rstart_date = SOMI::Utils::DateTime::tounix($start_date) if $start_date;
+$rend_date   = SOMI::Utils::DateTime::tounix($end_date)   if $end_date;
+if ( $rstart_date && $rend_date && $rstart_date > $rend_date ) {
+    print STDERR "please select correct date range!\n";
+    exit(-1);
+}
+
+my $r = docheck( $storage_name, $rstart_date, $rend_date );
+print_report($r)              if $print_report;
+make_report( $r, $make_file ) if $make_file;
+print_total($r);
+if ( $rstart_date || $rend_date ) {
+    print "For studies";
+    print " after $start_date" if $rstart_date;
+    print " before $end_date"  if $rend_date;
+    print "\n";
+}
+
+__END__
+
+=head1 NAME
+
+somi_check_routes - Checking list of routed studies to find "unrouted" images
+
+=head1 SYNOPSIS
+
+somi_check_routes [options]
+
+  Options:
+    -help               brief help message
+    -verbose            increase output verbosity
+    -storage [name]     set storage name
+    -print-report       print to stdout plain text formatted report
+    -make-report [file] write HTML based report to file
+    -start-date DD-MM-YYYY
+    -end-date DD-MM-YYYY
+
+=head1 OPTIONS
+
+=over 8
+
+=item B<-help>
+
+Print a brief help message and exits.
+
+=item B<-verbose>
+
+increase output verbosity
+
+=item B<-storage>
+
+set storage name
+
+=back
+
+=head1 DESCRIPTION
+
+B<This program> will read list of .....
+
+=cut

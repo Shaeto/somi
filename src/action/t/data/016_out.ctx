@@ -1,0 +1,32 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"doc1" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/hl7-v2",
+						"url" : "data:application/hl7-v2,MSH|^~\\&||A||B|20010331||ORU^R01|20010422GA03|T|2.3.1|||AL|\rPID|||12345^^^ADT1^MR||DOE^JOHN^J||19800101|M\r",
+						"urn" : "urn:somi:hl7:message:0"
+					}
+				],
+				"name" : "doc1"
+			},
+			"doc2" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/hl7-v2",
+						"url" : "data:application/hl7-v2,MSH|^~\\&||C||D|20260430||ORU^R01|20260430K123|T|2.8|||AL|\rPID|||12345^^^ADT1^MR||DOE^JOHN^J||19800101|M\r",
+						"urn" : "urn:somi:hl7:message:0"
+					}
+				],
+				"name" : "doc2"
+			}
+		}
+	}
+}

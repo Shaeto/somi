@@ -1,0 +1,6 @@
+add_subdirectory(users)
+add_subdirectory(clients)
+add_subdirectory(groups)
+add_subdirectory(tokens)
+add_subdirectory(certs)
+add_subdirectory(keys)

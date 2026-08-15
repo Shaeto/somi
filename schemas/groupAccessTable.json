@@ -1,0 +1,87 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/groupAccessTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "name",
+      "roles"
+   ],
+   "description" : "Group access permissions",
+   "list" : [
+      "name",
+      "enabled",
+      "members",
+      "roles",
+      "comment"
+   ],
+   "order" : [
+      "uid",
+      "name",
+      "enabled",
+      "members",
+      "roles",
+      "comment"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Group enable status",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "name" : {
+         "description" : "Group name",
+         "maxLength" : 255,
+         "minLength" : 1,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "roles" : {
+         "description" : "Assigned access permissions",
+         "maxContains": 300,
+         "title" : "Roles",
+         "type" : "array",
+         "items": {
+           "class" : "somi::access::Scope",
+           "maxLength" : 255,
+           "type": "string"
+         },
+         "widget" : "somi.widgets.control.roles"
+      },
+      "members" : {
+         "description" : "All members of a group",
+         "maxContains": 1000,
+         "title" : "Members",
+         "type" : "array",
+         "items": {
+           "maxLength" : 255,
+           "type": "string"
+         },
+         "widget" : "somi.widgets.control.accounts"
+      }
+   },
+   "required" : [
+      "name"
+   ],
+   "uniqueKeys" : [
+      "name"
+   ],
+   "title" : "User groups",
+   "type" : "object",
+   "scope" : "somi:identity:group"
+}

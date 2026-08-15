@@ -1,0 +1,2665 @@
+# Russian translations for NS SOMI package.
+# Copyright (C) 2025 OOO NovoScript
+# This file is distributed under the same license as the SOMI package.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: novoscript-somi 1.0.0\n"
+"POT-Creation-Date: 2025-02-21 08:46+0100\n"
+"PO-Revision-Date: 2025-05-24 22:43+0300\n"
+"Last-Translator: Evgeny Sabelskiy\n"
+"Language-Team: none\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"X-Generator: Poedit 3.6\n"
+
+#: lib/perl/Novsys/Utils/Units.pm:133
+msgid "%d day"
+msgid_plural "%d days"
+msgstr[0] "%d день"
+msgstr[1] "%d дня"
+msgstr[2] "%d дней"
+
+#: lib/perl/Novsys/Utils/Units.pm:126
+msgid "%d hour"
+msgid_plural "%d hours"
+msgstr[0] "%d час"
+msgstr[1] "%d часа"
+msgstr[2] "%d часов"
+
+#: lib/perl/Novsys/Utils/Units.pm:119
+msgid "%d min"
+msgid_plural "%d mins"
+msgstr[0] "%d минута"
+msgstr[1] "%d минуты"
+msgstr[2] "%d минут"
+
+#: lib/perl/Novsys/Utils/Units.pm:147
+msgid "%d month"
+msgid_plural "%d months"
+msgstr[0] "%d месяц"
+msgstr[1] "%d месяца"
+msgstr[2] "%d месяцев"
+
+#: lib/perl/Novsys/Utils/Units.pm:112
+msgid "%d sec"
+msgid_plural "%d sec"
+msgstr[0] "%d сек"
+msgstr[1] "%d сек"
+msgstr[2] "%d сек"
+
+#: lib/perl/Novsys/Utils/Units.pm:140
+msgid "%d week"
+msgid_plural "%d weeks"
+msgstr[0] "%d неделя"
+msgstr[1] "%d недели"
+msgstr[2] "%d недель"
+
+#: lib/perl/Novsys/Utils/Units.pm:154
+msgid "%d year"
+msgid_plural "%d years"
+msgstr[0] "%d год"
+msgstr[1] "%d года"
+msgstr[2] "%d лет"
+
+#: web/widgets/control/widget.pm:106
+msgid "AES"
+msgstr ""
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "AUTOMATION"
+msgstr "АВТОМАТИЗАЦИЯ"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Accept unknown classes"
+msgstr "Принимать неизвестные классы"
+
+#: web/widgets/auth/tokens/widget.yaml:1
+msgid "Access Token Management"
+msgstr "Управление токенами доступа"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Access control"
+msgstr "Контроль доступа"
+
+#: schemas/aeACLTable.json:1 schemas/hl7ACLTable.json:1
+msgid "Access mode"
+msgstr "Режим доступа"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Access token"
+msgstr "Токен доступа"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Access tokens"
+msgstr "Токены доступа"
+
+#: web/widgets/dicom/studies/tracking.mt:30
+msgid "Accession Number"
+msgstr "Регистрационный номер"
+
+#: web/widgets/menu/main/template.mt:59 web/widgets/menu/main/template.mt:61
+msgid "Account"
+msgstr "Аккаунт"
+
+#: schemas/automationTable.json:1
+msgid "Actions"
+msgstr "Действия"
+
+#: web/widgets/control/dicom_remote_addresses_selector.mt:38
+#: web/widgets/control/hl7_remote_addresses_selector.mt:38
+#: web/widgets/g/table_list.mt:76
+msgid "Add"
+msgstr "Добавить"
+
+#: web/widgets/auth/certs/widget.yaml:1
+msgid "Add Certificate"
+msgstr "Новый сертификат"
+
+#: web/widgets/dicom/acl/widget.yaml:1
+msgid "Add DICOM access rule"
+msgstr "Новое правило DICOM доступа"
+
+#: web/widgets/dicom/priors/widget.yaml:1
+msgid "Add DICOM priors rule"
+msgstr "Новое правило DICOM приоров"
+
+#: web/widgets/dicom/proxy/widget.yaml:1
+msgid "Add DICOM proxy rule"
+msgstr "Новое правило DICOM прокси"
+
+#: web/widgets/dicom/route/widget.yaml:1
+msgid "Add DICOM routing rule"
+msgstr "Новое правило DICOM маршрутизации"
+
+#: web/widgets/dicom/local/widget.yaml:1
+msgid "Add DICOM service"
+msgstr "Новый DICOM сервис"
+
+#: web/widgets/hl7/acl/widget.yaml:1
+msgid "Add HL7 access rule"
+msgstr "Новое правило доступа HL7"
+
+#: web/widgets/hl7/route/widget.yaml:1
+msgid "Add HL7 routing rule"
+msgstr "Новое правило HL7 маршрутизации"
+
+#: web/widgets/hl7/service/widget.yaml:1
+msgid "Add HL7 service"
+msgstr "Новый HL7 сервис"
+
+#: web/widgets/automation/process/widget.yaml:1
+msgid "Add automation process"
+msgstr "Добавить автоматизацию"
+
+#: web/widgets/dicom/remote/widget.yaml:1
+msgid "Add remote DICOM device"
+msgstr "Новое удалённое DICOM устройство"
+
+#: web/widgets/hl7/remote/widget.yaml:1
+msgid "Add remote HL7 device"
+msgstr "Новое удалённое HL7 устройство"
+
+#: web/widgets/stats/keys/widget.yaml:1
+msgid "Add statistics key"
+msgstr "Новый ключ статистики"
+
+#: web/widgets/g/table_add.mt:220
+msgid "Adding error"
+msgstr "Ошибка добавления"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Additional ciphers"
+msgstr "Дополнительные шифры"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Address"
+msgstr "Адрес"
+
+#: web/widgets/control/dicom_syntaxes.mt:52
+msgid "All"
+msgstr "Все"
+
+#: web/widgets/control/dicom_syntaxes.mt:31
+msgid "All Storage Classes"
+msgstr "Все классы-хранилища"
+
+#: web/widgets/control/widget.pm:533
+msgid "All events"
+msgstr "Все события"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Allowed incoming syntaxes"
+msgstr "Разрешенные входящие синтаксисы"
+
+#: web/widgets/control/widget.pm:757
+msgid "Amazon S3"
+msgstr ""
+
+#: web/widgets/control/widget.pm:503
+msgid "Async storage commitment (in separate association)"
+msgstr "Асинх. подтверждение сохранения (отдельное соединение)"
+
+#: web/widgets/control/widget.pm:446
+msgid "Audit"
+msgstr "Аудит"
+
+#: schemas/userAccountTable.json:1
+msgid "Authentication Source"
+msgstr "Источник Аутентификации"
+
+#: schemas/aeLocalTable.json:1
+msgid "Auto registration"
+msgstr "Авто-регистрация"
+
+#: web/widgets/automation/process/widget.yaml:1
+msgid "Automation processes"
+msgstr "Процессы автоматизации"
+
+#: web/widgets/control/widget.pm:107
+msgid "BCP 195"
+msgstr ""
+
+#: web/widgets/control/widget.pm:110
+msgid "BCP 195 RFC 8996"
+msgstr ""
+
+#: web/widgets/control/form_submit.mt:4 web/widgets/control/form_view.mt:6
+msgid "Back"
+msgstr "Назад"
+
+#: schemas/storageTable.json:1
+msgid "Base path"
+msgstr "Базовый путь"
+
+#: web/widgets/control/widget.pm:105
+msgid "Basic"
+msgstr ""
+
+#: schemas/aeRemoteTable.json:1
+msgid "Bit preserving mode"
+msgstr "Режим \"сохраняй в точности как отправлено\""
+
+#: schemas/routeTable.json:1
+msgid "Calling AE"
+msgstr "Вызывающий AE"
+
+#: schemas/userAccountTable.json:1
+msgid "Can manage own account"
+msgstr "Может управлять своим аккаунтом"
+
+#: web/widgets/auth/clients/widget.pm:142 web/widgets/auth/groups/widget.pm:120
+#: web/widgets/auth/users/widget.pm:142
+msgid "Can not load record:"
+msgstr "Не загрузить запись:"
+
+#: web/widgets/app/chpsw/form.mt:61
+#: web/widgets/control/notification/template.mt:22
+#: web/widgets/g/table_list.mt:235
+msgid "Cancel"
+msgstr "Отмена"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Certificate verification"
+msgstr "Проверка сертификата"
+
+#: web/widgets/app/chpsw/form.mt:33
+msgid "Change password"
+msgstr "Смена пароля"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1
+msgid "Character set"
+msgstr "Набор символов"
+
+#: web/widgets/control/widget.pm:681
+msgid "Character standard from ISO/IEC 10646-1-1993[5] (deprecated)"
+msgstr "Стандарт символов из ISO/IEC 10646-1-1993[5] (устарел)"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Check Connection"
+msgstr "Проверить связь"
+
+#: web/widgets/control/widget.pm:90
+msgid "Check the certificate if presented"
+msgstr "Проверить сертификат при его наличии"
+
+#: web/widgets/control/widget.pm:676
+msgid "Chinese Character Set (GB 18030-2000)"
+msgstr "Набор китайских иероглифов (GB 18030-2000)"
+
+#: schemas/workerTable.json:1
+msgid "Class"
+msgstr "Класс"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Client Address"
+msgstr "Адрес клиента"
+
+#: schemas/clientAccountTable.json:1 schemas/oauthAccessTable.json:1
+msgid "Client ID"
+msgstr "ID клиента"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Client certificate"
+msgstr "Сертификат клиента"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Clients"
+msgstr "Клиенты"
+
+#: web/widgets/window/notification/template.mt:10
+msgid "Close"
+msgstr "Закрыть"
+
+#: web/widgets/control/widget.pm:517
+msgid "Commit immediately after c-store was finished"
+msgstr "Подтвердить сразу после завершения C-Store"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Commit mode"
+msgstr "Режим подтверждения"
+
+#: schemas/aeLocalTable.json:1
+msgid "Complete Study Mode"
+msgstr "Режим полноты исследования"
+
+#: web/widgets/dicom/studies/tracking.mt:33
+msgid "Completeness"
+msgstr "Полнота"
+
+#: schemas/automationTable.json:1 schemas/hl7RouteTable.json:1
+#: schemas/priorTable.json:1 schemas/proxyTable.json:1
+#: schemas/routeTable.json:1 schemas/statKeyTable.json:1
+#: schemas/vnaStudyCompressionTable.json:1
+#: schemas/vnaStudyRetentionTable.json:1
+msgid "Conditions"
+msgstr "Условия"
+
+#: schemas/workerTable.json:1
+msgid "Configuration"
+msgstr "Конфигурация"
+
+#: web/widgets/g/table_list.mt:233
+msgid "Confirm deletion"
+msgstr "Подтверждение удаления"
+
+#: web/widgets/app/chpsw/form.mt:55
+msgid "Confirm password"
+msgstr "Подтверждение пароля"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Connection timeout"
+msgstr "Таймаут соединения"
+
+#: web/widgets/dicom/studies/tracking.mt:56
+msgid "Connections"
+msgstr "Соединения"
+
+#: web/widgets/control/notification/template.mt:19
+msgid "Continue"
+msgstr "Продолжить"
+
+#: web/widgets/control/client_secret.mt:25
+msgid "Copy"
+msgstr "Копировать"
+
+#: web/widgets/dicom/studies/tracking.mt:18
+msgid "Copy to clipboard"
+msgstr "Копировать в буфер обмена"
+
+#: web/widgets/auth/keys/widget.yaml:1
+msgid "Create Crypto Key"
+msgstr "Создать криптоключ"
+
+#: web/widgets/auth/groups/widget.yaml:1
+msgid "Create Group"
+msgstr "Создание группы"
+
+#: web/widgets/auth/clients/widget.yaml:1
+msgid "Create OAuth client"
+msgstr "Создание OAuth клиента"
+
+#: web/widgets/auth/tokens/widget.yaml:1
+msgid "Create Token"
+msgstr "Создание OAuth токена"
+
+#: web/widgets/auth/users/widget.yaml:1
+msgid "Create User Account"
+msgstr "Создание аккаунта пользователя"
+
+#: web/widgets/dicom/studies/tracking.mt:34
+msgid "Created"
+msgstr "Создано"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Credential 1"
+msgstr "Учетные данные 1"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Credential 2"
+msgstr "Учетные данные 2"
+
+#: web/widgets/auth/keys/widget.yaml:1
+msgid "Crypto Key Management"
+msgstr "Управление криптоключами"
+
+#: web/widgets/app/chpsw/confirm.mt:5
+msgid ""
+"Current security SOMI policy requires you to change your password before you "
+"can continue."
+msgstr ""
+"Текущая политика безопасности SOMI требует, чтобы вы изменили свой пароль, "
+"прежде чем сможете продолжить."
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "DATA"
+msgstr "ДАННЫЕ"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "DICOM"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1318
+msgid "DICOM :: SCP :: C-FIND :: request"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1319
+msgid "DICOM :: SCP :: C-FIND :: response"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1320
+msgid "DICOM :: SCP :: C-FIND WORKLIST :: request"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1321
+msgid "DICOM :: SCP :: C-FIND WORKLIST :: response"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1323
+msgid "DICOM :: SCP :: C-GET :: request"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1322
+msgid "DICOM :: SCP :: C-MOVE :: request"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1316
+msgid "DICOM :: SCP :: C-STORE :: object"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1324
+msgid "DICOM :: SCP/SCU :: C-MOVE :: association"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1317
+msgid "DICOM :: SCU :: C-STORE :: object"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1235
+msgid "DICOM C-FIND study/series/image"
+msgstr "DICOM C-FIND исследования/серии/картинки"
+
+#: web/widgets/control/widget.pm:1236
+msgid "DICOM C-FIND worklist"
+msgstr "DICOM C-FIND рабочий список"
+
+#: web/widgets/control/widget.pm:1266
+msgid "DICOM C-GET"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1265
+msgid "DICOM C-GET or C-MOVE"
+msgstr "DICOM C-GET или C-MOVE"
+
+#: web/widgets/control/widget.pm:1267
+msgid "DICOM C-MOVE"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1237
+msgid "DICOM C-MOVE/C-GET"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1238
+msgid "DICOM N-ACTION commitment"
+msgstr ""
+
+#: web/widgets/control/widget.pm:754
+msgid "DICOM Standard"
+msgstr "Стандарт DICOM"
+
+#: web/widgets/control/widget.pm:759
+msgid "DICOM Web API"
+msgstr "DICOM Веб API"
+
+#: web/widgets/dicom/acl/widget.yaml:1
+msgid "DICOM access rules"
+msgstr "Правила контроля доступа DICOM"
+
+#: web/widgets/dicom/priors/widget.yaml:1
+msgid "DICOM priors rules"
+msgstr "Правила DICOM приоров"
+
+#: web/widgets/dicom/proxy/widget.yaml:1
+msgid "DICOM proxying rules"
+msgstr "Правила DICOM прокси"
+
+#: web/widgets/info/dicom/view.mt:37
+msgid "DICOM routes"
+msgstr "DICOM маршруты"
+
+#: web/widgets/dicom/route/widget.yaml:1
+msgid "DICOM routing rules"
+msgstr "Правила маршрутизации DICOM"
+
+#: web/widgets/dicom/local/widget.yaml:1 web/widgets/info/dicom/view.mt:22
+msgid "DICOM services"
+msgstr "DICOM сервисы"
+
+#: web/widgets/info/dicom/widget.yaml:1
+msgid "DICOM status"
+msgstr "DICOM статус"
+
+#: schemas/aeRemoteTable.json:1
+msgid "DIMSE status options"
+msgstr "опции DIMSE статуса"
+
+#: schemas/priorTable.json:1 web/widgets/dicom/studies/tracking.mt:39
+msgid "Data Sources"
+msgstr "Источники данных"
+
+#: schemas/storageTable.json:1
+msgid "Data path"
+msgstr "Путь к данным"
+
+#: web/widgets/dicom/studies/tracking.mt:51
+msgid "Data rate graph"
+msgstr "График скорости передачи данных"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Data received"
+msgstr "Данных получено"
+
+#: web/widgets/info/dicom/view.mt:55
+msgid "Data routed"
+msgstr "Данных отправлено"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/hl7ServiceTable.json:1
+msgid "Data sent"
+msgstr "Данных послано"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Date of last IN error"
+msgstr "Дата последней вх. ошибки"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Date of last IN req."
+msgstr "Дата последнего вх. запроса"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Date of last failed IN req."
+msgstr "Дата посл. ошибочного вх. запроса"
+
+#: web/widgets/logs/history.mt:11
+msgid "Date/Time"
+msgstr "Дата/Время"
+
+#: web/widgets/control/widget.pm:433 web/widgets/control/widget.pm:451
+msgid "Debug"
+msgstr "Отладка"
+
+#: web/widgets/control/widget.pm:427 web/widgets/control/widget.pm:569
+#: web/widgets/control/widget.pm:586 web/widgets/control/widget.pm:726
+msgid "Default"
+msgstr "По умолчанию"
+
+#: web/widgets/control/widget.pm:637 web/widgets/control/widget.pm:663
+msgid "Default character set (ASCII)"
+msgstr "Набор символов по умолчанию (ASCII)"
+
+#: web/widgets/control/widget.pm:78
+msgid "Default language"
+msgstr "Язык по умолчанию"
+
+#: schemas/scalars.json:1
+msgid "Default log level"
+msgstr "Уровень журнала по умолчанию"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Default receive charset"
+msgstr "Кодировка приема по умолчанию"
+
+#: schemas/priorTable.json:1
+msgid "Delay"
+msgstr "Задержка"
+
+#: web/widgets/g/table_list.mt:234
+msgid "Delete"
+msgstr "Удалить"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/automationTable.json:1 schemas/clientAccountTable.json:1
+#: schemas/groupAccessTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/hl7ServiceTable.json:1 schemas/priorTable.json:1
+#: schemas/proxyTable.json:1 schemas/routeTable.json:1
+#: schemas/statKeyTable.json:1 schemas/storageTable.json:1
+#: schemas/userAccountTable.json:1
+msgid "Description"
+msgstr "Описание"
+
+#: schemas/automationTable.json:1 schemas/statKeyTable.json:1
+msgid "Destination"
+msgstr "Получатель"
+
+#: schemas/hl7RouteTable.json:1 schemas/routeTable.json:1
+msgid "Destinations"
+msgstr "Получатели"
+
+#: web/widgets/control/accounts.mt:24
+msgid "Details"
+msgstr "Детали"
+
+#: web/widgets/control/widget.pm:486
+msgid "Disable MPPS SCP"
+msgstr "Отключить MPPS SCP"
+
+#: web/widgets/control/widget.pm:501
+msgid "Disable storage commitment SCP"
+msgstr "Отключить SCP подтверждения сохранения"
+
+#: web/widgets/control/widget.pm:516
+msgid "Disable storage commitment SCU"
+msgstr "Отключить SCU подтверждения сохранения"
+
+#: web/widgets/control/widget.pm:464 web/widgets/control/widget.pm:737
+msgid "Disabled"
+msgstr "Отключено"
+
+#: web/widgets/control/widget.pm:1220
+msgid "Do not send duplicates"
+msgstr "Не посылать дубликаты"
+
+#: web/widgets/page/signout/template.mt:5
+msgid "Done"
+msgstr "Исполнено"
+
+#: schemas/oauthAccessTable.json:1
+msgid "E-Mail"
+msgstr ""
+
+#: web/widgets/g/table_list.mt:103
+msgid "Edit"
+msgstr "Редактировать"
+
+#: web/widgets/auth/certs/widget.yaml:1
+msgid "Edit Certificate"
+msgstr "Изменение сертификата"
+
+#: web/widgets/auth/keys/widget.yaml:1
+msgid "Edit Crypto Key"
+msgstr "Изменение криптоключа"
+
+#: web/widgets/dicom/acl/widget.yaml:1
+msgid "Edit DICOM access rule"
+msgstr "Изменение правила доступа DICOM"
+
+#: web/widgets/dicom/priors/widget.yaml:1
+msgid "Edit DICOM priors rule"
+msgstr "Изменение правила DICOM приоров"
+
+#: web/widgets/dicom/proxy/widget.yaml:1
+msgid "Edit DICOM proxy rule"
+msgstr "Изменение правила DICOM прокси"
+
+#: web/widgets/dicom/route/widget.yaml:1
+msgid "Edit DICOM routing rule"
+msgstr "Изменение правила маршрутизации DICOM"
+
+#: web/widgets/dicom/local/widget.yaml:1
+msgid "Edit DICOM service"
+msgstr "Изменение DICOM сервиса"
+
+#: web/widgets/auth/groups/widget.yaml:1
+msgid "Edit Group"
+msgstr "Изменение группы"
+
+#: web/widgets/hl7/acl/widget.yaml:1
+msgid "Edit HL7 access rule"
+msgstr "Изменение правила доступа HL7"
+
+#: web/widgets/hl7/route/widget.yaml:1
+msgid "Edit HL7 routing rule"
+msgstr "Изменение правила маршрутизации HL7"
+
+#: web/widgets/hl7/service/widget.yaml:1
+msgid "Edit HL7 service"
+msgstr "Изменение HL7 сервиса"
+
+#: web/widgets/auth/clients/widget.yaml:1
+msgid "Edit OAuth client"
+msgstr "Изменение OAuth клиента"
+
+#: web/widgets/auth/tokens/widget.yaml:1
+msgid "Edit Token"
+msgstr "Изменение токен доступа"
+
+#: web/widgets/auth/users/widget.yaml:1
+msgid "Edit User Account"
+msgstr "Изменение аккаунта пользователя"
+
+#: web/widgets/automation/process/widget.yaml:1
+msgid "Edit automation process"
+msgstr "Редактировать автоматизацию"
+
+#: web/widgets/dicom/remote/widget.yaml:1
+msgid "Edit remote DICOM device"
+msgstr "Изменение удалённого DICOM устройства"
+
+#: web/widgets/hl7/remote/widget.yaml:1
+msgid "Edit remote HL7 device"
+msgstr "Изменение удалённого HL7 устройства"
+
+#: web/widgets/stats/keys/widget.yaml:1
+msgid "Edit statistics key"
+msgstr "Изменение ключа статистики"
+
+#: web/widgets/storage/widget.yaml:1
+msgid "Edit storage"
+msgstr "Изменение хранилища"
+
+#: web/widgets/worker/widget.yaml:1
+msgid "Edit worker"
+msgstr "Изменение исполнителя"
+
+#: schemas/userAccountTable.json:1
+msgid "Email Address"
+msgstr "Email адрес"
+
+#: web/widgets/app/signin/widget.pm:37
+msgid "Empty password"
+msgstr "Пустой пароль"
+
+#: web/widgets/app/signin/widget.pm:32
+msgid "Empty user name"
+msgstr "Пустое имя пользователя"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/automationTable.json:1 schemas/clientAccountTable.json:1
+#: schemas/groupAccessTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/hl7RouteTable.json:1 schemas/hl7ServiceTable.json:1
+#: schemas/priorTable.json:1 schemas/proxyTable.json:1
+#: schemas/routeTable.json:1 schemas/statKeyTable.json:1
+#: schemas/userAccountTable.json:1 schemas/workerTable.json:1
+msgid "Enabled"
+msgstr "Включено"
+
+#: web/widgets/control/widget.pm:78
+msgid "English"
+msgstr "Английский"
+
+#: web/widgets/control/widget.pm:429 web/widgets/control/widget.pm:447
+msgid "Error"
+msgstr "Ошибка"
+
+#: schemas/statKeyTable.json:1
+msgid "Event"
+msgstr "Событие"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Expires"
+msgstr "Истекает"
+
+#: web/widgets/logs/viewer.mt:38
+msgid "Expression"
+msgstr "Выражение"
+
+#: web/widgets/control/widget.pm:109
+msgid "Extended BCP 195"
+msgstr "Расширенный BCP 195"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Failed IN requests"
+msgstr "Неудачных вх. запросов"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Failed OUT req."
+msgstr "Неудачных исх. запросов"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Failed checks"
+msgstr "Неудачных проверок"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Failed inc. req."
+msgstr "Неудачных вх. запросов"
+
+#: lib/perl/Novsys/Widgets/Widget.pm:342 lib/perl/Novsys/Widgets/Widget.pm:351
+msgid "Failed to load"
+msgstr "Ошибка загрузки"
+
+#: web/widgets/control/widget.pm:1191
+msgid "Failover - send to the first available destination at the moment"
+msgstr "Отказоустойчивый - посылка на первый из доступных получателей"
+
+#: schemas/priorTable.json:1
+msgid "Fetch limit"
+msgstr "Забирать макс."
+
+#: schemas/priorTable.json:1
+msgid "Fetcher Address"
+msgstr "Адрес сборщика"
+
+#: web/widgets/control/widget.pm:760
+msgid "File System"
+msgstr "Файловая система"
+
+#: schemas/proxyTable.json:1
+msgid "Find Retrieve AE"
+msgstr "Определять AE данных"
+
+#: schemas/priorTable.json:1
+msgid "Find limit"
+msgstr "Искать макс."
+
+#: schemas/proxyTable.json:1
+msgid "Fix Retrieve AE"
+msgstr "Испр. AE данных"
+
+#: schemas/statKeyTable.json:1
+msgid "Format"
+msgstr "Формат"
+
+#: schemas/oauthAccessTable.json:1 schemas/userAccountTable.json:1
+msgid "Full name"
+msgstr "Полное имя"
+
+#: web/widgets/info/status/widget.yaml:1
+msgid "General status"
+msgstr "Общий статус"
+
+#: web/widgets/control/client_secret.mt:24
+msgid "Generate"
+msgstr "Создать"
+
+#: web/widgets/control/widget.pm:755
+msgid "Google Cloud Healthcare"
+msgstr ""
+
+#: web/widgets/control/widget.pm:756
+msgid "Google Cloud Storage"
+msgstr ""
+
+#: web/widgets/control/dicom_syntaxes.mt:56
+#: web/widgets/control/dicom_syntaxes.mt:62
+msgid "Group"
+msgstr "Группа"
+
+#: web/widgets/control/dicom_syntaxes.mt:70
+msgid "Group of one class"
+msgid_plural "Group of %d classes"
+msgstr[0] "Группа из %d классов"
+msgstr[1] "Группа из %d классов"
+msgstr[2] "Группа из %d классов"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Groups"
+msgstr "Группы"
+
+#: web/widgets/auth/groups/widget.yaml:1
+msgid "Groups Management"
+msgstr "Управление группами"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "HL7"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1325
+msgid "HL7 :: SCP :: message"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1326
+msgid "HL7 :: SCU :: message"
+msgstr ""
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "HL7 Messages"
+msgstr "HL7 сообщения"
+
+#: web/widgets/hl7/acl/widget.yaml:1
+msgid "HL7 access rules"
+msgstr "Правила контроля доступа HL7"
+
+#: schemas/storageTable.json:1
+msgid "HL7 retention period"
+msgstr "Срок хранения HL7"
+
+#: web/widgets/hl7/route/widget.yaml:1
+msgid "HL7 routing rules"
+msgstr "Правила маршрутизации HL7"
+
+#: web/widgets/hl7/service/widget.yaml:1
+msgid "HL7 services"
+msgstr "HL7 сервисы"
+
+#: web/widgets/info/product/view.mt:16
+msgid "Hardware ID:"
+msgstr "ID оборудования:"
+
+#: lib/perl/Novsys/UI/Element.pm:280
+msgid "Hello World!"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1167
+msgid "Higest priority"
+msgstr "Высочайший приоритет"
+
+#: web/widgets/control/accounts.mt:23
+msgid "ID"
+msgstr ""
+
+#: schemas/hl7RemoteTable.json:1
+msgid "IN requests"
+msgstr "Входящий запросов"
+
+#: web/widgets/control/widget.pm:649
+msgid "ISO-IR-166 Thai"
+msgstr "ISO-IR-166 тайский"
+
+#: web/widgets/control/widget.pm:638 web/widgets/control/widget.pm:664
+msgid "ISO_IR 100 [ISO-8859-1]  Latin alphabet No. 1"
+msgstr "ISO_IR 100 [ISO-8859-1] Латинский алфавит № 1"
+
+#: web/widgets/control/widget.pm:639 web/widgets/control/widget.pm:665
+msgid "ISO_IR 101 [ISO-8859-2]  Latin alphabet No. 2"
+msgstr "ISO_IR 100 [ISO-8859-2] Латинский алфавит № 2"
+
+#: web/widgets/control/widget.pm:640 web/widgets/control/widget.pm:666
+msgid "ISO_IR 109 [ISO-8859-3]  Latin alphabet No. 3"
+msgstr "ISO_IR 100 [ISO-8859-3] Латинский алфавит № 3"
+
+#: web/widgets/control/widget.pm:641 web/widgets/control/widget.pm:667
+msgid "ISO_IR 110 [ISO-8859-4]  Latin alphabet No. 4"
+msgstr "ISO_IR 100 [ISO-8859-4] Латинский алфавит № 4"
+
+#: web/widgets/control/widget.pm:644 web/widgets/control/widget.pm:670
+msgid "ISO_IR 126 [ISO-8859-7]  Greek"
+msgstr "ISO_IR 126 [ISO-8859-7] Греческий"
+
+#: web/widgets/control/widget.pm:643 web/widgets/control/widget.pm:669
+msgid "ISO_IR 127 [ISO-8859-6]  Arabic"
+msgstr "ISO_IR 127 [ISO-8859-6] Арабский"
+
+#: web/widgets/control/widget.pm:645 web/widgets/control/widget.pm:671
+msgid "ISO_IR 138 [ISO-8859-8]  Hebrew"
+msgstr "ISO_IR 138 [ISO-8859-8] Иврит"
+
+#: web/widgets/control/widget.pm:642 web/widgets/control/widget.pm:668
+msgid "ISO_IR 144 [ISO-8859-5]  Cyrillic"
+msgstr "ISO_IR 144 [ISO-8859-5] Кириллица"
+
+#: web/widgets/control/widget.pm:646 web/widgets/control/widget.pm:672
+msgid "ISO_IR 148 [ISO-8859-9]  Latin alphabet No. 5"
+msgstr "ISO_IR 100 [ISO-8859-9] Латинский алфавит № 5"
+
+#: web/widgets/control/widget.pm:647 web/widgets/control/widget.pm:673
+msgid "ISO_IR 203 [ISO-8859-15] Latin alphabet No. 9"
+msgstr "ISO_IR 100 [ISO-8859-15] Латинский алфавит № 9"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Identity & Access"
+msgstr "Идентификация и доступ"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Identity type"
+msgstr "Тип идентификации"
+
+#: web/widgets/control/widget.pm:547
+msgid "If AE and host address is unknown"
+msgstr "Если AE и сетевой адрес неизвестны"
+
+#: web/widgets/control/widget.pm:546
+msgid "If AE is unknown"
+msgstr "Если AE неизвестно"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Ignore C-Store data"
+msgstr "Игнорировать данные C-Store"
+
+#: web/widgets/control/widget.pm:487
+msgid "Ignore MPPS requests"
+msgstr "Игнорировать MPPS запросы"
+
+#: web/widgets/control/widget.pm:89
+msgid "Ignore certificate"
+msgstr "Игнорировать сертификат"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Images received"
+msgstr "Объектов принято"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Images sent"
+msgstr "Объектов послано"
+
+#: web/widgets/control/widget.pm:467
+msgid "Immediately after last C-STORE request completion"
+msgstr "Сразу после завершения последнего запроса C-STORE"
+
+#: web/widgets/control/widget.pm:468
+msgid "In 1 second after last C-STORE request completion"
+msgstr "Через 1 сек после завершения последнего запроса C-STORE"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Incoming errors"
+msgstr "Входящий ошибок"
+
+#: schemas/aeRemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Incoming requests"
+msgstr "Входящий запросов"
+
+#: schemas/statKeyTable.json:1
+msgid "Increment"
+msgstr "Прирост"
+
+#: web/widgets/control/widget.pm:677
+msgid "Information Exchange (one byte)(JIS X 0201-1976)"
+msgstr "Обмен информацией (один байт) (JIS X 0201-1976)"
+
+#: web/widgets/control/widget.pm:432 web/widgets/control/widget.pm:450
+msgid "Informational"
+msgstr "Информационный"
+
+#: web/widgets/auth/clients/widget.pm:137 web/widgets/auth/groups/widget.pm:115
+#: web/widgets/auth/users/widget.pm:137
+msgid "Invalid record identifier"
+msgstr "Неверный ID записи"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Issued"
+msgstr "Выпущен"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Issuer"
+msgstr "Эмитент"
+
+#: web/widgets/control/widget.pm:648
+msgid "JIS_X0201 Japanese"
+msgstr "JIS_X0201 Японский"
+
+#: web/widgets/control/widget.pm:679
+msgid ""
+"Japanese Graphic Character set for information interchange (JIS X 0208-1990)"
+msgstr ""
+"Набор японских графических символов для обмена информацией (JIS X 0208-1990)"
+
+#: web/widgets/control/widget.pm:678
+msgid ""
+"Japanese Graphic Character set for information interchange (JIS X 0212-1990)"
+msgstr ""
+"Набор японских графических символов для обмена информацией (JIS X 0212-1990)"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Keep connection"
+msgstr "Удерживать соединение"
+
+#: schemas/scalars.json:1
+msgid "Key Values connection"
+msgstr "Подключение для Ключевых Значений"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Keys"
+msgstr "Ключи"
+
+#: web/widgets/control/widget.pm:680
+msgid "Korean Character Set (KS X 1001)"
+msgstr "Набор корейских символов (KS X 1001)"
+
+#: schemas/oauthAccessTable.json:1 web/widgets/menu/main/template.mt:66
+msgid "Language"
+msgstr "Язык"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Last IN error"
+msgstr "Последняя вх. ошибка"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last IN req date"
+msgstr "Дата последнего вх. запроса"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last OUT failed req date"
+msgstr "Дата посл. ошиб. исх. запроса"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last OUT req date"
+msgstr "Дата последнего исх. запроса"
+
+#: schemas/clientAccountTable.json:1 schemas/userAccountTable.json:1
+msgid "Last Sign-In"
+msgstr "Последний вход"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last check date"
+msgstr "Дата последней проверки"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last check status"
+msgstr "Статус последней проверки"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last failed IN req date"
+msgstr "Дата посл. ошиб. вх. запроса"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last in. error"
+msgstr "Последняя вх. ошибка"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last in. error date"
+msgstr "Дата последней вх. ошибки"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last in. reject date"
+msgstr "Дата последнего вх. отказа"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last in. request date"
+msgstr "Дата последнего вх. запроса"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last out. error"
+msgstr "Последняя исх. ошибка"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last out. error date"
+msgstr "Дата послед. исх. ошибки"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last out. reject date"
+msgstr "Дата послед. исх. отказа"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Last out. request date"
+msgstr "Дата послед. исх. запроса"
+
+#: schemas/userAccountTable.json:1
+msgid "Last password change"
+msgstr "Дата последней смены пароля"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7RemoteTable.json:1
+msgid "Last receive error"
+msgstr "Последняя ошибка приема"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last receive error date"
+msgstr "Дата посл. ошибки приема"
+
+#: schemas/aeLocalTable.json:1
+msgid "Last recv req time"
+msgstr ""
+
+#: schemas/clientAccountTable.json:1
+msgid "Last secret change"
+msgstr "Последняя замена секрета"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last send error"
+msgstr "Последняя ошибка отправки"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Last send error date"
+msgstr "Дата посл. ошибки отправки"
+
+#: schemas/automationTable.json:1
+msgid "Last started"
+msgstr "Последний запуск"
+
+#: web/widgets/logs/history.mt:12
+msgid "Level"
+msgstr "Уровень"
+
+#: schemas/priorTable.json:1
+msgid "List pre-processor"
+msgstr "Обработчик списка"
+
+#: web/widgets/control/widget.pm:1192
+msgid "Load balancing - distribute studies evenly among all recipients"
+msgstr ""
+"Сбалансированный - распределять исследования равномерно по всем получателям"
+
+#: web/widgets/g/table_edit.mt:175 web/widgets/g/table_view.mt:167
+msgid "Load entry error"
+msgstr "Ошибка загрузки записи"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Local AE"
+msgstr "Локальный AE"
+
+#: schemas/priorTable.json:1
+msgid "Local recipient"
+msgstr "Местный получатель"
+
+#: schemas/userAccountTable.json:1
+msgid "Locale"
+msgstr "Локаль"
+
+#: schemas/userAccountTable.json:1
+msgid "Location"
+msgstr "Расположение"
+
+#: web/widgets/logs/viewer.mt:10
+msgid "Log Viewer"
+msgstr "Просмотр журналов"
+
+#: schemas/scalars.json:1
+msgid "Log to files"
+msgstr "Запись журналов в файлы"
+
+#: schemas/scalars.json:1
+msgid "Log to systemd"
+msgstr "Запись журналов через systemd"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Logging level"
+msgstr "Уровень ведения журнала"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Logs"
+msgstr "Журналы"
+
+#: web/widgets/control/widget.pm:1177
+msgid "Lowest priority"
+msgstr "Нижайший приоритет"
+
+#: schemas/aeLocalTable.json:1
+msgid "MPPS SCP"
+msgstr ""
+
+#: schemas/scalars.json:1
+msgid "Max auth tokens per address"
+msgstr "Макс. к-во токенов доступа на адрес"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Max connections"
+msgstr "Макс. подключений"
+
+#: schemas/groupAccessTable.json:1
+msgid "Members"
+msgstr "Члены"
+
+#: web/widgets/logs/history.mt:13
+msgid "Message"
+msgstr "Сообщение"
+
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Messages received"
+msgstr "Сообщений получено"
+
+#: schemas/hl7RemoteTable.json:1 schemas/hl7RouteTable.json:1
+#: schemas/hl7ServiceTable.json:1
+msgid "Messages sent"
+msgstr "Сообщений отправлено"
+
+#: schemas/storageTable.json:1
+msgid "Meta data path"
+msgstr "Путь до мета-данных"
+
+#: web/widgets/dicom/studies/tracking.mt:35
+msgid "Modified"
+msgstr "Изменено"
+
+#: web/widgets/control/widget.pm:111
+msgid "Modified BCP 195 RFC 8996"
+msgstr "Измененный BCP 195 RFC 8996"
+
+#: web/widgets/control/dicom_remote_addresses_selector.mt:53
+#: web/widgets/control/hl7_remote_addresses_selector.mt:53
+msgid "Move down"
+msgstr "Переместить вниз"
+
+#: web/widgets/control/dicom_remote_addresses_selector.mt:48
+#: web/widgets/control/hl7_remote_addresses_selector.mt:48
+msgid "Move up"
+msgstr "Переместить вверх"
+
+#: web/widgets/app/chpsw/widget.yaml:1 web/widgets/app/main/widget.yaml:1
+#: web/widgets/app/signin/widget.yaml:1 web/widgets/page/home/widget.yaml:1
+#: web/widgets/page/signout/widget.yaml:1
+msgid "NS-SOMI"
+msgstr "НС-СОМИ"
+
+#: schemas/aeLocalTable.json:1 schemas/groupAccessTable.json:1
+#: schemas/hl7ServiceTable.json:1 schemas/priorTable.json:1
+#: schemas/proxyTable.json:1 schemas/storageTable.json:1
+#: schemas/workerTable.json:1 web/widgets/control/dicom_syntaxes.mt:108
+#: web/widgets/logs/list.mt:12
+msgid "Name"
+msgstr "Имя"
+
+#: web/widgets/control/widget.pm:531
+msgid "Never"
+msgstr "Никогда"
+
+#: web/widgets/app/chpsw/form.mt:46
+msgid "New password"
+msgstr "Новый пароль"
+
+#: web/widgets/storage/widget.yaml:1
+msgid "New storage"
+msgstr "Новое хранилище"
+
+#: web/widgets/control/widget.pm:1251
+msgid "New study"
+msgstr "Новое исследование"
+
+#: web/widgets/worker/widget.yaml:1
+msgid "New worker"
+msgstr "Новый исполнитель"
+
+#: web/widgets/control/widget.pm:69 web/widgets/control/widget.pm:548
+#: web/widgets/window/notification/template.mt:16
+msgid "No"
+msgstr "Нет"
+
+#: web/widgets/control/widget.pm:135 web/widgets/control/widget.pm:603
+#: web/widgets/control/widget.pm:620
+msgid "No limit"
+msgstr "Нет лимита"
+
+#: web/widgets/control/widget.pm:343 web/widgets/control/widget.pm:361
+#: web/widgets/control/widget.pm:378
+msgid "No max life time"
+msgstr "Без ограничения на время хранения"
+
+#: web/widgets/control/widget.pm:294 web/widgets/control/widget.pm:310
+msgid "No quota"
+msgstr "Нет квоты"
+
+#: web/widgets/control/widget.pm:108
+msgid "Non-Downgrading BCP 195"
+msgstr "Непонижающий BCP 195"
+
+#: web/widgets/control/widget.pm:104 web/widgets/control/widget.pm:428
+msgid "None"
+msgstr "Ничего"
+
+#: web/widgets/control/widget.pm:1172
+msgid "Normal priority"
+msgstr "Обычный приоритет"
+
+#: web/widgets/control/widget.pm:124
+msgid "Not secure"
+msgstr "Небезопасный"
+
+#: web/widgets/control/widget.pm:431 web/widgets/control/widget.pm:449
+msgid "Notification"
+msgstr "Уведомление"
+
+#: schemas/storageTable.json:1
+msgid "Number of DICOMs"
+msgstr "Кол-во DICOMов"
+
+#: web/widgets/dicom/studies/tracking.mt:37
+msgid "Number of Objects"
+msgstr "Количество объектов"
+
+#: web/widgets/dicom/studies/tracking.mt:36
+msgid "Number of Series"
+msgstr "Количество серий"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Number of checks"
+msgstr "Кол-во проверок"
+
+#: schemas/automationTable.json:1
+msgid "Number of starts"
+msgstr "Кол-во запусков"
+
+#: schemas/scalars.json:1
+msgid "Number of storages"
+msgstr "Кол-во хранилищ"
+
+#: schemas/storageTable.json:1
+msgid "Number of studies"
+msgstr "Кол-во исследований"
+
+#: web/widgets/info/dicom/view.mt:13 web/widgets/info/dicom/view.mt:28
+#: web/widgets/info/dicom/view.mt:43
+msgid "Number:"
+msgstr "Количество:"
+
+#: web/widgets/auth/clients/widget.yaml:1
+msgid "OAuth Client Management"
+msgstr "Управление OAuth клиентами"
+
+#: web/widgets/g/table_add.mt:221 web/widgets/g/table_edit.mt:176
+#: web/widgets/g/table_edit.mt:243 web/widgets/g/table_list.mt:290
+#: web/widgets/g/table_view.mt:168
+msgid "OK"
+msgstr ""
+
+#: schemas/hl7RemoteTable.json:1
+msgid "OUT errors"
+msgstr "Исх. ошибок"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "OUT requests"
+msgstr "Исх. запросов"
+
+#: web/widgets/control/widget.pm:1205
+msgid "Object - send each object that meets the conditions"
+msgstr "Объект - посылать каждый подходящий по условиям объект"
+
+#: web/widgets/info/dicom/view.mt:51
+msgid "Objects routed"
+msgstr "Объектов отправлено"
+
+#: web/widgets/dicom/studies/tracking.mt:32
+msgid "On Hold"
+msgstr "На удержании"
+
+#: web/widgets/control/widget.pm:466
+msgid "On MPPS request"
+msgstr "На запрос MPPS"
+
+#: web/widgets/control/widget.pm:465
+msgid "On first storage commitment request"
+msgstr "На первый запрос подтв. сохранения"
+
+#: web/widgets/control/widget.pm:1252 web/widgets/control/widget.pm:1328
+msgid "On schedule"
+msgstr "По расписанию"
+
+#: web/widgets/control/widget.pm:726
+msgid "Once"
+msgstr "Однократно"
+
+#: schemas/routeTable.json:1
+msgid "Only completed"
+msgstr "Только полные"
+
+#: schemas/automationTable.json:1
+msgid "Order"
+msgstr "Заказ"
+
+#: schemas/storageTable.json:1
+msgid "Order retention period"
+msgstr "Срок хранения заказа"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Original size"
+msgstr "Исходный размер"
+
+#: web/widgets/control/accounts.mt:40 web/widgets/control/roles.mt:34
+msgid "Other"
+msgstr "Прочее"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Outgoing errors"
+msgstr "Исходящих ошибок"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Outgoing requests"
+msgstr "Исходящих запросов"
+
+#: schemas/storageTable.json:1
+msgid "Overwrite DICOMs"
+msgstr "Перезаписывать DICOM"
+
+#: schemas/storageTable.json:1
+msgid "Overwrite studies"
+msgstr "Перезаписывать исследования"
+
+#: schemas/aeLocalTable.json:1
+msgid "PDU size"
+msgstr "размер PDU"
+
+#: schemas/userAccountTable.json:1 web/widgets/app/signin/form.mt:69
+msgid "Password"
+msgstr "Пароль"
+
+#: schemas/scalars.json:1
+msgid "Password complexity"
+msgstr "Сложность пароля"
+
+#: web/widgets/app/chpsw/widget.pm:34
+msgid "Passwords do NOT match!"
+msgstr "Пароли не совпадают!"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Preferred Outgoing Syntaxes"
+msgstr "Предпоч. исходящие синтаксисы"
+
+#: schemas/hl7ServiceTable.json:1
+msgid "Preferred character set"
+msgstr "Предпоч. набор символов"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Preferred charset"
+msgstr "Предпоч. набор символов"
+
+#: web/widgets/control/dicom_syntaxes.mt:105
+msgid "Prio"
+msgstr "Приор."
+
+#: schemas/scalars.json:1
+msgid "Prior workers"
+msgstr "Процессов сборщика"
+
+#: schemas/hl7RouteTable.json:1 schemas/routeTable.json:1
+msgid "Priority"
+msgstr "Приоритет"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Priors"
+msgstr "Приоры"
+
+#: web/widgets/control/widget.pm:488
+msgid "Process MPPS requests"
+msgstr "Обрабатывать MPPS запросы"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Processes"
+msgstr "Процессы"
+
+#: schemas/scalars.json:1
+msgid "Product S/N"
+msgstr "С/н продукта"
+
+#: web/widgets/info/product/view.mt:6
+msgid "Product information"
+msgstr "Информация о продукте"
+
+#: web/widgets/info/product/widget.yaml:1
+msgid "Product status"
+msgstr "Статус продукта"
+
+#: schemas/proxyTable.json:1
+msgid "Proxy Address"
+msgstr "Адрес прокси"
+
+#: schemas/scalars.json:1
+msgid "Proxy workers"
+msgstr "Процессов прокси"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Proxying"
+msgstr "Проксирование"
+
+#: schemas/priorTable.json:1
+msgid "Pull request type"
+msgstr "Тип запросов сборщика"
+
+#: schemas/scalars.json:1
+msgid "Puller workers"
+msgstr "Процессов извлекателя"
+
+#: web/widgets/control/widget.pm:330
+msgid "Put on hold"
+msgstr "Поставить на удержание"
+
+#: schemas/storageTable.json:1
+msgid "Quota DICOM size"
+msgstr "Квота на размер DICOM"
+
+#: schemas/storageTable.json:1
+msgid "Quota studies"
+msgstr "Квота на кол-во исследований"
+
+#: web/widgets/control/widget.pm:1301
+msgid "ROUTER :: DICOM object sent"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1302
+msgid "ROUTER :: DICOM study sent"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1303
+msgid "ROUTER :: HL7 message sent"
+msgstr ""
+
+#: schemas/storageTable.json:1
+msgid "Read requests"
+msgstr "Запросов чтения"
+
+#: schemas/aeRemoteTable.json:1 schemas/hl7RemoteTable.json:1
+msgid "Receive errors"
+msgstr "Ошибок приёма"
+
+#: schemas/aeRemoteTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/hl7ServiceTable.json:1 schemas/routeTable.json:1
+msgid "Receive time"
+msgstr "Время приёма"
+
+#: web/widgets/dicom/studies/tracking.mt:45
+msgid "Received Objects"
+msgstr "Принятые объекты"
+
+#: web/widgets/auth/clients/widget.yaml:1 web/widgets/auth/groups/widget.yaml:1
+#: web/widgets/auth/users/widget.yaml:1
+msgid "Record Details"
+msgstr "Подробности о записи"
+
+#: schemas/oauthAccessTable.json:1
+msgid "Refresh token"
+msgstr "Токен обновления"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Rejected outgoing requests"
+msgstr "Отказано исх. запросов"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Rejected requests"
+msgstr "Отказано запросов"
+
+#: web/widgets/control/form_submit.mt:5 web/widgets/control/form_view.mt:7
+#: web/widgets/g/table_list.mt:66
+msgid "Reload"
+msgstr "Обновить"
+
+#: web/widgets/dicom/remote/widget.yaml:1
+msgid "Remote DICOM devices"
+msgstr "Удаленные DICOM устройства"
+
+#: web/widgets/hl7/remote/widget.yaml:1
+msgid "Remote HL7 devices"
+msgstr "Удаленные HL7 устройства"
+
+#: schemas/aeACLTable.json:1 schemas/hl7ACLTable.json:1
+msgid "Remote address"
+msgstr "Удалённый адрес"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Remote devices"
+msgstr "Удалённые устройства"
+
+#: web/widgets/control/dicom_remote_addresses_selector.mt:43
+#: web/widgets/control/hl7_remote_addresses_selector.mt:43
+#: web/widgets/g/table_list.mt:119
+msgid "Remove"
+msgstr "Удалить"
+
+#: web/widgets/g/table_list.mt:289
+msgid "Removing error"
+msgstr "Ошибка удаления"
+
+#: web/widgets/control/widget.pm:726
+msgid "Renegotiate"
+msgstr "Пересмотреть"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Request address"
+msgstr "Адрес запроса"
+
+#: schemas/priorTable.json:1
+msgid "Request fields"
+msgstr "Поля запроса"
+
+#: schemas/priorTable.json:1
+msgid "Request post-processing"
+msgstr "Пост-обр. запроса"
+
+#: schemas/proxyTable.json:1
+msgid "Request script"
+msgstr "Скрипт запроса"
+
+#: schemas/proxyTable.json:1
+msgid "Requests"
+msgstr "Запросы"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Requests rejected"
+msgstr "Запросов отказано"
+
+#: web/widgets/control/widget.pm:91
+msgid "Require a trusted valid certificate"
+msgstr "Требовать доверенный действительный сертификат"
+
+#: schemas/userAccountTable.json:1
+msgid "Require user to change password"
+msgstr "Требовать от пользователя смены пароля"
+
+#: web/widgets/control/widget.pm:1221
+msgid "Resend duplicates only"
+msgstr "Перепосылать только дубликаты"
+
+#: web/widgets/control/widget.pm:1222
+msgid "Resend the entire study"
+msgstr "Перепосылать всё исследование целиком"
+
+#: web/widgets/control/dicom_syntaxes.mt:87
+msgid "Reset Class"
+msgstr "Сбросить класс"
+
+#: web/widgets/control/dicom_syntaxes.mt:87
+msgid "Reset configuration of the selected class"
+msgstr "Сбросить конфигурацию выбранного класса"
+
+#: schemas/proxyTable.json:1
+msgid "Response script"
+msgstr "Скрипт ответа"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Retrieve association"
+msgstr "Соединение для получения"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Retry count"
+msgstr "Кол-во попыток"
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Retry interval"
+msgstr "Интервал повтора"
+
+#: schemas/groupAccessTable.json:1 schemas/oauthAccessTable.json:1
+msgid "Roles"
+msgstr "Роли"
+
+#: schemas/routeTable.json:1
+msgid "Route duplicates"
+msgstr "Отправлять дубликаты"
+
+#: web/widgets/dicom/studies/tracking.mt:31
+msgid "Routed"
+msgstr "Отправлено"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Routing"
+msgstr "Маршрутизация"
+
+#: web/widgets/control/widget.pm:78
+msgid "Russian"
+msgstr "Русский"
+
+#: web/widgets/menu/main/template.mt:12
+msgid "SOMI"
+msgstr "СОМИ"
+
+#: web/widgets/control/dicom_syntaxes.mt:63
+#: web/widgets/control/dicom_syntaxes.mt:86
+msgid "SOP Class"
+msgstr "SOP класс"
+
+#: web/widgets/auth/certs/widget.yaml:1
+msgid "SSL/TLS Certificate Management"
+msgstr "Управление сертификатами SSL/TLS"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "SSL/TLS Certificates"
+msgstr "Сертификаты SSL/TLS"
+
+#: web/widgets/control/widget.pm:1298
+msgid "STORAGE :: duplicate DICOM object received"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1299
+msgid "STORAGE :: duplicate DICOM study received"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1296
+msgid "STORAGE :: new DICOM object received"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1297
+msgid "STORAGE :: new DICOM study registered"
+msgstr ""
+
+#: web/widgets/control/widget.pm:1300
+msgid "STORAGE :: new HL7 message received"
+msgstr ""
+
+#: web/widgets/app/chpsw/form.mt:58 web/widgets/control/form_submit.mt:6
+msgid "Save"
+msgstr "Сохранить"
+
+#: web/widgets/g/table_edit.mt:242
+msgid "Saving error"
+msgstr "Ошибка сохранения"
+
+#: schemas/priorTable.json:1 schemas/workerTable.json:1
+msgid "Schedule"
+msgstr "Расписание"
+
+#: schemas/aeLocalTable.json:1
+msgid "Scheduled Workstation AE"
+msgstr "Назначенная AE"
+
+#: web/widgets/logs/viewer.mt:40
+msgid "Search!"
+msgstr "Искать!"
+
+#: schemas/clientAccountTable.json:1
+msgid "Secret"
+msgstr "Секрет"
+
+#: web/widgets/control/widget.pm:125
+msgid "Secure (TLS)"
+msgstr "Безопасный (TLS)"
+
+#: schemas/aeRemoteTable.json:1
+msgid "Send MPPS"
+msgstr "Отправить MPPS"
+
+#: web/widgets/info/product/view.mt:12
+msgid "Serial number:"
+msgstr "Серийный номер:"
+
+#: web/widgets/control/widget.pm:1206
+msgid "Series - send a series if any object matches the conditions"
+msgstr "Серия - посылать всю серию если любой объект подходит по условиям"
+
+#: schemas/automationTable.json:1 schemas/hl7RouteTable.json:1
+#: schemas/priorTable.json:1 schemas/proxyTable.json:1
+#: schemas/routeTable.json:1 schemas/statKeyTable.json:1
+msgid "Service"
+msgstr "Сервис"
+
+#: schemas/aeACLTable.json:1 schemas/hl7ACLTable.json:1
+msgid "Service address"
+msgstr "Адрес сервиса"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Services"
+msgstr "Сервисы"
+
+#: web/widgets/logs/viewer.mt:17
+msgid "Severity level"
+msgstr "Уровень важности"
+
+#: web/widgets/app/signin/form.mt:39
+msgid "Sign In"
+msgstr "Вход"
+
+#: web/widgets/menu/main/template.mt:73
+msgid "Sign Out"
+msgstr "Выход"
+
+#: web/widgets/app/signin/form.mt:72
+msgid "Sign in"
+msgstr "Вход"
+
+#: schemas/storageTable.json:1 web/widgets/dicom/studies/tracking.mt:38
+#: web/widgets/logs/list.mt:14
+msgid "Size"
+msgstr "Размер"
+
+#: schemas/priorTable.json:1
+msgid "Skip existing"
+msgstr "Пропускать существующие"
+
+#: web/widgets/info/product/view.mt:20
+msgid "Software version:"
+msgstr "Версия ПО:"
+
+#: schemas/automationTable.json:1 schemas/hl7RouteTable.json:1
+#: schemas/priorTable.json:1 schemas/proxyTable.json:1
+#: schemas/routeTable.json:1 schemas/statKeyTable.json:1
+#: web/widgets/control/accounts.mt:22
+msgid "Source"
+msgstr "Источник"
+
+#: web/widgets/control/widget.pm:282
+msgid "Standard"
+msgstr "Стандартный"
+
+#: web/widgets/control/widget.pm:1190
+msgid "Standard - send to all destinations"
+msgstr "Стандартный - посылать всем получателям"
+
+#: web/widgets/control/widget.pm:329
+msgid "Standard auto remove"
+msgstr "Стандартное авто-удаление"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "State"
+msgstr "Состояние"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Statistics"
+msgstr "Статистика"
+
+#: web/widgets/stats/keys/widget.yaml:1
+msgid "Statistics keys"
+msgstr "Ключи статистики"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7ServiceTable.json:1
+#: schemas/storageTable.json:1 web/widgets/menu/main/widget.yaml:1
+msgid "Status"
+msgstr "Статус"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Storage"
+msgstr "Хранилище"
+
+#: web/widgets/dicom/studies/tracking.mt:27
+msgid "Storage UID"
+msgstr "UID хранилища"
+
+#: schemas/aeLocalTable.json:1
+msgid "Storage commit mode"
+msgstr "Режим подтверждение сохранения"
+
+#: schemas/storageTable.json:1
+msgid "Storage type"
+msgstr "Тип хранилища"
+
+#: web/widgets/info/dicom/view.mt:7 web/widgets/menu/main/widget.yaml:1
+#: web/widgets/storage/widget.yaml:1
+msgid "Storages"
+msgstr "Хранилища"
+
+#: schemas/scalars.json:1
+msgid "Storages base path"
+msgstr "Базовый путь к хранилищам"
+
+#: web/widgets/dicom/studies/widget.yaml:1 web/widgets/menu/main/widget.yaml:1
+msgid "Studies"
+msgstr "Исследования"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Studies received"
+msgstr "Исследований получено"
+
+#: web/widgets/info/dicom/view.mt:47
+msgid "Studies routed"
+msgstr "Исследований отправлено"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+msgid "Studies sent"
+msgstr "Исследований отправлено"
+
+#: web/widgets/control/widget.pm:1207
+msgid "Study - send a study if any object matches the conditions"
+msgstr ""
+"Исследование - посылать всё исследование если любой его объект подходит по "
+"условиям"
+
+#: web/widgets/control/widget.pm:532
+msgid "Study COMPLETE"
+msgstr "Исследование завершено"
+
+#: web/widgets/dicom/studies/tracking.mt:29
+msgid "Study ID"
+msgstr "ID исследования"
+
+#: web/widgets/dicom/studies/tracking.mt:28
+msgid "Study UID"
+msgstr "UID исследования"
+
+#: web/widgets/dicom/studies/tracking.mt:26
+msgid "Study general information"
+msgstr "Общие сведения об исследовании"
+
+#: schemas/storageTable.json:1
+msgid "Study retention period"
+msgstr "Срок хранения исследования"
+
+#: schemas/routeTable.json:1
+msgid "Subject"
+msgstr "Предмет"
+
+#: web/widgets/control/form_view.mt:9
+msgid "Switch to edit mode"
+msgstr "Перейти в редактирование"
+
+#: web/widgets/control/widget.pm:502
+msgid "Sync storage commitment (in same association)"
+msgstr "Подтверждать сохранение в том же соединении (синх.)"
+
+#: schemas/scalars.json:1
+msgid "Syslog level"
+msgstr "Уровень syslog"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "System"
+msgstr "Система"
+
+#: schemas/scalars.json:1
+msgid "TCP timeout limit"
+msgstr "Верхний предел TCP таймаута"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "TLS profile"
+msgstr "Профиль TLS"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Tags"
+msgstr "Метки"
+
+#: web/widgets/control/widget.pm:674
+msgid "Taiwanese Character Set (BIG-5)"
+msgstr "Набор тайваньских символов (BIG-5)"
+
+#: web/widgets/control/widget.pm:675
+msgid "Taiwanese Character Set (CNS 11643-1992)"
+msgstr "Набор символов для тайваньского языка (CNS 11643-1992)"
+
+#: schemas/proxyTable.json:1
+msgid "Targets"
+msgstr "Цели"
+
+#: web/widgets/logs/viewer.mt:39
+msgid "Text or regular expression..."
+msgstr "Текст или рег.выражение..."
+
+#: web/widgets/logs/viewer.mt:20
+msgid "Time"
+msgstr "Время"
+
+#: web/widgets/logs/viewer.mt:37
+msgid "Time (ISO 8601)"
+msgstr "Время (ISO 8601)"
+
+#: web/widgets/logs/list.mt:19
+msgid "Total:"
+msgstr "Всего:"
+
+#: web/widgets/control/dicom_syntaxes.mt:108
+msgid "Transfer Syntax Name"
+msgstr "Название синтаксиса передачи"
+
+#: web/widgets/control/dicom_syntaxes.mt:105
+msgid "Transfer Syntax Priority"
+msgstr "Приоритет синтаксиса передачи"
+
+#: web/widgets/control/dicom_syntaxes.mt:107
+msgid "Transfer Syntax UID"
+msgstr "UID синтаксиса передачи"
+
+#: web/widgets/info/dicom/view.mt:59
+msgid "Transfer time"
+msgstr "Время передачи"
+
+#: schemas/aeRemoteTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/hl7ServiceTable.json:1
+msgid "Transmit time"
+msgstr "Время передачи"
+
+#: schemas/automationTable.json:1 schemas/priorTable.json:1
+msgid "Trigger"
+msgstr "Триггер"
+
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
+msgid "Trusted certificates"
+msgstr "Доверенные сертификаты"
+
+#: schemas/proxyTable.json:1 schemas/routeTable.json:1
+#: schemas/workerTable.json:1 web/widgets/control/accounts.mt:21
+msgid "Type"
+msgstr "Тип"
+
+#: web/widgets/control/widget.pm:682
+msgid "UCS Transformation Format, 16-bit form"
+msgstr "Формат преобразования UCS, 16-битная форма"
+
+#: web/widgets/control/widget.pm:683
+msgid "UCS Transformation Format, 32-bit form"
+msgstr "Формат преобразования UCS, 32-битная форма"
+
+#: web/widgets/control/widget.pm:684
+msgid "UCS Transformation Format, 8-bit form"
+msgstr "Формат преобразования UCS, 8-битная форма"
+
+#: schemas/aeRemoteTable.json:1 schemas/automationTable.json:1
+#: schemas/clientAccountTable.json:1 schemas/groupAccessTable.json:1
+#: schemas/routeTable.json:1 schemas/storageTable.json:1
+#: schemas/userAccountTable.json:1 schemas/workerTable.json:1
+#: web/widgets/control/dicom_syntaxes.mt:107
+msgid "UID"
+msgstr ""
+
+#: web/widgets/control/widget.pm:650
+msgid "Unicode in UTF-8 (multi-byte)"
+msgstr "Юникод в UTF-8 (многобайтовый)"
+
+#: schemas/storageTable.json:1
+msgid "Unrouted studies"
+msgstr "Неотправленных исследований"
+
+#: web/widgets/logs/list.mt:13
+msgid "Upd"
+msgstr "Обн."
+
+#: schemas/aeRemoteTable.json:1
+msgid "Update host name"
+msgstr "Обновить имя хоста"
+
+#: schemas/scalars.json:1
+msgid "Use C-GET for proxy"
+msgstr "Использовать C-GET для прокси"
+
+#: web/widgets/auth/users/widget.yaml:1
+msgid "User Account Management"
+msgstr "Управление аккаунтами пользователей"
+
+#: schemas/oauthAccessTable.json:1
+msgid "User ID"
+msgstr "ID пользователя"
+
+#: schemas/oauthAccessTable.json:1 web/widgets/app/signin/form.mt:60
+msgid "User name"
+msgstr "Имя пользователя"
+
+#: schemas/userAccountTable.json:1
+msgid "Username"
+msgstr "Имя пользователя"
+
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Users"
+msgstr "Пользователи"
+
+#: web/widgets/control/widget.pm:283
+msgid "VNA"
+msgstr ""
+
+#: schemas/hl7RemoteTable.json:1
+msgid "Validate ACK"
+msgstr "Проверять ACK"
+
+#: web/widgets/g/table_list.mt:86
+msgid "View"
+msgstr "Смотреть"
+
+#: web/widgets/auth/certs/widget.yaml:1
+msgid "View Certificate"
+msgstr "Просмотр сертификата"
+
+#: web/widgets/auth/keys/widget.yaml:1
+msgid "View Crypto Key"
+msgstr "Просмотр криптоключа"
+
+#: web/widgets/dicom/acl/widget.yaml:1
+msgid "View DICOM access rule"
+msgstr "Просмотр правила доступа DICOM"
+
+#: web/widgets/dicom/priors/widget.yaml:1
+msgid "View DICOM priors rule"
+msgstr "Просмотр правила DICOM приоров"
+
+#: web/widgets/dicom/proxy/widget.yaml:1
+msgid "View DICOM proxy rule"
+msgstr "Просмотр правила DICOM прокси"
+
+#: web/widgets/dicom/route/widget.yaml:1
+msgid "View DICOM routing rule"
+msgstr "Просмотр правила маршрутизации DICOM"
+
+#: web/widgets/dicom/local/widget.yaml:1
+msgid "View DICOM service"
+msgstr "Просмотр DICOM сервиса"
+
+#: web/widgets/auth/groups/widget.yaml:1
+msgid "View Group"
+msgstr "Просмотр группы"
+
+#: web/widgets/hl7/acl/widget.yaml:1
+msgid "View HL7 access rule"
+msgstr "Просмотр правила доступа HL7"
+
+#: web/widgets/hl7/route/widget.yaml:1
+msgid "View HL7 routing rule"
+msgstr "Просмотр правила маршрутизации HL7"
+
+#: web/widgets/hl7/service/widget.yaml:1
+msgid "View HL7 service"
+msgstr "Просмотр HL7 сервиса"
+
+#: web/widgets/auth/clients/widget.yaml:1
+msgid "View OAuth client"
+msgstr "Просмотр OAuth клиента"
+
+#: web/widgets/auth/tokens/widget.yaml:1
+msgid "View Token"
+msgstr "Просмотр токена доступа"
+
+#: web/widgets/auth/users/widget.yaml:1
+msgid "View User account"
+msgstr "Просмотр пользовательского аккаунта"
+
+#: web/widgets/automation/process/widget.yaml:1
+msgid "View automation process"
+msgstr "Просмотр автоматизации"
+
+#: web/widgets/dicom/remote/widget.yaml:1
+msgid "View remote DICOM device"
+msgstr "Просмотр удалённого DICOM устройства"
+
+#: web/widgets/hl7/remote/widget.yaml:1
+msgid "View remote HL7 device"
+msgstr "Просмотр удалённого HL7 устройства"
+
+#: web/widgets/stats/keys/widget.yaml:1
+msgid "View statistics keys"
+msgstr "Просмотр ключа статистики"
+
+#: web/widgets/storage/widget.yaml:1
+msgid "View storage"
+msgstr "Просмотр хранилища"
+
+#: web/widgets/worker/widget.yaml:1
+msgid "View worker"
+msgstr "Просмотр исполнителя"
+
+#: web/widgets/control/widget.pm:1327
+msgid "WEB API :: AUTOMATION :: request"
+msgstr ""
+
+#: schemas/routeTable.json:1
+msgid "Wait condition"
+msgstr "Ждать условия"
+
+#: web/widgets/control/widget.pm:518
+msgid "Wait for study \"complete\" status then commit"
+msgstr "Подтвердить сохранение исследования после статуса \"полное\" "
+
+#: schemas/routeTable.json:1
+msgid "Wait images"
+msgstr "Ожидать картинки"
+
+#: web/widgets/control/widget.pm:430 web/widgets/control/widget.pm:448
+msgid "Warning"
+msgstr "Предупреждение"
+
+#: web/widgets/menu/main/widget.yaml:1 web/widgets/worker/widget.yaml:1
+msgid "Workers"
+msgstr "Исполнители"
+
+#: web/widgets/dicom/workitems/widget.yaml:1
+#: web/widgets/menu/main/widget.yaml:1
+msgid "Worklist"
+msgstr "Рабочий список"
+
+#: schemas/storageTable.json:1
+msgid "Write requests"
+msgstr "Запросов записи"
+
+#: web/widgets/control/widget.pm:758
+msgid "Yandex Storage"
+msgstr ""
+
+#: web/widgets/control/widget.pm:69
+#: web/widgets/window/notification/template.mt:17
+msgid "Yes"
+msgstr "Да"
+
+#: web/widgets/app/signin/authorized.mt:6
+msgid ""
+"You are authorized and will be redirected to the target page in a few "
+"seconds."
+msgstr ""
+"Вы авторизованы и будете перенаправлены на целевую страницу через несколько "
+"секунд."
+
+#: lib/perl/Novsys/Widgets/Widget.pm:434
+msgid "You do not have permission"
+msgstr "У Вас не хватает прав"
+
+#: web/widgets/info/status/noaccess.mt:2
+msgid "You do not have permission to view status information"
+msgstr "У вас нет разрешения на просмотр информации о статусе"
+
+#: web/widgets/page/signout/template.mt:6
+msgid "You have been signed out."
+msgstr "Вы вышли из системы."
+
+#: web/widgets/control/widget.pm:392
+msgid "all interfaces"
+msgstr "все интерфейсы"
+
+#: web/widgets/control/widget.pm:770 web/widgets/control/widget.pm:817
+msgid "any AE"
+msgstr "любое AE"
+
+#: web/widgets/control/widget.pm:794 web/widgets/control/widget.pm:880
+msgid "any IPv4"
+msgstr "любой IPv4"
+
+#: web/widgets/control/widget.pm:794 web/widgets/control/widget.pm:880
+msgid "any IPv6"
+msgstr "любой IPv6"
+
+#: web/widgets/control/widget.pm:794 web/widgets/control/widget.pm:880
+msgid "any address"
+msgstr "любой адрес"
+
+#: web/widgets/control/widget.pm:840 web/widgets/control/widget.pm:903
+msgid "any port"
+msgstr "любой порт"
+
+#: web/widgets/control/widget.pm:770 web/widgets/control/widget.pm:794
+#: web/widgets/control/widget.pm:880
+msgid "any registered"
+msgstr "любой известный"
+
+#: web/widgets/logs/viewer.mt:31
+msgid "day ago"
+msgstr "день назад"
+
+#: web/widgets/logs/viewer.mt:22
+msgid "from beginning"
+msgstr "от начала"
+
+#: web/widgets/control/roles.mt:25
+msgid "full access"
+msgstr "полный доступ"
+
+#: web/widgets/logs/viewer.mt:28
+msgid "hour ago"
+msgstr "час назад"
+
+#: web/widgets/logs/viewer.mt:29 web/widgets/logs/viewer.mt:30
+msgid "hours ago"
+msgstr "часов назад"
+
+#: lib/perl/Novsys/Utils/Units.pm:71
+msgid "in "
+msgstr "через "
+
+#: web/widgets/menu/main/widget.pm:198
+msgid "in storage"
+msgstr ""
+
+#: schemas/scalars.json:1
+msgid "lua bytecode caching"
+msgstr "кэширование байткода LAU"
+
+#: schemas/scalars.json:1
+msgid "lua vm caching"
+msgstr "кэширование VM LUA"
+
+#: web/widgets/auth/clients/widget.pm:188 web/widgets/auth/users/widget.pm:188
+msgid "member of groups"
+msgstr "член групп"
+
+#: web/widgets/auth/groups/widget.pm:176
+msgid "members of group"
+msgstr "члены группы"
+
+#: web/widgets/logs/viewer.mt:23
+msgid "min ago"
+msgstr "минуту назад"
+
+#: web/widgets/logs/viewer.mt:24 web/widgets/logs/viewer.mt:25
+#: web/widgets/logs/viewer.mt:26 web/widgets/logs/viewer.mt:27
+msgid "mins ago"
+msgstr "минут назад"
+
+#: web/widgets/logs/viewer.mt:33
+msgid "month ago"
+msgstr "месяц назад"
+
+#: web/widgets/control/roles.mt:23 web/widgets/control/widget.pm:866
+#: web/widgets/control/widget.pm:929
+msgid "no access"
+msgstr "нет доступа"
+
+#: web/widgets/auth/clients/widget.pm:189 web/widgets/auth/users/widget.pm:189
+msgid "permissions"
+msgstr "разрешения"
+
+#: web/widgets/control/widget.pm:869 web/widgets/control/widget.pm:932
+msgid "read and write - all types of requests are allowed"
+msgstr "чтение и запись - разрешены все типы запросов"
+
+#: web/widgets/control/roles.mt:24
+msgid "read only"
+msgstr "только чтение"
+
+#: web/widgets/control/widget.pm:867
+msgid "read only - C-Find/C-Move/C-Get"
+msgstr "только чтение - C-Find/C-Move/C-Get"
+
+#: web/widgets/control/widget.pm:930
+msgid "read only - queries"
+msgstr "только чтение - запросы данных"
+
+#: web/widgets/logs/viewer.mt:32
+msgid "week ago"
+msgstr "неделю назад"
+
+#: web/widgets/control/widget.pm:868
+msgid "write only - C-Store/N-Set requests"
+msgstr "только запись - запросы C-Store/N-Set"
+
+#: web/widgets/control/widget.pm:931
+msgid "write only - store new messages"
+msgstr "только запись - сохранение новых сообщение"
+
+#: web/widgets/logs/viewer.mt:34
+msgid "year ago"
+msgstr "год назад"
+
+#~ msgid "<b>all</b> logs"
+#~ msgstr "<b>все</b> журналы"
+
+#~ msgid "Search log error!"
+#~ msgstr "Ошибка поиска в журналах!"
+
+#~ msgid "filtered"
+#~ msgstr "отфильтровано"
+
+#~ msgid "log"
+#~ msgstr "журнал"
+
+#~ msgid "logs"
+#~ msgstr "журналы"
+
+#~ msgid "severity"
+#~ msgstr "важность"
+
+#~ msgid "DICOM studies"
+#~ msgstr "DICOM исследования"
+
+#~ msgid "Date"
+#~ msgstr "Дата"
+
+#~ msgid "Events"
+#~ msgstr "События"
+
+#~ msgid "IN DICOM C-STORE :: duplicated object received"
+#~ msgstr "IN DICOM C-STORE :: получен дубликат объекта"
+
+#~ msgid "IN DICOM C-STORE :: duplicated study received"
+#~ msgstr "IN DICOM C-STORE :: получен дубликат исследования"
+
+#~ msgid "IN DICOM C-STORE :: new object received"
+#~ msgstr "IN DICOM C-STORE :: получен новый объект"
+
+#~ msgid "IN DICOM C-STORE :: new study registered"
+#~ msgstr "IN DICOM C-STORE :: зарегистрировано новое исследование"
+
+#~ msgid "IN HL7 NET :: new message received"
+#~ msgstr "IN HL7 NET :: получено новое сообщение"
+
+#~ msgid "Mod"
+#~ msgstr "Мод"
+
+#~ msgid "OUT DICOM C-STORE :: object sent"
+#~ msgstr "OUT DICOM C-STORE :: отправлен объект"
+
+#~ msgid "OUT DICOM C-STORE :: study sent"
+#~ msgstr "OUT DICOM C-STORE :: отправлено исследование"
+
+#~ msgid "OUT HL7 NET :: message sent"
+#~ msgstr "OUT HL7 NET :: отправлено сообщение"
+
+#~ msgid "AE Title"
+#~ msgstr "Имя AE"
+
+#~ msgid "Address Binding"
+#~ msgstr "Адрес привязки"
+
+#~ msgid "All HL7 protocols"
+#~ msgstr "Все HL7 протоколы"
+
+#~ msgid "All registered ports"
+#~ msgstr "Все регистрированные порты"
+
+#~ msgid "All registered services addresses"
+#~ msgstr "Адреса всех регистрированных сервисов"
+
+#~ msgid "Any"
+#~ msgstr "Любой"
+
+#~ msgid "Any DICOM protocol"
+#~ msgstr "Любой DICOM протокол"
+
+#~ msgid "Any HL7 protocol"
+#~ msgstr "Любой HL7 протокол"
+
+#~ msgid "Any TCP service"
+#~ msgstr "Любой TCP сервис"
+
+#~ msgid "Any address"
+#~ msgstr "Любой адрес"
+
+#~ msgid "Any local DICOM application"
+#~ msgstr "Любое локальное DICOM приложение"
+
+#~ msgid "Any local port"
+#~ msgstr "Любой локальный порт"
+
+#~ msgid "Any of local DICOM TCP services"
+#~ msgstr "Любой из локальных DICOM TCP сервисов"
+
+#~ msgid "Any of local DICOM TLS services"
+#~ msgstr "Любой из локальных DICOM TLS сервисов"
+
+#~ msgid "Any of local DICOM services"
+#~ msgstr "Любой из локальных DICOM сервисов"
+
+#~ msgid "Any of local HL7 TCP services"
+#~ msgstr "Любой локальный HL7 TCP сервис"
+
+#~ msgid "Any of local HL7 TLS services"
+#~ msgstr "Любой локальный HL7 TLS сервис"
+
+#~ msgid "Any of local HL7 services"
+#~ msgstr "Любой из локальных HL7 сервисов"
+
+#~ msgid "Any service"
+#~ msgstr "Любой сервис"
+
+#~ msgid "Local DICOM application named as "
+#~ msgstr "Местое DICOM приложение с именем "
+
+#~ msgid "Local service listening on address "
+#~ msgstr "Местный сервис слушающий на адресе "
+
+#~ msgid "Local service listening on any address"
+#~ msgstr "Местный сервис слушающий на любом адресе"
+
+#~ msgid "Local service listening on port "
+#~ msgstr "Местный сервис слушающий на порту "
+
+#~ msgid "Name or TCP/IP address"
+#~ msgstr "Имя или адрес TCP/IP"
+
+#~ msgid "Request type"
+#~ msgstr "Тип запроса"
+
+#~ msgid "TCP Port"
+#~ msgstr "Порт TCP"
+
+#~ msgid "TCP protocol"
+#~ msgstr "TCP протокол"
+
+#~ msgid "TCP/IP address"
+#~ msgstr "TCP/IP адрес"
+
+#~ msgid "TLS protocol"
+#~ msgstr "TLS протокол"
+
+#~ msgid "The service is linked to all network interfaces"
+#~ msgstr "Сервис отвечает на запросы поступившие на любой интерфейс"
+
+#~ msgid ""
+#~ "The service is only responsible for requests received at network address "
+#~ msgstr "Сервис отвечает на запросы только по адресу "
+
+#~ msgid "address:"
+#~ msgstr "адрес:"
+
+#~ msgid "binding address:"
+#~ msgstr "адрес привязки:"
+
+#~ msgid "encrypted"
+#~ msgstr "зашифрованный"
+
+#~ msgid "host:"
+#~ msgstr "хост:"
+
+#~ msgid "port:"
+#~ msgstr "порт:"
+
+#~ msgid "protocol:"
+#~ msgstr "протокол:"
+
+#~ msgid "unencrypted"
+#~ msgstr "незашифрованный"
+
+#~ msgid "Distribute DICOM studies evenly among all recipients"
+#~ msgstr "Распределять DICOM исследования равномерно среди всех получателей"
+
+#~ msgid "Local service"
+#~ msgstr "Местный сервис"
+
+#~ msgid "Send to all destinations"
+#~ msgstr "Посылать каждому получателю"
+
+#~ msgid "Send to the first available destination at the moment"
+#~ msgstr "Посылать первому доступному по списку получателю"
+
+#~ msgid "Source device"
+#~ msgstr "Устройство-источник"
+
+#~ msgid "All registered remote HL7 hosts"
+#~ msgstr "Все регистрированные удаленные HL7 хосты"
+
+#~ msgid "All registered remote HL7 ports"
+#~ msgstr "Все регистрированные удаленные HL7 порты"
+
+#~ msgid "Any TCP device"
+#~ msgstr "Любое TCP устройство"
+
+#~ msgid "Any TLS device"
+#~ msgstr "Любое TLS устройство"
+
+#~ msgid "Any device"
+#~ msgstr "Любое устройство"
+
+#~ msgid "Any host"
+#~ msgstr "Любой хост"
+
+#~ msgid "Any port"
+#~ msgstr "Любой порт"
+
+#~ msgid "Any remote HL7 TCP device"
+#~ msgstr "Любое удалённое HL7 TCP устройство"
+
+#~ msgid "Any remote HL7 TLS device"
+#~ msgstr "Любое удалённое HL7 TLS устройство"
+
+#~ msgid "Any remote HL7 device"
+#~ msgstr "Любое удалённое HL7 устройство"
+
+#~ msgid "Any remote host"
+#~ msgstr "Любой удалённый хост"
+
+#~ msgid "DICOM protocol"
+#~ msgstr "DICOM протокол"
+
+#~ msgid "Host name or TCP/IP address"
+#~ msgstr "Имя или TCP/IP адрес хоста"
+
+#~ msgid "Select:"
+#~ msgstr "Выбор:"
+
+#~ msgid "You have selected to delete 1 record"
+#~ msgstr "Вы выбрали для удаления 1 запись"
+
+#~ msgid "You have selected to delete {0} records"
+#~ msgstr "Вы выбрали для удаления {0} записей"
+
+#~ msgid "host name:"
+#~ msgstr "имя хоста:"
+
+#~ msgid "service address:"
+#~ msgstr "адрес сервиса:"
+
+#~ msgid "Condition"
+#~ msgstr "Условие"
+
+#~ msgid "Local device"
+#~ msgstr "Локальное устройство"
+
+#~ msgid "On"
+#~ msgstr "Вкл"
+
+#~ msgid "Info"
+#~ msgstr "Инфо"
+
+#~ msgid "Time interval"
+#~ msgstr "Интервал времени"
+
+#~ msgid "Search..."
+#~ msgstr "Поиск..."
+
+#~ msgid "Start"
+#~ msgstr "Начало"

@@ -1,0 +1,26 @@
+Require all granted
+
+<IfModule mod_headers.c>
+  <IfDefine SOMI_PRODUCTION>
+    <FilesMatch "\.(jpg|jpeg|png|gif|svg|webp)$">
+      Header set Cache-Control "max-age=3600, public"
+    </FilesMatch>
+    <FilesMatch "\.(mjs|js|css|json)$">
+      Header set Cache-Control "max-age=3600, public"
+    </FilesMatch>
+  </IfDefine>
+
+  <IfDefine !SOMI_PRODUCTION>
+    <FilesMatch "\.(jpg|jpeg|png|gif|svg|webp)$">
+      Header set Cache-Control "no-cache"
+    </FilesMatch>
+    <FilesMatch "\.(mjs|js|css|json)$">
+      Header set Cache-Control "no-cache"
+    </FilesMatch>
+  </IfDefine>
+
+  # Add ETag and Last-Modified headers for conditional requests
+  Header unset ETag
+  FileETag MTime Size
+  Header always append Vary "Accept-Encoding"
+</IfModule>

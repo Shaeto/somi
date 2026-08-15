@@ -1,0 +1,8 @@
+# описание методов внутреннего API
+# административного интерфейса НС-СОМИ
+---
+widget:
+  - name: somi.widgets.api.locale
+    package: SOMI::Widgets::API
+    call:
+      handler: call_locale

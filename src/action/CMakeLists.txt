@@ -1,0 +1,52 @@
+antlr_target(ActionLexer actionLexer.g4
+  LEXER
+)
+
+antlr_target(ActionParser actionParser.g4
+  PARSER
+  LISTENER
+  DEPENDS_ANTLR ActionLexer
+  COMPILE_FLAGS -lib ${ANTLR_ActionLexer_OUTPUT_DIR}
+)
+
+set_source_files_properties(${ANTLR_ActionLexer_CXX_OUTPUTS} PROPERTIES
+    SKIP_LINTING ON
+    COMPILE_OPTIONS "-Wno-unused-parameter"
+)
+
+set_source_files_properties(${ANTLR_ActionParser_CXX_OUTPUTS} PROPERTIES
+    SKIP_LINTING ON
+    COMPILE_OPTIONS "-Wno-unused-parameter"
+)
+
+add_library(somiaction interpreter.cpp error.cpp context.cpp
+  ${ANTLR_ActionLexer_CXX_OUTPUTS}
+  ${ANTLR_ActionParser_CXX_OUTPUTS}
+)
+
+target_include_directories(somiaction
+  PRIVATE ${ANTLR4_INCLUDE_DIRS}
+  PRIVATE ${ANTLR_ActionLexer_OUTPUT_DIR}
+  PRIVATE ${ANTLR_ActionParser_OUTPUT_DIR}
+  PRIVATE somidocuments
+  PUBLIC include
+)
+
+target_link_libraries(somiaction
+  PRIVATE nssomi_warnings
+  PUBLIC somibase
+  PUBLIC somiutils
+  PUBLIC somidata
+  PUBLIC somihl7
+  PUBLIC somiscripting_core
+  PUBLIC ${ANTLR4_LIBS}
+)
+
+add_executable(somi_run_action run.cpp)
+target_link_libraries(somi_run_action
+  PRIVATE somibase somiutils somilogger somiscripting_core somiaction somidocuments
+  PRIVATE oflog
+)
+install(TARGETS somi_run_action DESTINATION bin)
+
+add_subdirectory(t)

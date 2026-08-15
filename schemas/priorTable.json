@@ -1,0 +1,227 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/priorTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "name",
+      "trigger",
+      "schedule",
+      "src-address",
+      "local-address",
+      "fetch-src-address",
+      "comment",
+      "enabled"
+   ],
+   "description" : "This table contains a set of records, describing\n\t\trequests for getting 'previous' (in relation to the current one)\n\t\tstudies.",
+   "list" : [
+      "name",
+      "trigger",
+      "schedule",
+      "src-address",
+      "local-address",
+      "enabled",
+      "fetch-src-address",
+      "fetch-my-address",
+      "fetch-dst-address"
+   ],
+   "order" : [
+      "trigger",
+      "schedule",
+      "src-address",
+      "local-address",
+      "condition",
+      "enabled",
+      "request-mapping",
+      "fetch-src-address",
+      "fetch-dst-address",
+      "fetch-my-address",
+      "skip-existing-studies",
+      "source-script",
+      "filter-script",
+      "execute-delay",
+      "req-type",
+      "fetch-limit",
+      "find-limit",
+      "name",
+      "comment"
+   ],
+   "properties" : {
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The priors pulling condition expression.",
+         "maxLength" : 16384,
+         "subid" : 21,
+         "type" : "string",
+         "title" : "Conditions",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 5,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "This flag status defines whether this request\n\t\tis allowed or forbidden for execution",
+         "subid" : 22,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "execute-delay" : {
+         "default" : 0,
+         "description" : "Wait a while before starting the rule execution.",
+         "minimum" : 0,
+         "subid" : 34,
+         "title" : "Delay",
+         "type" : "integer",
+         "units" : "second"
+      },
+      "fetch-dst-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Defines prior studies fetch destination network address.",
+         "maxLength" : 1024,
+         "subid" : 26,
+         "title" : "Local recipient",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.selector"
+      },
+      "fetch-limit" : {
+         "default" : 20,
+         "description" : "Limits number of priors allowed to fetch from source devices.",
+         "minimum" : 0,
+         "subid" : 28,
+         "title" : "Fetch limit",
+         "type" : "integer"
+      },
+      "fetch-my-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The network address of the fetching device.",
+         "maxLength" : 1024,
+         "subid" : 25,
+         "title" : "Fetcher Address",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.selector"
+      },
+      "fetch-src-address" : {
+         "description" : "List of network addresses of the devices where prior studies should be requested from.",
+         "items" : {
+             "class" : "somi::net::Address",
+             "maxLength" : 1024,
+             "type" : "string"
+         },
+         "minItems" : 1,
+         "subid" : 24,
+         "title" : "Data Sources",
+         "type" : "array",
+         "widget" : "somi.widgets.control.dicom.remote.addresses.selector"
+      },
+      "filter-script" : {
+         "description" : "Defines script for the priors request post-processing",
+         "subid" : 35,
+         "title" : "Request post-processing",
+         "type" : "string"
+      },
+      "find-limit" : {
+         "default" : 200,
+         "description" : "Limits number of matching records returned from source devices by c-find request.",
+         "maximum" : 1000000,
+         "minimum" : 1,
+         "subid" : 29,
+         "title" : "Find limit",
+         "type" : "integer"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the local device.",
+         "maxLength" : 1024,
+         "subid" : 10,
+         "title" : "Service",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.condition"
+      },
+      "request-mapping" : {
+         "class" : "somi::action::Interpreter",
+         "description" : "A set of rules defining the structure of DICOM dataset.",
+         "subid" : 23,
+         "maxLength": 16384,
+         "title" : "Request",
+         "type" : "string",
+         "title" : "Request fields"
+      },
+      "name" : {
+         "description" : "Optional field, can be used to call this rule from another somi application",
+         "maxLength" : 255,
+         "subid" : 3,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "req-type" : {
+         "default" : "prtMoveOnly",
+         "description" : "Defines request type. try C-GET then C-MOVE, try C-GET only, try C-MOVE only",
+         "enum" : [
+            "prtGetMove",
+            "prtGetOnly",
+            "prtMoveOnly"
+         ],
+         "subid" : 27,
+         "title" : "Pull request type",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.priors.request.type"
+      },
+      "schedule" : {
+         "class" : "somi::util::ScheduleCron",
+         "description" : "Specific dates and times for scheduled execution",
+         "maxLength" : 255,
+         "subid" : 19,
+         "title" : "Schedule",
+         "type" : "string"
+      },
+      "skip-existing-studies" : {
+         "default" : true,
+         "description" : "Include/exclude locally cached studies.",
+         "subid" : 30,
+         "title" : "Skip existing",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "source-script" : {
+         "description" : "Defines script for the prior puller source object(s)",
+         "subid" : 20,
+         "title" : "List pre-processor",
+         "type" : "string"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the source device.",
+         "maxLength" : 1024,
+         "subid" : 6,
+         "title" : "Source",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.remote.address.condition"
+      },
+      "trigger" : {
+         "description" : "Selects prior puller trigger type",
+         "enum" : [
+            "urn:somi:event:storage:dicom:study:new",
+            "urn:somi:schedule"
+         ],
+         "subid" : 4,
+         "title" : "Trigger",
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.priors.trigger"
+      }
+   },
+   "required" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "fetch-src-address",
+      "fetch-dst-address",
+      "req-type"
+   ],
+   "title" : "priorTable",
+   "type" : "object",
+   "scope" : "somi:dicom:priors"
+}

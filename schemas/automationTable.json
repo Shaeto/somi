@@ -1,0 +1,175 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/automationTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "comment"
+   ],
+   "description" : "Table for all the filters for incoming and outgoing Dicom objects going\n\t\tthrough the somi router.",
+   "list" : [
+      "comment",
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "enabled",
+      "num-starts",
+      "last-start"
+   ],
+   "order" : [
+      "uid",
+      "trigger",
+      "src-address",
+      "local-address",
+      "dst-address",
+      "condition",
+      "enabled",
+      "action",
+      "order",
+      "comment",
+      "num-starts",
+      "last-start"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The automation condition expression.",
+         "maxLength" : 16384,
+         "subid" : 14,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 20,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "dst-address" : {
+         "class" : "somi::net::Address",
+         "default" : "*://*:*/*",
+         "description" : "Network address of the destination device.",
+         "maxLength" : 1024,
+         "subid" : 5,
+         "title" : "Destination",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.target.address.condition"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "enables / disables the current automation.",
+         "subid" : 15,
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the local device.",
+         "maxLength" : 1024,
+         "subid" : 4,
+         "title" : "Service",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.local.address.condition"
+      },
+      "num-starts" : {
+         "default" : 0,
+         "description" : "Number of automation process starts",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "subid" : 21,
+         "title" : "Number of starts",
+         "type" : "integer"
+      },
+      "order" : {
+         "default" : -1,
+         "description" : "Priority of starting the automation process",
+         "subid" : 19,
+         "title" : "Order",
+         "type" : "integer"
+      },
+      "action" : {
+         "class" : "somi::action::Interpreter",
+         "description" : "Automation action expressions",
+         "maxLength": 131072,
+         "subid" : 17,
+         "title" : "Actions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.actions"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "Network address of the source device.",
+         "maxLength" : 1024,
+         "subid" : 3,
+         "title" : "Source",
+         "type" : "string",
+         "widget" : "somi.widgets.control.any.remote.address.condition"
+      },
+      "trigger" : {
+         "description" : "Trigger to start the automation process",
+         "enum" : [
+           "urn:somi:dicom:storage:study",
+           "urn:somi:dicom:storage:duplicate:study",
+           "urn:somi:dicom:storage:object",
+           "urn:somi:dicom:storage:duplicate:object",
+           "urn:somi:dicom:net:scp:cstore:object",
+           "urn:somi:dicom:net:scu:cstore:object",
+           "urn:somi:dicom:net:scp:cfind:request",
+           "urn:somi:dicom:net:scp:cfind:response",
+           "urn:somi:dicom:net:scp:cfind:worklist:request",
+           "urn:somi:dicom:net:scp:cfind:worklist:response",
+           "urn:somi:dicom:net:scp:cfind:ups:request",
+           "urn:somi:dicom:net:scp:cfind:ups:response",
+           "urn:somi:dicom:net:scp:cmove:request",
+           "urn:somi:dicom:net:scp:cmove:object",
+           "urn:somi:dicom:net:scp:cget:request",
+           "urn:somi:dicom:net:scp:cget:object",
+           "urn:somi:dicom:net:scpscu:cmove:association",
+           "urn:somi:hl7:net:scp:accept:message",
+           "urn:somi:hl7:net:scp:accept:ack",
+           "urn:somi:hl7:net:scp:app:message",
+           "urn:somi:hl7:net:scp:app:ack",
+           "urn:somi:hl7:net:scu:message",
+           "urn:somi:web:api:automation:request",
+           "urn:somi:schedule"
+         ],
+         "subid" : 2,
+         "title" : "Trigger",
+         "type" : "string",
+         "widget" : "somi.widgets.control.select.automation.trigger"
+      },
+      "last-start" : {
+         "format" : "date-time",
+         "description" : "Date and time of last launch",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "title" : "Last started",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "trigger",
+      "src-address",
+      "local-address",
+      "action"
+   ],
+   "title" : "automationTable",
+   "type" : "object",
+   "scope" : "somi:automation"
+}

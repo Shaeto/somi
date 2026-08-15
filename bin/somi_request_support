@@ -1,0 +1,270 @@
+#!/usr/bin/sh
+
+DEBUG=0
+REMOTE_PORT_SSH=
+REMOTE_PORT_HTTPS=
+LOCAL_PORT_SSH=22
+LOCAL_PORT_HTTPS=443
+SUPPORT_KEY=/usr/share/somi/support/client
+SERVERS=/var/lib/somi/support/servers.list
+OPTIONS=/var/lib/somi/support/support
+SSH=/usr/bin/ssh
+PIDFILE=/var/run/somi/somicall.pid
+
+function log_message {
+
+  local logfile="/var/log/somi/support.log"
+  local message=$1
+  local timestamp=$(/bin/date +"%Y-%m-%d %H:%M:%S")
+
+  echo "$timestamp - $message" >> $logfile
+  echo "$message"
+}
+
+# OUT_PORT corresponds with the "Remote binding port" value from the GUI.
+if [ -f "$OPTIONS" ] ; then
+    OUT_PORT=$(/bin/grep out_port $OPTIONS | cut -d= -f2)
+fi
+
+if [ -z "$OUT_PORT" ] ; then
+    OUT_PORT=22
+fi
+
+# If the extracted value is empty or contains anything besides digits, then use the default port.
+if [[ -z "$OUT_PORT" || "$OUT_PORT" =~ [^0-9] ]] ; then
+	OUT_PORT=22
+fi
+
+SSH_OPTIONS="-2 -o ConnectTimeout=30 -o ChallengeResponseAuthentication=no -o PasswordAuthentication=no -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o BatchMode=yes -o TCPKeepAlive=yes -o ServerAliveInterval=15"
+
+if [ $DEBUG -ne 0 ]; then
+	SSH_OPTIONS="-v $SSH_OPTIONS"
+else
+	SSH_OPTIONS="-q $SSH_OPTIONS"
+fi
+
+RETVAL=0
+
+echo_success() {
+  echo -n "["
+  echo -n $"  OK  "
+  echo -n "]"
+  echo -ne "\r"
+  return 0
+}
+
+echo_failure() {
+  echo -n "["
+  echo -n $"FAILED"
+  echo -n "]"
+  echo -ne "\r"
+  return 1
+}
+
+echo_status() {
+    if [ $RETVAL -eq 0 ]; then
+	echo_success
+    else
+	echo_failure
+    fi
+}
+
+alwayson_enabled() {
+        if [ -f "$OPTIONS" ] ; then
+            /usr/bin/grep -e "^[[:blank:]]*always_on[[:blank:]]*=[[:blank:]]*true[[:blank:]]*$" ${OPTIONS} > /dev/null 2>&1
+            if [ $? -eq 0 ] ; then
+                return 0
+            fi
+        fi
+
+        return 1
+}
+
+start() {
+	echo "Starting NS-SOMI remote support"
+
+	RETVAL=255
+	touch $PIDFILE && chown somi $PIDFILE
+
+	if [ ! -x "$SSH" ]; then
+		echo "Cannot find SSH at $SSH"
+		return 1
+	fi
+
+	for server in $(cat "$SERVERS"); do
+                echo "$server" | grep -e "^[^:]\+:[0-9]\+$" > /dev/null; ec=$?
+                if [ "$ec" -eq 0 ] ; then
+                    SERVER_OUT_NAME=$(echo $server | sed -e 's/^\([^:]\+\):.*$/\1/g')
+                    SERVER_OUT_PORT=$(echo $server | sed -e 's/^[^:]\+:\([0-9]\+\)$/\1/g')
+                else
+                    SERVER_OUT_NAME=$server
+                    SERVER_OUT_PORT=$OUT_PORT
+                fi
+
+                if [ -z "$SERVER_OUT_NAME" -o -z "$SERVER_OUT_PORT" ] ; then
+                    SERVER_OUT_NAME=$server
+                    SERVER_OUT_PORT=$OUT_PORT
+                fi
+
+		echo "Initiating an SSH connection to ${SERVER_OUT_NAME}:${SERVER_OUT_PORT}"
+
+		NAME=$(/usr/bin/somi-cli "/system/registration print section=name")
+		ENAME=$(echo $NAME | /usr/bin/base64)
+
+		SERIAL=$(/usr/bin/somi-cli "/system/serial print")
+		ESERIAL=$(echo $SERIAL | /usr/bin/base64)
+
+		# Ask the allocator to provide a port number that is available.
+		REMOTE_PORT_SSH=$(echo "$ENAME $ESERIAL" | $SSH -p $SERVER_OUT_PORT $SSH_OPTIONS -i $SUPPORT_KEY somi@$SERVER_OUT_NAME -s port_allocator)
+
+		if [ $? -eq 0 ]; then
+			if [ "$REMOTE_PORT_SSH" ]; then
+				REMOTE_PORT_HTTPS=$(( $REMOTE_PORT_SSH + 1 ))
+				echo "Allocated support port #$REMOTE_PORT_SSH ($REMOTE_PORT_HTTPS) serial $SERIAL"
+				/usr/sbin/somi_daemon --start --quiet --oknodo --pidfile $PIDFILE --background --make-pidfile --exec $SSH -- -p $SERVER_OUT_PORT $SSH_OPTIONS -i $SUPPORT_KEY -n -N -R $REMOTE_PORT_SSH:localhost:$LOCAL_PORT_SSH -R $REMOTE_PORT_HTTPS:localhost:$LOCAL_PORT_HTTPS somi@$SERVER_OUT_NAME
+				SSH_PID=$!
+				EXIT_STATUS=$?
+
+				if [ $EXIT_STATUS -eq 0 ]; then
+					log_message "Support tunnel is ready: $server:$REMOTE_PORT_SSH -> localhost:$LOCAL_PORT_SSH"
+					RETVAL=0
+					return 0
+				else
+					log_message "Failed to setup reverse forwarding $server:$REMOTE_PORT_SSH -> localhost:$LOCAL_PORT_SSH"
+					log_message "Exit code = $EXIT_STATUS"
+				fi
+			fi
+		else
+			echo "Failed to connect to ${SERVER_OUT_NAME}:${SERVER_OUT_PORT} serial $SERIAL"
+		fi
+	done
+	
+	return 5
+}
+
+stop() {
+	echo -n $"Shutting down NS-SOMI remote support: "
+	/usr/sbin/somi_daemon --stop --quiet --pidfile $PIDFILE
+
+	RETVAL=$?
+
+	[ $RETVAL -eq 0 ] && rm -f $PIDFILE
+}
+
+
+# Output PIDs of matching processes, found using pidof
+__pids_pidof() {
+	pidof -c -o $$ -o $PPID -o %PPID -x "$1" || \
+		pidof -c -o $$ -o $PPID -o %PPID -x "${1##*/}"
+}
+
+RUNNING_PORT=""
+RUNNING_PID=""
+port_running() {
+	RUNNING_PID=""
+	RUNNING_PORT=""
+	if [ -f "$PIDFILE" ] ; then
+		local line p
+		read line < "$PIDFILE"
+		for p in $line ; do
+			[ -z "${p//[0-9]/}" -a -d "/proc/$p" ] && pid="$p"
+			if [ -n "$pid" -a -f "/proc/$pid/cmdline" ]; then
+
+				/usr/bin/grep "somi\/support\/client" /proc/$pid/cmdline > /dev/null 2>&1
+				if [ $? -eq 0 ]; then
+					RUNNING_PID="$pid"
+					# Get the port number for the running support process.
+					local port=$(/usr/bin/perl -ne 'm/(\d+):localhost:22/; print $1 if $1' < /proc/$pid/cmdline)
+					RUNNING_PORT="$port"
+					return 0
+				fi
+				
+			fi
+		done
+		return 2
+	fi
+	return 1
+}
+
+status() {
+	local pid base aon
+
+	base="somi remote support"
+	pid=""
+
+	if alwayson_enabled ; then
+          aon="enabled"
+        else
+          aon="disabled"
+        fi
+	echo "Auto-reconnect is $aon"
+
+	port_running
+	if [ $? -eq 0 ] ; then
+	    echo $"${base} (pid ${RUNNING_PID}) is running..."
+	    if [ -n "$RUNNING_PORT" ] ; then
+		echo "The allocated support number is ${RUNNING_PORT}."
+	    else
+		echo "Couldn't get the allocated port number."
+	    fi
+	    return 0
+	elif [ $? -eq 1 ] ; then
+	    echo $"${base} is stopped"
+	    return 1
+	else
+	    echo $"${base} dead but pid file exists"
+	    return 1
+	fi
+
+	return 1 # "Program is stopped"
+}
+
+condrestart() {
+    local pid base
+    base="somi remote support"
+
+    if alwayson_enabled || [ -f $PIDFILE ] ; then
+	port_running
+	if [ $? -ne 0 ] ; then
+	    stop
+	    echo_status
+	    start
+	    echo_status
+	    log_message "Support tunnel has been restarted"
+	fi
+    fi
+    return 0
+}
+
+case "$1" in
+  start)
+	start
+	echo_status
+	echo
+	;;
+  stop)
+	stop
+	echo_status
+	echo
+	;;
+  restart|reload)
+	stop
+	echo_status
+	echo
+	start
+	echo_status
+	echo
+	;;
+  condrestart)
+	condrestart
+	;;
+  status)
+	status
+	RETVAL=$?
+	;;
+  *)
+	echo $"Usage: $0 {start|stop|restart|status}"
+	exit 1
+esac
+
+exit $RETVAL

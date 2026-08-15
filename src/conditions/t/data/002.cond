@@ -1,0 +1,4 @@
+# сравнение текстового представления документа контекста
+CONTEXT["storage.name"] == "default"
+# регулярное выражение
+AND CONTEXT["storage.name"] =~ /^def.*$/

@@ -1,0 +1,125 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/incomingCallTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "cid",
+      "started",
+      "caller",
+      "callee",
+      "type",
+      "status"
+   ],
+   "description" : "Incoming Call Table",
+   "list" : [
+      "cid",
+      "started",
+      "caller",
+      "callee",
+      "type",
+      "status"
+   ],
+   "order" : [
+      "cid",
+      "started",
+      "caller",
+      "callee",
+      "type",
+      "status"
+   ],
+   "properties" : {
+      "cid" : {
+         "readAllowed" : true,
+         "type" : "string",
+         "format" : "uint64",
+         "title" : "CID",
+         "description" : "Connection Identifier"
+      },
+      "caller" : {
+         "readAllowed" : true,
+         "description" : "Client address",
+         "maxLength" : 1024,
+         "title" : "Client Address",
+         "type" : "string"
+      },
+      "callee" : {
+         "readAllowed" : true,
+         "description" : "Service address",
+         "maxLength" : 1024,
+         "title" : "Service Address",
+         "type" : "string"
+      },
+      "started" : {
+         "readAllowed" : true,
+         "description" : "Connection beginning date/time",
+         "format" : "time-stamp",
+         "title" : "Started",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "type" : {
+         "readAllowed" : true,
+         "description" : "Request type",
+         "enum" : [
+           "urn:somi:dicom:net",
+           "urn:somi:hl7:net"
+         ],
+         "title" : "Type",
+         "type" : "string"
+      },
+      "protocol_details" : {
+         "readAllowed" : true,
+         "description" : "Communication protocol details",
+         "maxLength" : 512,
+         "title" : "Protocol",
+         "type" : "string"
+      },
+      "description" : {
+         "readAllowed" : true,
+         "description" : "Description of the current action or data",
+         "maxLength" : 1024,
+         "title" : "Description",
+         "type" : "string"
+      },
+      "objects_expected" : {
+         "readAllowed" : true,
+         "type" : "string",
+         "format" : "uint64",
+         "title" : "Objects expected",
+         "description" : "Expected number of objects"
+      },
+      "objects_processed" : {
+         "readAllowed" : true,
+         "type" : "string",
+         "format" : "uint64",
+         "title" : "Objects processed",
+         "description" : "Processed number of objects"
+      },
+      "data_expected" : {
+         "readAllowed" : true,
+         "type" : "string",
+         "format" : "uint64",
+         "title" : "Data expected",
+         "description" : "Expected amount of data",
+         "units" : "bytes"
+      },
+      "data_processed" : {
+         "readAllowed" : true,
+         "type" : "string",
+         "format" : "uint64",
+         "title" : "Data processed",
+         "description" : "Processed amount of data",
+         "units" : "bytes"
+      },
+      "status" : {
+         "readAllowed" : true,
+         "description" : "Request execution status",
+         "maxLength" : 255,
+         "title" : "Status",
+         "type" : "string"
+      }
+   },
+   "memOnly" : true,
+   "title" : "incomingCallTable",
+   "type" : "object",
+   "scope" : "somi:stat"
+}

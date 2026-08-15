@@ -1,0 +1,197 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/oauthAccessTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "access_token",
+      "refresh_token",
+      "auth_id",
+      "auth_role",
+      "scopes",
+      "auth_name"
+   ],
+   "description" : "OAuth Access Table",
+   "list" : [
+      "client_id",
+      "auth_id",
+      "auth_role",
+      "issuer",
+      "access_token",
+      "issued",
+      "expires",
+      "refresh_token",
+      "rt_issued",
+      "rt_expires"
+   ],
+   "order" : [
+      "client_id",
+      "auth_id",
+      "auth_role",
+      "auth_addr",
+      "issuer",
+      "access_token",
+      "issued",
+      "expires",
+      "refresh_token",
+      "rt_issued",
+      "rt_expires",
+      "scopes",
+      "preferred_username",
+      "auth_name",
+      "auth_email",
+      "auth_locale"
+   ],
+   "properties" : {
+      "access_token" : {
+         "readAllowed" : true,
+         "description" : "Access token",
+         "init" : "guid",
+         "maxLength" : 1024,
+         "title" : "Access token",
+         "type" : "string"
+      },
+      "refresh_token" : {
+         "readAllowed" : true,
+         "description" : "Refresh token",
+         "init" : "guid",
+         "maxLength" : 1024,
+         "title" : "Refresh token",
+         "type" : "string"
+      },
+      "client_id" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Client application identifier",
+         "maxLength" : 1024,
+         "title" : "Client ID",
+         "type" : "string"
+      },
+      "auth_id" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication identifier",
+         "maxLength" : 1024,
+         "title" : "Auth ID",
+         "type" : "string"
+      },
+      "auth_addr" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication address",
+         "maxLength" : 1024,
+         "title" : "Auth Address",
+         "type" : "string"
+      },
+      "expires" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Token expiration date/time",
+         "format" : "time-stamp",
+         "title" : "Expires",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "issued" : {
+         "default" : 0,
+         "description" : "Access token issue date/time",
+         "format" : "time-stamp",
+         "readAllowed" : true,
+         "init" : "time",
+         "title" : "Issued",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "issuer" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Tokens issuer name",
+         "maxLength" : 1024,
+         "title" : "Issuer",
+         "type" : "string"
+      },
+      "rt_expires" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Refresh token expiration date/time",
+         "format" : "time-stamp",
+         "title" : "Expires",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "rt_issued" : {
+         "default" : 0,
+         "description" : "Refresh token issue date/time",
+         "format" : "time-stamp",
+         "readAllowed" : true,
+         "init" : "time",
+         "title" : "Issued",
+         "type" : "integer",
+         "units" : "seconds"
+      },
+      "scopes" : {
+         "description" : "Assigned access roles",
+         "maxContains": 256,
+         "items" : {
+             "class" : "somi::access::Scope",
+             "maxLength" : 256,
+             "type" : "string"
+         },
+         "title" : "Roles",
+         "type" : "array",
+         "widget" : "somi.widgets.control.roles"
+      },
+      "auth_role" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication role",
+         "maxLength" : 256,
+         "title" : "Auth Role",
+         "type" : "string"
+      },
+      "auth_name" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication name",
+         "maxLength" : 256,
+         "title" : "Auth Name",
+         "type" : "string"
+      },
+      "auth_email" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Auth email",
+         "maxLength" : 256,
+         "title" : "E-Mail",
+         "type" : "string"
+      },
+      "auth_locale" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication preferred language and region settings",
+         "maxLength" : 32,
+         "title" : "Language",
+         "type" : "string"
+      },
+      "preferred_username" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "User name",
+         "maxLength" : 256,
+         "title" : "User name",
+         "type" : "string"
+      }
+   },
+   "memOnly" : true,
+   "required" : [
+     "expires",
+     "rt_expires",
+     "auth_id",
+     "scopes"
+   ],
+   "uniqueKeys": [
+     "access_token",
+     "refresh_token"
+   ],
+   "title" : "accessTokenTable",
+   "type" : "object",
+   "scope" : "somi:auth:token"
+}

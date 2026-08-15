@@ -1,0 +1,63 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use Getopt::Long;
+use Mojo::Log;
+use SOMI::Const;
+use SOMI::Metrics;
+use Time::HiRes qw( clock_gettime CLOCK_MONOTONIC );
+
+my ( $log_path, $log_level ) = ( SOMI::Const::METRICS_LOG_FILE, 'warn' );
+
+my $debug;
+
+# fetch and validate command line parameters
+
+GetOptions( 'debug' => \$debug );
+
+if ($debug) {
+    $log_path  = '';
+    $log_level = 'debug';
+}
+
+my $metrics_last_run = 0;
+
+mkdir SOMI::Const::STASH_PATH unless -d SOMI::Const::STASH_PATH;
+
+# application termination trigger
+my $cancelled = 0;
+
+$SIG{INT}  = \&signal_handler;
+$SIG{TERM} = \&signal_handler;
+
+sub signal_handler {
+    warn "Caught a signal $!";
+    $cancelled = 1;
+}
+
+while ( !$cancelled ) {
+    sleep(3);
+
+    my $current_time = clock_gettime(CLOCK_MONOTONIC);
+
+    if ( abs( $current_time - $metrics_last_run ) > 1 * 60 ) {
+        my $log = Mojo::Log->new( path => $log_path, level => $log_level );
+        $log->format(
+            sub {
+                '[' . POSIX::strftime( "%Y-%m-%d %H:%M:%S", localtime(shift) ) . '] [' . shift() . '] ' . join "\n", @_, '';
+            }
+        );
+        my $metrics = SOMI::Metrics->new( { log => $log, stage => 'metrics' } );
+
+        if ($metrics) {
+            my $result = $metrics->run();
+            $metrics_last_run = clock_gettime(CLOCK_MONOTONIC);
+
+            undef $metrics;
+        }
+    }
+}

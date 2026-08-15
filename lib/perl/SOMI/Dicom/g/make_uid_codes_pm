@@ -1,0 +1,146 @@
+#!/usr/bin/perl
+
+# внимание это очень важный скрипт - менять очень аккуратно!
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+use List::Util qw(min);
+use YAML::XS;
+
+require "./Prop.pm";
+
+my $mapping;
+{
+    no warnings qw(once);
+    $mapping = \%SOMI::Dicom::UID::Prop::Mapping;
+}
+
+# структуры относящиеся к словарю коротких кодов UID
+my ($uid_codes, $code_uids, $uid_codes_filename, $uid_codes_updated) = (undef, undef, 'somi_uid_codes.yaml', 0);
+
+print <<EOF;
+package SOMI::Dicom::UID::Code;
+
+use strict;
+use warnings;
+
+EOF
+
+print "\n";
+print '# Этот файл сгенерирован автоматически [' . strftime( "%d-%m-%Y %H:%M:%S", localtime ) . "]\n";
+print "\n";
+
+print "# Таблица соответствия коротких кодов используемых в СОМИ и DICOM UID\n";
+print 'our %Somi = (' . "\n";
+
+sub compare_uids {
+  my $a = shift;
+  my $b = shift;
+
+  my @aa = split(/\./, $a);
+  my @bb = split(/\./, $b);
+
+  my $size_aa = scalar(@aa);
+  my $size_bb = scalar(@bb);
+  my $size = min($size_aa, $size_bb);
+
+  for (my $i = 0; $i < $size; $i++) {
+    my $c = $aa[$i] <=> $bb[$i];
+    return $c unless $c == 0;
+  }
+  return $size_aa <=> $size_bb;
+}
+
+# грузим словарь коротких кодов назначенных каждому UID
+eval {
+  $uid_codes = YAML::XS::LoadFile $uid_codes_filename;
+};
+
+if (!defined($uid_codes)) {
+  $uid_codes = {};
+  $code_uids = {};
+  print STDERR "initialized empty UID short codes dictionary\n";
+} elsif (ref($uid_codes) ne 'HASH') {
+  die "Invalid content in $uid_codes_filename file (expect HASH of UID/code)";
+} else {
+  $code_uids = {};
+  foreach (keys %$uid_codes) {
+    $code_uids->{$uid_codes->{ $_ }} = $_;
+  }
+}
+
+# массив используемый для сортировки идентификаторов при выдаче результата
+# чтобы избежать случайных перестановок в коде
+my @uids  = sort { compare_uids($a, $b) } keys(%$mapping);
+# сортированный список определяющий приоритет генерации идентификаторов
+my @gen_uids = sort {
+  my $ga = $mapping->{$a}->{ uidType } eq 'TransferSyntax' ? '' : $mapping->{$a}->{ uidType };
+  my $gb = $mapping->{$b}->{ uidType } eq 'TransferSyntax' ? '' : $mapping->{$b}->{ uidType };
+  return ($ga cmp $gb) || compare_uids($a, $b);
+} keys(%$mapping);
+# словарь букв из которых состоит код - НЕ ТРОГАТЬ!!!
+my @alphabet = ('0' .. '9', 'a' .. 'z', 'A' .. 'Z');
+
+# получение или генерация нового короткого кода для UID
+sub get_short_code {
+  my $uid = shift;
+
+  # код уже есть, отлично!
+  return $uid_codes->{ $uid } if exists($uid_codes->{ $uid });
+
+  # находим минимально возможный код простым перебором - тут можно
+  my ($code, $ccode) = (-1, '');
+  do {
+    $code++;
+    my $c = $code;
+    $ccode = '';
+    do {
+      $ccode = $alphabet[$c % scalar(@alphabet)] . $ccode;
+
+      my $quot = 0;
+      while ($c >= scalar(@alphabet)) {
+        $c -= scalar(@alphabet);
+        $quot++;
+      }
+      $c = $quot - 1;
+    } while ($c >= 0);
+  } while (exists($code_uids->{$ccode}));
+
+  $uid_codes->{ $uid } = $ccode;
+  $code_uids->{ $ccode } = $uid;
+
+  $uid_codes_updated = 1;
+
+  return $ccode;
+}
+
+# таблица результатов генерации
+my %codes;
+
+# генерируем короткий код для каждого UID
+foreach (@gen_uids) {
+  $codes{$_} = get_short_code $_;
+}
+
+my $first = 1;
+
+for ( my $i = 0 ; $i < @uids ; $i++ ) {
+    my $uid = $uids[$i];
+    my $code = $codes{$uid};
+
+    print ",\n" unless $first;
+    $first = 0;
+    print "\t'$uid' => '$code'";
+}
+print "\n";
+
+print ");\n";
+
+print "\n1;\n";
+
+if ($uid_codes_updated) {
+  YAML::XS::DumpFile $uid_codes_filename, $uid_codes;
+  print STDERR "UID/code dictionary file $uid_codes_filename was updated!!!\n";
+}

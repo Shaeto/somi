@@ -1,0 +1,23 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use SOMI::Lib;
+
+use SOMI::Const;
+use SOMI::Alerts;
+
+my ($alert_uid) = @ARGV;
+
+die "Need alert uid!" unless defined $alert_uid && length $alert_uid;
+
+my $stash_path = "/tmp/$alert_uid.stash";
+mkdir $stash_path;
+die "Failed to create stash folder $stash_path!" unless -d $stash_path;
+
+my $alerts = SOMI::Alerts->new( { log => Mojo::Log->new(), stash_path => $stash_path, config_file => "$alert_uid.xml" } );
+
+die "Failed to load workers from $alert_uid.xml!" unless defined $alerts;
+
+$alerts->run();

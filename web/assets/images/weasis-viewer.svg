@@ -1,0 +1,9 @@
+<svg width="16" height="16" fill="currentColor" preserveAspectRatio="xMinYMin meet" viewBox="0 0 16 16" xmlns="http://www.w3.org/2000/svg">
+ <g fill="none" stroke="currentColor" stroke-width="1.2299px">
+  <path id="e1_rectangle" d="m0.61495 6.0091v-4.5182c0-0.48528 0.3969-0.87595 0.8899-0.87595h4.4903"/>
+  <path id="e2_rectangle" d="m10.005 0.61495h4.4903c0.493 0 0.8899 0.39067 0.8899 0.87595v4.5182"/>
+  <path id="e3_rectangle" d="m5.9952 15.385h-4.4903c-0.493 0-0.8899-0.39067-0.8899-0.87595v-4.5182"/>
+  <path id="e4_rectangle" d="m15.385 9.9908v4.5182c0 0.48528-0.3969 0.87595-0.8899 0.87595h-4.4903"/>
+  <path d="m2.5173 4.4808 3.8714 7.3892 3.6275-7.1812-3.8391-0.020756 3.4299 7.1272 3.8352-7.3233" fill="none" stroke-linejoin="round" stroke-width="1.23"/>
+ </g>
+</svg>

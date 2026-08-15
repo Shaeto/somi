@@ -1,0 +1,3 @@
+# текст сценария использованный для формировани исходного 002_inp.ctx
+# команда: cat 002_inp.ctx.act | ../../../../build/src/actions/somi_run_action -ocs > 002_inp.ctx
+CREATE CONTEXT["storage.name"] = "default"

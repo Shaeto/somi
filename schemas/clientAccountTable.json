@@ -1,0 +1,93 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/clientAccountTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "auditor" : "somi::props::Auditors::ClientAccount",
+   "confirmation" : [
+      "id"
+   ],
+   "description" : "OAuth client accounts",
+   "list" : [
+      "id",
+      "enabled",
+      "last-sign-in"
+   ],
+   "order" : [
+      "uid",
+      "id",
+      "secret",
+      "enabled",
+      "comment",
+      "last-sign-in",
+      "last-secret-change"
+   ],
+   "properties" : {
+      "uid" : {
+         "description" : "Entry unique identifier",
+         "init" : "guid",
+         "maxLength" : 128,
+         "readAllowed" : true,
+         "subid" : 1,
+         "title" : "UID",
+         "type" : "string"
+      },
+      "id" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Client identifier",
+         "maxLength" : 255,
+         "minLength" : 1,
+         "title" : "Client ID",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : true,
+         "description" : "Client account enable status",
+         "title" : "Enabled",
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "secret" : {
+         "class" : "somi::crypto::PBKDF2_HMAC_String",
+         "description" : "Client secret",
+         "help" : "Leave the secret empty to keep it unchanged.",
+         "minLength" : 32,
+         "maxLength" : 64,
+         "title" : "Secret",
+         "type" : "string",
+         "createAllowed" : true,
+         "writeAllowed" : true,
+         "widget" : "somi.widgets.control.client_secret"
+      },
+      "last-sign-in" : {
+         "default" : 0,
+         "description" : "Client account last sign-in date",
+         "format": "date-time",
+         "readAllowed" : true,
+         "title" : "Last Sign-In",
+         "type" : "string"
+      },
+      "last-secret-change" : {
+         "default" : 0,
+         "description" : "Client account last secret change date",
+         "format": "date-time",
+         "readAllowed" : true,
+         "title" : "Last secret change",
+         "type" : "string"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "title" : "Comment",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "id"
+   ],
+   "uniqueKeys" : [
+      "id"
+   ],
+   "title" : "Client accounts",
+   "type" : "object",
+   "scope" : "somi:identity:client"
+}

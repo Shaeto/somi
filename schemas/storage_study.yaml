@@ -1,0 +1,150 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://somi.novoscript.ru/schemas/storage_study.yaml"
+description: "Container for the SOMI DICOM study schemas definition"
+
+$defs:
+  StudyCommitStatus:
+    type: integer
+    description: "Status of the dicom commitment request"
+    default: 0
+    oneOf:
+      - const: 0
+        description: "No commitment request was sent"
+      - const: 1
+        description: "Commitment request is sending now"
+      - const: 2
+        description: "The study data is fully stored"
+      - const: 3
+        description: "Partially confirmed data commitment"
+      - const: 4
+        description: "Failed to confirm data commitment"
+
+  StudyCompletenessStatus:
+    description: "Study completeness status"
+    type: integer
+    default: 0
+    oneOf:
+      - const: 0
+        description: "Study is not complete"
+      - const: 1
+        description: "Study is complete"
+
+  StudyOnHoldStatus:
+    description: "Study 'On Hold' status"
+    type: integer
+    default: 0
+    oneOf:
+      - const: 0
+        description: "Study is not 'on hold'"
+      - const: 1
+        description: "Study is 'on hold'"
+      - const: 2
+        description: "Study is 'on automatic hold'"
+
+  StudySendStatus:
+    type: integer
+    description: "Status of the study sending"
+    default: 0
+    oneOf:
+      - const: 0
+        description: "Study has not yet been sent"
+      - const: 1
+        description: "Study sending in progress"
+      - const: 2
+        description: "Study has been fully sent"
+      - const: 3
+        description: "Study has been partially sent"
+      - const: 4
+        description: "Failed to send study"
+
+  ConnectionInfo:
+    type: object
+    properties:
+      cid:
+        type: string
+        format: uint64
+        description: Connection Identifier
+      caller:
+        type: string
+        format: url
+        description: Address of the caller
+      callee:
+        type: string
+        format: url
+        description: Address of the callee
+      t1:
+        type: string
+        format: uint64
+        description: Unix time of the connection started
+        x-units: milliseconds
+      t2:
+        type: string
+        format: uint64
+        description: Unix time of the connection finished
+        x-units: milliseconds
+
+  ObjectReceiveInfo:
+    type: object
+    required:
+      - sop
+      - xfr
+    properties:
+      cid:
+        type: string
+        format: uint64
+        description: Network Connection Identifier.
+          Reference to the network connection that was used to receive this object
+      t1:
+        type: string
+        format: uint64
+        description: Unix time the object began to be received
+        x-units: milliseconds
+      t2:
+        type: string
+        format: uint64
+        description: Unix time the object was received completely
+        x-units: milliseconds
+      t3:
+        type: string
+        format: uint64
+        description: Unix time the object began to be registered
+        x-units: milliseconds
+      s1:
+        type: string
+        format: uint64
+        description: The object size
+        x-units: bytes
+      xfr:
+        type: string
+        description: Uniquely identifies the Transfer Syntax used to encode
+          the object.
+      sop:
+        type: string
+        description: Uniquely identifies the SOP Class. Content of the DICOM
+          Tag (0008,0016)
+
+  ObjectSendInfo:
+    type: object
+    properties:
+      cid:
+        type: string
+        description: Connection Identifier. Reference to the
+          network connection that was used to send this object
+      t1:
+        type: string
+        format: uint64
+        description: Unix time the object began to be sent
+        x-units: milliseconds
+      t2:
+        type: string
+        format: uint64
+        description: Unix time the object finished to be sent
+        x-units: milliseconds
+      s1:
+        type: string
+        format: uint64
+        description: The amount of data transferred
+        x-units: bytes
+      xfr:
+        type: string
+        description: The Transfer Syntax used

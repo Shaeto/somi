@@ -1,0 +1,141 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+$id: "https://somi.novoscript.ru/schemas/common.yaml"
+description: Container for the SOMI common schemas definition
+
+$defs:
+  ResourceIdentifier:
+    type: object
+    required:
+      - urn
+    properties:
+      urn:
+        type: string
+        description: the resource URN (RFC 8141)
+        example: 'urn:somi:resource'
+
+  ResourceDateTime:
+    type: object
+    required:
+      - created
+    properties:
+      created:
+        type: string
+        format: date-time
+        description: creation date ISO 8601
+      updated:
+        type: string
+        format: date-time
+        description: modification date ISO 8601
+
+  SuccessMessage:
+    properties:
+      status:
+        properties:
+          code:
+            maximum: 209
+            minimum: 200
+            type: integer
+          details:
+            type: string
+          id:
+            type: string
+          message:
+            type: string
+        required:
+          - message
+          - code
+        type: object
+    required:
+      - status
+    type: object
+
+  ErrorMessage:
+    oneOf:
+      - properties:
+          error:
+            properties:
+              code:
+                maximum: 600
+                minimum: 400
+                type: integer
+              details:
+                type: string
+              id:
+                type: string
+              message:
+                type: string
+            required:
+              - message
+              - code
+            type: object
+        required:
+          - error
+        type: object
+      - properties:
+          errors:
+            items:
+              properties:
+                code:
+                  maximum: 600
+                  minimum: 100
+                  type: integer
+                details:
+                  type: string
+                id:
+                  type: string
+                message:
+                  type: string
+              required:
+                - message
+                - code
+              type: object
+            type: array
+        required:
+          - errors
+        type: object
+
+  DocumentMeta:
+    $ref: '#/$defs/ResourceDateTime'
+
+  DocumentContent:
+    type: object
+    oneOf:
+      - required:
+        - mimeType
+        - url
+      - required:
+        - mimeType
+        - content
+    properties:
+      mimeType:
+        type: string
+        description: the document mime type
+        example: application/hl7-v2
+      url:
+        type: string
+        description: the document location with RFC 2397 supported
+        example: 'data:application/hl7-v2,MSH|^~\\&|TEST|DATA|MSG'
+      content:
+        oneOf:
+          - type: string
+            format: byte
+            description: the document data base64 encoded
+          - type: object
+            additionalProperties: true
+            description: arbitrary object
+
+  Document:
+    allOf:
+      - $ref: '#/$defs/ResourceIdentifier'
+      - $ref: '#/$defs/DocumentMeta'
+      - $ref: '#/$defs/DocumentContent'
+
+  DocumentMetaResponse:
+    allOf:
+      - $ref: '#/$defs/ResourceIdentifier'
+      - $ref: '#/$defs/DocumentMeta'
+
+  DocumentContentResponse:
+    allOf:
+      - $ref: '#/$defs/DocumentMetaResponse'
+      - $ref: '#/$defs/DocumentContent'

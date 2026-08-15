@@ -1,0 +1,313 @@
+#!/usr/bin/perl
+# NS-SOMI
+# universal dicom files finder
+#
+# changelog:
+#
+# version 0.1
+# - first working release
+#
+# version 0.2
+# - added --key-ignore-case
+
+use strict;
+use warnings;
+
+use threads ( 'yield', 'exit' => 'threads_only' );
+use threads::shared;
+use Time::HiRes qw(usleep nanosleep);
+use File::Find;
+
+use Getopt::Long;
+use Pod::Usage;
+
+use SOMI::Lib;
+
+use SOMI::Dicom;
+
+my $help;
+my $verbose;
+my @directory;
+my @pattern;
+my @key;
+my @ikey;
+my $command;
+my $parallel_scan;
+my $stop_parse_after;
+
+# Get command-line options.
+GetOptions(
+    'help|?'                 => \$help,
+    'verbose|v'              => \$verbose,
+    'scan-directory|sd:s'    => \@directory,
+    'scan-pattern|sp:s'      => \@pattern,
+    'key|k:s'                => \@key,
+    'key-ignore-case|ki:s'   => \@ikey,
+    'stop-parse-after|spa:s' => \$stop_parse_after,
+    'command|c:s'            => \$command,
+    'parallel-scan|ps:s'     => \$parallel_scan
+);
+
+pod2usage(1) if $help;
+pod2usage()  if scalar(@ARGV);
+
+# application termination trigger
+my $cancelled : shared = 0;
+
+$SIG{INT}  = \&signal_handler;
+$SIG{TERM} = \&signal_handler;
+
+sub signal_handler {
+    warn "Caught a signal $!";
+    $cancelled = 1;
+}
+
+sub scanner {
+    my $path     = shift;
+    my $patterns = shift;
+    my $keys     = shift;
+    my $cmd      = shift;
+
+    return unless -d $path;
+
+    eval {
+        find(
+            {
+                wanted => sub {
+                    return if -d $File::Find::name;
+
+                    die "Cancelled" if $cancelled;
+
+                    # in no_chdir mode wanted sub gets full path, so, strip directory
+                    my $cfn = substr $File::Find::name, length($File::Find::dir);
+
+                    # match file name using provided pattern(s)
+                    my $pmatch = 0;
+                    foreach my $p ( @{$patterns} ) {
+                        if ( length($p) && $cfn =~ $p ) {
+                            $pmatch = 1;
+                            last;
+                        }
+                    }
+                    return unless $pmatch;
+
+                    # open and validate dicom file
+                    my $dcm = SOMI::Dicom::DcmFile->new($File::Find::name);
+                    if ( defined($dcm) ) {
+                        my $matched = 1;
+                        foreach my $k ( keys %{$keys} ) {
+                            my $e = $dcm->dataset->find($k);
+                            if ( defined($e) ) {
+                                my $v = $e->getValue;
+                                if ( exists $keys->{$k}->{string} ) {
+                                    if ( exists $keys->{$k}->{'ignore-case'} ) {
+                                        if ( uc($v) ne $keys->{$k}->{string} ) {
+                                            $matched = 0;
+                                            last;
+                                        }
+                                    }
+                                    else {
+                                        if ( $v ne $keys->{$k}->{string} ) {
+                                            $matched = 0;
+                                            last;
+                                        }
+                                    }
+                                }
+                                else {
+                                    my $r = $keys->{$k}->{regexp};
+                                    if ( exists $keys->{$k}->{'ignore-case'} ) {
+                                        if ( $v !~ /$r/i ) {
+                                            $matched = 0;
+                                            last;
+                                        }
+                                    }
+                                    else {
+                                        if ( $v !~ /$r/ ) {
+                                            $matched = 0;
+                                            last;
+                                        }
+                                    }
+                                }
+                            }
+                            else {
+                                $matched = 0;
+                            }
+                        }
+                        $dcm = undef;
+                        if ( length($cmd) ) {
+                            if ($matched) {
+                                my $file_name = $File::Find::name;
+                                my $rcmd      = $cmd;
+                                $file_name =~ s/\.[^.]+$//;
+                                if ( length($file_name) && !-d $file_name ) {
+                                    $rcmd =~ s/\$matched\-file\-no\-ext/$file_name/g;
+                                }
+                                $file_name = $File::Find::name;
+                                $rcmd =~ s/\$matched\-file/$file_name/g;
+                                print "executing command: $rcmd\n";
+                                system($rcmd);
+                            }
+                        }
+                        else {
+                            print $File::Find::name . "\n" if $matched;
+                        }
+                    }
+                    else {
+                        print STDERR $File::Find::name . " is not a dicom file\n";
+                    }
+                },
+                follow_skip => 2,
+                follow      => 1,
+                no_chdir    => 1
+            },
+            $path
+        );
+    };
+}
+
+if ( defined($stop_parse_after) && length($stop_parse_after) ) {
+    if ( $stop_parse_after =~ /^\(([[:xdigit:]]+),([[:xdigit:]]+)\)$/ ) {
+        SOMI::Dicom::dcmStopParsingAfterElement( hex "0x$1", hex "0x$2" );
+    }
+    else {
+        warn("Wrong argument for --stop-parse-after: $stop_parse_after");
+        exit(1);
+    }
+}
+
+# if no input folders provided lets use current
+push( @directory, '.' ) if scalar(@directory) == 0;
+
+my $nkeys = {};
+
+# parse keys
+foreach my $k (@key) {
+    if ( $k =~ /^([^=]+)=([^~].+)$/ ) {
+        $nkeys->{$1} = { string => $2 };
+    }
+    elsif ( $k =~ /^([^=]+)=~(.+)$/ ) {
+        $nkeys->{$1} = { regexp => $2 };
+    }
+    else {
+        warn("Wrong argument for --key: $k");
+        exit(2);
+    }
+}
+
+foreach my $k (@ikey) {
+    if ( $k =~ /^([^=]+)=([^~].+)$/ ) {
+        $nkeys->{$1} = { string => uc($2), 'ignore-case' => 1 };
+    }
+    elsif ( $k =~ /^([^=]+)=~(.+)$/ ) {
+        $nkeys->{$1} = { regexp => $2, 'ignore-case' => 1 };
+    }
+    else {
+        warn("Wrong argument for --key-ignore-case: $k");
+        exit(2);
+    }
+}
+
+my @workers;
+
+# application main loop
+while ( !$cancelled ) {
+    if ( scalar(@workers) == 0 || $parallel_scan ) {
+        my $dir = shift(@directory);
+
+        if ( defined($dir) ) {
+
+            # run new instance of scanning thread
+            push @workers, threads->create( \&scanner, $dir, \@pattern, $nkeys, $command );
+        }
+        else {
+            if ( scalar(@workers) == 0 ) {
+
+                # it is time to exit
+                last;
+            }
+        }
+    }
+
+    # Give other threads a chance to run (not necessary actually)
+    yield();
+
+    my @delList;
+    foreach my $index ( 0 .. $#workers ) {
+        if ( !$workers[$index]->is_running ) {
+            $workers[$index]->join;
+            push @delList, $index;
+        }
+    }
+    if ( scalar(@delList) ) {
+        splice @workers, $_, 1 for reverse @delList;
+    }
+    usleep(500000);
+}
+
+# wait for the threads termination
+while ( my $worker = shift(@workers) ) {
+    $worker->join;
+}
+
+__END__
+
+=head1 NAME
+
+somi_find_dicom - Universal dicom file finder
+
+=head1 SYNOPSIS
+
+somi_find_dicom [options]
+
+ general options:
+    -help            brief help message
+    -verbose         verbose mode, print processing details
+
+ input files:
+    -sd    --scan-directory       [d]irectory: string
+                                  path to directory containing input files
+    -sp    --scan-pattern         [p]attern: string
+                                  for filename matching (regular expression!)
+
+ workflow:
+    -ps    --parallel-scan        scan input directories in parallel
+    -spa   --stop-parse-after     [k]ey: (gggg,eeee)
+                                  do not parse dicom file after this element
+
+ data matching:
+    -k     --key                  [k]ey: (gggg,eeee)="str", path or dict. name="str"
+                                  where str is a simple string
+                                  [k]ey: (gggg,eeee)=~"str", path or dict. name=~"str"
+                                  where str is an regular expression
+    -ki    --key-ignore-case      same as --key but ignore case sensitive
+
+ data processing:
+    -c     --command              path to application
+
+=head1 OPTIONS
+
+=over 8
+
+=item B<-help>
+
+Print a brief help message and exits.
+
+=item B<--key>
+
+Match content of dicom field with provided string or regular expression.
+
+=item B<--key-ignore-case>
+
+Match content of dicom field with provided string or regular expression, ignore case sensitive.
+
+=item B<--command>
+
+Run provided application for every found dicom file. String can contain $matched-file and/or $matched-file-no-ext.
+
+=back
+
+=head1 DESCRIPTION
+
+B<This program> will scan the given directory(ies) and print dicom file name(s) matching provided pattern
+
+=cut

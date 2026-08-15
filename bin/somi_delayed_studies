@@ -1,0 +1,87 @@
+#!/usr/bin/perl
+
+use SOMI::Lib;
+
+use DBI;
+use SOMI::Model::Storages;
+use SOMI::Utils::Parser;
+
+use warnings;
+use strict;
+
+use DateTime;
+use DateTime::TimeZone;
+
+our $LocalTZ = DateTime::TimeZone->new( name => 'local' );
+
+sub my_datetime {
+    my $t = shift;
+
+    return '--/--/--' unless $t;
+
+    my $dt = DateTime->from_epoch( epoch => $t, time_zone => $LocalTZ );
+
+    return $dt->strftime('%Y-%m-%d %T');
+}
+
+my $driver   = "SQLite";
+my $database = SOMI::Const::VAR_LIB_PATH . "/memcache.db";
+
+my $dsn      = "DBI:$driver:dbname=$database";
+my $userid   = "";
+my $password = "";
+my $dbh      = DBI->connect( $dsn, $userid, $password, { RaiseError => 1 } )
+  or die $DBI::errstr;
+
+my $stmt =
+  qq(SELECT key, value from MEMCACHE where value like '%reqname=%' and value like '%refuid=%' and value not like '%hasvalue=1%';);
+my $sth = $dbh->prepare($stmt);
+my $rv  = $sth->execute() or die $DBI::errstr;
+if ( $rv < 0 ) {
+    print $DBI::errstr;
+}
+
+my $reqs = {};
+
+while ( my @row = $sth->fetchrow_array() ) {
+    my $h = SOMI::Utils::Parser::alist_to_hash( $row[1] );
+
+    if ($h) {
+        my $refuid = $h->{refuid};
+        my $study  = $h->{study};
+
+        if ( defined($refuid) && defined($study) ) {
+            $reqs->{$refuid} = $h;
+        }
+    }
+}
+
+print "Found " . scalar( keys %{$reqs} ) . " delayed studies waiting for external data\n";
+
+$dbh->disconnect();
+
+my $x;
+my $prev_storage = "";
+
+foreach my $value ( sort { $a->{created} <=> $b->{created} } values %{$reqs} ) {
+    my $refuid  = $value->{refuid};
+    my $storage = $value->{storage};
+    my $study   = $value->{study};
+    my $created = $value->{created};
+
+    if ( !$x || $prev_storage ne $storage ) {
+        $x = SOMI::Model::Storages::load_storage($storage);
+    }
+
+    print my_datetime($created) . ":$storage:$study refuid=$refuid";
+
+    my $s;
+
+    $s = $x->study($study) if $x;
+    if ($s) {
+        print " patname '" . $s->patient->name . "' patid '" . $s->patient->id . "' accnum  '" . $s->accnum . "'\n";
+    }
+    else {
+        print " offline\n";
+    }
+}

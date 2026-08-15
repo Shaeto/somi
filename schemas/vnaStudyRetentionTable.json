@@ -1,0 +1,105 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/vnaStudyRetentionTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "confirmation" : [
+      "name",
+      "src-address",
+      "local-address",
+      "storage-name",
+      "enabled",
+      "period"
+   ],
+   "description" : "",
+   "list" : [
+      "name",
+      "src-address",
+      "local-address",
+      "storage-name",
+      "condition",
+      "enabled",
+      "period"
+   ],
+   "order" : [
+      "name",
+      "src-address",
+      "local-address",
+      "storage-name",
+      "condition",
+      "period",
+      "enabled",
+      "comment"
+   ],
+   "properties" : {
+      "condition" : {
+         "class" : "somi::condition::Interpreter",
+         "description" : "The VNA condition expression.",
+         "maxLength" : 16384,
+         "subid" : 10,
+         "title" : "Conditions",
+         "type" : "string",
+         "widget" : "somi.widgets.control.conditions"
+      },
+      "comment" : {
+         "description" : "Provides a human-readable description of the configuration item",
+         "maxLength" : 512,
+         "subid" : 13,
+         "title" : "Comment",
+         "type" : "string"
+      },
+      "enabled" : {
+         "default" : false,
+         "description" : "This flag status defines whether this setting\n\t\tis allowed or forbidden for execution",
+         "subid" : 11,
+         "type" : "boolean",
+         "widget" : "somi.widgets.control.bool"
+      },
+      "local-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The local device network address.",
+         "maxLength" : 1024,
+         "subid" : 5,
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.local.address.condition"
+      },
+      "name" : {
+         "description" : "Optional field, can be used to call this setting from another somi application",
+         "maxLength" : 255,
+         "subid" : 2,
+         "type" : "string"
+      },
+      "period" : {
+         "default" : 365,
+         "description" : "Required parameter: the retention period of a matched study",
+         "maximum" : 36500,
+         "minimum" : 1,
+         "subid" : 12,
+         "type" : "integer",
+         "units" : "Days"
+      },
+      "src-address" : {
+         "class" : "somi::net::Address",
+         "description" : "The source device network address.",
+         "maxLength" : 1024,
+         "subid" : 4,
+         "type" : "string",
+         "widget" : "somi.widgets.control.dicom.remote.address.condition"
+      },
+      "storage-name" : {
+         "default" : "*",
+         "description" : "Setting trigger.\n\n\t\tDefines storage name. Use '*' to specify 'any Storage'",
+         "maxLength" : 64,
+         "minLength" : 1,
+         "subid" : 3,
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "storage-name",
+      "src-address",
+      "local-address",
+      "period"
+   ],
+   "title" : "vnaStudyRetentionTable",
+   "type" : "object",
+   "scope" : "somi:vna:retention"
+}

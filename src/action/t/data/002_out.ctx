@@ -1,0 +1,20 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"hl7" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/hl7-v2",
+						"url" : "data:application/hl7-v2,MSH|^~\\&\rPID|||||Hello^World\r",
+						"urn" : "urn:somi:hl7:message:0"
+					}
+				],
+				"name" : "hl7"
+			}
+		}
+	}
+}

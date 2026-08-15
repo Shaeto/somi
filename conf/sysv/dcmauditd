@@ -1,0 +1,72 @@
+#!/bin/bash
+#
+# chkconfig: 2345 49 80
+# description: somi audit manager
+#
+# processname: dcmauditd
+# pidfile: /var/run/somi/dcmauditd.pid
+#
+### BEGIN INIT INFO
+# Provides: dcmauditd
+# Required-Start: $local_fs $network
+# Required-Stop: $local_fs $network
+# Short-Description: start and stop somi audit manager
+# Description: somi audit manager
+### END INIT INFO
+
+# source function library
+. /etc/init.d/functions
+
+RETVAL=0
+PIDFILE=/run/somi/dcmauditd.pid
+EXECFILE=/usr/sbin/dcmauditd
+
+start() {
+	echo -n $"Starting Novsys Audit manager service: "
+
+        OPTIONS=">>/var/log/somi/auditd.log 2>&1"
+
+        touch $PIDFILE && chown somi $PIDFILE
+	/usr/sbin/somi_daemon --start --quiet --oknodo --pidfile $PIDFILE -c somi --background --make-pidfile --exec $EXECFILE -- >/dev/null 2>&1
+
+        RETVAL=$?
+        echo
+        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/dcmauditd
+}
+
+stop() {
+	echo -n $"Shutting down Novsys Audit manager service: "
+	/usr/sbin/somi_daemon --stop --quiet --pidfile $PIDFILE
+	RETVAL=$?
+
+	echo
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/dcmauditd $PIDFILE
+}
+
+case "$1" in
+  start)
+	start
+	;;
+  stop)
+	stop
+	;;
+  restart|reload)
+	stop
+	start
+	;;
+  condrestart)
+	if [ -f /var/lock/subsys/dcmauditd ]; then
+	    stop
+	    start
+	fi
+	;;
+  status)
+	status dcmauditd
+	RETVAL=$?
+	;;
+  *)
+	echo $"Usage: $0 {start|stop|restart|condrestart|status}"
+	exit 1
+esac
+
+exit $RETVAL

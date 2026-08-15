@@ -1,0 +1,132 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use POSIX qw(strftime);
+
+use DateTime::TimeZone;
+
+use SOMI::Lib;
+use SOMI::Const;
+use SOMI::Model::Router;
+use SOMI::Utils::DateTime;
+
+if ( -f SOMI::Const::VAR_LIB_PATH . '/upgrading' ) {
+    print "Waiting for upgrade to finish\n";
+    exit(0);
+}
+
+my $sess = SOMI::Model::Router->new->config;
+
+my $template = << 'EOF';
+<?xml version="1.0" encoding="ISO-8859-1"?>
+<somi>
+ <generated>[DATETIME]</generated>
+ <table name="generate">
+    <element name="generated">[DATETIME]</element>
+ </table>
+ <table name="Uptime">
+	<element name="System" type="ticks">[sysUpTime]</element>
+	<element name="SOMI" type="ticks">[somiUpTime]</element>
+ </table>
+ <table name="Licenses">
+	<element name="Platform">[platform]</element>
+	<element name="Serial number">[serialNumber]</element>
+	<element name="Hardware Id">[hardwareId]</element>
+	<licenses>
+  	[LICENSE_TABLE]</licenses>
+ </table>
+ <table name="Storages">
+	<element name="Storages">[storageNumber]</element>
+	<element name="Studies">[storagesStudies]</element>
+	<element name="Images">[storagesImages]</element>
+	<element name="Size" type="bytes">[storagesSize]</element>
+ </table>
+ <table name="Dicom Services">
+	<element name="Services">[aeLocalNumber]</element>
+	<element name="Studies received">[aeStudiesReceived]</element>
+	<element name="Images received">[aeImagesReceived]</element>
+	<element name="Duplicates received">[aeImagesDuplicatesReceived]</element>
+	<element name="Bytes received">[aeBytesReceived]</element>
+	<element name="Receive time">[aeReceiveTime]</element>
+	<element name="Bytes sent">[aeBytesSent]</element>
+	<element name="Transmit time">[aeTransmitTime]</element>
+ </table>
+ <table name="Dicom Routing">
+	<element name="Routes">[routeNumber]</element>
+	<element name="Studies routed">[routeStudiesRouted]</element>
+	<element name="Images routed">[routeImagesRouted]</element>
+	<element name="Data routed" type="bytes">[routeBytesRouted]</element>
+	<element name="Transfer time" type="time">[routeTransferTime]</element>
+	<element name="Average speed" type="bps">[AVARAGE_ROUTE_SPEED]</element>
+	<element name="Errors">[routeErrors]</element>
+	<element name="Last Error" type="timestamp">[routeLastErrorTime]</element>
+ </table>
+</somi>
+EOF
+
+my %hash = ();
+
+my $datetime = SOMI::Utils::DateTime::router_datetime( DateTime::TimeZone->new( name => 'local' )->name );
+$hash{DATETIME} = $datetime;
+
+# fill license table
+my $resp      = $sess->get_table("licenseTable");
+my $lic_table = "";
+
+foreach my $entry (@{$resp}) {
+    my ( $key, $value ) = ($entry->{ id }, $entry->{ value });
+
+    if ( defined $value->{'licProductName'} && length( $value->{'licProductName'} ) ) {
+        my $status = $value->{'licStatus'};
+
+        if ( $status eq "valid" ) {
+            $status = $value->{'licPeriod'} . " days";
+        }
+        elsif ( $status eq "expired" ) {
+            $status = "Expired";
+        }
+        else {
+            $status = "Invalid";
+        }
+        $lic_table .= "<license name='" . $value->{'licProductName'} . "'>" . $status . "</license>\n";
+    }
+}
+$hash{LICENSE_TABLE}                        = $lic_table;
+$hash{"routeBytesRouted"}  = $sess->get_scalar("routeBytesRouted");
+$hash{"routeTransferTime"} = $sess->get_scalar("routeTransferTime");
+
+my $routedBytes  = $hash{"routeBytesRouted"};
+my $transferTime = $hash{"routeTransferTime"};
+
+if ( defined $routedBytes && defined $transferTime && $transferTime ne "NOSUCHOBJECT" && $transferTime > 0 ) {
+    $hash{AVARAGE_ROUTE_SPEED} = $routedBytes / $transferTime;
+}
+else {
+    $hash{AVARAGE_ROUTE_SPEED} = "0";
+}
+
+if ( -r '/proc/uptime' ) {
+    if ( open( my $uf, '<', '/proc/uptime' ) ) {
+        my $uptime = <$uf>;
+        if ( defined($uptime) && $uptime =~ /^([\d\.]+)\s*/ ) {
+            $hash{'sysUpTime'} = $1 * 100;
+        }
+        close $uf;
+    }
+}
+
+open( STATFILE, '>', SOMI::Const::CONF_PATH . '/statistics.xml' ) or die "failed to create statistics.xml file!";
+foreach my $line ($template) {
+    while ( $line =~ m/\[([^\[])*\]/g ) {
+        my $templ = $&;
+        my $name  = substr( $templ, 1, length($templ) - 2 );
+        if ( !exists $hash{$name} ) {
+            $hash{$name} = $sess->get_scalar($name);
+        }
+        $line =~ s/\Q$templ\E/$hash{ $name }/g;
+    }
+    print STATFILE $line;
+}
+close(STATFILE);

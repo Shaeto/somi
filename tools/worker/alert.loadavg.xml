@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <uid>alert.loadavg</uid>
+    <type>alert</type>
+    <class>SOMI::Workers::Alert::LoadAvg</class>
+    <schedule>900</schedule>
+    <log>/var/log/somi/workers.log</log>
+    <name>CPU/IO load average</name>
+    <enabled>1</enabled>
+    <config>
+	<param name="value" type="percent" description="Load average you want to alert on">90</param>
+	<param name="mail" type="boolean" description="Notify">1</param>
+	<param name="interval" type="second" description="Alert interval">3600</param>
+	<param name="mailto" type="mail" description="Send email to">support@novoscript.ru</param>
+    </config>
+  </record>
+</somi>

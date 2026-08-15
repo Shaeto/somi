@@ -1,0 +1,61 @@
+Certificate:
+    Data:
+        Version: 3 (0x2)
+        Serial Number:
+            4e:9b:4a:8e:cf:72:8f:f1:ba:38:df:8f:f3:c0:c7:1f:9a:8b:20:f3
+        Signature Algorithm: ecdsa-with-SHA256
+        Issuer: C=RU, O=OOO NovoScript, OU=OOO NovoScript Trust Network, CN=OOO NovoScript Class 2 TLS Certification Authority/emailAddress=info@novoscript.ru
+        Validity
+            Not Before: Jan  2 08:30:07 2026 GMT
+            Not After : Sep 11 08:30:07 2039 GMT
+        Subject: C=RU, ST=Novgorod Oblast, O=OOO NovoScript, CN=test-b.somi.novoscript.ru
+        Subject Public Key Info:
+            Public Key Algorithm: id-ecPublicKey
+                Public-Key: (384 bit)
+                pub:
+                    04:ef:e7:f0:28:9c:3a:60:a6:80:8e:e2:7d:ff:81:
+                    1a:30:20:45:b1:56:69:95:3f:ea:b7:fa:23:49:30:
+                    85:fa:6a:a7:19:eb:ec:90:e2:14:75:77:5a:6f:be:
+                    e1:72:fe:29:14:16:b4:b8:11:04:96:3f:94:d1:41:
+                    5f:52:7b:e1:38:c3:0a:2f:f4:6b:1e:88:a3:ec:80:
+                    07:bb:71:b3:05:b4:15:a3:13:88:f5:46:e7:29:bf:
+                    41:99:26:9e:9f:3f:cf
+                ASN1 OID: secp384r1
+                NIST CURVE: P-384
+        X509v3 extensions:
+            X509v3 Subject Key Identifier: 
+                AC:66:DA:A3:B7:5B:10:E8:47:24:16:C4:B9:62:6A:EF:B2:2B:4B:D9
+            X509v3 Authority Key Identifier: 
+                BE:13:D6:33:55:FD:CB:A7:D8:0B:B6:81:AC:03:44:1D:A3:DD:26:5B
+            X509v3 Basic Constraints: 
+                CA:FALSE
+            X509v3 Key Usage: critical
+                Digital Signature, Key Encipherment
+            X509v3 Extended Key Usage: 
+                TLS Web Server Authentication, TLS Web Client Authentication
+    Signature Algorithm: ecdsa-with-SHA256
+    Signature Value:
+        30:65:02:30:58:68:94:a9:b3:c3:2a:2b:5d:0d:58:bc:8b:93:
+        d2:67:73:c5:a1:d1:cc:a2:ca:70:a6:98:58:c4:8d:40:2d:30:
+        9b:00:70:50:c1:0c:be:25:ba:c8:7e:be:e3:84:05:49:02:31:
+        00:ad:e1:13:e6:c2:eb:2f:4e:93:ce:10:0e:cf:6c:65:f8:3b:
+        25:07:a9:a7:fa:dd:8b:31:08:46:ef:f7:3d:a6:69:dd:e7:8d:
+        7e:64:c5:55:1e:2d:9d:0e:0b:a5:74:eb:ba
+-----BEGIN CERTIFICATE-----
+MIICzTCCAlOgAwIBAgIUTptKjs9yj/G6ON+P88DHH5qLIPMwCgYIKoZIzj0EAwIw
+ga0xCzAJBgNVBAYTAlJVMRcwFQYDVQQKEw5PT08gTm92b1NjcmlwdDElMCMGA1UE
+CxMcT09PIE5vdm9TY3JpcHQgVHJ1c3QgTmV0d29yazE7MDkGA1UEAxMyT09PIE5v
+dm9TY3JpcHQgQ2xhc3MgMiBUTFMgQ2VydGlmaWNhdGlvbiBBdXRob3JpdHkxITAf
+BgkqhkiG9w0BCQEWEmluZm9Abm92b3NjcmlwdC5ydTAeFw0yNjAxMDIwODMwMDda
+Fw0zOTA5MTEwODMwMDdaMGQxCzAJBgNVBAYTAlJVMRgwFgYDVQQIEw9Ob3Znb3Jv
+ZCBPYmxhc3QxFzAVBgNVBAoTDk9PTyBOb3ZvU2NyaXB0MSIwIAYDVQQDExl0ZXN0
+LWIuc29taS5ub3Zvc2NyaXB0LnJ1MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE7+fw
+KJw6YKaAjuJ9/4EaMCBFsVZplT/qt/ojSTCF+mqnGevskOIUdXdab77hcv4pFBa0
+uBEElj+U0UFfUnvhOMMKL/RrHoij7IAHu3GzBbQVoxOI9UbnKb9BmSaenz/Po3ww
+ejAdBgNVHQ4EFgQUrGbao7dbEOhHJBbEuWJq77IrS9kwHwYDVR0jBBgwFoAUvhPW
+M1X9y6fYC7aBrANEHaPdJlswCQYDVR0TBAIwADAOBgNVHQ8BAf8EBAMCBaAwHQYD
+VR0lBBYwFAYIKwYBBQUHAwEGCCsGAQUFBwMCMAoGCCqGSM49BAMCA2gAMGUCMFho
+lKmzwyorXQ1YvIuT0mdzxaHRzKLKcKaYWMSNQC0wmwBwUMEMviW6yH6+44QFSQIx
+AK3hE+bC6y9Ok84QDs9sZfg7JQepp/rdizEIRu/3PaZp3eeNfmTFVR4tnQ4LpXTr
+ug==
+-----END CERTIFICATE-----

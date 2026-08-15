@@ -1,0 +1,20 @@
+# описание элемента окна уведомления пользователя
+# административного интерфейса НС-СОМИ
+---
+widget:
+  # идентификатор, на основе него формируется uid
+  name: somi.widgets.window.notification
+  # имя perl модуля который реализует логику данного элемента
+  package: SOMI::Widgets::Window::Notification
+  # параметры отображения
+  view:
+    # список ресурсов необходимых элементу для работы
+    assets:
+      # нужна последняя версия bootstrap
+      - name: bootstrap
+      # регистрируем клиентский интерфейс уведомления
+      # делая его доступным для других элементов
+      - name: '@assets/js/notification.mjs'
+        module: 'somi/notification'
+    svg:
+      - exclamation-triangle

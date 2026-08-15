@@ -1,0 +1,20 @@
+{
+	"data" : 
+	{
+		"folders" : 
+		{
+			"dicom" : 
+			{
+				"documents" : 
+				[
+					{
+						"mimeType" : "application/dicom+json",
+						"url" : "data:application/dicom+json,{\"00080005\":{\"vr\":\"CS\",\"Value\":[\"ISO_IR 192\"]},\"00080090\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"U-ДохТор^DоCtоr\"}]},\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"DuCtur^pAtIeNt\"}]},\"300E0008\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"U-ДухТур^DоCtоr^pAtIeNt\"}]}}",
+						"urn" : "urn:somi:dicom:part10:0"
+					}
+				],
+				"name" : "dicom"
+			}
+		}
+	}
+}

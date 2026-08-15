@@ -1,0 +1,53 @@
+# version 1
+
+/var/log/somi/*.log {
+    rotate 10
+    nosharedscripts
+prerotate
+    if
+        [[ ! $1 =~ \/acl(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/ae_manager(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/data_processor(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dcmnet(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/somid(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/deid(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/destinations(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_access(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_handler(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_monitor(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_mon_manager(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_scp(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/dicom_scu(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/filters(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/hl7_access(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/hl7_handler(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/hl7net(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/hl7_scp(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/local_ae(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/priors(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/proxies(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/queue(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/routes(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/rules(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/storages(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/studies_recv(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/studies_sent(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/vna(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/webapi(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/automan(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        [[ ! $1 =~ \/lua_.*(\.log|-[0-9]+-[0-9]+\.log)$ ]] &&
+        true ;
+    then
+        # return success to allow file rotation
+        exit 0
+    else
+        # return false to skip this file rotation
+        exit 1
+    fi
+endscript
+    compress
+    copytruncate
+    missingok
+    dateformat -%Y%m%d%H%M%S
+    size 110M
+}

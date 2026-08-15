@@ -1,0 +1,1 @@
+{"folders":{"dicom":{"documents":[{"mimeType":"application/dicom+json","url":"data:application/dicom+json,{\"00100010\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Bender^Bending^Rodriguez\"}]}}","urn":"urn:somi:dicom:part10:0"}],"name":"dicom"}}}

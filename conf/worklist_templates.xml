@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<somi>
+  <record>
+    <tmplAccess>0</tmplAccess>
+    <tmplIndex>1</tmplIndex>
+    <tmplMap>Accession	0008,0050	OBR-3-1	
+InstitutionName	0008,0080		
+InstitutionAddr	0008,0081		
+ReferringPhysName	0008,0090	PV1-8-0	
+PatientName	0010,0010	PID-5-0	
+PatientID	0010,0020	PID-3-1	
+PatientBD	0010,0030	PID-7-0	
+PatientSex	0010,0040	PID-8-0	
+OtherPatID	0010,1000	PID-4-0	
+ReqPhysician	0032,1032	PV1-9-0	
+ReqProcDescr	0032,1064 {		
+	0008,0100	OBR-4-1	
+	0008,0102	OBR-4-3	
+	0008,0104	OBR-4-2	
+	}		
+	0040,0100 {		
+Modality	0008,0060		
+AETitle	0040,0001	station	
+StartDate	0040,0002	OBR-6-0	Date
+StartTime	0040,0003	OBR-6-0	Time
+PhysName	0040,0006		
+ProtocolCode	0040,0008 {		
+	0008,0100	OBR-4-1	
+	0008,0102	OBR-4-3	
+	0008,0103	OBR-4-2	
+	}		
+StationName	0040,0010	StAtion	
+	}		
+ProcID	0040,1001	OBR-4-1	
+StudyInstUID	0020,000D		</tmplMap>
+    <tmplName>Default template</tmplName>
+  </record>
+  <record>
+    <tmplAccess>0</tmplAccess>
+    <tmplIndex>2</tmplIndex>
+    <tmplMap>Accession	0008,0050	json-&gt;{id}	
+InstitutionName	0008,0080	json-&gt;{subject}-&gt;{managingOrganization}-&gt;{name}	
+ReferringPhysName	0008,0090	json-&gt;{requester}-&gt;{display}	
+PatientName	0010,0010	json-&gt;{subject}-&gt;{name}[0]-&gt;{family}[0]	
+PatientID	0010,0020	json-&gt;{subject}-&gt;{identifier}[0]-&gt;{value}	
+PatientBD	0010,0030	json-&gt;{subject}-&gt;{birthDate}	Date
+PatientSex	0010,0040	json-&gt;{subject}-&gt;{gender}	
+ReqPhysician	0032,1032	json-&gt;{requester}-&gt;{display}	
+ReqProcDescr	0032,1064 {		
+	0008,0100	json-&gt;{code}-&gt;{coding}[0]-&gt;{code}	
+	0008,0102	json-&gt;{code}-&gt;{coding}[0]-&gt;{display}	
+	0008,0104	json-&gt;{code}-&gt;{coding}[0]-&gt;{system}	
+	}		
+	0040,0100 {		
+Modality	0008,0060	CT	
+AETitle	0040,0001	AET1	
+StartDate	0040,0002	json-&gt;{somiReceived}	Date
+StartTime	0040,0003	json-&gt;{somiReceived}	Time
+PhysName	0040,0006		
+ProtocolCode	0040,0008 {		
+	0008,0100	json-&gt;{code}-&gt;{coding}[0]-&gt;{code}	
+	0008,0102	json-&gt;{code}-&gt;{coding}[0]-&gt;{display}	
+	0008,0103	json-&gt;{code}-&gt;{coding}[0]-&gt;{system}	
+	}		
+StationName	0040,0010	STATION1	
+	}		
+ProcID	0040,1001	json-&gt;{category}[0]-&gt;{coding}[0]-&gt;{code}	
+StudyInstUID	0020,000D		</tmplMap>
+    <tmplName>FHIRtoMWL</tmplName>
+  </record>
+</somi>

@@ -1,0 +1,487 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/dcmdb.h>
+#include <somi/storages.h>
+#include <somi/storage_local.h>
+#include <somi/properties/library.h>
+#include <somi/properties/man.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <stdint.h>
+#include <somi/global_logfactory.h>
+#include <somi/global_path.h>
+#include <somi/logfactory.h>
+#include <somi/net/session.h>
+#include <somi/properties.h>
+#include <somi/properties/entities.h>
+#include <somi/properties/entity.h>
+#include <somi/properties/index.h>
+#include <somi/properties/storageentry.h>
+#include <somi/properties/storagetable.h>
+#include <somi/storagebase.h>
+#include <functional>
+#include <list>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <shared_mutex>
+#include <string>
+#include <unordered_set>
+#include <utility>
+
+class DcmQueryRetrieveDatabaseHandle;
+
+SomiStorageManager::SomiStorageManager(somi::props::TableEntity<somi::props::StorageTable>& table)
+: TableManager<somi::props::TableEntity<somi::props::StorageTable>>(table)
+, SomiLogger(getLogStorageFactory(), SOMI_STORAGES_LOG)
+{
+    m_opened = false;
+}
+
+SomiStorageManager::~SomiStorageManager()
+{
+    close();
+}
+
+bool SomiStorageManager::open()
+{
+    if (m_opened)
+        return true;
+
+    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAdd,
+        "SomiStorageManager",
+        [this](auto event, const auto& index, const auto& entry)
+        {
+            // пока не реагируем на это событие
+        });
+
+    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kSet,
+        "SomiStorageManager",
+        [this](auto event, const auto& index, const auto& entry)
+        {
+            auto storage = getStorage(index);
+            if (storage)
+            {
+                storage->setMaxSize(entry.quotaStudies);
+                storage->setMaxNumStudies(entry.quotaStudies);
+                storage->setStudyMaxLiveTime(entry.howLongKeepStudies);
+                storage->setOrderMaxLiveTime(entry.howLongKeepOrders);
+                storage->setHL7MaxLiveTime(entry.howLongKeepHl7);
+                storage->setOverwriteStudies(entry.overwriteStudies);
+                storage->setOverwriteImages(entry.overwriteObjects);
+            }
+        });
+
+    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kRemove,
+        "SomiStorageManager",
+        [this](auto event, const auto& index, const auto& entry)
+        {
+            std::unique_lock wlock(mutex_rw_);
+            m_storages.erase(index);
+        });
+
+    m_opened = true;
+
+    return true;
+}
+
+void SomiStorageManager::close()
+{
+    if (!m_opened)
+        return;
+
+    m_table.removeEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAny, "SomiStorageManager");
+
+    m_opened = false;
+}
+
+bool SomiStorageManager::getEntryByName(
+    const std::string& name, std::function<void(const index_type& index, const entry_type& entry)> reader) const
+{
+    return m_table.getByName(name, reader).good();
+}
+
+bool SomiStorageManager::entryExistsByName(const std::string& name) const
+{
+    return getEntryByName(name, nullptr);
+}
+
+OFCondition SomiStorageManager::updateStatusMessage(const index_type& index, const std::string& msg, bool failed)
+{
+    return m_table.update(index,
+        [&msg, failed](auto, auto& entry) -> bool
+        {
+            entry.state = failed ? somi::props::StorageEntry::State::kFAIL : somi::props::StorageEntry::State::kACTIVE;
+            entry.status = msg;
+            return true;
+        });
+}
+
+std::unique_ptr<DcmQueryRetrieveDatabaseHandle> SomiStorageManager::createDbHandler(
+    const std::string& storage_name, const somi::net::DicomSession& session) const
+{
+    std::unique_ptr<SomiDcmDb> db = std::make_unique<SomiDcmDb>(storage_name);
+    chainLog(db.get());
+    db->setLogChainId(session.cid());
+
+    db->open(session);
+
+    return db;
+}
+
+std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& index)
+{
+    bool storage_entry_exists = entryExists(index);
+
+    // if Storage object is already exists return it or destroy if settings entry is absent (someone deleted it)
+    {
+        std::shared_lock lock(mutex_rw_);
+        auto it = m_storages.find(index);
+        if (it != m_storages.end())
+        {
+            if (storage_entry_exists)
+                return it->second;
+
+            lock.unlock();
+            std::unique_lock wlock(mutex_rw_);
+            m_storages.erase(index);
+
+            return std::shared_ptr<SomiStorage>();
+        }
+    }
+
+    // no such storage in settings
+    if (!storage_entry_exists)
+        return std::shared_ptr<SomiStorage>();
+
+    std::unique_lock wlock(mutex_rw_);
+
+    // someone has already managed to create it
+    auto it = m_storages.find(index);
+    if (it != m_storages.end())
+        return it->second;
+
+    somi::props::StorageEntry storageEntry;
+
+    if (!getEntry(index,
+            [&storageEntry](const auto& index, const auto& entry)
+            {
+                storageEntry = entry;
+            }))
+    {
+        return std::shared_ptr<SomiStorage>();
+    }
+
+    std::shared_ptr<SomiStorage> storage;
+    SomiStorageLocal* pStorage = nullptr;
+
+    switch (storageEntry.type)
+    {
+        case somi::props::StorageEntry::Type::kStandard:
+            _somiVLOG_INFO(
+                "Opening storage type=router, '%s', path='%s'...", storageEntry.name.c_str(), storageEntry.path.c_str());
+            {
+                pStorage = new SomiStorageLocalStandard(index);
+            }
+            break;
+        case somi::props::StorageEntry::Type::kVnapsql:
+            _somiVLOG_INFO(
+                "Opening storage type=vna, '%s', path='%s'...", storageEntry.name.c_str(), storageEntry.path.c_str());
+            {
+                pStorage = new SomiStorageLocalVNA(index);
+            }
+            break;
+        default:
+            updateStatusMessage(index, "Unknown storage type", true);
+            return storage;
+    }
+
+    chainLog(pStorage);
+
+    std::string storagePath = storageEntry.path;
+
+    if (storagePath.empty())
+    {
+        storagePath = getStoragesPath() + storageEntry.name;
+    }
+
+    OFCondition rc = pStorage->open(storagePath,
+        storageEntry.datasetPath,
+        storageEntry.metadataPath,
+        storageEntry.name,
+        storageEntry.uid,
+        false,
+        storageEntry.quotaSize,
+        storageEntry.quotaStudies,
+        storageEntry.overwriteObjects,
+        storageEntry.overwriteStudies,
+        storageEntry.howLongKeepStudies,
+        storageEntry.howLongKeepOrders);
+
+    if (rc.bad())
+    {
+        pStorage->close();
+        delete pStorage;
+
+        _somiVLOG_ERR("%s", rc.text());
+        updateStatusMessage(index, rc.text(), true);
+
+        return storage;
+    }
+
+    storage.reset(pStorage);
+    m_storages[index] = storage;
+    updateStatusMessage(index, "", false);
+
+    return storage;
+}
+
+std::shared_ptr<SomiStorage> SomiStorageManager::getStorageByUID(const std::string& uid)
+{
+    index_type index;
+
+    if (m_table
+            .getByUid(uid,
+                [&index](const auto& idx, const auto&)
+                {
+                    index = idx;
+                })
+            .bad())
+        return nullptr;
+
+    return getStorage(index);
+}
+
+std::shared_ptr<SomiStorage> SomiStorageManager::getStorageByName(const std::string& name)
+{
+    index_type index;
+
+    if (m_table
+            .getByName(name,
+                [&index](const auto& idx, const auto&)
+                {
+                    index = idx;
+                })
+            .bad())
+        return nullptr;
+
+    return getStorage(index);
+}
+
+uint64_t SomiStorageManager::getSize()
+{
+    uint64_t r = 0;
+    std::list<std::string> names;
+
+    m_table.getEach(
+        [&names](const auto& index, const auto& entry) -> bool
+        {
+            names.push_back(entry.name);
+            return true;
+        });
+
+    for (const auto& n : names)
+    {
+        auto s = getStorage(n);
+        if (s)
+            r += s->getSize();
+    }
+
+    return r;
+}
+
+unsigned long SomiStorageManager::getNumImages()
+{
+    unsigned long r = 0;
+    std::list<std::string> names;
+
+    m_table.getEach(
+        [&names](const auto& index, const auto& entry) -> bool
+        {
+            names.push_back(entry.name);
+            return true;
+        });
+
+    for (const auto& n : names)
+    {
+        auto s = getStorage(n);
+        if (s)
+            r += s->getNumImages();
+    }
+
+    return r;
+}
+
+unsigned long SomiStorageManager::getNumStudies()
+{
+    unsigned long r = 0;
+    std::list<index_type> indexes;
+
+    m_table.getEach(
+        [&indexes](const auto& index, const auto& entry) -> bool
+        {
+            indexes.push_back(index);
+            return true;
+        });
+
+    for (const auto& i : indexes)
+    {
+        auto s = getStorage(i);
+        if (s)
+            r += s->getNumStudies();
+    }
+
+    return r;
+}
+
+std::string SomiStorageManager::getDefaultStorageName() const
+{
+    std::string r = "default";
+
+    if (entryExists(r))
+        return r;
+
+    m_table.getEach(
+        [&r](const auto& index, const auto& entry) -> bool
+        {
+            r = entry.name;
+            return false;
+        });
+
+    return r;
+}
+
+void SomiStorageManager::updateStatistics()
+{
+    auto update_indexes = takeStatisticsUpdateIndexes();
+
+    std::list<index_type> entry_indexes;
+
+    m_table.getEach(
+        [&entry_indexes](const auto& index, const auto& entry) -> bool
+        {
+            entry_indexes.push_back(index);
+            return true;
+        });
+
+    unsigned int s_numImages = 0;
+    unsigned int s_numStudies = 0;
+    uint64_t s_size = 0;
+    unsigned int s_nrr = 0;
+    unsigned int s_nwr = 0;
+
+    for (const auto& i : entry_indexes)
+    {
+        auto s = getStorage(i);
+
+        if (!s)
+            continue;
+
+        unsigned int numImages = s->getNumImages();
+        unsigned int numStudies = s->getNumStudies();
+        uint64_t size = s->getSize();
+        unsigned int nrr = s->getNumReadRequests();
+        unsigned int nwr = s->getNumWriteRequests();
+
+        s_numImages += numImages;
+        s_numStudies += numStudies;
+        s_size += s_size;
+        s_nrr += nrr;
+        s_nwr += nwr;
+
+        if (update_indexes.find(i) != update_indexes.end())
+            m_table.update(i,
+                [&](auto, auto& entry) -> bool
+                {
+                    bool f = false;
+
+                    if (numImages != entry.objects)
+                    {
+                        entry.objects = numImages;
+                        f = true;
+                    }
+                    if (numStudies != entry.studies)
+                    {
+                        entry.studies = numStudies;
+                        f = true;
+                    }
+                    if (size != entry.size)
+                    {
+                        entry.size = size;
+                        f = true;
+                    }
+                    if (nrr != entry.readRequests)
+                    {
+                        entry.readRequests = nrr;
+                        f = true;
+                    }
+                    if (nwr != entry.writeRequests)
+                    {
+                        entry.writeRequests = nwr;
+                        f = true;
+                    }
+                    return f;
+                });
+    }
+
+    auto storageNumber = entry_indexes.size();
+
+    getPropertiesManager()->persistence().get_storageNumber().set(
+        [&storageNumber](auto& scalar) -> bool
+        {
+            if (scalar.storageNumber != storageNumber)
+            {
+                scalar.storageNumber = storageNumber;
+                return true;
+            }
+            return false;
+        });
+
+    getPropertiesManager()->persistence().get_storagesObjects().set(
+        [&s_numImages](auto& scalar) -> bool
+        {
+            if (scalar.storagesObjects != s_numImages)
+            {
+                scalar.storagesObjects = s_numImages;
+                return true;
+            }
+            return false;
+        });
+
+    getPropertiesManager()->persistence().get_storagesStudies().set(
+        [&s_numStudies](auto& scalar) -> bool
+        {
+            if (scalar.storagesStudies != s_numStudies)
+            {
+                scalar.storagesStudies = s_numStudies;
+                return true;
+            }
+            return false;
+        });
+
+    getPropertiesManager()->persistence().get_storagesSize().set(
+        [&s_size](auto& scalar) -> bool
+        {
+            if (scalar.storagesSize != s_size)
+            {
+                scalar.storagesSize = s_size;
+                return true;
+            }
+            return false;
+        });
+}

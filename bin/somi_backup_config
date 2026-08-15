@@ -1,0 +1,18 @@
+#!/usr/bin/sh
+
+DEST=$1
+NOW=$(date +"%d-%m-%Y_%H%M%S")
+
+if [ -z "$DEST" ]; then
+	echo "Empty destination path"
+	exit 255
+fi
+
+BACKUP_FOLDER="$DEST/somi-backup/$NOW"
+mkdir -p "$BACKUP_FOLDER"
+
+echo "Backuping the router config to $BACKUP_FOLDER"
+
+tar -C /var/lib/somi -c . | bzip2 -z > "$BACKUP_FOLDER/config.tar.bz2"
+
+exit 0

@@ -1,0 +1,48 @@
+#!/usr/bin/sh
+
+# Script is intended to test the timeout actions of the 'exec_stdio()' function runs.
+#
+# Argument:
+#     <delay>          : seconds, delay for this script to be last; if it is not used, then
+#                            the default value 61 sec. is applied.
+#
+# To run the script, type: $./somi_tout_test 70
+
+
+DEBUG=0
+delay_val=61
+
+print_usage()
+{
+    /usr/bin/cat <<EOF
+    Script is intended to test the timeout actions of the 'exec_stdio()' function runs.
+    Optional argument:
+      <delay>          : seconds, delay for this script to be last; if it is not used, then
+                            the default value 61 sec. is applied.
+    
+    Example: $./somi_tout_test 70
+EOF
+}
+
+function pause()
+{
+   read -s -t $delay_val -p "$*"
+}
+
+
+if (( $# == 1 )); then
+    delay_val=$(($1))
+else    
+    /usr/bin/cat "The default delay value, 61 sec., will be applied."
+fi
+
+if [ $DEBUG -eq 1 ]; then
+    /usr/bin/echo ""
+    /usr/bin/echo "Inputted delay value is: $delay_val"
+fi
+
+#/usr/bin/sleep $delay_val
+pause ''
+
+
+exit 0
