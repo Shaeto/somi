@@ -506,9 +506,12 @@ parse_options(int argc, char * const *argv)
         case 'c':  /* --chuid <username>|<uid> */
             /* we copy the string just in case we need the
              * argument later. */
-            changeuser = strdup(optarg);
-            changeuser = strtok(changeuser, ":");
-            changegroup = strtok(NULL, ":");
+            {
+                char *saveptr = NULL;
+                changeuser = strdup(optarg);
+                changeuser = strtok_r(changeuser, ":", &saveptr);
+                changegroup = strtok_r(NULL, ":", &saveptr);
+            }
             break;
         case 'r':  /* --chroot /new/root */
             changeroot = optarg;
