@@ -2,8 +2,17 @@
   "openapi": "3.0.3",
   "info": {
     "title": "DICOMweb",
-    "version": "2023a.1"
+    "version": "2023a.1",
+    "license": {
+      "name": "Apache 2.0",
+      "url": "https://www.apache.org/licenses/LICENSE-2.0.html"
+    }
   },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
   "tags": [
     {
       "name": "QIDO",
@@ -498,7 +507,7 @@
           },
           {
             "$ref": "#/components/parameters/offset"
-          }
+          }"get"
         ],
         "responses": {
           "200": {
@@ -2763,6 +2772,12 @@
     }
   },
   "components": {
+    "securitySchemes":{
+      "BearerAuth":{
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
     "parameters": {
       "charset-qp": {
         "name": "charset",
