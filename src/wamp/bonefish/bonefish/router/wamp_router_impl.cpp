@@ -31,6 +31,7 @@
 #include <bonefish/messages/wamp_subscribe_message.hpp>
 #include <bonefish/messages/wamp_unsubscribe_message.hpp>
 #include <bonefish/messages/wamp_register_message.hpp>
+#include <bonefish/messages/wamp_call_message.hpp>
 #include <bonefish/messages/wamp_welcome_details.hpp>
 #include <bonefish/messages/wamp_welcome_message.hpp>
 #include <bonefish/roles/wamp_role.hpp>
@@ -372,6 +373,19 @@ void wamp_router_impl::process_call_message(const wamp_session_id& session_id, w
         abort_message.set_reason("wamp.error.protocol_violation");
         BONEFISH_TRACE("%1%, %2%", *session % abort_message);
         session->get_transport()->send_message(std::move(abort_message));
+        return;
+    }
+
+    std::string procedure = call_message->get_procedure();
+    bool authorized = m_auth.can_call_procedure(session_id, procedure);
+    if (!authorized)
+    {
+        wamp_error_message error_message;
+        error_message.set_request_type(wamp_message_type::CALL);
+        error_message.set_request_id(call_message->get_request_id());
+        error_message.set_error("wamp.error.not_authorized");
+        BONEFISH_TRACE("%1%, %2%", *session % error_message);
+        session->get_transport()->send_message(std::move(error_message));
         return;
     }
 

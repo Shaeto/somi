@@ -83,6 +83,7 @@ public:
     bool can_subscribe_topic(const wamp_session_id& session_id, std::string_view topic) const;
     bool can_publish_topic(const wamp_session_id& session_id, std::string_view topic) const;
     bool can_register_procedure(const wamp_session_id& session_id, std::string_view procedure) const;
+    bool can_call_procedure(const wamp_session_id& session_id, std::string_view procedure) const;
     void revoke_access(const wamp_session_id& session_id);
 
 private:

@@ -349,6 +349,44 @@ bool wamp_auth::can_register_procedure(const wamp_session_id& session_id, std::s
     return authorized;
 }
 
+bool wamp_auth::can_call_procedure(const wamp_session_id& session_id, std::string_view procedure) const
+{
+    auto session_identity_itr = m_session_identity.find(session_id);
+    if (session_identity_itr == m_session_identity.end())
+        return false;
+
+    auto& identity = *session_identity_itr->second;
+
+    auto auth_provider = m_auth_provider.lock();
+    if (auth_provider == nullptr)
+        return false;
+
+    bool authorized = false;
+
+    // процедура входит в группу принадлежащих локальному СОМИ ?
+    if (procedure.starts_with(m_somi_prefix))
+    {
+        // да, проверяем наличие доступа с помощью внешнего провайдера
+        auth_provider->get_auth_scope(
+            std::string{ somi::auth::urn::WampProcedure } + std::string{ procedure.substr(m_somi_prefix.length()) },
+            [&authorized, &identity](const auto& urn, const auto& scope)
+            {
+                BONEFISH_TRACE("check scopes: %1% - %2% ? %3%", urn % scope % identity.get_scopes());
+
+                authorized = identity.get_scopes().hasAccess(scope, somi::access::Permission::Read);
+            });
+    }
+    else
+    {
+        // нет, формируем имя области как wamp:rpc:x:y:z:...
+        somi::access::Scope scope(procedure, ".", ":");
+        scope.prepend("rpc").prepend("wamp");
+        BONEFISH_TRACE("check scopes: %1% - %2% ? %3%", procedure % scope % identity.get_scopes());
+        authorized = identity.get_scopes().hasAccess(scope, somi::access::Permission::Read);
+    }
+    return authorized;
+}
+
 void wamp_auth::revoke_access(const wamp_session_id& session_id)
 {
     auto session_identity_itr = m_session_identity.find(session_id);
