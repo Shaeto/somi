@@ -87,25 +87,19 @@ Makefile.in
 m4
 
 # linux binary files
-/src/WADO
 /src/anytest
 /src/checkdsi
-/src/checkpgcache
 /src/crt2xml
 /src/dcm2dsi
 /src/dcm2img
-/src/dcmdeid
-/src/dcmhl7d
 /src/dcmipc
 /src/dcmipcd
-/src/dcmlua
+/src/somilua
 /src/dcmscucheck
 /src/dcmsuexec
 /src/somid
 /src/dcmwebscu
 /src/dumpdsi
-/src/dumplic
-/src/genlic
 /src/i2d/img2dcmi
 /src/mkdeftag
 /src/mkdictbi
