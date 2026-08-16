@@ -233,7 +233,7 @@ OFCondition KeyValuesSQLite::getValue(const std::string& key, std::string& value
 
             unsigned int v_lifetime = lifetime > nMaximumKeyLifetime ? nMaximumKeyLifetime : lifetime;
 
-            etime = i64to_ostr(time(0) + (v_lifetime ? v_lifetime : row_lifetime));
+            etime = i64to_ostr(time(0) + (v_lifetime ? v_lifetime : static_cast<unsigned int>(row_lifetime)));
 
             m_cmd_update_rec_time->bind(1, etime.c_str(), static_cast<int>(etime.length()));
             m_cmd_update_rec_time->bind(2, rowid);
@@ -290,7 +290,7 @@ OFCondition KeyValuesSQLite::setValue(const std::string& key, unsigned int lifet
 
                 m_cmd_select_rec->reset();
 
-                std::string etime = i64to_ostr(time(0) + (_lifetime ? _lifetime : row_lifetime));
+                std::string etime = i64to_ostr(time(0) + (_lifetime ? _lifetime : static_cast<unsigned int>(row_lifetime)));
 
                 // Update memory key
 

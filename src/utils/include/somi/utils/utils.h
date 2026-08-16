@@ -68,12 +68,12 @@ std::string epoch2localtime_str(const time_t dt, bool showTimeZone = false);
 std::string epoch2utctime_str(const time_t dt, bool showTimeZone = false);
 
 // formats epoch ms timestamp dt as required by ISO 8601 (YYYYmmddTHHMMSS.SSSz) using local time zone
-std::string epochms2local8601_str(uint64_t dt);
+std::string epochms2local8601_str(time_t dt);
 // formats epoch sec timestamp dt as required by ISO 8601 (YYYYmmddTHHMMSS.SSSz)using local time zone
 std::string epoch2local8601_str(time_t dt);
 
 // formats epoch ms timestamp dt as required by ISO 8601 (YYYYmmddTHHMMSS.SSSz) using UTC
-std::string epochms2utc8601_str(uint64_t dt);
+std::string epochms2utc8601_str(time_t dt);
 // formats epoch sec timestamp dt as required by ISO 8601 (YYYYmmddTHHMMSS.SSSz) using UTC
 std::string epoch2utc8601_str(time_t dt);
 

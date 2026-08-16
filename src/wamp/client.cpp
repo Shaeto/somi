@@ -161,7 +161,7 @@ void client::publishing()
                             {
                                 // публикация завершена успешно
                                 {
-                                    std::unique_lock locker(m_pub_queue_mutex);
+                                    std::unique_lock locker_(m_pub_queue_mutex);
                                     if (m_pub_queue.size())
                                     {
                                         // удаляем первый элемент очереди который и является
@@ -220,7 +220,7 @@ void client::subscribing()
                                 return;
                             try
                             {
-                                std::shared_lock locker(m_sub_mutex);
+                                std::shared_lock locker_(m_sub_mutex);
                                 // ищем запись в WAMP подписках
                                 auto wamp_it = m_subscriptions.find(topic);
                                 if (wamp_it != m_subscriptions.end())
@@ -246,14 +246,14 @@ void client::subscribing()
                                 return;
                             try
                             {
-                                auto subscription = subscribed.get();
+                                auto subscription_ = subscribed.get();
 
-                                std::unique_lock locker(m_sub_mutex);
+                                std::unique_lock locker_(m_sub_mutex);
                                 // ищем запись в WAMP подписках
                                 auto wamp_it = m_subscriptions.find(topic);
                                 if (wamp_it != m_subscriptions.end())
                                 {
-                                    wamp_it->second.wamp_sub = subscription;
+                                    wamp_it->second.wamp_sub = subscription_;
                                 }
                                 m_sub_active = false;
                                 _somiVLOG_WARN("Subscribed %s", topic.c_str());
@@ -262,7 +262,7 @@ void client::subscribing()
                             {
                                 _somiVLOG_WARN("Subscription %s: %s", topic.c_str(), e.what());
                                 // нужно сохранить статус ошибки
-                                std::unique_lock locker(m_sub_mutex);
+                                std::unique_lock locker_(m_sub_mutex);
                                 // ищем запись в WAMP подписках
                                 auto wamp_it = m_subscriptions.find(topic);
                                 if (wamp_it != m_subscriptions.end())
@@ -333,7 +333,7 @@ void client::start_wamp_session(const std::string& authid, const std::string& au
                     break;
                 case somi::net::Host::Type::any:
                     m_transport = std::make_shared<autobahn::wamp_beast_websocket_transport<boost::asio::ip::tcp::socket>>(
-                        m_io, somi::net::Address(m_router_addr).host("127.0.0.1"), debug);
+                        m_io, m_router_addr.host("127.0.0.1"), debug);
                     break;
                 default:
                     throw std::invalid_argument("unsupported address: " + m_router_addr.toString());
@@ -441,7 +441,7 @@ void client::handle_disconnect(const std::string& reason)
     }
 }
 
-somi::app::IMessaging::pub_id client::publish(const std::string& topic, const std::string& urn, const std::string& message)
+somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, const std::string& message)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
@@ -451,16 +451,16 @@ somi::app::IMessaging::pub_id client::publish(const std::string& topic, const st
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,
-        [this]([[maybe_unused]] const auto& urn, const auto& pub_id)
+        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
         {
             // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id);
+            m_publications.erase(pub_id_);
         });
     wakeup();
     return pub_id;
 }
 
-somi::app::IMessaging::pub_id client::publish(const std::string& topic, const std::string& urn, const Json::Value& document)
+somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, const Json::Value& document)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
@@ -470,16 +470,16 @@ somi::app::IMessaging::pub_id client::publish(const std::string& topic, const st
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,
-        [this]([[maybe_unused]] const auto& urn, const auto& pub_id)
+        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
         {
             // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id);
+            m_publications.erase(pub_id_);
         });
     wakeup();
     return pub_id;
 }
 
-somi::app::IMessaging::pub_id client::publish(const std::string& topic, const std::string& urn, Json::Value&& document)
+somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, Json::Value&& document)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
@@ -489,16 +489,16 @@ somi::app::IMessaging::pub_id client::publish(const std::string& topic, const st
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,
-        [this]([[maybe_unused]] const auto& urn, const auto& pub_id)
+        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
         {
             // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id);
+            m_publications.erase(pub_id_);
         });
     wakeup();
     return pub_id;
 }
 
-somi::app::IMessaging::sub_id client::subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler)
+somi::app::IMessaging::sub_id_t client::subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler)
 {
     std::unique_lock lock(m_sub_mutex);
     // формируем идентификатор
@@ -525,14 +525,14 @@ somi::app::IMessaging::sub_id client::subscribe(const std::string& topic, somi::
     return sub_id;
 }
 
-bool client::is_subscribed(const sub_id& id) const
+bool client::is_subscribed(const sub_id_t& id) const
 {
     std::shared_lock locker(m_sub_mutex);
     auto it = m_subscribers_map.find(id);
     return it != m_subscribers_map.end();
 }
 
-bool client::is_subscription_active(const sub_id& id, std::optional<std::string>& sub_error) const
+bool client::is_subscription_active(const sub_id_t& id, std::optional<std::string>& sub_error) const
 {
     std::shared_lock locker(m_sub_mutex);
     // ищем заявку на установку подписки в списках
@@ -557,7 +557,7 @@ bool client::is_subscription_active(const sub_id& id, std::optional<std::string>
     return false;
 }
 
-void client::unsubscribe(const somi::app::IMessaging::sub_id& id)
+void client::unsubscribe(const somi::app::IMessaging::sub_id_t& id)
 {
     std::unique_lock lock(m_sub_mutex);
     auto map_it = m_subscribers_map.find(id);

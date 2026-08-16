@@ -149,8 +149,8 @@ struct str_item
     ((__item && (__item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM) ? __item->subitem : NULL)
 
 #define dsiTagItemVR(__item) (__item ? ((__item->flags >> DSI_FLAG_VR_START_BIT) & ((2 << DSI_FLAG_VR_NUM_BITS) - 1)) : 0)
-#define dsiTagSetItemVR(flags, vr)                                                                                         \
-    ((static_cast<uint32_t>(flags) & ~(((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1) << DSI_FLAG_VR_START_BIT)) \
+#define dsiTagSetItemVR(flags, vr)                                                                  \
+    ((flags & ~(((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1) << DSI_FLAG_VR_START_BIT)) \
         | ((static_cast<uint32_t>(vr) & ((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1)) << DSI_FLAG_VR_START_BIT))
 
 class node
@@ -412,7 +412,8 @@ public:
 
     inline std::string_view get_str_name(const str_item* item) const
     {
-        return item ? std::string_view(reinterpret_cast<const char*>(m_values + item->name_off), item->name_len) : std::string_view{};
+        return item ? std::string_view(reinterpret_cast<const char*>(m_values + item->name_off), item->name_len)
+                    : std::string_view{};
     }
 
     virtual bool getString(const tag_item* item, std::string& value, int pos = -1, char delim = '\\') const;
@@ -488,18 +489,10 @@ private:
     bool want_add_str();
     bool want_add_value(unsigned int size, unsigned int& offset);
 
-    bool addTag(unsigned int name,
-        uint32_t flag,
-        const void* value,
-        unsigned int value_len,
-        unsigned int multiplicy,
-        bool replace);
+    bool addTag(
+        unsigned int name, uint32_t flag, const void* value, unsigned int value_len, unsigned int multiplicy, bool replace);
 
-    bool addStr(std::string_view name,
-        uint32_t flag,
-        const void* value,
-        unsigned int value_len,
-        bool replace);
+    bool addStr(std::string_view name, uint32_t flag, const void* value, unsigned int value_len, bool replace);
 
 #ifndef _DSI_NO_DCMTK_
     std::string toJSONint(

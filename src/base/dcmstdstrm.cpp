@@ -65,7 +65,7 @@ offile_off_t SomiDcmStdStreamConsumer::write(const void* buf, offile_off_t bufle
 {
     if (status_.good() && stream_ && buf && buflen)
     {
-        if (stream_->write(static_cast<const char*>(buf), static_cast<ssize_t>(buflen)).bad())
+        if (stream_->write(static_cast<const char*>(buf), buflen).bad())
             return 0;
     }
     return buflen;
@@ -174,10 +174,10 @@ offile_off_t SomiDcmStdStreamProducer::read(void* buf, offile_off_t buflen)
         if (bak_avail_bytes)
         {
             std::memcpy(pDst, backup_ + backupIndex_, bak_avail_bytes);
-            backupIndex_ += bak_avail_bytes;
-            buflen -= bak_avail_bytes;
+            backupIndex_ += static_cast<ssize_t>(bak_avail_bytes);
+            buflen -= static_cast<ssize_t>(bak_avail_bytes);
             pDst += bak_avail_bytes;
-            result += bak_avail_bytes;
+            result += static_cast<ssize_t>(bak_avail_bytes);
         }
 
         if (buflen > 0)
@@ -211,7 +211,7 @@ offile_off_t SomiDcmStdStreamProducer::read(void* buf, offile_off_t buflen)
                     backupStart_ = DCMSTDSTREAMPRODUCER_BACKUP_SIZE - static_cast<offile_off_t>(bytes_need_backup);
                 std::memcpy(backup_ + (DCMSTDSTREAMPRODUCER_BACKUP_SIZE - bytes_need_backup), pBackSrc, bytes_need_backup);
                 backupIndex_ = DCMSTDSTREAMPRODUCER_BACKUP_SIZE;
-                result += r;
+                result += static_cast<ssize_t>(r);
             }
         }
     }

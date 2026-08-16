@@ -139,9 +139,9 @@ void SchedulePart::from_cron(const std::string& s)
                     throw std::invalid_argument(
                         "part2 " + s + " is not valid (" + std::to_string(p2) + " < " + std::to_string(p1) + ")");
                 }
-                for (int pi = p1; pi <= p2; pi += m_step)
+                for (unsigned int pi = static_cast<unsigned int>(p1); pi <= static_cast<unsigned int>(p2); pi += m_step)
                 {
-                    m_schedule_map[static_cast<unsigned int>(pi)] = 1;
+                    m_schedule_map[pi] = 1;
                 }
             }
             else

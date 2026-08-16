@@ -56,7 +56,7 @@ void PKey::free()
     if (m_key)
     {
         if (m_free_key)
-            EVP_PKEY_free(const_cast<EVP_PKEY*>(m_key));
+            EVP_PKEY_free(m_key);
         m_key = nullptr;
     }
 }

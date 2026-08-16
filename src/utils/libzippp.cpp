@@ -155,46 +155,46 @@ static void defaultErrorHandler(
 }
 
 ZipEntry::ZipEntry(void)
-: zipFile(nullptr)
-, index(0)
-, time(0)
-, compressionMethod(static_cast<libzippp_uint16>(ZIP_CM_DEFAULT))
-, compressionLevel(0)
-, encryptionMethod(ZIP_EM_NONE)
-, size(0)
-, sizeComp(0)
-, crc(0)
+: m_zipFile(nullptr)
+, m_index(0)
+, m_time(0)
+, m_compressionMethod(static_cast<libzippp_uint16>(ZIP_CM_DEFAULT))
+, m_compressionLevel(0)
+, m_encryptionMethod(ZIP_EM_NONE)
+, m_size(0)
+, m_sizeComp(0)
+, m_crc(0)
 {
 }
 
 string ZipEntry::getComment(void) const
 {
-    return zipFile->getEntryComment(*this);
+    return m_zipFile->getEntryComment(*this);
 }
 
 bool ZipEntry::setComment(const string& str) const
 {
-    return zipFile->setEntryComment(*this, str);
+    return m_zipFile->setEntryComment(*this, str);
 }
 
 bool ZipEntry::setCompressionMethod(CompressionMethod compMethod)
 {
-    return zipFile->setEntryCompressionConfig(*this, compMethod, compressionLevel);
+    return m_zipFile->setEntryCompressionConfig(*this, compMethod, m_compressionLevel);
 }
 
 CompressionMethod ZipEntry::getCompressionMethod(void) const
 {
-    return convertCompressionFromLibzip(compressionMethod);
+    return convertCompressionFromLibzip(m_compressionMethod);
 }
 
 bool ZipEntry::setCompressionLevel(libzippp_uint32 level)
 {
-    return zipFile->setEntryCompressionConfig(*this, convertCompressionFromLibzip(compressionMethod), level);
+    return m_zipFile->setEntryCompressionConfig(*this, convertCompressionFromLibzip(m_compressionMethod), level);
 }
 
 string ZipEntry::readAsText(ZipArchive::State state, libzippp_uint64 rsize) const
 {
-    char* content = reinterpret_cast<char*>(zipFile->readEntry(*this, true, state, rsize));
+    char* content = reinterpret_cast<char*>(m_zipFile->readEntry(*this, true, state, rsize));
     if (content == nullptr)
     {
         return string();
@@ -208,27 +208,27 @@ string ZipEntry::readAsText(ZipArchive::State state, libzippp_uint64 rsize) cons
 
 void* ZipEntry::readAsBinary(ZipArchive::State state, libzippp_uint64 rsize) const
 {
-    return zipFile->readEntry(*this, false, state, rsize);
+    return m_zipFile->readEntry(*this, false, state, rsize);
 }
 
 int ZipEntry::readContent(std::ostream& ofOutput, ZipArchive::State state, libzippp_uint64 chunksize) const
 {
-    return zipFile->readEntry(*this, ofOutput, state, chunksize);
+    return m_zipFile->readEntry(*this, ofOutput, state, chunksize);
 }
 
 ZipArchive::ZipArchive(const string& zipPath, const string& password, Encryption encryptionMethod)
-: path(zipPath)
-, zipHandle(nullptr)
-, zipSource(nullptr)
-, mode(NotOpen)
-, password(password)
-, progressPrecision(LIBZIPPP_DEFAULT_PROGRESSION_PRECISION)
-, bufferData(nullptr)
-, bufferLength(0)
-, useArchiveCompressionMethod(false)
-, compressionMethod(static_cast<libzippp_uint16>(ZIP_CM_DEFAULT))
-, compressionLevel(0)
-, errorHandlingCallback(defaultErrorHandler)
+: m_path(zipPath)
+, m_zipHandle(nullptr)
+, m_zipSource(nullptr)
+, m_mode(NotOpen)
+, m_password(password)
+, m_progressPrecision(LIBZIPPP_DEFAULT_PROGRESSION_PRECISION)
+, m_bufferData(nullptr)
+, m_bufferLength(0)
+, m_useArchiveCompressionMethod(false)
+, m_compressionMethod(static_cast<libzippp_uint16>(ZIP_CM_DEFAULT))
+, m_compressionLevel(0)
+, m_errorHandlingCallback(defaultErrorHandler)
 {
     switch (encryptionMethod)
     {
@@ -248,7 +248,7 @@ ZipArchive::ZipArchive(const string& zipPath, const string& password, Encryption
 #endif
         case Encryption::None:
         default:
-            this->encryptionMethod = ZIP_EM_NONE;
+            this->m_encryptionMethod = ZIP_EM_NONE;
             break;
     }
 }
@@ -258,11 +258,11 @@ ZipArchive::~ZipArchive(void)
     close(); /* discard ??? */
 
     // ensures all the values are clared
-    zipHandle = nullptr;
-    zipSource = nullptr;
-    bufferData = nullptr;
-    errorHandlingCallback = nullptr;
-    listeners.clear();
+    m_zipHandle = nullptr;
+    m_zipSource = nullptr;
+    m_bufferData = nullptr;
+    m_errorHandlingCallback = nullptr;
+    m_listeners.clear();
 }
 
 void ZipArchive::free(ZipArchive* archive)
@@ -323,7 +323,7 @@ bool ZipArchive::openBuffer(void** buffer, libzippp_uint32 size, OpenMode om, bo
     zip_source* localZipSource = zip_source_buffer_create(*buffer, size, 0, &error);
     if (localZipSource == nullptr)
     {
-        Helper::callErrorHandlingCallback(&error, "can't create zip source: %s\n", errorHandlingCallback);
+        Helper::callErrorHandlingCallback(&error, "can't create zip source: %s\n", m_errorHandlingCallback);
         zip_error_fini(&error);
         return false;
     }
@@ -333,8 +333,8 @@ bool ZipArchive::openBuffer(void** buffer, libzippp_uint32 size, OpenMode om, bo
     {
         if (om == Write || om == New)
         {
-            bufferData = buffer;
-            bufferLength = size;
+            m_bufferData = buffer;
+            m_bufferLength = size;
 
             // prevents libzip to delete the source when closing the ZipArchive
             zip_source_keep(localZipSource);
@@ -376,16 +376,16 @@ bool ZipArchive::openSource(zip_source* source, OpenMode om, bool checkConsisten
     zip_error_init(&error);
 
     /* open zip archive from source */
-    zipHandle = zip_open_from_source(source, zipFlag, &error);
-    if (zipHandle == nullptr)
+    m_zipHandle = zip_open_from_source(source, zipFlag, &error);
+    if (m_zipHandle == nullptr)
     {
-        Helper::callErrorHandlingCallback(&error, "can't open zip from source: %s\n", errorHandlingCallback);
+        Helper::callErrorHandlingCallback(&error, "can't open zip from source: %s\n", m_errorHandlingCallback);
         zip_error_fini(&error);
         return false;
     }
     zip_error_fini(&error);
 
-    zipSource = source;
+    m_zipSource = source;
 
 #ifdef LIBZIPPP_WITH_ENCRYPTION
     if (isEncrypted())
@@ -399,7 +399,7 @@ bool ZipArchive::openSource(zip_source* source, OpenMode om, bool checkConsisten
     }
 #endif
 
-    mode = om;
+    m_mode = om;
     return true;
 }
 
@@ -407,7 +407,7 @@ bool ZipArchive::open(OpenMode om, bool checkConsistency)
 {
     if (isOpen())
     {
-        return om == mode;
+        return om == m_mode;
     }
 
     int zipFlag = 0;
@@ -434,21 +434,21 @@ bool ZipArchive::open(OpenMode om, bool checkConsistency)
     }
 
     int errorFlag = 0;
-    zipHandle = zip_open(path.c_str(), zipFlag, &errorFlag);
+    m_zipHandle = zip_open(m_path.c_str(), zipFlag, &errorFlag);
 
     // error during opening of the file
     if (errorFlag != ZIP_ER_OK)
     {
         zip_error_t error;
         zip_error_init_with_code(&error, errorFlag);
-        Helper::callErrorHandlingCallback(&error, "unable to open archive: %s\n", errorHandlingCallback);
+        Helper::callErrorHandlingCallback(&error, "unable to open archive: %s\n", m_errorHandlingCallback);
         zip_error_fini(&error);
 
-        zipHandle = nullptr;
+        m_zipHandle = nullptr;
         return false;
     }
 
-    if (zipHandle != nullptr)
+    if (m_zipHandle != nullptr)
     {
 #ifdef LIBZIPPP_WITH_ENCRYPTION
         if (isEncrypted())
@@ -462,7 +462,7 @@ bool ZipArchive::open(OpenMode om, bool checkConsistency)
         }
 #endif
 
-        mode = om;
+        m_mode = om;
         return true;
     }
 
@@ -500,40 +500,40 @@ int ZipArchive::close(void)
         // do not handle zipSource at all because it will be deleted by libzip
         // directly when not necessary anymore
 
-        if (!listeners.empty())
+        if (!m_listeners.empty())
         {
-            zip_register_progress_callback_with_state(zipHandle, progressPrecision, progress_callback, nullptr, this);
-            zip_register_cancel_callback_with_state(zipHandle, progress_cancel_callback, nullptr, this);
+            zip_register_progress_callback_with_state(m_zipHandle, m_progressPrecision, progress_callback, nullptr, this);
+            zip_register_cancel_callback_with_state(m_zipHandle, progress_cancel_callback, nullptr, this);
         }
 
         // avoid to reset the progress when unzipping
-        if (mode != ReadOnly)
+        if (m_mode != ReadOnly)
         {
-            progress_callback(zipHandle, 0, this);  // enforce the first progression call to be zero
+            progress_callback(m_zipHandle, 0, this);  // enforce the first progression call to be zero
         }
 
-        int result = zip_close(zipHandle);
+        int result = zip_close(m_zipHandle);
         if (result != 0)
         {
-            Helper::callErrorHandlingCallback(zipHandle, "unable to close archive: %s\n", errorHandlingCallback);
+            Helper::callErrorHandlingCallback(m_zipHandle, "unable to close archive: %s\n", m_errorHandlingCallback);
             return LIBZIPPP_ERROR_HANDLE_FAILURE;
         }
 
-        zipHandle = nullptr;
-        progress_callback(zipHandle, 1, this);  // enforce the last progression call to be one
+        m_zipHandle = nullptr;
+        progress_callback(m_zipHandle, 1, this);  // enforce the last progression call to be one
 
         // push back the changes in the buffer
         int res_code = LIBZIPPP_OK;
-        if (bufferData != nullptr && (mode == New || mode == Write))
+        if (m_bufferData != nullptr && (m_mode == New || m_mode == Write))
         {
-            int srcOpen = zip_source_open(zipSource);
+            int srcOpen = zip_source_open(m_zipSource);
             if (srcOpen == 0)
             {
-                void* sourceBuffer = *bufferData;
+                void* sourceBuffer = *m_bufferData;
                 void* tempBuffer = sourceBuffer;
                 zip_uint64_t increment = 1024;
-                zip_uint64_t tempBufferSize = bufferLength;
-                zip_int64_t read = zip_source_read(zipSource, tempBuffer, tempBufferSize);
+                zip_uint64_t tempBufferSize = m_bufferLength;
+                zip_int64_t read = zip_source_read(m_zipSource, tempBuffer, tempBufferSize);
                 zip_uint64_t totalRead = 0;
                 while (read > 0)
                 {
@@ -541,44 +541,44 @@ int ZipArchive::close(void)
                     tempBufferSize -= static_cast<zip_uint64_t>(read);
                     if (tempBufferSize == 0)
                     {
-                        zip_uint64_t newLength = bufferLength + increment;
+                        zip_uint64_t newLength = m_bufferLength + increment;
                         sourceBuffer = realloc(sourceBuffer, newLength * sizeof(char));
                         if (sourceBuffer == nullptr)
                         {
                             Helper::callErrorHandlingCallback(
-                                zipHandle, "can't read back from source: unable to extend buffer\n", errorHandlingCallback);
+                                m_zipHandle, "can't read back from source: unable to extend buffer\n", m_errorHandlingCallback);
                             return LIBZIPPP_ERROR_MEMORY_ALLOCATION;
                         }
 
-                        tempBuffer = static_cast<char*>(sourceBuffer) + bufferLength;
+                        tempBuffer = static_cast<char*>(sourceBuffer) + m_bufferLength;
                         tempBufferSize = increment;
-                        bufferLength = newLength;
+                        m_bufferLength = newLength;
                     }
                     else
                     {
                         tempBuffer = static_cast<char*>(tempBuffer) + read;
                     }
-                    read = zip_source_read(zipSource, tempBuffer, tempBufferSize);
+                    read = zip_source_read(m_zipSource, tempBuffer, tempBufferSize);
                 }
 
-                zip_source_close(zipSource);
+                zip_source_close(m_zipSource);
 
-                *bufferData = sourceBuffer;
-                bufferLength = totalRead;
+                *m_bufferData = sourceBuffer;
+                m_bufferLength = totalRead;
             }
             else
             {
                 Helper::callErrorHandlingCallback(static_cast<zip*>(nullptr),
                     "can't read back from source: changes were not pushed in the buffer\n",
-                    errorHandlingCallback);
+                    m_errorHandlingCallback);
                 res_code = LIBZIPPP_ERROR_HANDLE_FAILURE;
             }
 
-            zip_source_free(zipSource);
-            zipSource = nullptr;
+            zip_source_free(m_zipSource);
+            m_zipSource = nullptr;
         }
 
-        mode = NotOpen;
+        m_mode = NotOpen;
         return res_code;
     }
 
@@ -589,16 +589,16 @@ void ZipArchive::discard(void)
 {
     if (isOpen())
     {
-        zip_discard(zipHandle);
-        zipHandle = nullptr;
+        zip_discard(m_zipHandle);
+        m_zipHandle = nullptr;
 
-        if (bufferData != nullptr && (mode == New || mode == Write))
+        if (m_bufferData != nullptr && (m_mode == New || m_mode == Write))
         {
-            zip_source_free(zipSource);
-            zipSource = nullptr;
+            zip_source_free(m_zipSource);
+            m_zipSource = nullptr;
         }
 
-        mode = NotOpen;
+        m_mode = NotOpen;
     }
 }
 
@@ -608,7 +608,7 @@ bool ZipArchive::unlink(void)
     {
         discard();
     }
-    int result = remove(path.c_str());
+    int result = remove(m_path.c_str());
     return result == 0;
 }
 
@@ -630,7 +630,7 @@ string ZipArchive::getComment(State state) const
     }
 
     int length = 0;
-    const char* comment = zip_get_archive_comment(zipHandle, &length, flag);
+    const char* comment = zip_get_archive_comment(m_zipHandle, &length, flag);
     if (comment == nullptr)
     {
         return string();
@@ -644,14 +644,14 @@ bool ZipArchive::setComment(const string& comment) const
     {
         return false;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return false;
     }
 
     string::size_type size = comment.size();
     const char* data = comment.c_str();
-    int result = zip_set_archive_comment(zipHandle, data, static_cast<zip_uint16_t>(size));
+    int result = zip_set_archive_comment(m_zipHandle, data, static_cast<zip_uint16_t>(size));
     return result == 0;
 }
 
@@ -661,21 +661,21 @@ bool ZipArchive::setEntryCompressionConfig(ZipEntry& entry, CompressionMethod co
     {
         return false;
     }
-    if (entry.zipFile != this)
+    if (entry.m_zipFile != this)
     {
         return false;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return false;
     }
     const libzippp_uint16 comp_libzip = convertCompressionToLibzip(compMethod);
 
-    bool success = zip_set_file_compression(zipHandle, entry.index, comp_libzip, level) == 0;
+    bool success = zip_set_file_compression(m_zipHandle, entry.m_index, comp_libzip, level) == 0;
     if (success)
     {
-        entry.compressionMethod = comp_libzip;
-        entry.compressionLevel = level;
+        entry.m_compressionMethod = comp_libzip;
+        entry.m_compressionLevel = level;
     }
     return success;
 }
@@ -688,7 +688,7 @@ libzippp_int64 ZipArchive::getNbEntries(State state) const
     }
 
     zip_flags_t flag = state == Original ? LIBZIPPP_ORIGINAL_STATE_FLAGS : 0;
-    return zip_get_num_entries(zipHandle, flag);
+    return zip_get_num_entries(m_zipHandle, flag);
 }
 
 ZipEntry ZipArchive::createEntry(const struct zip_stat* stat) const
@@ -697,9 +697,9 @@ ZipEntry ZipArchive::createEntry(const struct zip_stat* stat) const
     libzippp_uint64 index = stat->index;
     libzippp_uint64 size = stat->size;
     libzippp_uint16 compMethod;
-    if (useArchiveCompressionMethod)
+    if (m_useArchiveCompressionMethod)
     {
-        compMethod = this->compressionMethod;
+        compMethod = this->m_compressionMethod;
     }
     else
     {
@@ -710,7 +710,7 @@ ZipEntry ZipArchive::createEntry(const struct zip_stat* stat) const
     int crc = static_cast<int>(stat->crc);
     time_t time = stat->mtime;
 
-    return ZipEntry(this, name, index, time, compMethod, compressionLevel, encMethod, size, sizeComp, crc);
+    return ZipEntry(this, name, index, time, compMethod, m_compressionLevel, encMethod, size, sizeComp, crc);
 }
 
 vector<ZipEntry> ZipArchive::getEntries(State state) const
@@ -728,7 +728,7 @@ vector<ZipEntry> ZipArchive::getEntries(State state) const
     libzippp_int64 nbEntries = getNbEntries(state);
     for (libzippp_int64 i = 0; i < nbEntries; ++i)
     {
-        int result = zip_stat_index(zipHandle, static_cast<zip_uint64_t>(i), flag, &stat);
+        int result = zip_stat_index(m_zipHandle, static_cast<zip_uint64_t>(i), flag, &stat);
         if (result == 0)
         {
             ZipEntry entry = createEntry(&stat);
@@ -767,7 +767,7 @@ bool ZipArchive::hasEntry(const string& name, bool excludeDirectories, bool case
         flags = flags | ZIP_FL_ENC_GUESS;
     }
 
-    libzippp_int64 index = zip_name_locate(zipHandle, name.c_str(), flags);
+    libzippp_int64 index = zip_name_locate(m_zipHandle, name.c_str(), flags);
     return index >= 0;
 }
 
@@ -793,7 +793,7 @@ ZipEntry ZipArchive::getEntry(const string& name, bool excludeDirectories, bool 
             flags = flags | ZIP_FL_ENC_GUESS;
         }
 
-        libzippp_int64 index = zip_name_locate(zipHandle, name.c_str(), flags);
+        libzippp_int64 index = zip_name_locate(m_zipHandle, name.c_str(), flags);
         if (index >= 0)
         {
             return getEntry(index);
@@ -813,7 +813,7 @@ ZipEntry ZipArchive::getEntry(libzippp_int64 index, State state) const
         struct zip_stat stat;
         zip_stat_init(&stat);
         zip_flags_t flag = state == Original ? LIBZIPPP_ORIGINAL_STATE_FLAGS : ZIP_FL_ENC_GUESS;
-        int result = zip_stat_index(zipHandle, static_cast<zip_uint64_t>(index), flag, &stat);
+        int result = zip_stat_index(m_zipHandle, static_cast<zip_uint64_t>(index), flag, &stat);
         if (result == 0)
         {
             return createEntry(&stat);
@@ -832,7 +832,7 @@ string ZipArchive::getEntryComment(const ZipEntry& entry, State state) const
     {
         return string();
     }
-    if (entry.zipFile != this)
+    if (entry.m_zipFile != this)
     {
         return string();
     }
@@ -848,7 +848,7 @@ string ZipArchive::getEntryComment(const ZipEntry& entry, State state) const
     }
 
     unsigned int clen;
-    const char* com = zip_file_get_comment(zipHandle, entry.getIndex(), &clen, flag);
+    const char* com = zip_file_get_comment(m_zipHandle, entry.getIndex(), &clen, flag);
     string comment = com == nullptr ? string() : string(com, clen);
     return comment;
 }
@@ -859,13 +859,14 @@ bool ZipArchive::setEntryComment(const ZipEntry& entry, const string& comment) c
     {
         return false;
     }
-    if (entry.zipFile != this)
+    if (entry.m_zipFile != this)
     {
         return false;
     }
 
-    bool result = zip_file_set_comment(
-                      zipHandle, entry.getIndex(), comment.c_str(), static_cast<zip_uint16_t>(comment.size()), ZIP_FL_ENC_GUESS)
+    bool result
+        = zip_file_set_comment(
+              m_zipHandle, entry.getIndex(), comment.c_str(), static_cast<zip_uint16_t>(comment.size()), ZIP_FL_ENC_GUESS)
         != 0;
     return result == 0;
 }
@@ -876,13 +877,13 @@ void* ZipArchive::readEntry(const ZipEntry& zipEntry, bool asText, State state, 
     {
         return nullptr;
     }
-    if (zipEntry.zipFile != this)
+    if (zipEntry.m_zipFile != this)
     {
         return nullptr;
     }
 
     zip_flags_t flag = state == Original ? LIBZIPPP_ORIGINAL_STATE_FLAGS : ZIP_FL_ENC_GUESS;
-    struct zip_file* zipFile = zip_fopen_index(zipHandle, zipEntry.getIndex(), flag);
+    struct zip_file* zipFile = zip_fopen_index(m_zipHandle, zipEntry.getIndex(), flag);
     if (zipFile)
     {
         libzippp_uint64 maxSize = zipEntry.getSize();
@@ -937,18 +938,18 @@ int ZipArchive::deleteEntry(const ZipEntry& entry) const
     {
         return LIBZIPPP_ERROR_NOT_OPEN;
     }
-    if (entry.zipFile != this)
+    if (entry.m_zipFile != this)
     {
         return LIBZIPPP_ERROR_INVALID_ENTRY;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return LIBZIPPP_ERROR_NOT_ALLOWED;
     }  // deletion not allowed
 
     if (entry.isFile())
     {
-        int result = zip_delete(zipHandle, entry.getIndex());
+        int result = zip_delete(m_zipHandle, entry.getIndex());
         if (result == 0)
         {
             return 1;
@@ -966,7 +967,7 @@ int ZipArchive::deleteEntry(const ZipEntry& entry) const
             string::size_type startPosition = ze.getName().find(entry.getName());
             if (startPosition == 0)
             {
-                int result = zip_delete(zipHandle, ze.getIndex());
+                int result = zip_delete(m_zipHandle, ze.getIndex());
                 if (result == 0)
                 {
                     ++counter;
@@ -997,11 +998,11 @@ int ZipArchive::renameEntry(const ZipEntry& entry, const string& newName) const
     {
         return LIBZIPPP_ERROR_NOT_OPEN;
     }
-    if (entry.zipFile != this)
+    if (entry.m_zipFile != this)
     {
         return LIBZIPPP_ERROR_INVALID_ENTRY;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return LIBZIPPP_ERROR_NOT_ALLOWED;
     }  // renaming not allowed
@@ -1031,7 +1032,7 @@ int ZipArchive::renameEntry(const ZipEntry& entry, const string& newName) const
             }  // the hierarchy hasn't been created
         }
 
-        int result = zip_file_rename(zipHandle, entry.getIndex(), newName.c_str(), ZIP_FL_ENC_GUESS);
+        int result = zip_file_rename(m_zipHandle, entry.getIndex(), newName.c_str(), ZIP_FL_ENC_GUESS);
         if (result == 0)
         {
             return 1;
@@ -1070,7 +1071,7 @@ int ZipArchive::renameEntry(const ZipEntry& entry, const string& newName) const
             {
                 if (currentName == originalName)
                 {
-                    int result = zip_file_rename(zipHandle, entry.getIndex(), newName.c_str(), ZIP_FL_ENC_GUESS);
+                    int result = zip_file_rename(m_zipHandle, entry.getIndex(), newName.c_str(), ZIP_FL_ENC_GUESS);
                     if (result == 0)
                     {
                         ++counter;
@@ -1083,7 +1084,7 @@ int ZipArchive::renameEntry(const ZipEntry& entry, const string& newName) const
                 else
                 {
                     string targetName = currentName.replace(0, originalName.length(), newName);
-                    int result = zip_file_rename(zipHandle, ze.getIndex(), targetName.c_str(), ZIP_FL_ENC_GUESS);
+                    int result = zip_file_rename(m_zipHandle, ze.getIndex(), targetName.c_str(), ZIP_FL_ENC_GUESS);
                     if (result == 0)
                     {
                         ++counter;
@@ -1134,7 +1135,7 @@ bool ZipArchive::addFile(const string& entryName, const string& file) const
     {
         return false;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return false;
     }  // adding not allowed
@@ -1155,21 +1156,21 @@ bool ZipArchive::addFile(const string& entryName, const string& file) const
     }
 
     const char* filepath = file.c_str();
-    zip_source* source = zip_source_file(zipHandle, filepath, 0, -1);
+    zip_source* source = zip_source_file(m_zipHandle, filepath, 0, -1);
     if (source != nullptr)
     {
-        libzippp_int64 result = zip_file_add(zipHandle, entryName.c_str(), source, ZIP_FL_OVERWRITE);
+        libzippp_int64 result = zip_file_add(m_zipHandle, entryName.c_str(), source, ZIP_FL_OVERWRITE);
         if (result >= 0)
         {
-            zip_file_set_mtime(zipHandle, static_cast<zip_uint64_t>(result), time(nullptr), 0);
-            if (useArchiveCompressionMethod)
+            zip_file_set_mtime(m_zipHandle, static_cast<zip_uint64_t>(result), time(nullptr), 0);
+            if (m_useArchiveCompressionMethod)
             {
-                zip_set_file_compression(zipHandle, static_cast<zip_uint64_t>(result), compressionMethod, 0);
+                zip_set_file_compression(m_zipHandle, static_cast<zip_uint64_t>(result), m_compressionMethod, 0);
             }
 #ifdef LIBZIPPP_WITH_ENCRYPTION
             if (isEncrypted())
             {
-                if (zip_file_set_encryption(zipHandle, static_cast<zip_uint64_t>(result), encryptionMethod, nullptr) != 0)
+                if (zip_file_set_encryption(m_zipHandle, static_cast<zip_uint64_t>(result), m_encryptionMethod, nullptr) != 0)
                 {  // unable to encrypt
                     zip_source_free(source);
                 }
@@ -1205,7 +1206,7 @@ bool ZipArchive::addData(const string& entryName, const void* data, libzippp_uin
     {
         return false;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return false;
     }  // adding not allowed
@@ -1225,21 +1226,21 @@ bool ZipArchive::addData(const string& entryName, const void* data, libzippp_uin
         }
     }
 
-    zip_source* source = zip_source_buffer(zipHandle, data, length, freeData);
+    zip_source* source = zip_source_buffer(m_zipHandle, data, length, freeData);
     if (source != nullptr)
     {
-        libzippp_int64 result = zip_file_add(zipHandle, entryName.c_str(), source, ZIP_FL_OVERWRITE);
+        libzippp_int64 result = zip_file_add(m_zipHandle, entryName.c_str(), source, ZIP_FL_OVERWRITE);
         if (result >= 0)
         {
-            zip_file_set_mtime(zipHandle, static_cast<zip_uint64_t>(result), time(nullptr), 0);
-            if (useArchiveCompressionMethod)
+            zip_file_set_mtime(m_zipHandle, static_cast<zip_uint64_t>(result), time(nullptr), 0);
+            if (m_useArchiveCompressionMethod)
             {
-                zip_set_file_compression(zipHandle, static_cast<zip_uint64_t>(result), compressionMethod, 0);
+                zip_set_file_compression(m_zipHandle, static_cast<zip_uint64_t>(result), m_compressionMethod, 0);
             }
 #ifdef LIBZIPPP_WITH_ENCRYPTION
             if (isEncrypted())
             {
-                if (zip_file_set_encryption(zipHandle, static_cast<zip_uint64_t>(result), encryptionMethod, nullptr) != 0)
+                if (zip_file_set_encryption(m_zipHandle, static_cast<zip_uint64_t>(result), m_encryptionMethod, nullptr) != 0)
                 {  // unable to encrypt
                     zip_source_free(source);
                 }
@@ -1275,7 +1276,7 @@ bool ZipArchive::addEntry(const string& entryName) const
     {
         return false;
     }
-    if (mode == ReadOnly)
+    if (m_mode == ReadOnly)
     {
         return false;
     }  // adding not allowed
@@ -1290,7 +1291,7 @@ bool ZipArchive::addEntry(const string& entryName) const
         string pathToCreate = entryName.substr(0, nextSlash + 1);
         if (!hasEntry(pathToCreate))
         {
-            libzippp_int64 result = zip_dir_add(zipHandle, pathToCreate.c_str(), ZIP_FL_ENC_GUESS);
+            libzippp_int64 result = zip_dir_add(m_zipHandle, pathToCreate.c_str(), ZIP_FL_ENC_GUESS);
             if (result == -1)
             {
                 return false;
@@ -1304,12 +1305,12 @@ bool ZipArchive::addEntry(const string& entryName) const
 
 void ZipArchive::removeProgressListener(const ZipProgressListener* listener)
 {
-    for (vector<ZipProgressListener*>::const_iterator it = listeners.begin(); it != listeners.end(); ++it)
+    for (vector<ZipProgressListener*>::const_iterator it = m_listeners.begin(); it != m_listeners.end(); ++it)
     {
         const ZipProgressListener* l = *it;
         if (l == listener)
         {
-            listeners.erase(it);
+            m_listeners.erase(it);
             break;
         }
     }
@@ -1317,13 +1318,13 @@ void ZipArchive::removeProgressListener(const ZipProgressListener* listener)
 
 void ZipArchive::setCompressionMethod(CompressionMethod comp)
 {
-    useArchiveCompressionMethod = comp != CompressionMethod::DEFAULT;
-    compressionMethod = convertCompressionToLibzip(comp);
+    m_useArchiveCompressionMethod = comp != CompressionMethod::DEFAULT;
+    m_compressionMethod = convertCompressionToLibzip(comp);
 }
 
 CompressionMethod ZipArchive::getCompressionMethod(void) const
 {
-    return convertCompressionFromLibzip(compressionMethod);
+    return convertCompressionFromLibzip(m_compressionMethod);
 }
 
 int ZipArchive::readEntry(const ZipEntry& zipEntry, std::ostream& ofOutput, State state, libzippp_uint64 chunksize) const
@@ -1349,14 +1350,14 @@ int ZipArchive::readEntry(const ZipEntry& zipEntry,
     {
         return LIBZIPPP_ERROR_NOT_OPEN;
     }
-    if (zipEntry.zipFile != this)
+    if (zipEntry.m_zipFile != this)
     {
         return LIBZIPPP_ERROR_INVALID_ENTRY;
     }
 
     int iRes = LIBZIPPP_OK;
     zip_flags_t flag = state == Original ? LIBZIPPP_ORIGINAL_STATE_FLAGS : ZIP_FL_ENC_GUESS;
-    struct zip_file* zipFile = zip_fopen_index(zipHandle, zipEntry.getIndex(), flag);
+    struct zip_file* zipFile = zip_fopen_index(m_zipHandle, zipEntry.getIndex(), flag);
     if (zipFile)
     {
         libzippp_uint64 maxSize = zipEntry.getSize();

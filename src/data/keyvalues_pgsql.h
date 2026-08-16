@@ -25,10 +25,14 @@
 #include <time.h>
 #include <mutex>
 #include <memory>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuseless-cast"
 #include <pqxx/pqxx>
+#pragma GCC diagnostic pop
 #include <string>
 
-namespace pqxx {
+namespace pqxx
+{
 class connection;
 }  // namespace pqxx
 

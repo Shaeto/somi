@@ -878,8 +878,8 @@ inline void wamp_session::process_challenge(wamp_message&& message)
                     boost::asio::dispatch(m_io_service,
                         [this, weak_self, message = std::move(auth_msg)]() mutable
                         {
-                            auto shared_self = weak_self.lock();
-                            if (!shared_self)
+                            auto shared_self_ = weak_self.lock();
+                            if (!shared_self_)
                             {
                                 return;
                             }
@@ -1197,7 +1197,7 @@ inline void wamp_session::process_invocation(wamp_message&& message)
 
         auto weak_this = std::weak_ptr<wamp_session>(this->shared_from_this());
 
-        auto send_result_fn = [weak_this](const std::shared_ptr<wamp_message>& message)
+        auto send_result_fn = [weak_this](const std::shared_ptr<wamp_message>& message_)
         {
             // Make sure the session still exists, since the invocation could run
             // on a different thread.
@@ -1209,14 +1209,14 @@ inline void wamp_session::process_invocation(wamp_message&& message)
 
             // Send to the io_service thread, and make sure the session still exists (again).
             boost::asio::dispatch(shared_this->m_io_service,
-                [weak_this, message]
+                [weak_this, message_]
                 {
-                    auto shared_this = weak_this.lock();
-                    if (!shared_this)
+                    auto shared_this_ = weak_this.lock();
+                    if (!shared_this_)
                     {
                         return;  // FIXME: or throw exception?
                     }
-                    shared_this->send_message(std::move(*message));
+                    shared_this_->send_message(std::move(*message_));
                 });
         };
 

@@ -675,7 +675,7 @@ std::string extractFileName(const std::string& file, bool removePath)
     if (sepPos < 0 || !removePath)
         return file.substr(0, static_cast<size_t>(dotPos));
 
-    return file.substr(static_cast<size_t>(sepPos) + 1, static_cast<size_t>(static_cast<size_t>(dotPos - sepPos) - 1));
+    return file.substr(static_cast<size_t>(sepPos) + 1, static_cast<size_t>(dotPos - sepPos - 1));
 }
 
 #ifdef _MSC_VER

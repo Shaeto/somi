@@ -43,7 +43,7 @@
 //
 class derived_key_error : public std::exception
 {
-    virtual const char* what() const throw()
+    virtual const char* what() const throw() override
     {
         return "Error occured when calulcate a derived key";
     }

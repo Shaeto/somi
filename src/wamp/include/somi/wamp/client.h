@@ -118,16 +118,16 @@ public:
     }
 
     // публикация документа
-    somi::app::IMessaging::pub_id publish(
+    somi::app::IMessaging::pub_id_t publish(
         const std::string& topic, const std::string& urn, const std::string& message) override;
-    somi::app::IMessaging::pub_id publish(
+    somi::app::IMessaging::pub_id_t publish(
         const std::string& topic, const std::string& urn, const Json::Value& document) override;
-    somi::app::IMessaging::pub_id publish(const std::string& topic, const std::string& urn, Json::Value&& document) override;
+    somi::app::IMessaging::pub_id_t publish(const std::string& topic, const std::string& urn, Json::Value&& document) override;
 
-    somi::app::IMessaging::sub_id subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler) override;
-    bool is_subscribed(const sub_id& id) const override;
-    bool is_subscription_active(const sub_id& id, std::optional<std::string>& sub_error) const override;
-    void unsubscribe(const somi::app::IMessaging::sub_id& id) override;
+    somi::app::IMessaging::sub_id_t subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler) override;
+    bool is_subscribed(const sub_id_t& id) const override;
+    bool is_subscription_active(const sub_id_t& id, std::optional<std::string>& sub_error) const override;
+    void unsubscribe(const somi::app::IMessaging::sub_id_t& id) override;
 
 protected:
     template<typename... Args>
@@ -218,11 +218,11 @@ private:
     // блокировка очереди сообщений
     std::mutex m_pub_queue_mutex;
     // генератор идентификаторов запросов на публикацию
-    somi::app::IMessaging::pub_id m_pub_request_id;
+    somi::app::IMessaging::pub_id_t m_pub_request_id;
     // текущий список активных публикаций
-    std::unordered_map<somi::app::IMessaging::pub_id, somi::wamp::publication> m_publications;
+    std::unordered_map<somi::app::IMessaging::pub_id_t, somi::wamp::publication> m_publications;
     // очередь документов на публикацию
-    somi::UniqueList<std::string, somi::app::IMessaging::pub_id> m_pub_queue;
+    somi::UniqueList<std::string, somi::app::IMessaging::pub_id_t> m_pub_queue;
     // есть активная публикация ?
     std::atomic<bool> m_pub_active;
 
@@ -230,7 +230,7 @@ private:
     // блокировка списка подписчиков
     mutable std::shared_mutex m_sub_mutex;
     // генератор идентификаторов запросов на подписку
-    somi::app::IMessaging::sub_id m_sub_request_id;
+    somi::app::IMessaging::sub_id_t m_sub_request_id;
 
     // информация о подписчике вызвавшем метод subscribe(...)
     struct subscriber
@@ -240,14 +240,15 @@ private:
         // функция обработки события
         somi::app::IMessaging::event_handler event_handler;
         // идентификатор подписчика в рамках модели данного клиента (не WAMP)!
-        somi::app::IMessaging::sub_id sub_id;
+        somi::app::IMessaging::sub_id_t sub_id;
     };
 
     // основное хранилище данных подписчиков
     std::list<subscriber> m_subscribers_list;
 
     // карта подписчиков по идентификаторам
-    std::unordered_map<somi::app::IMessaging::sub_id, typename decltype(m_subscribers_list)::const_iterator> m_subscribers_map;
+    std::unordered_map<somi::app::IMessaging::sub_id_t, typename decltype(m_subscribers_list)::const_iterator>
+        m_subscribers_map;
 
     // информация о подписке оформленной на WAMP маршрутизаторе
     struct subscription

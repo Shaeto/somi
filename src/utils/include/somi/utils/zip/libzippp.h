@@ -300,7 +300,7 @@ public:
      */
     inline libzippp_uint64 getBufferLength(void) const
     {
-        return bufferLength;
+        return m_bufferLength;
     }
 
     /**
@@ -308,7 +308,7 @@ public:
      */
     inline const std::string& getPath(void) const
     {
-        return path;
+        return m_path;
     }
 
     /**
@@ -351,7 +351,7 @@ public:
      */
     inline bool isOpen(void) const
     {
-        return zipHandle != nullptr;
+        return m_zipHandle != nullptr;
     }
 
     /**
@@ -359,7 +359,7 @@ public:
      */
     inline bool isMutable(void) const
     {
-        return isOpen() && mode != NotOpen && mode != ReadOnly;
+        return isOpen() && m_mode != NotOpen && m_mode != ReadOnly;
     }
 
     /**
@@ -368,7 +368,7 @@ public:
      */
     inline bool isEncrypted(void) const
     {
-        return !password.empty();
+        return !m_password.empty();
     }
 
     /**
@@ -591,7 +591,7 @@ public:
      */
     inline OpenMode getMode(void) const
     {
-        return mode;
+        return m_mode;
     }
 
     /**
@@ -600,7 +600,7 @@ public:
      */
     inline zip* getZipHandle(void) const
     {
-        return zipHandle;
+        return m_zipHandle;
     }
 
     /**
@@ -609,7 +609,7 @@ public:
      */
     inline zip_source* getZipSource(void) const
     {
-        return zipSource;
+        return m_zipSource;
     }
 
     /**
@@ -618,7 +618,7 @@ public:
      */
     inline void addProgressListener(ZipProgressListener* listener)
     {
-        listeners.push_back(listener);
+        m_listeners.push_back(listener);
     }
 
     /**
@@ -631,7 +631,7 @@ public:
      */
     inline const std::vector<ZipProgressListener*>& getProgressListeners(void) const
     {
-        return listeners;
+        return m_listeners;
     }
 
     /**
@@ -644,11 +644,12 @@ public:
      */
     inline double getProgressPrecision(void) const
     {
-        return progressPrecision;
+        return m_progressPrecision;
     }
+
     void setProgressPrecision(double p)
     {
-        progressPrecision = p;
+        m_progressPrecision = p;
     }
 
     /**
@@ -657,7 +658,7 @@ public:
      */
     void setErrorHandlerCallback(ErrorHandlerCallback* callback)
     {
-        errorHandlingCallback = callback;
+        m_errorHandlingCallback = callback;
     }
 
     /**
@@ -673,32 +674,32 @@ public:
      */
     inline void setCompressionLevel(libzippp_uint32 level)
     {
-        this->compressionLevel = level;
+        this->m_compressionLevel = level;
     }
     inline libzippp_uint32 getCompressionLevel(void) const
     {
-        return compressionLevel;
+        return m_compressionLevel;
     }
 
 private:
-    std::string path;
-    zip* zipHandle;
-    zip_source* zipSource;
-    OpenMode mode;
-    std::string password;
-    int encryptionMethod;
-    std::vector<ZipProgressListener*> listeners;
-    double progressPrecision;
+    std::string m_path;
+    zip* m_zipHandle;
+    zip_source* m_zipSource;
+    OpenMode m_mode;
+    std::string m_password;
+    int m_encryptionMethod;
+    std::vector<ZipProgressListener*> m_listeners;
+    double m_progressPrecision;
 
-    void** bufferData;
-    libzippp_uint64 bufferLength;
+    void** m_bufferData;
+    libzippp_uint64 m_bufferLength;
 
-    bool useArchiveCompressionMethod;
-    libzippp_uint16 compressionMethod;
-    libzippp_uint32 compressionLevel;
+    bool m_useArchiveCompressionMethod;
+    libzippp_uint16 m_compressionMethod;
+    libzippp_uint32 m_compressionLevel;
 
     // User-defined error handler
-    ErrorHandlerCallback* errorHandlingCallback;
+    ErrorHandlerCallback* m_errorHandlingCallback;
 
     // open from in-memory data
     bool openBuffer(void** buffer, libzippp_uint32 size, OpenMode om = ReadOnly, bool checkConsistency = false);
@@ -767,7 +768,7 @@ public:
      */
     inline const std::string& getName(void) const
     {
-        return name;
+        return m_name;
     }
 
     /**
@@ -775,7 +776,7 @@ public:
      */
     inline libzippp_uint64 getIndex(void) const
     {
-        return index;
+        return m_index;
     }
 
     /**
@@ -783,7 +784,7 @@ public:
      */
     inline time_t getDate(void) const
     {
-        return time;
+        return m_time;
     }
 
     /**
@@ -800,7 +801,7 @@ public:
      */
     inline libzippp_uint32 getCompressionLevel(void) const
     {
-        return compressionLevel;
+        return m_compressionLevel;
     }
     bool setCompressionLevel(libzippp_uint32 level);
 
@@ -810,7 +811,7 @@ public:
      */
     inline libzippp_uint16 getEncryptionMethod(void) const
     {
-        return encryptionMethod;
+        return m_encryptionMethod;
     }
 
     /**
@@ -818,7 +819,7 @@ public:
      */
     inline libzippp_uint64 getSize(void) const
     {
-        return size;
+        return m_size;
     }
 
     /**
@@ -826,7 +827,7 @@ public:
      */
     inline libzippp_uint64 getDeflatedSize(void) const
     {
-        return sizeComp;
+        return m_sizeComp;
     }
 
     /**
@@ -834,7 +835,7 @@ public:
      */
     inline int getCRC(void) const
     {
-        return crc;
+        return m_crc;
     }
 
     /**
@@ -842,7 +843,7 @@ public:
      */
     inline bool isDirectory(void) const
     {
-        return LIBZIPPP_ENTRY_IS_DIRECTORY(name);
+        return LIBZIPPP_ENTRY_IS_DIRECTORY(m_name);
     }
 
     /**
@@ -858,7 +859,7 @@ public:
      */
     inline bool isNull(void) const
     {
-        return zipFile == nullptr;
+        return m_zipFile == nullptr;
     }
 
     /**
@@ -904,16 +905,16 @@ public:
         libzippp_uint64 chunksize = LIBZIPPP_DEFAULT_CHUNK_SIZE) const;
 
 private:
-    const ZipArchive* zipFile;
-    std::string name;
-    libzippp_uint64 index;
-    time_t time;
-    libzippp_uint16 compressionMethod;
-    libzippp_uint32 compressionLevel;
-    libzippp_uint16 encryptionMethod;
-    libzippp_uint64 size;
-    libzippp_uint64 sizeComp;
-    int crc;
+    const ZipArchive* m_zipFile;
+    std::string m_name;
+    libzippp_uint64 m_index;
+    time_t m_time;
+    libzippp_uint16 m_compressionMethod;
+    libzippp_uint32 m_compressionLevel;
+    libzippp_uint16 m_encryptionMethod;
+    libzippp_uint64 m_size;
+    libzippp_uint64 m_sizeComp;
+    int m_crc;
 
     ZipEntry(const ZipArchive* zipFile,
         const std::string& name,
@@ -925,16 +926,16 @@ private:
         libzippp_uint64 size,
         libzippp_uint64 sizeComp,
         int crc)
-    : zipFile(zipFile)
-    , name(name)
-    , index(index)
-    , time(time)
-    , compressionMethod(compMethod)
-    , compressionLevel(compLevel)
-    , encryptionMethod(encMethod)
-    , size(size)
-    , sizeComp(sizeComp)
-    , crc(crc)
+    : m_zipFile(zipFile)
+    , m_name(name)
+    , m_index(index)
+    , m_time(time)
+    , m_compressionMethod(compMethod)
+    , m_compressionLevel(compLevel)
+    , m_encryptionMethod(encMethod)
+    , m_size(size)
+    , m_sizeComp(sizeComp)
+    , m_crc(crc)
     {
     }
 };

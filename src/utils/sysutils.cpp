@@ -347,14 +347,14 @@ bool SomiFileLocker::setLock(const char* fname, bool exclusive, bool already_loc
  a sys_getpid() that only does a system call *once*.
 ****************************************************************************/
 
-static pid_t mypid = static_cast<pid_t>(-1);
+static pid_t mypid = -1;
 
 pid_t sys_fork(void)
 {
     pid_t forkret = fork();
 
-    if (forkret == static_cast<pid_t>(0)) /* Child - reset mypid so sys_getpid does a system call. */
-        mypid = static_cast<pid_t>(-1);
+    if (forkret == 0) /* Child - reset mypid so sys_getpid does a system call. */
+        mypid = -1;
 
     return forkret;
 }
@@ -365,7 +365,7 @@ pid_t sys_fork(void)
 
 pid_t sys_getpid(void)
 {
-    if (mypid == static_cast<pid_t>(-1))
+    if (mypid == -1)
         mypid = getpid();
 
     return mypid;

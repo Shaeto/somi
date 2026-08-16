@@ -103,7 +103,7 @@ public:
 
     void unlock()
     {
-        setLock(static_cast<int>(-1), false, false);
+        setLock(-1, false, false);
     }
 
 protected:

@@ -1,4 +1,5 @@
-// cppcheck-suppress-file [cstyleCast, nullPointerRedundantCheck, funcArgNamesDifferent, nullPointerArithmeticRedundantCheck, shiftNegative, shiftTooManyBits, signConversionCond]
+// cppcheck-suppress-file [cstyleCast, nullPointerRedundantCheck, funcArgNamesDifferent, nullPointerArithmeticRedundantCheck,
+// shiftNegative, shiftTooManyBits, signConversionCond]
 
 /*
  * xxHash - Extremely Fast Hash algorithm
@@ -3742,7 +3743,7 @@ extern "C"
             h64 = seed + XXH_PRIME64_5;
         }
 
-        h64 += static_cast<xxh_u64>(len);
+        h64 += len;
 
         return XXH64_finalize(h64, input, len, align);
     }
@@ -6350,7 +6351,7 @@ extern "C"
         /* converge into final hash */
         XXH_STATIC_ASSERT(sizeof(acc) == 64);
         XXH_ASSERT(secretSize >= sizeof(acc) + XXH_SECRET_MERGEACCS_START);
-        return XXH3_finalizeLong_64b(acc, reinterpret_cast<const xxh_u8*>(secret), static_cast<xxh_u64>(len));
+        return XXH3_finalizeLong_64b(acc, reinterpret_cast<const xxh_u8*>(secret), len);
     }
 
     /*
@@ -6986,7 +6987,7 @@ extern "C"
                * Put len in the middle of m128 to ensure that the length gets mixed to
                * both the low and high bits in the 128x64 multiply below.
                */
-              m128.low64 += static_cast<xxh_u64>(len - 1) << 54;
+              m128.low64 += (len - 1) << 54;
               input_hi ^= bitfliph;
               /*
                * Add the high 32 bits of input_hi to the high 32 bits of m128, then
@@ -7209,7 +7210,7 @@ extern "C"
         /* converge into final hash */
         XXH_STATIC_ASSERT(sizeof(acc) == 64);
         XXH_ASSERT(secretSize >= sizeof(acc) + XXH_SECRET_MERGEACCS_START);
-        return XXH3_finalizeLong_128b(acc, secret, secretSize, static_cast<xxh_u64>(len));
+        return XXH3_finalizeLong_128b(acc, secret, secretSize, len);
     }
 
     /*

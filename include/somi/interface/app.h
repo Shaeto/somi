@@ -41,9 +41,9 @@ struct publication
 class IMessaging
 {
 public:
-    typedef unsigned long long pub_id;
-    typedef unsigned long long sub_id;
-    typedef std::function<void(const sub_id&, const publication&)> event_handler;
+    typedef unsigned long long pub_id_t;
+    typedef unsigned long long sub_id_t;
+    typedef std::function<void(const sub_id_t&, const publication&)> event_handler;
 
     virtual ~IMessaging()
     {
@@ -51,18 +51,18 @@ public:
 
 public:
     // постановка документа в очередь на публикацию
-    virtual pub_id publish(const std::string& topic, const std::string& urn, const std::string& message) = 0;
-    virtual pub_id publish(const std::string& topic, const std::string& urn, const Json::Value& document) = 0;
-    virtual pub_id publish(const std::string& topic, const std::string& urn, Json::Value&& document) = 0;
+    virtual pub_id_t publish(const std::string& topic, const std::string& urn, const std::string& message) = 0;
+    virtual pub_id_t publish(const std::string& topic, const std::string& urn, const Json::Value& document) = 0;
+    virtual pub_id_t publish(const std::string& topic, const std::string& urn, Json::Value&& document) = 0;
 
     // оставить заявку на подписку на события в канале
-    virtual sub_id subscribe(const std::string& topic, event_handler handler) = 0;
+    virtual sub_id_t subscribe(const std::string& topic, event_handler handler) = 0;
     // заявка на подписку существует ?
-    virtual bool is_subscribed(const sub_id&) const = 0;
+    virtual bool is_subscribed(const sub_id_t&) const = 0;
     // подписка активна ?
-    virtual bool is_subscription_active(const sub_id&, std::optional<std::string>&) const = 0;
+    virtual bool is_subscription_active(const sub_id_t&, std::optional<std::string>&) const = 0;
     // удалить подписку
-    virtual void unsubscribe(const sub_id& id) = 0;
+    virtual void unsubscribe(const sub_id_t& id) = 0;
 };
 
 }

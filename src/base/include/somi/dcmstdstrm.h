@@ -238,7 +238,7 @@ public:
      *  stream is not seekable), returns NULL.
      *  @return pointer to new factory object if successful, NULL otherwise.
      */
-    virtual DcmInputStreamFactory* newFactory() const;
+    virtual DcmInputStreamFactory* newFactory() const override;
 
 private:
     /// private unimplemented copy constructor

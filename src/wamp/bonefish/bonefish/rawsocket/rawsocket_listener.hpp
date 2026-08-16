@@ -111,8 +111,8 @@ inline void rawsocket_listener::handle_accept(const boost::system::error_code& e
     if (error_code)
     {
         assert(get_error_handler());
-        const auto& error_handler = get_error_handler();
-        error_handler(*this, error_code);
+        const auto& error_handler_ = get_error_handler();
+        error_handler_(*this, error_code);
         return;
     }
 
@@ -120,8 +120,8 @@ inline void rawsocket_listener::handle_accept(const boost::system::error_code& e
     // and create a new connection and notify the registered
     // accept handler.
     assert(get_accept_handler());
-    const auto& accept_handler = get_accept_handler();
-    accept_handler(create_connection());
+    const auto& accept_handler_ = get_accept_handler();
+    accept_handler_(create_connection());
     async_accept();
 }
 

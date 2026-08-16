@@ -268,9 +268,9 @@ NSTEST(WAMP_ROUTER)
 
     // подписываемся на топик на который у нас есть НЕТ прав
     auto subid2 = client1->subscribe("com.novoscript.somi.topic",
-        [&pub_promise]([[maybe_unused]] const auto& sub_id, const auto& publication)
+        [&pub_promise]([[maybe_unused]] const auto& sub_id, const auto& publication_)
         {
-            pub_promise.set_value(publication);
+            pub_promise.set_value(publication_);
         });
 
     // 5 секунд ждём появления ожидаемой ошибки

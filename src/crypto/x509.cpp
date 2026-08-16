@@ -58,7 +58,7 @@ void Certificate::free()
     if (m_cert)
     {
         if (m_free_cert)
-            X509_free(const_cast<X509*>(m_cert));
+            X509_free(m_cert);
         m_cert = nullptr;
     }
 }

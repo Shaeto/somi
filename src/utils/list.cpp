@@ -87,8 +87,8 @@ bool list::Add(std::string_view name, std::string_view value, bool onetoone, int
     if (tmp == nullptr)
         return false;
 
-    tmp->name_len = static_cast<unsigned int>(name_len);
-    tmp->value_len = static_cast<unsigned int>(value_len);
+    tmp->name_len = name_len;
+    tmp->value_len = value_len;
     tmp->next = m_First;
     m_First = tmp;
     memcpy(V(tmp), name.data(), size_t(name_len));

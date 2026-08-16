@@ -151,7 +151,7 @@ struct _zip_dirent
 static uint16_t _zip_get_16(std::vector<uint8_t>::iterator& it)
 {
     uint16_t r = *it++;
-    r |= static_cast<uint16_t>(*it++) << 8;
+    r |= static_cast<uint16_t>(*it++ << 8);
     return r;
 }
 

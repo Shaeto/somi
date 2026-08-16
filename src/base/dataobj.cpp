@@ -2571,7 +2571,7 @@ std::string element::getName() const
         {
             auto name = m_obj->get_str_name(m_str_item);
             if (!name.empty())
-                return std::string{name};
+                return std::string{ name };
         }
         else if (m_tag_item)
         {
@@ -2715,7 +2715,7 @@ DcmTag element::getTag() const
     {
         if (m_tag_item)
         {
-            tag.set(m_tag_item->name >> 16 & 0xffff, m_tag_item->name & 0xffff);
+            tag.set(static_cast<uint16_t>(m_tag_item->name >> 16) & 0xffff, m_tag_item->name & 0xffff);
         }
     }
 #endif
@@ -2760,7 +2760,7 @@ Uint16 element::getGTag() const
     {
         if (m_tag_item)
         {
-            v = m_tag_item->name >> 16 & 0xffff;
+            v = static_cast<uint16_t>(m_tag_item->name >> 16) & 0xffff;
         }
     }
 #endif

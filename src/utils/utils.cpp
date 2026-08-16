@@ -605,12 +605,12 @@ std::string epoch2utctime_str(const time_t dt, bool showTimeZone)
     return timeStr;
 }
 
-std::string epochms2local8601_str(uint64_t dt)
+std::string epochms2local8601_str(time_t dt)
 {
     std::string str, fmt;
 
     time_t now = dt / 1000;
-    int short_now = dt % 1000;
+    time_t short_now = dt % 1000;
 
     str.resize(128);
     fmt.resize(128);
@@ -630,10 +630,10 @@ std::string epochms2local8601_str(uint64_t dt)
     }
 
     {
-#pragma clang diagnostic push
-#pragma clang diagnostic ignored "-Wformat-nonliteral"
-        int printed = std::snprintf(str.data(), str.length() - 1, fmt.c_str(), short_now);
-#pragma clang diagnostic pop
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wformat-nonliteral"
+        int printed = std::snprintf(str.data(), str.length() - 1, fmt.c_str(), static_cast<int>(short_now));
+#pragma GCC diagnostic pop
         if (printed <= 0)
             return "";
         str.resize(static_cast<size_t>(printed));
@@ -667,12 +667,12 @@ std::string epoch2local8601_str(time_t dt)
     return str;
 }
 
-std::string epochms2utc8601_str(uint64_t dt)
+std::string epochms2utc8601_str(time_t dt)
 {
     std::string str;
 
     time_t now = dt / 1000;
-    int short_now = dt % 1000;
+    time_t short_now = dt % 1000;
 
     str.resize(128);
 
@@ -691,7 +691,7 @@ std::string epochms2utc8601_str(uint64_t dt)
         t.tm_hour,
         t.tm_min,
         t.tm_sec,
-        short_now);
+        static_cast<int>(short_now));
 
     if (printed < 0)
     {

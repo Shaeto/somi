@@ -1152,8 +1152,8 @@ unsigned int node::getItemSize() const
     // reserved field
     size += sizeof(uint32_t);
 
-    size += TAG_DISK_SIZE * m_num_tags;
-    size += STR_DISK_SIZE * m_num_strs;
+    size += static_cast<unsigned int>(TAG_DISK_SIZE) * m_num_tags;
+    size += static_cast<unsigned int>(STR_DISK_SIZE) * m_num_strs;
 
     // calculate size for tags and subitems tags
     for (unsigned int i = 0; i < m_num_tags; i++)
@@ -2711,7 +2711,7 @@ bool node::addStr(std::string_view name, uint32_t flag, const void* value, unsig
 
         item = &m_strs[pos];
 
-        for (unsigned int i = m_num_strs; i > static_cast<unsigned int>(pos); i--)
+        for (unsigned int i = m_num_strs; i > pos; i--)
         {
             m_strs[i] = m_strs[i - 1];
         }
@@ -3922,7 +3922,7 @@ std::string node::toJSONint(
                 if (evr == EVR_UNKNOWN)
                 {
                     // use slow vr lookup
-                    DcmTag tag(item->name >> 16 & 0xffff, item->name & 0xffff);
+                    DcmTag tag(static_cast<uint16_t>(item->name >> 16) & 0xffff, item->name & 0xffff);
                     tag.lookupVRinDictionary();
                     evr = tag.getEVR();
                 }
@@ -4314,8 +4314,8 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 65000,
                     "%sTAG [%08x], STR len(%u) '%.*s'",
                     indentStr.c_str(),
-                    static_cast<unsigned int>(item->name),
-                    static_cast<unsigned int>(item->len),
+                    item->name,
+                    item->len,
                     static_cast<int>(sv.size()),
                     sv.data()));
             }
@@ -4325,7 +4325,7 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 64,
                     "%sTAG [%08x], INT(%d)",
                     indentStr.c_str(),
-                    static_cast<unsigned int>(item->name),
+                    item->name,
                     get_tag_integer(item)));
             }
             else if (item->flags & DSI_FLAG_DOUBLE)
@@ -4334,25 +4334,18 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 64,
                     "%sTAG [%08x], DBL(%f)",
                     indentStr.c_str(),
-                    static_cast<unsigned int>(item->name),
+                    item->name,
                     get_tag_double(item)));
             }
             else if (item->flags & DSI_FLAG_BINARY)
             {
-                logger(somi::strutil::format(buffer,
-                    indentStr.length() + 64,
-                    "%sTAG [%08x], BIN len(%u)",
-                    indentStr.c_str(),
-                    static_cast<unsigned int>(item->name),
-                    static_cast<unsigned int>(item->len)));
+                logger(somi::strutil::format(
+                    buffer, indentStr.length() + 64, "%sTAG [%08x], BIN len(%u)", indentStr.c_str(), item->name, item->len));
             }
             else if (item->flags & DSI_FLAG_SUBITEM)
             {
-                logger(somi::strutil::format(buffer,
-                    indentStr.length() + 64,
-                    "%sBROKEN SUBITEM TAG [%08x]",
-                    indentStr.c_str(),
-                    static_cast<unsigned int>(item->name)));
+                logger(somi::strutil::format(
+                    buffer, indentStr.length() + 64, "%sBROKEN SUBITEM TAG [%08x]", indentStr.c_str(), item->name));
             }
         }
     }
@@ -4386,7 +4379,7 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.c_str(),
                     static_cast<int>(sn.size()),
                     sn.data(),
-                    static_cast<unsigned int>(item->len),
+                    item->len,
                     static_cast<int>(sv.size()),
                     sv.data()));
             }
@@ -4520,7 +4513,7 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
         if (!item)
             continue;
 
-        Uint16 item_group = (item->name >> 16) & 0xFFFF, item_element = item->name & 0xFFFF;
+        Uint16 item_group = static_cast<uint16_t>(item->name >> 16) & 0xFFFF, item_element = item->name & 0xFFFF;
         DcmEVR evr = DsiEVRToDcm(static_cast<DsiEVR>(dsiTagItemVR(item)));
         DcmTag t;
 
@@ -4638,7 +4631,7 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
                             std::vector<Sint32> va(vm);
                             for (unsigned int k = 0; k < vm; k++)
                             {
-                                va[k] = static_cast<Sint32>(get_tag_integer(item, k));
+                                va[k] = get_tag_integer(item, k);
                             }
                             dce->putSint32Array(va.data(), vm);
                             processed = true;

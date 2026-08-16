@@ -23,7 +23,8 @@
 #include <string>
 #include <cstring>
 
-namespace somi {
+namespace somi
+{
 
 // buffered double ended queue
 class dequeue
@@ -52,9 +53,7 @@ public:
     // Return length of data in the queue
     size_t size() const noexcept
     {
-        if (m_cached_size < 0)
-            return 0;
-        return static_cast<size_t>(m_cached_size);
+        return m_cached_size;
     }
 
     // pop all bytes from queue and return as string
@@ -68,7 +67,7 @@ public:
     {
         if (size == 0)
             return;
-        m_deque.emplace_back(reinterpret_cast<const char*> (buf), size);
+        m_deque.emplace_back(reinterpret_cast<const char*>(buf), size);
         m_cached_size += m_deque.back().length();
     }
 
@@ -95,7 +94,7 @@ public:
     size_t pop_front(void* buf, size_t size)
     {
         size_t r_size = size;
-        char* cbuf = reinterpret_cast<char*> (buf);
+        char* cbuf = reinterpret_cast<char*>(buf);
         while (r_size && !m_deque.empty())
         {
             // get front buffer size
@@ -132,7 +131,7 @@ public:
         if (size)
         {
             s.resize(size);
-            size_t r = pop_front(reinterpret_cast<void*> (s.data()), size);
+            size_t r = pop_front(reinterpret_cast<void*>(s.data()), size);
 
             if (r < size)
                 s.resize(r);
@@ -158,7 +157,7 @@ public:
             frame_pos = 0;
         }
 
-        char* cbuf = reinterpret_cast<char*> (buf);
+        char* cbuf = reinterpret_cast<char*>(buf);
         for (; r_size && (it != m_deque.end()); it++)
         {
             // get current buffer size
@@ -185,7 +184,7 @@ public:
         if (size)
         {
             s.resize(size);
-            size_t r = read_front(reinterpret_cast<void*> (s.data()), size, pos);
+            size_t r = read_front(reinterpret_cast<void*>(s.data()), size, pos);
 
             if (r < size)
                 s.resize(r);
@@ -321,10 +320,10 @@ private:
     // tail position in the front buffer
     size_t m_front_pos;
     // pre-calculated number of bytes in the queue
-    mutable ssize_t m_cached_size;
+    mutable size_t m_cached_size;
     // double-ended-queue containing data buffers
     std::deque<std::string> m_deque;
 };
 
 }
-#endif /// NSSOMI_BASE_DEQUEUE_H
+#endif  /// NSSOMI_BASE_DEQUEUE_H

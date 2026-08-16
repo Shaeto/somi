@@ -54,7 +54,7 @@ public:
         m_size = 32;
         m_mask = 32;
         m_low[0] = m_low[1] = 0;
-        m_high[0] = m_high[1] = static_cast<uint64_t>(0xffffffffffffffff);
+        m_high[0] = m_high[1] = 0xffffffffffffffffull;
         m_inversion = false;
     }
 
@@ -332,15 +332,15 @@ protected:
 
             int mask1 = m_mask > 64 ? 64 : m_mask;
             for (i = 1; i <= mask1; i++)
-                m |= (static_cast<uint64_t>(1)) << (64 - i);
-            m_low[0] = m_low[0] & static_cast<uint64_t>(m);
-            m_high[0] = m_low[0] ^ (static_cast<uint64_t>(m) ^ 0xffffffffffffffffULL);
+                m |= 1ull << (64 - i);
+            m_low[0] = m_low[0] & m;
+            m_high[0] = m_low[0] ^ (m ^ 0xffffffffffffffffULL);
 
             m = 0;
             for (i = 1; i <= (m_mask - 64); i++)
-                m |= (static_cast<uint64_t>(1)) << (64 - i);
-            m_low[1] = m_low[1] & static_cast<uint64_t>(m);
-            m_high[1] = m_low[1] ^ (static_cast<uint64_t>(m) ^ 0xffffffffffffffffULL);
+                m |= 1ull << (64 - i);
+            m_low[1] = m_low[1] & m;
+            m_high[1] = m_low[1] ^ (m ^ 0xffffffffffffffffULL);
         }
 
         return true;

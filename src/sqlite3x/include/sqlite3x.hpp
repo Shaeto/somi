@@ -800,7 +800,7 @@ namespace sqlite3x {
 		/**
 		   Returns this object's error string.
 		*/
-		virtual char const * what() const throw();
+		virtual char const * what() const throw() override;
 	private:
 		std::string m_what;
 	};

@@ -94,19 +94,18 @@ inline void wamp_beast_websocket_transport<Stream>::on_connect(boost::beast::err
         handshake_host = m_uri.host().toString() + ":" + std::to_string(m_uri.tcp_port());
     }
 
-    std::weak_ptr<wamp_beast_websocket_transport<Stream>> weak_self
-        = std::static_pointer_cast<wamp_beast_websocket_transport<Stream>>(shared_from_this());
+    auto weak_self(weak_from_this());
 
     m_ws.async_handshake(handshake_host,
         handshake_path,
-        [this, weak_self](boost::beast::error_code ec)
+        [this, weak_self](boost::beast::error_code ec_)
         {
             auto shared_self = weak_self.lock();
             if (shared_self)
             {
-                if (ec)
+                if (ec_)
                 {
-                    m_connect.set_exception(std::runtime_error(ec.message()));
+                    m_connect.set_exception(std::runtime_error(ec_.message()));
                     return;
                 }
 
@@ -147,12 +146,12 @@ inline void wamp_beast_websocket_transport<Stream>::async_connect([[maybe_unused
                     }
 
                     boost::beast::get_lowest_layer(m_ws).async_connect(*endpoints.begin(),
-                        [this, weak_self](boost::system::error_code ec)
+                        [this, weak_self](boost::system::error_code ec_)
                         {
-                            auto shared_self = weak_self.lock();
-                            if (shared_self)
+                            auto shared_self_ = weak_self.lock();
+                            if (shared_self_)
                             {
-                                on_connect(ec);
+                                on_connect(ec_);
                             }
                         });
                 }

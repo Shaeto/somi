@@ -100,8 +100,8 @@ boost::future<void> wamp_rawsocket_transport<Socket>::connect()
 
         auto handshake_reply = [this, weak_self](const boost::system::error_code& error, std::size_t bytes_transferred)
         {
-            auto shared_self = weak_self.lock();
-            if (shared_self)
+            auto shared_self_ = weak_self.lock();
+            if (shared_self_)
             {
                 handshake_reply_handler(error, bytes_transferred);
             }

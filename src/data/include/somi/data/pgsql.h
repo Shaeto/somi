@@ -22,9 +22,13 @@
 #include <somi/vendor.h>
 #include <memory>
 #include <string>
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuseless-cast"
 #include <pqxx/pqxx>
+#pragma GCC diagnostic pop
 
-namespace pqxx {
+namespace pqxx
+{
 class connection;
 }  // namespace pqxx
 

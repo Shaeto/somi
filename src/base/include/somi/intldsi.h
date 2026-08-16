@@ -46,9 +46,13 @@ public:
     using somi::dsi::node::find;
     bool find(std::string_view name, std::string& value, std::string_view def = std::string_view{}) const override;
 
+    using somi::dsi::node::getString;
+
     bool getString(const somi::dsi::tag_item* item, std::string& value, int pos = -1, char delim = '\\') const override;
-    bool getStrings(
-        const somi::dsi::tag_item* item, std::vector<std::string>& values, char delim = '\\', bool trimSpaces = false) const override;
+    bool getStrings(const somi::dsi::tag_item* item,
+        std::vector<std::string>& values,
+        char delim = '\\',
+        bool trimSpaces = false) const override;
 
     /* recognize character set and initialize conversion engine
      * @param force_conversion - input, boolean, force conversion for UTF8 source data
