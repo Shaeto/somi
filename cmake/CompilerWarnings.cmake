@@ -56,7 +56,7 @@ function(
         -Wdouble-promotion # warn if float is implicit promoted to double
         -Wformat=2 # warn on security issues around functions that format output (ie printf)
         -Wimplicit-fallthrough # warn on statements that fallthrough without an explicit annotation
-        -Wno-error=c++23-attribute-extensions # suppress warnings about C++23 'assume' attribute
+        -Wno-c++23-extensions # suppress warnings about C++23 'assume' attribute
     )
   endif()
 
