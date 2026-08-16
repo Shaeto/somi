@@ -21,7 +21,7 @@
 #include <somi/deque.h>
 #include <somi/webapi/webstream.h>
 #include <somi/webapi/webutils.h>
-#include <__stddef_size_t.h>
+#include <stddef.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <sys/types.h>
