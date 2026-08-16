@@ -101,8 +101,8 @@ PBKDF2_HMAC_String::PBKDF2_HMAC_String(
     m_iterations = iterations;
     m_digest = digest;
 
-    m_pbkdf2_key = std::string("PBKDF2$") + std::string(m_digest) + "$" + std::to_string(m_iterations) + "$"
-        + std::string(m_salt) + "$" + Base64Encode(m_key);
+    m_pbkdf2_key = std::string("PBKDF2$") + m_digest + "$" + std::to_string(m_iterations) + "$"
+        + m_salt + "$" + Base64Encode(m_key);
 }
 
 PBKDF2_HMAC_String::PBKDF2_HMAC_String(
@@ -124,8 +124,8 @@ PBKDF2_HMAC_String::PBKDF2_HMAC_String(
     m_iterations = iterations;
     m_digest = digest;
 
-    m_pbkdf2_key = std::string("PBKDF2$") + std::string(m_digest) + "$" + std::to_string(m_iterations) + "$"
-        + std::string(m_salt) + "$" + Base64Encode(m_key);
+    m_pbkdf2_key = std::string("PBKDF2$") + m_digest + "$" + std::to_string(m_iterations) + "$"
+        + m_salt + "$" + Base64Encode(m_key);
 }
 
 std::string PBKDF2_HMAC_String::key_base64() const

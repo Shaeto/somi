@@ -47,10 +47,10 @@ list::list()
     m_Where = m_First = NULL;
 }
 
-list::list(const list& list)
+list::list(const list& that)
 {
     m_Where = m_First = NULL;
-    *this = list;
+    *this = that;
 }
 
 list::~list()
@@ -161,12 +161,12 @@ bool list::Remove(std::string_view name)
     return true;
 }
 
-bool list::Remove(list& list)
+bool list::Remove(list& that)
 {
     std::string_view name, value;
 
-    list.Start();
-    while (list.Next(name, value))
+    that.Start();
+    while (that.Next(name, value))
     {
         if (!Remove(name))
             return false;
@@ -477,13 +477,13 @@ std::string list::ToString(const char* delim) const
     return res;
 }
 
-list& list::operator=(const list& list)
+list& list::operator=(const list& that)
 {
     struct alist_entry *tmp, *next;
 
     Clear();
 
-    for (tmp = list.m_First; tmp; tmp = next)
+    for (tmp = that.m_First; tmp; tmp = next)
     {
         next = tmp->next;
 
@@ -493,11 +493,11 @@ list& list::operator=(const list& list)
     return *this;
 }
 
-list& list::operator+=(const list& list)
+list& list::operator+=(const list& that)
 {
     struct alist_entry *tmp, *next;
 
-    for (tmp = list.m_First; tmp; tmp = next)
+    for (tmp = that.m_First; tmp; tmp = next)
     {
         next = tmp->next;
 

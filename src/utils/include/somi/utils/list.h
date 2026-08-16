@@ -42,7 +42,7 @@ protected:
 
 public:
     list();
-    list(const list& list);
+    list(const list& that);
     ~list();
 
     bool Add(
@@ -55,7 +55,7 @@ public:
     bool Add64(std::string_view name, uint64_t value, bool onetoone = false);
 
     bool Remove(std::string_view name);
-    bool Remove(list& list);
+    bool Remove(list& that);
 
     /// move entries from old_list to ourselves/clear old_list
     void Slurp(list& old_list);
@@ -112,8 +112,8 @@ public:
     // how many elements are in list
     int GetCount(void) const;
 
-    list& operator=(const list& list);
-    list& operator+=(const list& list);
+    list& operator=(const list& that);
+    list& operator+=(const list& that);
 
     void Reverse();
 
