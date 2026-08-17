@@ -5,6 +5,7 @@ add_executable(base_tests
   lru.cpp
   list.cpp
   workers.cpp
+  deque.cpp
 )
 
 target_link_libraries(base_tests

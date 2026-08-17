@@ -194,7 +194,7 @@ OFCondition MLLP::recv(Context& ctx) const
         case FSM::find_start_block:
         {
             // find HL7 start block symbol
-            ssize_t pos = ctx.rqueue.find(&m_SB, 1, ctx.size);
+            ssize_t pos = ctx.rqueue.find(std::string_view(&m_SB, 1), ctx.size);
             if (pos >= 0)
             {
                 if (pos != 0)
@@ -222,7 +222,7 @@ OFCondition MLLP::recv(Context& ctx) const
         case FSM::find_end_block:
         {
             // find HL7 end block symbol
-            ssize_t pos = ctx.rqueue.find(&m_EB, 1, ctx.size);
+            ssize_t pos = ctx.rqueue.find(std::string_view(&m_EB, 1), ctx.size);
             if (pos < 0)
             {
                 // no EB in current packet
