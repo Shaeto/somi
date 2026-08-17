@@ -6,6 +6,7 @@ add_executable(base_tests
   list.cpp
   workers.cpp
   deque.cpp
+  dsi.cpp
 )
 
 target_link_libraries(base_tests

@@ -1,0 +1,482 @@
+/*
+ * SPDX-License-Identifier: Apache-2.0
+ *
+ * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+#include <somi/tests/test.h>
+#include <somi/dsi.h>
+#include <cstdio>
+#include <cstring>
+#include <string>
+#include <vector>
+
+// тестирование класса somi::dsi::node
+// DICOM Fast Indexed Tree
+
+// DICOM-теги, используемые в тестах
+static const unsigned int TAG_PATIENT_NAME = 0x00100010;    // PatientName
+static const unsigned int TAG_PATIENT_ID = 0x00100020;      // PatientID
+static const unsigned int TAG_STUDY_UID = 0x0020000D;       // StudyInstanceUID
+static const unsigned int TAG_MODALITY = 0x00080060;        // Modality
+static const unsigned int TAG_IMAGE_NUM = 0x00200013;       // ImageNumber (int)
+static const unsigned int TAG_PIXEL_SPACING = 0x00280030;   // PixelSpacing (double)
+static const unsigned int TAG_REFERENCED_SEQ = 0x00081115;  // ReferencedSeriesSequence
+static const unsigned int TAG_BINARY = 0x7FE00010;          // PixelData (binary)
+
+NSTEST(DsiCreateEmpty)
+{
+    // создание пустого узла и проверка базового состояния
+    {
+        somi::dsi::node dsi;
+        NSCHECK(dsi.get_num_tags() == 0);
+        NSCHECK(dsi.get_num_strs() == 0);
+    }
+
+    // явный вызов create()
+    {
+        somi::dsi::node dsi;
+        NSCHECK(dsi.create());
+        NSCHECK(dsi.get_num_tags() == 0);
+        NSCHECK(dsi.get_num_strs() == 0);
+    }
+
+    // создание с нестандартными размерами буферов
+    {
+        somi::dsi::node dsi;
+        NSCHECK(dsi.create(16, 16, 16));
+        NSCHECK(dsi.get_num_tags() == 0);
+        NSCHECK(dsi.get_num_strs() == 0);
+    }
+
+    return 0;
+}
+
+NSTEST(DsiStringTag)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // add / find по числовому имени (DICOM-тег)
+    NSCHECK(dsi.add(TAG_PATIENT_NAME, "Doe^John", true));
+    NSCHECK(dsi.get_num_tags() == 1);
+
+    std::string value;
+    NSCHECK(dsi.find(TAG_PATIENT_NAME, value));
+    NSCHECK(value == "Doe^John");
+
+    // findString
+    NSCHECK(dsi.findString(TAG_PATIENT_NAME) == "Doe^John");
+    // default, если тег отсутствует
+    NSCHECK(dsi.findString(0x00080005, "default") == "default");
+
+    // findTag + get_tag_string
+    somi::dsi::tag_item* item = dsi.findTag(TAG_PATIENT_NAME);
+    NSCHECK(item != nullptr);
+    NSCHECK(item->name == TAG_PATIENT_NAME);
+    NSCHECK(dsi.get_tag_string(item) == "Doe^John");
+
+    // замена значения (replace=true)
+    NSCHECK(dsi.add(TAG_PATIENT_NAME, "Smith^Jane", true));
+    NSCHECK(dsi.get_num_tags() == 1);
+    NSCHECK(dsi.findString(TAG_PATIENT_NAME) == "Smith^Jane");
+
+    return 0;
+}
+
+NSTEST(DsiStrTag)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // add / find по строковому имени (aux поле)
+    NSCHECK(dsi.add("patient_name", "Doe^John", true));
+    NSCHECK(dsi.get_num_strs() == 1);
+
+    std::string value;
+    NSCHECK(dsi.find("patient_name", value));
+    NSCHECK(value == "Doe^John");
+
+    NSCHECK(dsi.findString("patient_name") == "Doe^John");
+    NSCHECK(dsi.findString("missing", "def") == "def");
+
+    // findStr
+    somi::dsi::str_item* s = dsi.findStr("patient_name");
+    NSCHECK(s != nullptr);
+    NSCHECK(dsi.get_str_name(s) == "patient_name");
+    NSCHECK(dsi.get_str_string(s) == "Doe^John");
+
+    // matches
+    NSCHECK(dsi.matches(true, "patient_name", "Doe^John"));
+    NSCHECK(!dsi.matches(true, "patient_name", "doe^john"));
+    NSCHECK(dsi.matches(false, "patient_name", "doe^john"));
+    NSCHECK(!dsi.matches(true, "absent", "any"));
+
+    // перечисление всех str-полей
+    NSCHECK(dsi.get_str(0) == s);
+    NSCHECK(dsi.get_str(1) == nullptr);  // за пределами
+
+    return 0;
+}
+
+NSTEST(DsiNumericTags)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // целочисленный тег
+    NSCHECK(dsi.add(TAG_IMAGE_NUM, 42, true));
+    NSCHECK(dsi.findi(TAG_IMAGE_NUM) == 42);
+    NSCHECK(dsi.findi(TAG_IMAGE_NUM, 0) == 42);
+    // default при отсутствии
+    NSCHECK(dsi.findi(TAG_STUDY_UID, -1) == -1);
+
+    somi::dsi::tag_item* item = dsi.findTag(TAG_IMAGE_NUM);
+    NSCHECK(item != nullptr);
+    NSCHECK(dsi.get_tag_integer(item) == 42);
+
+    // вещественный тег
+    NSCHECK(dsi.add(TAG_PIXEL_SPACING, 1.5, true));
+    NSCHECK(dsi.findd(TAG_PIXEL_SPACING) == 1.5);
+    NSCHECK(dsi.findd(TAG_PIXEL_SPACING, 0.0) == 1.5);
+    NSCHECK(dsi.findd(TAG_STUDY_UID, 3.25) == 3.25);
+
+    // int64 по строковому имени (str-поле)
+    NSCHECK(dsi.add64("study_size", int64_t(1234567890123LL), true));
+    NSCHECK(dsi.findi64("study_size") == int64_t(1234567890123LL));
+    NSCHECK(dsi.findi64("missing", int64_t(-7)) == -7);
+    NSCHECK(dsi.findu64("study_size") == uint64_t(1234567890123LL));
+
+    // int64 по числовому имени (тег)
+    NSCHECK(dsi.add64(TAG_STUDY_UID, int64_t(9876543210LL), true));
+    NSCHECK(dsi.findi64(TAG_STUDY_UID) == int64_t(9876543210LL));
+
+    return 0;
+}
+
+NSTEST(DsiMultiplicity)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // массив целых значений с multiplicy
+    const int ints[] = { 10, 20, 30 };
+    NSCHECK(dsi.add(TAG_PIXEL_SPACING, ints, 3, true));
+
+    somi::dsi::tag_item* item = dsi.findTag(TAG_PIXEL_SPACING);
+    NSCHECK(item != nullptr);
+    NSCHECK(item->multiplicy == 3);
+    NSCHECK(dsi.get_tag_integer(item, 0) == 10);
+    NSCHECK(dsi.get_tag_integer(item, 1) == 20);
+    NSCHECK(dsi.get_tag_integer(item, 2) == 30);
+    NSCHECK(dsi.get_tag_integer(item, 5, -1) == -1);  // pos за пределами -> def
+
+    // массив int64
+    const int64_t i64s[] = { int64_t(1), int64_t(2), int64_t(3) };
+    NSCHECK(dsi.add(TAG_STUDY_UID, i64s, 3, true));
+    somi::dsi::tag_item* item64 = dsi.findTag(TAG_STUDY_UID);
+    NSCHECK(item64 != nullptr);
+    NSCHECK(item64->multiplicy == 3);
+    NSCHECK(dsi.get_tag_integer64(item64, 2) == int64_t(3));
+
+    return 0;
+}
+
+NSTEST(DsiSubItems)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // subitem по строковому имени
+    somi::dsi::node* objects = dsi.addSubItem("objects");
+    NSCHECK(objects != nullptr);
+    NSCHECK(dsi.get_num_strs() == 1);
+
+    somi::dsi::node* o1 = objects->addSubItem("object1");
+    NSCHECK(o1 != nullptr);
+    NSCHECK(o1->add("uid", "1.2.3.4", true));
+    NSCHECK(o1->add("size", 100, true));
+
+    // поиск вложенных узлов
+    somi::dsi::node* found = dsi.findSubStr("objects");
+    NSCHECK(found != nullptr);
+    NSCHECK(found->findSubStr("object1") != nullptr);
+    NSCHECK(found->findSubStr("object1")->findString("uid") == "1.2.3.4");
+    NSCHECK(found->findSubStr("object1")->findi("size") == 100);
+
+    // отсутствующий subitem
+    NSCHECK(dsi.findSubStr("absent") == nullptr);
+    NSCHECK(found->findSubStr("absent") == nullptr);
+
+    // subitem по числовому имени (DICOM sequence)
+    somi::dsi::node* seq = dsi.addSubItem(TAG_REFERENCED_SEQ);
+    NSCHECK(seq != nullptr);
+    NSCHECK(dsi.get_num_tags() == 1);
+    NSCHECK(dsi.findSubTag(TAG_REFERENCED_SEQ) == seq);
+
+    // вложенный тег в sequence
+    NSCHECK(seq->add(TAG_STUDY_UID, "9.9.9", true));
+    somi::dsi::node* seqFound = dsi.findSubTag(TAG_REFERENCED_SEQ);
+    NSCHECK(seqFound != nullptr);
+    NSCHECK(seqFound->findString(TAG_STUDY_UID) == "9.9.9");
+
+    return 0;
+}
+
+NSTEST(DsiRemoveMove)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    NSCHECK(dsi.add("key1", "value1", true));
+    NSCHECK(dsi.add("key2", "value2", true));
+    NSCHECK(dsi.get_num_strs() == 2);
+
+    // remove
+    NSCHECK(dsi.remove("key1"));
+    NSCHECK(dsi.get_num_strs() == 1);
+    NSCHECK(dsi.findStr("key1") == nullptr);
+    NSCHECK(dsi.findString("key1", "gone") == "gone");
+
+    // remove несуществующего
+    NSCHECK(!dsi.remove("absent"));
+
+    // move: переименование str-поля
+    NSCHECK(dsi.move("key2", "key3"));
+    NSCHECK(dsi.findStr("key2") == nullptr);
+    NSCHECK(dsi.findStr("key3") != nullptr);
+    NSCHECK(dsi.findString("key3") == "value2");
+
+    // move несуществующего
+    NSCHECK(!dsi.move("absent", "key4"));
+
+    // теги (числовые имена)
+    NSCHECK(dsi.add(TAG_PATIENT_ID, "P001", true));
+    NSCHECK(dsi.findTag(TAG_PATIENT_ID) != nullptr);
+    NSCHECK(dsi.remove(TAG_PATIENT_ID));
+    NSCHECK(dsi.findTag(TAG_PATIENT_ID) == nullptr);
+    NSCHECK(!dsi.remove(TAG_PATIENT_ID));
+
+    NSCHECK(dsi.add(TAG_MODALITY, "CT", true));
+    NSCHECK(dsi.move(TAG_MODALITY, TAG_PATIENT_ID));
+    NSCHECK(dsi.findTag(TAG_MODALITY) == nullptr);
+    NSCHECK(dsi.findTag(TAG_PATIENT_ID) != nullptr);
+    NSCHECK(dsi.findString(TAG_PATIENT_ID) == "CT");
+
+    return 0;
+}
+
+NSTEST(DsiSerialization)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    NSCHECK(dsi.add(TAG_PATIENT_NAME, "Doe^John", true));
+    NSCHECK(dsi.add("study_uid", "1.2.3.4.5", true));
+    NSCHECK(dsi.add(TAG_IMAGE_NUM, 7, true));
+    somi::dsi::node* objects = dsi.addSubItem("objects");
+    NSCHECK(objects != nullptr);
+    somi::dsi::node* o1 = objects->addSubItem("o1");
+    NSCHECK(o1 != nullptr);
+    NSCHECK(o1->add("uid", "9.9.9.9", true));
+
+    const std::string fileName = "dsi_serialization_test.dsi";
+    std::remove(fileName.c_str());
+
+    // запись на диск
+    NSCHECK(dsi.write(fileName, true, false).good());
+
+    // чтение обратно
+    somi::dsi::node restored;
+    NSCHECK(restored.read(fileName, false).good());
+
+    // проверка содержимого
+    NSCHECK(restored.findString(TAG_PATIENT_NAME) == "Doe^John");
+    NSCHECK(restored.findString("study_uid") == "1.2.3.4.5");
+    NSCHECK(restored.findi(TAG_IMAGE_NUM) == 7);
+
+    somi::dsi::node* rObjects = restored.findSubStr("objects");
+    NSCHECK(rObjects != nullptr);
+    somi::dsi::node* rO1 = rObjects->findSubStr("o1");
+    NSCHECK(rO1 != nullptr);
+    NSCHECK(rO1->findString("uid") == "9.9.9.9");
+
+    std::remove(fileName.c_str());
+
+    return 0;
+}
+
+NSTEST(DsiCopy)
+{
+    somi::dsi::node src;
+    NSCHECK(src.create());
+    NSCHECK(src.add(TAG_PATIENT_NAME, "Doe^John", true));
+    NSCHECK(src.add("note", "hello", true));
+    somi::dsi::node* objects = src.addSubItem("objects");
+    NSCHECK(objects != nullptr);
+    NSCHECK(objects->add("count", 5, true));
+
+    // конструктор копирования
+    somi::dsi::node copy(src);
+    NSCHECK(copy.get_num_tags() == src.get_num_tags());
+    NSCHECK(copy.get_num_strs() == src.get_num_strs());
+    NSCHECK(copy.findString(TAG_PATIENT_NAME) == "Doe^John");
+    NSCHECK(copy.findString("note") == "hello");
+    somi::dsi::node* cObjects = copy.findSubStr("objects");
+    NSCHECK(cObjects != nullptr);
+    NSCHECK(cObjects->findi("count") == 5);
+
+    // оператор присваивания
+    somi::dsi::node assigned;
+    assigned = src;
+    NSCHECK(assigned.findString(TAG_PATIENT_NAME) == "Doe^John");
+    NSCHECK(assigned.findString("note") == "hello");
+    somi::dsi::node* aObjects = assigned.findSubStr("objects");
+    NSCHECK(aObjects != nullptr);
+    NSCHECK(aObjects->findi("count") == 5);
+
+    // копии независимы от исходника
+    NSCHECK(copy.add(TAG_PATIENT_ID, "P999", true));
+    NSCHECK(copy.get_num_tags() == src.get_num_tags() + 1);
+    NSCHECK(src.findTag(TAG_PATIENT_ID) == nullptr);
+
+    return 0;
+}
+
+NSTEST(DsiToString)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    NSCHECK(dsi.add(TAG_PATIENT_NAME, "Doe", true));
+    NSCHECK(dsi.add("aux_field", "value", true));
+
+    std::string text = dsi.toString();
+    NSCHECK(!text.empty());
+    // строковые теги выводятся как TAG [....], STR
+    NSCHECK(text.find("Doe") != std::string::npos);
+    NSCHECK(text.find("value") != std::string::npos);
+
+    // dump в буфер
+    std::string buffer;
+    dsi.dump(buffer, [](std::string_view) {});
+    NSCHECK(!buffer.empty());
+
+    return 0;
+}
+
+NSTEST(DsiGetString)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // значение с разделителем компонентов value multiplicity ('\')
+    NSCHECK(dsi.add(TAG_MODALITY, "CT\\MR\\US", 1, true));
+    somi::dsi::tag_item* item = dsi.findTag(TAG_MODALITY);
+    NSCHECK(item != nullptr);
+
+    std::string value;
+    // весь массив
+    NSCHECK(dsi.getString(item, value));
+    NSCHECK(value == "CT\\MR\\US");
+
+    // отдельные компоненты по позиции
+    NSCHECK(dsi.getString(item, value, 0));
+    NSCHECK(value == "CT");
+    NSCHECK(dsi.getString(item, value, 1));
+    NSCHECK(value == "MR");
+    NSCHECK(dsi.getString(item, value, 2));
+    NSCHECK(value == "US");
+
+    // getStrings возвращает вектор компонентов
+    std::vector<std::string> parts;
+    NSCHECK(dsi.getStrings(item, parts));
+    NSCHECK(parts.size() == 3);
+    NSCHECK(parts[0] == "CT");
+    NSCHECK(parts[1] == "MR");
+    NSCHECK(parts[2] == "US");
+
+    // getString для str_item
+    NSCHECK(dsi.add("full_name", "Doe\\Jane", true));
+    somi::dsi::str_item* s = dsi.findStr("full_name");
+    NSCHECK(s != nullptr);
+    NSCHECK(dsi.getString(s, value, 0));
+    NSCHECK(value == "Doe");
+    NSCHECK(dsi.getString(s, value, 1));
+    NSCHECK(value == "Jane");
+
+    return 0;
+}
+
+NSTEST(DsiBinary)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    const char data[] = { 0x00, 0x01, 0x02, 0x03, static_cast<char>(0xFF) };
+    NSCHECK(dsi.addb(TAG_BINARY, data, sizeof(data), true));
+
+    somi::dsi::tag_item* item = dsi.findTag(TAG_BINARY);
+    NSCHECK(item != nullptr);
+    NSCHECK(item->len == sizeof(data));
+
+    const void* bin = dsi.get_tag_binary(item);
+    NSCHECK(bin != nullptr);
+    NSCHECK(std::memcmp(bin, data, sizeof(data)) == 0);
+
+    // бинарные данные сохраняются при round-trip
+    const std::string fileName = "dsi_binary_test.dsi";
+    std::remove(fileName.c_str());
+    NSCHECK(dsi.write(fileName, true, false).good());
+
+    somi::dsi::node restored;
+    NSCHECK(restored.read(fileName, false).good());
+    somi::dsi::tag_item* rItem = restored.findTag(TAG_BINARY);
+    NSCHECK(rItem != nullptr);
+    NSCHECK(rItem->len == sizeof(data));
+    NSCHECK(std::memcmp(restored.get_tag_binary(rItem), data, sizeof(data)) == 0);
+
+    std::remove(fileName.c_str());
+
+    return 0;
+}
+
+NSTEST(DsiAttach)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+    NSCHECK(dsi.add("key", "value", true));
+
+    // attach захватывает данные из другого узла без копирования
+    somi::dsi::node other;
+    NSCHECK(other.get_num_strs() == 0);
+    other.attach(dsi);
+    NSCHECK(other.findString("key") == "value");
+
+    // оператор += объединяет узлы
+    somi::dsi::node base;
+    base.create();
+    NSCHECK(base.add("a", "1", true));
+
+    somi::dsi::node extra;
+    extra.create();
+    NSCHECK(extra.add("b", "2", true));
+
+    base += extra;
+    NSCHECK(base.findString("a") == "1");
+    NSCHECK(base.findString("b") == "2");
+
+    return 0;
+}
