@@ -452,7 +452,7 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
         [&profile, acceptor](const somi::net::Address& /*calling*/,
             const somi::net::Address& called,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            int transferTimeout_,
             std::unique_ptr<somi::net::Connection>& con) -> OFCondition
         {
             // этап второй, первичное подключение свершилось, время использовать профиль TLS,
@@ -470,7 +470,7 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
                 if (tcon == nullptr)
                     return EC_IllegalParameter;
                 // преобразуем его в транспортный класс соединения СОМИ
-                con = std::make_unique<somi::net::ConnectionTCP>(transferTimeout, layer, std::move(tcon));
+                con = std::make_unique<somi::net::ConnectionTCP>(transferTimeout_, layer, std::move(tcon));
                 if (con == nullptr)
                     return EC_MemoryExhausted;
                 return EC_Normal;
@@ -497,7 +497,7 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
                 return EC_IllegalParameter;
 
             // преобразуем его в экземпляр подключения СОМИ
-            con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout, layer, std::move(tcon));
+            con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout_, layer, std::move(tcon));
             if (con == nullptr)
                 return EC_MemoryExhausted;
 

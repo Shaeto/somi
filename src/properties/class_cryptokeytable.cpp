@@ -156,9 +156,9 @@ OFCondition CryptoKeyTable::read_key_properties(entry_type& entry) const
         return cond;
 
     std::unique_ptr<EVP_PKEY, std::function<void(EVP_PKEY*)>> key{ pk,
-        [](EVP_PKEY* pk)
+        [](EVP_PKEY* pk_)
         {
-            EVP_PKEY_free(pk);
+            EVP_PKEY_free(pk_);
         } };
 
     {

@@ -307,7 +307,7 @@ SomiZipStreamWrapper& SomiZipDataStorageStreamWrapper::write(const char* s, size
         m_good = m_ds->write(static_cast<size_t>(m_wr_pos), reinterpret_cast<const uint8_t*>(s), n).good();
         if (m_good)
         {
-            m_wr_pos += n;
+            m_wr_pos += static_cast<ssize_t>(n);
         }
     }
     else
@@ -340,7 +340,7 @@ SomiZipStreamWrapper& SomiZipDataStorageStreamWrapper::read(char* s, size_t n)
         size_t n_read = n;
         m_good = m_ds->read(static_cast<size_t>(m_rd_pos), reinterpret_cast<uint8_t*>(s), n_read).good();
         m_good &= (n_read == n);
-        m_rd_pos += n_read;
+        m_rd_pos += static_cast<ssize_t>(n_read);
         m_last_read = static_cast<ssize_t>(n_read);
     }
     else

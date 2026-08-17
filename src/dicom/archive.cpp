@@ -368,7 +368,7 @@ OFCondition SomiArchive::buildDocPath(DcmDataset* dataset, std::string& doc_path
         std::string sopInstanceUID;
         if (dataset->findAndGetOFStringArray(DCM_SOPInstanceUID, sopInstanceUID).good() && !sopInstanceUID.empty())
         {
-            doc_path = std::string(sopInstanceUID) + ".dcm";
+            doc_path = sopInstanceUID + ".dcm";
             return EC_Normal;
         }
         _somiLOG_ERR("deArchive::buildDocPath: can't find SOPInstanceUID");
@@ -406,7 +406,7 @@ std::string SomiArchive::buildShortName(DcmDataset* dataset)
     {
         for (int i = 0; i < n; i++)
         {
-            char r = h % 37;
+            char r = static_cast<char>(h % 37);
             if (r < 10)
             {
                 result += ('0' + r);

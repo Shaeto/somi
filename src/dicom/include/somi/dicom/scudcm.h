@@ -109,6 +109,8 @@ public:
         T_DIMSE_Priority priority,
         SomiDcmGetSCUCallback* callback = nullptr) override final;
 
+    using scu::store;
+
     OFCondition store(DcmDataset& dataSet,
         uint64_t fileSize,
         E_TransferSyntax ixfer = EXS_Unknown,

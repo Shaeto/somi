@@ -1,5 +1,4 @@
-// cppcheck-suppress-file [cstyleCast, nullPointerRedundantCheck, funcArgNamesDifferent, nullPointerArithmeticRedundantCheck,
-// shiftNegative, shiftTooManyBits, signConversionCond]
+// cppcheck-suppress-file [cstyleCast, nullPointerRedundantCheck, funcArgNamesDifferent, nullPointerArithmeticRedundantCheck, shiftNegative, shiftTooManyBits, signConversionCond]
 
 /*
  * xxHash - Extremely Fast Hash algorithm

@@ -407,12 +407,12 @@ OFCondition <%= $scalar_class_name %>_from_json(const Json::Value& node, <%= $sc
 
     try {
         OFCondition cond = scalar.setMeta([storage_operation, &node](<%= $storage_class_name %>& s, ScalarMeta& m) {
-              OFCondition cond = <%= $property_name %>_from_json(node["value"], s, storage_operation);
-              if (cond.bad())
-                  throw std::invalid_argument(std::string("scalar value : ") + cond.text());
-              cond = ScalarMeta_from_json(node, m);
-              if (cond.bad())
-                  throw std::invalid_argument(std::string("scalar meta : ") + cond.text());
+              OFCondition cond_ = <%= $property_name %>_from_json(node["value"], s, storage_operation);
+              if (cond_.bad())
+                  throw std::invalid_argument(std::string("scalar value : ") + cond_.text());
+              cond_ = ScalarMeta_from_json(node, m);
+              if (cond_.bad())
+                  throw std::invalid_argument(std::string("scalar meta : ") + cond_.text());
         });
 
         if (cond.bad()) {

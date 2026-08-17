@@ -19,9 +19,14 @@
 #include <vector>
 #include <regex>
 
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wuseless-cast"
+#pragma GCC diagnostic ignored "-Woverloaded-virtual"
+#pragma GCC diagnostic ignored "-Wattributes"
 #include "actionParser.h"
 #include "actionLexer.h"
 #include "actionParserBaseListener.h"
+#pragma GCC diagnostic pop
 
 #include "antlr4-runtime/tree/IterativeParseTreeWalker.h"
 
@@ -197,7 +202,8 @@ public:
     CachedStringExpression(CachedStringExpression&&) = default;
 
     CachedStringExpression(const CachedStringExpression& that)
-    : m_expression(that.m_expression->clone())
+    : Expression(that)
+    , m_expression(that.m_expression->clone())
     , m_value(that.m_value)
     , m_cached(that.m_cached)
     {
@@ -307,7 +313,7 @@ public:
     {
     }
 
-    ExpressionFunction(const ExpressionFunction& that) : m_token(that.m_token)
+    ExpressionFunction(const ExpressionFunction& that) : Expression(that), m_token(that.m_token)
     {
         std::transform(that.m_params.cbegin(),
             that.m_params.cend(),
@@ -725,7 +731,8 @@ public:
     }
 
     ExpressionDicomField(const ExpressionDicomField& that)
-    : m_doc_name(that.m_doc_name)
+    : Expression(that)
+    , m_doc_name(that.m_doc_name)
     , m_path(that.m_path->clone())
     , m_path_nodes(that.m_path_nodes)
     , m_evr(that.m_evr)
@@ -954,7 +961,8 @@ public:
     ExpressionHL7Field(ExpressionHL7Field&& that) = default;
 
     ExpressionHL7Field(const ExpressionHL7Field& that)
-    : m_doc_name(that.m_doc_name)
+    : Expression(that)
+    , m_doc_name(that.m_doc_name)
     , m_path(that.m_path->clone())
     , m_hl7_path(that.m_hl7_path)
     , m_path_cached(that.m_path_cached)
@@ -1047,7 +1055,7 @@ public:
     {
     }
 
-    ExpressionKeyValue(const ExpressionKeyValue& that) : m_key_name(that.m_key_name->clone()), m_lifetime(that.m_lifetime)
+    ExpressionKeyValue(const ExpressionKeyValue& that) : Expression(that), m_key_name(that.m_key_name->clone()), m_lifetime(that.m_lifetime)
     {
         if (that.m_def_value)
             m_def_value = that.m_def_value->clone();
@@ -1148,7 +1156,8 @@ public:
     }
 
     ExpressionAutoSequence(const ExpressionAutoSequence& that)
-    : m_seq_name(that.m_seq_name->clone())
+    : Expression(that)
+    , m_seq_name(that.m_seq_name->clone())
     , m_seq_name_str(that.m_seq_name_str)
     , m_seq_name_cached(that.m_seq_name_cached)
     {
@@ -1212,7 +1221,7 @@ public:
 
     ExpressionConcat(ExpressionConcat&& that) = default;
 
-    ExpressionConcat(const ExpressionConcat& that) : m_left(that.m_left->clone()), m_right(that.m_right->clone())
+    ExpressionConcat(const ExpressionConcat& that) : Expression(that), m_left(that.m_left->clone()), m_right(that.m_right->clone())
     {
     }
 
@@ -1288,7 +1297,8 @@ public:
     }
 
     ExpressionRegexSearchReplace(const ExpressionRegexSearchReplace& that)
-    : m_left(that.m_left->clone())
+    : Expression(that)
+    , m_left(that.m_left->clone())
     , m_opcode(that.m_opcode)
     , m_expression(that.m_expression)
     , m_replacement(that.m_replacement)
@@ -1380,7 +1390,8 @@ public:
     }
 
     ExpressionRegexSearchReplaceUTF8(const ExpressionRegexSearchReplaceUTF8& that)
-    : m_converter()
+    : Expression(that)
+    , m_converter()
     , m_left(that.m_left->clone())
     , m_opcode(that.m_opcode)
     , m_expression(that.m_expression)

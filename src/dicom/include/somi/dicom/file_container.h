@@ -192,7 +192,9 @@ public:
     OFCondition check(const somi::net::Address& url) override;
     OFCondition open(const std::string& path) override;
     OFCondition beginDocument(const std::string& doc_name, Mode mode) override;
+    using SomiContainer::storeDocument;
     OFCondition storeDocument(const uint8_t* data, size_t size) override;
+    using SomiContainer::readDocument;
     OFCondition readDocument(uint8_t* data, size_t& size) override;
     OFCondition readDocumentSize(size_t& size) override;
     OFCondition endDocument() override;
@@ -223,7 +225,9 @@ public:
     OFCondition check(const somi::net::Address& url) override;
     OFCondition open(const std::string& path) override;
     OFCondition beginDocument(const std::string& doc_name, Mode mode) override;
+    using SomiContainer::storeDocument;
     OFCondition storeDocument(const uint8_t* data, size_t size) override;
+    using SomiContainer::readDocument;
     OFCondition readDocument(uint8_t* data, size_t& size) override;
     OFCondition readDocumentSize(size_t& size) override;
     OFCondition endDocument() override;

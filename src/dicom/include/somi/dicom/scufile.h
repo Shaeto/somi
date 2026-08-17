@@ -46,6 +46,8 @@ public:
         std::optional<unsigned int> idx_local_device,
         std::optional<unsigned int> idx_remote_device);
 
+    using scu::store;
+
     OFCondition store(DcmDataset& dataSet,
         uint64_t fileSize,
         E_TransferSyntax ixfer,

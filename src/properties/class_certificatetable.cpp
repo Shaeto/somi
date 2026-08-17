@@ -364,9 +364,9 @@ OFCondition CertificateTable::read_certificate_properties(entry_type& entry) con
         return cond;
 
     std::unique_ptr<X509, std::function<void(X509*)>> cert{ x,
-        [](X509* x)
+        [](X509* x_)
         {
-            X509_free(x);
+            X509_free(x_);
         } };
 
     entry.version = static_cast<int>(X509_get_version(cert.get())) + 1;
@@ -657,9 +657,9 @@ OFCondition CertificateTable::process_key_properties(entry_type& entry) const
             (std::string("Failed to open private key: ") + cond.text() + " " + entry.privkeypsw).c_str());
 
     std::unique_ptr<EVP_PKEY, std::function<void(EVP_PKEY*)>> key{ pk,
-        [](EVP_PKEY* pk)
+        [](EVP_PKEY* pk_)
         {
-            EVP_PKEY_free(pk);
+            EVP_PKEY_free(pk_);
         } };
 
     {
