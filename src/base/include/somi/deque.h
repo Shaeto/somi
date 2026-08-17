@@ -21,6 +21,7 @@
 
 #include <deque>
 #include <string>
+#include <string_view>
 #include <cstring>
 
 namespace somi
@@ -81,7 +82,7 @@ public:
     }
 
     // adds a data buffer to the end
-    void push_back(const std::string& str)
+    void push_back(std::string_view str)
     {
         if (str.empty())
             return;
@@ -150,7 +151,7 @@ public:
         size_t frame_pos = m_front_pos;
 
         auto it = m_deque.begin();
-        // seek to begin search position
+        // ищем блок в котором заканчиваются запрошенные данные
         for (; (it != m_deque.end()) && pos >= (it->length() - frame_pos); it++)
         {
             pos -= it->length() - frame_pos;
@@ -202,21 +203,29 @@ public:
 
         for (auto it = m_deque.begin(); it != m_deque.end(); it++)
         {
+            // ищем конец строки
             auto n = it->find('\n', pos);
             if (n != std::string::npos)
             {
+                // окончение строки найдено
+
+                // вычисляем позицию в которую переместится начало данных
                 size_t new_front_pos = n + 1;
 
+                // уточняем длину результирующей строки
                 str_len += (n + 1 - pos);
 
+                // резервируем место
                 str.clear();
                 str.reserve(str_len);
 
+                // позиция начала копирования данных в первом блоке очереди
                 size_t copy_pos = m_front_pos;
-                for (auto it2 = m_deque.begin(); it2 != m_deque.end(); it2 = m_deque.begin())
+                for (auto it2 = m_deque.begin(); it2 != m_deque.end();)
                 {
                     if (it2 == it)
                     {
+                        // дошли до последнего блока
                         m_cached_size -= (n + 1 - copy_pos);
                         str += it2->substr(copy_pos, (n + 1 - copy_pos));
 
@@ -228,6 +237,7 @@ public:
                         else
                             m_front_pos = new_front_pos;
 
+                        // выходим из цикла конструирования строки
                         break;
                     }
                     else
@@ -240,7 +250,7 @@ public:
                         }
                         else
                             str += *it2;
-                        m_deque.pop_front();
+                        it2 = m_deque.erase(it2);
                     }
                 }
 
@@ -248,8 +258,10 @@ public:
             }
             else
             {
+                // прибавляем к длине потенциальной результирующей строки длину пройденного блока
                 str_len += (it->length() - pos);
             }
+            // данные в следующем блоке гарантированно начинаются с 0-го индекса
             pos = 0;
         }
         return false;
@@ -257,37 +269,42 @@ public:
 
     // find start of the pattern sequence
     // returns pattern position
-    ssize_t find(const char* pattern, size_t pat_len, size_t pos = 0) const
+    ssize_t find(std::string_view pattern, size_t pos = 0) const
     {
         size_t frame_pos = m_front_pos;
         size_t res_pos = 0, lres_pos = 0;
 
         for (auto it = m_deque.begin(); it != m_deque.end(); it++)
         {
-            // seek to begin search position
+            // проверяем попадает ли pos в регион данных блока
             if (pos >= (it->length() - frame_pos))
             {
+                // нет, данный блок целиком расположен до начальной позиции поиска,
+                // учитываем его логическую длину в итоговой позиции
+                res_pos += it->length() - frame_pos;
                 pos -= it->length() - frame_pos;
                 frame_pos = 0;
                 continue;
             }
-            // first find a full match in a whole buffer
-            size_t r1 = it->find(pattern, frame_pos + pos, pat_len);
+            // первым делом пытаемся найти всю последовательность целиком в текущем блоке
+            size_t r1 = it->find(pattern, frame_pos + pos);
             if (r1 != std::string::npos)
             {
+                // найдено!
                 res_pos += r1 - frame_pos;
                 return static_cast<ssize_t>(res_pos);
             }
             // okay, no full match lets try to find a start of partial match
-            size_t avail_len = std::min(it->length() - frame_pos - pos, pat_len - 1);
+            // pattern.length() гарантировано > 0
+            size_t avail_len = std::min(it->length() - frame_pos - pos, pattern.length() - 1);
             for (size_t i = it->length() - avail_len; avail_len && i < it->length(); i++, avail_len--)
             {
-                const char* lpat = pattern;
+                const char* lpat = pattern.data();
                 const char* next_check_str = it->data() + i;
                 if (memcmp(next_check_str, lpat, avail_len) == 0)
                 {
                     // continue matching in the next buffers
-                    size_t lpat_len = pat_len;
+                    size_t lpat_len = pattern.length();
                     lpat += avail_len;
                     lpat_len -= avail_len;
                     lres_pos = res_pos + i - frame_pos;
@@ -305,15 +322,14 @@ public:
                     }
                 }
             }
-            res_pos += it->length() - pos;
+            // буфер полностью пройден без совпадения — учитываем всю его
+            // логическую длину (за вычетом уже потреблённых m_front_pos байт)
+            res_pos += it->length() - frame_pos;
+            // следующий буфер ищем с его начала
+            pos = 0;
             frame_pos = 0;
         }
         return -1;
-    }
-
-    ssize_t find(const std::string& pattern, size_t pos = 0) const
-    {
-        return find(pattern.data(), pattern.length(), pos);
     }
 
 private:
