@@ -12,13 +12,13 @@ antlr_target(ActionParser actionParser.g4
 set_source_files_properties(${ANTLR_ActionLexer_CXX_OUTPUTS} PROPERTIES
     SKIP_LINTING ON
 # опции подавления предупреждений компилятора для сгенерированных ANTLR файлов, специфично для версии antlr 4.9.x
-    COMPILE_OPTIONS "-Wno-unused-parameter;-Wno-shadow;-Wno-useless-cast;-Wno-overloaded-virtual;-Wno-attributes"
+    COMPILE_OPTIONS "-Wno-unused-parameter;-Wno-shadow;-Wno-overloaded-virtual;-Wno-attributes;-Wno-unknown-warning-option;-Wno-useless-cast"
 )
 
 set_source_files_properties(${ANTLR_ActionParser_CXX_OUTPUTS} PROPERTIES
     SKIP_LINTING ON
 # опции подавления предупреждений компилятора для сгенерированных ANTLR файлов, специфично для версии antlr 4.9.x
-    COMPILE_OPTIONS "-Wno-unused-parameter;-Wno-shadow;-Wno-useless-cast;-Wno-overloaded-virtual;-Wno-attributes"
+    COMPILE_OPTIONS "-Wno-unused-parameter;-Wno-shadow;-Wno-overloaded-virtual;-Wno-attributes;-Wno-unknown-warning-option;-Wno-useless-cast"
 )
 
 add_library(somiaction interpreter.cpp error.cpp context.cpp

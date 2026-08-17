@@ -22,8 +22,14 @@
 #include <somi/vendor.h>
 #include <memory>
 #include <string>
+
 #pragma GCC diagnostic push
+#if defined(__GNUC__) && !defined(__clang__)
 #pragma GCC diagnostic ignored "-Wuseless-cast"
+#endif
+#if defined(__clang__)
+#pragma GCC diagnostic ignored "-Wc++23-attribute-extensions"
+#endif
 #include <pqxx/pqxx>
 #pragma GCC diagnostic pop
 
