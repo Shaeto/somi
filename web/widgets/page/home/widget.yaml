@@ -15,3 +15,5 @@ widget:
     assets:
       # нужна последняя версия bootstrap
       - name: bootstrap
+      # WAMP клиент (Wampy-JS)
+      - name: wampy

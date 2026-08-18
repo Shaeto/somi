@@ -165,6 +165,10 @@ sub get_predef_asset {
         push @imap, [ 'd3', $self->base_url('/assets/d3/d3.min.mjs') ];
         push @imap, [ 'plot', $self->base_url('/assets/plot/plot.min.mjs') ];
     }
+    elsif ( $asset eq 'wampy' ) {
+        $r = '';
+        push @imap, [ 'wampy', $self->base_url('/assets/wampy/wampy.mjs') ];
+    }
 
     return ($r, \@imap);
 }
