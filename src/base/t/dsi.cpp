@@ -83,7 +83,7 @@ NSTEST(DsiStringTag)
     NSCHECK(dsi.findString(0x00080005, "default") == "default");
 
     // findTag + get_tag_string
-    somi::dsi::tag_item* item = dsi.findTag(TAG_PATIENT_NAME);
+    const somi::dsi::tag_item* item = dsi.findTag(TAG_PATIENT_NAME);
     NSCHECK(item != nullptr);
     NSCHECK(item->name == TAG_PATIENT_NAME);
     NSCHECK(dsi.get_tag_string(item) == "Doe^John");
@@ -113,7 +113,7 @@ NSTEST(DsiStrTag)
     NSCHECK(dsi.findString("missing", "def") == "def");
 
     // findStr
-    somi::dsi::str_item* s = dsi.findStr("patient_name");
+    const somi::dsi::str_item* s = dsi.findStr("patient_name");
     NSCHECK(s != nullptr);
     NSCHECK(dsi.get_str_name(s) == "patient_name");
     NSCHECK(dsi.get_str_string(s) == "Doe^John");
@@ -143,7 +143,7 @@ NSTEST(DsiNumericTags)
     // default при отсутствии
     NSCHECK(dsi.findi(TAG_STUDY_UID, -1) == -1);
 
-    somi::dsi::tag_item* item = dsi.findTag(TAG_IMAGE_NUM);
+    const somi::dsi::tag_item* item = dsi.findTag(TAG_IMAGE_NUM);
     NSCHECK(item != nullptr);
     NSCHECK(dsi.get_tag_integer(item) == 42);
 
@@ -175,7 +175,7 @@ NSTEST(DsiMultiplicity)
     const int ints[] = { 10, 20, 30 };
     NSCHECK(dsi.add(TAG_PIXEL_SPACING, ints, 3, true));
 
-    somi::dsi::tag_item* item = dsi.findTag(TAG_PIXEL_SPACING);
+    const somi::dsi::tag_item* item = dsi.findTag(TAG_PIXEL_SPACING);
     NSCHECK(item != nullptr);
     NSCHECK(item->multiplicy == 3);
     NSCHECK(dsi.get_tag_integer(item, 0) == 10);
@@ -186,7 +186,7 @@ NSTEST(DsiMultiplicity)
     // массив int64
     const int64_t i64s[] = { int64_t(1), int64_t(2), int64_t(3) };
     NSCHECK(dsi.add(TAG_STUDY_UID, i64s, 3, true));
-    somi::dsi::tag_item* item64 = dsi.findTag(TAG_STUDY_UID);
+    const somi::dsi::tag_item* item64 = dsi.findTag(TAG_STUDY_UID);
     NSCHECK(item64 != nullptr);
     NSCHECK(item64->multiplicy == 3);
     NSCHECK(dsi.get_tag_integer64(item64, 2) == int64_t(3));
@@ -210,7 +210,7 @@ NSTEST(DsiSubItems)
     NSCHECK(o1->add("size", 100, true));
 
     // поиск вложенных узлов
-    somi::dsi::node* found = dsi.findSubStr("objects");
+    const somi::dsi::node* found = dsi.findSubStr("objects");
     NSCHECK(found != nullptr);
     NSCHECK(found->findSubStr("object1") != nullptr);
     NSCHECK(found->findSubStr("object1")->findString("uid") == "1.2.3.4");
@@ -228,7 +228,7 @@ NSTEST(DsiSubItems)
 
     // вложенный тег в sequence
     NSCHECK(seq->add(TAG_STUDY_UID, "9.9.9", true));
-    somi::dsi::node* seqFound = dsi.findSubTag(TAG_REFERENCED_SEQ);
+    const somi::dsi::node* seqFound = dsi.findSubTag(TAG_REFERENCED_SEQ);
     NSCHECK(seqFound != nullptr);
     NSCHECK(seqFound->findString(TAG_STUDY_UID) == "9.9.9");
 
@@ -307,9 +307,9 @@ NSTEST(DsiSerialization)
     NSCHECK(restored.findString("study_uid") == "1.2.3.4.5");
     NSCHECK(restored.findi(TAG_IMAGE_NUM) == 7);
 
-    somi::dsi::node* rObjects = restored.findSubStr("objects");
+    const somi::dsi::node* rObjects = restored.findSubStr("objects");
     NSCHECK(rObjects != nullptr);
-    somi::dsi::node* rO1 = rObjects->findSubStr("o1");
+    const somi::dsi::node* rO1 = rObjects->findSubStr("o1");
     NSCHECK(rO1 != nullptr);
     NSCHECK(rO1->findString("uid") == "9.9.9.9");
 
@@ -334,7 +334,7 @@ NSTEST(DsiCopy)
     NSCHECK(copy.get_num_strs() == src.get_num_strs());
     NSCHECK(copy.findString(TAG_PATIENT_NAME) == "Doe^John");
     NSCHECK(copy.findString("note") == "hello");
-    somi::dsi::node* cObjects = copy.findSubStr("objects");
+    const somi::dsi::node* cObjects = copy.findSubStr("objects");
     NSCHECK(cObjects != nullptr);
     NSCHECK(cObjects->findi("count") == 5);
 
@@ -343,7 +343,7 @@ NSTEST(DsiCopy)
     assigned = src;
     NSCHECK(assigned.findString(TAG_PATIENT_NAME) == "Doe^John");
     NSCHECK(assigned.findString("note") == "hello");
-    somi::dsi::node* aObjects = assigned.findSubStr("objects");
+    const somi::dsi::node* aObjects = assigned.findSubStr("objects");
     NSCHECK(aObjects != nullptr);
     NSCHECK(aObjects->findi("count") == 5);
 
@@ -384,7 +384,7 @@ NSTEST(DsiGetString)
 
     // значение с разделителем компонентов value multiplicity ('\')
     NSCHECK(dsi.add(TAG_MODALITY, "CT\\MR\\US", 1, true));
-    somi::dsi::tag_item* item = dsi.findTag(TAG_MODALITY);
+    const somi::dsi::tag_item* item = dsi.findTag(TAG_MODALITY);
     NSCHECK(item != nullptr);
 
     std::string value;
@@ -410,7 +410,7 @@ NSTEST(DsiGetString)
 
     // getString для str_item
     NSCHECK(dsi.add("full_name", "Doe\\Jane", true));
-    somi::dsi::str_item* s = dsi.findStr("full_name");
+    const somi::dsi::str_item* s = dsi.findStr("full_name");
     NSCHECK(s != nullptr);
     NSCHECK(dsi.getString(s, value, 0));
     NSCHECK(value == "Doe");
@@ -428,7 +428,7 @@ NSTEST(DsiBinary)
     const char data[] = { 0x00, 0x01, 0x02, 0x03, static_cast<char>(0xFF) };
     NSCHECK(dsi.addb(TAG_BINARY, data, sizeof(data), true));
 
-    somi::dsi::tag_item* item = dsi.findTag(TAG_BINARY);
+    const somi::dsi::tag_item* item = dsi.findTag(TAG_BINARY);
     NSCHECK(item != nullptr);
     NSCHECK(item->len == sizeof(data));
 
@@ -443,7 +443,7 @@ NSTEST(DsiBinary)
 
     somi::dsi::node restored;
     NSCHECK(restored.read(fileName, false).good());
-    somi::dsi::tag_item* rItem = restored.findTag(TAG_BINARY);
+    const somi::dsi::tag_item* rItem = restored.findTag(TAG_BINARY);
     NSCHECK(rItem != nullptr);
     NSCHECK(rItem->len == sizeof(data));
     NSCHECK(std::memcmp(restored.get_tag_binary(rItem), data, sizeof(data)) == 0);
