@@ -17,6 +17,7 @@
  */
 
 import { SomiAuth } from "./auth.mjs";
+import { SomiClient } from "./client.mjs";
 import { SomiStash } from "./stash.mjs";
 import { SomiProperties } from "./property.mjs";
 import { SomiControllers } from "./controller.mjs";
@@ -30,6 +31,9 @@ class SomiApplication {
 
   // базовая ссылка до узлов приложения
   #base_url;
+
+  // экземпляр класса обеспечивающего СОМИ Pub/Sub
+  #client;
 
   // реестр источников произвольных данных
   #stash;
@@ -54,11 +58,13 @@ class SomiApplication {
     this.#ui_registry = new SomiUIRegistry();
     this.#properties = new SomiProperties(this.#auth, base_url);
     this.#controllers = new SomiControllers(this.#auth, base_url);
+    this.#client = new SomiClient(access_token, base_url);
   }
 
   init() {
     this.#ui_registry.init();
     this.#stash.init();
+    this.#client.init();
   }
 
   get base_url() {

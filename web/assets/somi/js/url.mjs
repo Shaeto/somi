@@ -18,6 +18,7 @@
 
 class SomiUrl {
   #base_url;
+  #wamp = "/wamp";
   #properties = "/api/properties";
   #assets = "/assets";
   #logout = "/logout.cgi";
@@ -99,6 +100,13 @@ class SomiUrl {
   // функция генерации URL для обращения к свойству
   property(name) {
     return new URL(this.#properties + "/" + encodeURIComponent(name), this.base_url);
+  }
+
+  // функция генерации URL для обращения к СОМИ-WAMP маршрутизатору
+  wamp() {
+    const wssUrl = new URL(this.#wamp, this.base_url);
+    wssUrl.protocol = "wss:";
+    return wssUrl.href;
   }
 
   // функция генерации URL для загрузки ресурса
