@@ -17,6 +17,7 @@
  */
 
 #include <somi/authman.h>
+#include <somi/config2.h>
 #include <somi/utils/utils.h>
 #include <somi/utils/strutil.h>
 #include <somi/utils/safety.h>
@@ -57,28 +58,37 @@ namespace access
 {
 
 // класс обслуживания временной записи токенов доступа обеспечивающих авторизацию собственных инструментов СОМИ
-class AdministratorTokens : public somi::EphemeralTableEntry<somi::props::OauthAccessTable>
+class SupervisorTokens : public somi::EphemeralTableEntry<somi::props::OauthAccessTable>
 {
 public:
-    AdministratorTokens(std::string access_token, std::string refresh_token, somi::props::OauthAccessTable& table)
+    // @param valid_time число время действительности токенов в секундах, по прошествии этого времени метод is_invalid()
+    // гарантированно вернёт true
+    // @param life_time число время жизни токенов испоьзуется при заполнении структуры таблицы в полях дат экспирации
+    SupervisorTokens(unsigned int valid_time,
+        unsigned int life_time,
+        std::string access_token,
+        std::string refresh_token,
+        somi::props::OauthAccessTable& table)
     : somi::EphemeralTableEntry<somi::props::OauthAccessTable>(table,
-        [&access_token, &refresh_token](auto& entry)
+        [&life_time, &access_token, &refresh_token](auto& entry)
         {
+            // меньше 5 минут не может быть
+            life_time = std::min(300u, life_time);
             entry.issuer = "somi"sv;
 
             entry.client_id = "somi"sv;
             entry.auth_id = "somi"sv;
-            entry.auth_role = "server"sv;
+            entry.auth_role = "supervisor"sv;
             entry.auth_name = "somi"sv;
             entry.auth_addr = "127.0.0.1"sv;
 
             entry.access_token = std::move(access_token);
             entry.issued = std::time(nullptr);
-            entry.expires = entry.issued + 30 * 24 * 60 * 60;
+            entry.expires = entry.issued + life_time;
 
             entry.refresh_token = std::move(refresh_token);
-            entry.rt_issued = std::time(nullptr);
-            entry.rt_expires = entry.rt_issued + 30 * 24 * 60 * 60;
+            entry.rt_issued = entry.issued;
+            entry.rt_expires = entry.rt_issued + life_time;
 
             // выдаём максимальные права на весь функционал СОМИ
             somi::access::Scopes scopes;
@@ -97,7 +107,7 @@ public:
                 throw std::runtime_error("unable to open " + file_name);
 
             somiVLOG_AUDIT(
-                "CREATED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
+                "CREATED supervisor access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
                 entry.access_token.c_str(),
                 epoch2localtime_str(entry.issued).c_str(),
                 entry.refresh_token.c_str(),
@@ -107,7 +117,21 @@ public:
                 entry.auth_addr.c_str());
         })
     {
+        // время валидности не может быть < 30 секунд
+        m_valid_time = std::min(30u, valid_time);
+        m_issued = std::time(nullptr);
     }
+
+    bool is_invalid() const
+    {
+        return std::time(nullptr) >= (m_issued + m_valid_time);
+    }
+
+private:
+    // время действительности токенов в секундах
+    unsigned int m_valid_time;
+    // дата/время генерации токенов
+    std::time_t m_issued;
 };
 
 AuthorisationManager::AuthorisationManager(somi::props::TableEntity<somi::props::OauthAccessTable>& table)
@@ -115,6 +139,7 @@ AuthorisationManager::AuthorisationManager(somi::props::TableEntity<somi::props:
 , somi::parallel::worker(0)
 , SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG)
 , m_brute_force_protection(std::make_unique<somi::net::BrutForceProtection>(60, 3))
+, m_supervisor_tokens_invalid(true)
 {
 }
 
@@ -129,6 +154,27 @@ std::string AuthorisationManager::make_token(unsigned int len)
     return str;
 }
 
+void AuthorisationManager::check_supervisor_tokens()
+{
+    if (m_supervisor_tokens_invalid || m_supervisor_tokens == nullptr || m_supervisor_tokens->is_invalid())
+    {
+        // создаём административные токены
+        try
+        {
+            m_supervisor_tokens = std::make_unique<SupervisorTokens>(somi::config::supervisor_tokens_valid_time,
+                somi::config::supervisor_tokens_life_time,
+                make_token(),
+                make_token(),
+                m_table);
+        }
+        catch (const std::exception& e)
+        {
+            _somiVLOG_AUDIT("failed to create admin tokens: %s", e.what());
+        }
+        m_supervisor_tokens_invalid = false;
+    }
+}
+
 void AuthorisationManager::run()
 {
     {
@@ -138,7 +184,7 @@ void AuthorisationManager::run()
         // возможно это перебор что ограничение накладывается по каждому событию
         // и можно было бы ограничиться периодической проверкой в основном цикле но пока так
         m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kAdd,
-            "AuthManTokens",
+            "AuthManTokens::Add",
             [this](auto event, const auto& index, const auto& entry)
             {
                 // ставим ограничение на количество активных токенов группируя по адресу клиента и идентификатору
@@ -196,6 +242,18 @@ void AuthorisationManager::run()
                                     limit);
                             });
                     }
+                }
+            });
+
+        // следим за удалением токенов
+        m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kRemove,
+            "AuthManTokens::Remove",
+            [this](auto event, const auto& index, const auto& entry)
+            {
+                if (entry.auth_role == "supervisor"sv)
+                {
+                    // запись авторизации супервайзера удалена, уведомляем об этом
+                    this->m_supervisor_tokens_invalid = true;
                 }
             });
 
@@ -277,15 +335,8 @@ void AuthorisationManager::run()
             });
     }
 
-    // создаём административные токены
-    try
-    {
-        m_admin_tokens = std::make_unique<AdministratorTokens>(make_token(), make_token(), m_table);
-    }
-    catch (const std::exception& e)
-    {
-        somiVLOG_AUDIT("failed to create admin tokens: %s", e.what());
-    }
+    check_supervisor_tokens();
+
     // каждые 30 секунд будем проверять и удалять устаревшие записи
     uint64_t time_to_check_expired_tokens = getUpTimeSeconds() + 30;
 
@@ -334,6 +385,8 @@ void AuthorisationManager::run()
                             epoch2localtime_str(entry.rt_expires).c_str());
                     });
             }
+
+            check_supervisor_tokens();
         }
     }
     _somiLOG_WARN("Stopping authorisation manager");
@@ -342,7 +395,8 @@ void AuthorisationManager::run()
     {
         using namespace somi::props;
 
-        m_table.removeEventListener(TableEntity<OauthAccessTable>::EventType::kAny, "AuthManTokens");
+        m_table.removeEventListener(TableEntity<OauthAccessTable>::EventType::kAny, "AuthManTokens::Add");
+        m_table.removeEventListener(TableEntity<OauthAccessTable>::EventType::kAny, "AuthManTokens::Remove");
 
         getPropertiesManager()->persistence().get_userAccountTable().removeEventListener(
             TableEntity<UserAccountTable>::EventType::kAny, "AuthManUsers");
@@ -352,7 +406,7 @@ void AuthorisationManager::run()
     }
 
     // удаляем административные токены
-    m_admin_tokens.reset();
+    m_supervisor_tokens.reset();
 }
 
 unsigned int AuthorisationManager::blocked(std::string_view host_id, std::string_view resource)

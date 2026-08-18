@@ -7,6 +7,7 @@
 #include <somi/properties.h>
 #include <somi/properties/entity.h>
 #include <somi/properties/oauthaccesstable.h>
+#include <atomic>
 #include <functional>
 #include <string>
 #include <string_view>
@@ -22,7 +23,7 @@ class BrutForceProtection;
 namespace access
 {
 
-class AdministratorTokens;
+class SupervisorTokens;
 
 /** класс реализующий логику слежения и управления состоянием
  *  таблиц токенов доступа, групповых разрешений и аккаунтов
@@ -93,10 +94,17 @@ public:
     std::string make_token(unsigned int len = 64);
 
 private:
+    // администратор фиксации факта атаки на ресурс и выдачи штрафов
     std::unique_ptr<somi::net::BrutForceProtection> m_brute_force_protection;
-    std::unique_ptr<AdministratorTokens> m_admin_tokens;
+    // токены доступа системного супер-администратора СОМИ
+    std::unique_ptr<SupervisorTokens> m_supervisor_tokens;
+    // флаг указывающий на недействительность токена супер-администратора
+    std::atomic<bool> m_supervisor_tokens_invalid;
 
     void run() override final;
+
+    // проверяет состояние токенов супервайзера, пересоздаёт при необходимости
+    void check_supervisor_tokens();
 };
 
 }

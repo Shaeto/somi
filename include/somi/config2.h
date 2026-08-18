@@ -30,6 +30,9 @@ public:
     static constexpr std::string_view webapi_uds_file{ "webapi.sock" };
     static constexpr std::string_view wamp_raw_uds_file{ "wampraw.sock" };
     static constexpr std::string_view wamp_ws_uds_file{ "wampws.sock" };
+
+    static constexpr unsigned int supervisor_tokens_valid_time{24 * 60 * 60};
+    static constexpr unsigned int supervisor_tokens_life_time{48 * 60 * 60};
 };
 
 }  // namespace somi
