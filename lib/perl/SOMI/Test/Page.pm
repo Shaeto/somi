@@ -11,6 +11,7 @@ use SOMI::Message::Response;
 use SOMI::UI::Page;
 
 use Mojo::Log;
+use Data::UUID;
 
 sub create_test_page {
     my $class = shift // 'SOMI::UI::Page';
@@ -27,7 +28,8 @@ sub create_test_page {
     my $response = SOMI::Message::Response->new;
     return undef unless defined $response;
 
-    my $session = SOMI::Model::Session->new('test');
+    my $sid = Data::UUID->new->create_str();
+    my $session = SOMI::Model::Session->new($sid);
     return undef unless defined $session;
 
     my $user = SOMI::Model::User->new({ sub => 'test', name => 'tester' }, [ 'somi.read' ], $somi->credentials);
