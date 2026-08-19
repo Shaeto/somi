@@ -394,14 +394,6 @@ void wamp_auth::revoke_access(const wamp_session_id& session_id)
     {
         auto& identity = *session_identity_itr->second;
         BONEFISH_TRACE("removing authentication: %1%, identity %2%", session_id % identity);
-        if (!identity.get_authtoken().empty())
-        {
-            auto auth_provider = m_auth_provider.lock();
-            if (auth_provider != nullptr)
-            {
-                auth_provider->auth_revoke_token(identity.get_authtoken(), "access_token");
-            }
-        }
         m_session_identity.erase(session_identity_itr);
     }
 }
