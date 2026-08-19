@@ -129,6 +129,9 @@ public:
     bool is_subscription_active(const sub_id_t& id, std::optional<std::string>& sub_error) const override;
     void unsubscribe(const somi::app::IMessaging::sub_id_t& id) override;
 
+    // вспомогательный методы для получения shared_ptr на somi::app::IMessaging
+    std::shared_ptr<somi::app::IMessaging> shared_as_IMessaging();
+
 protected:
     template<typename... Args>
     boost::future<void> safe_publish(const std::string& topic, Args&&... args);

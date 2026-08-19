@@ -63,6 +63,11 @@ client::client(somi::wamp::client::Key,
 {
 }
 
+std::shared_ptr<somi::app::IMessaging> client::shared_as_IMessaging()
+{
+    return std::shared_ptr<somi::app::IMessaging>(shared_from_this(), static_cast<somi::app::IMessaging*>(this));
+}
+
 void client::run()
 {
     while (!cancelled())

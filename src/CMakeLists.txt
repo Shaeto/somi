@@ -46,6 +46,7 @@ target_link_libraries(somiipcd
 )
 
 add_executable(somid
+  client.cpp
   qrcbs.cpp qrcbf.cpp qrcbm.cpp qrcbw.cpp qrcbu.cpp qrcbg.cpp dcmqrdbs.cpp caps.cpp
   somi.cpp globals.cpp logaccess.cpp process.cpp receiver.cpp
   storagebase.cpp storagedsk.cpp storage_local.cpp dcmdb.cpp
