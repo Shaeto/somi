@@ -11,6 +11,7 @@ add_subdirectory(jsoncpp)
 add_subdirectory(xmlcpp)
 add_subdirectory(api)
 add_subdirectory(properties)
+add_subdirectory(admin)
 add_subdirectory(metrics)
 add_subdirectory(data)
 add_subdirectory(auditors)
@@ -37,9 +38,9 @@ target_link_libraries(somiprop
   PRIVATE somihttp
 )
 
-add_executable(dcmipcd ipc.cpp ipcserver.cpp ipcman.cpp socket.cpp ipcevent.cpp)
+add_executable(somiipcd ipc.cpp ipcserver.cpp ipcman.cpp socket.cpp ipcevent.cpp)
 
-target_link_libraries(dcmipcd
+target_link_libraries(somiipcd
   PRIVATE xmlcpp somiutils somibase
   PRIVATE -lofstd -loflog
 )
@@ -124,9 +125,9 @@ target_link_libraries(dcm2dsi
   PRIVATE -lofstd -loflog -ldcmdata
 )
 
-add_executable(dcmipc dcmipc.cpp socket.cpp ipcclient.cpp ipcevent.cpp)
+add_executable(somiipc dcmipc.cpp socket.cpp ipcclient.cpp ipcevent.cpp)
 
-target_link_libraries(dcmipc
+target_link_libraries(somiipc
   PRIVATE xmlcpp somiutils somibase
   PRIVATE -lofstd -loflog
 )
@@ -206,5 +207,5 @@ target_link_libraries(hl7scu
 # add_executable(anytest)
 
 install(FILES ChangeLog DESTINATION ${SOMI_DOCDIR})
-install(TARGETS somid dcmipcd dcmsuexec DESTINATION sbin)
-install(TARGETS somiprop dumpdsi crt2xml checkdsi dcm2dsi dcmipc somilua somiscucheck somiscu hl7scu DESTINATION bin)
+install(TARGETS somid somiipcd dcmsuexec DESTINATION sbin)
+install(TARGETS somiprop dumpdsi crt2xml checkdsi dcm2dsi somiipc somilua somiscucheck somiscu hl7scu DESTINATION bin)

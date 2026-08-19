@@ -3,11 +3,11 @@
 # chkconfig: 2345 49 80
 # description: somi workers manager
 #
-# processname: dcmworkd
-# pidfile: /run/somi/dcmworkd.pid
+# processname: somiworkd
+# pidfile: /run/somi/somiworkd.pid
 #
 ### BEGIN INIT INFO
-# Provides: dcmworkd
+# Provides: somiworkd
 # Required-Start: $local_fs $network
 # Required-Stop: $local_fs $network
 # Short-Description: start and stop somi workers manager
@@ -18,8 +18,8 @@
 . /etc/init.d/functions
 
 RETVAL=0
-PIDFILE=/run/somi/dcmworkd.pid
-EXECFILE=/usr/sbin/dcmworkd
+PIDFILE=/run/somi/somiworkd.pid
+EXECFILE=/usr/sbin/somiworkd
 
 start() {
 	echo -n $"Starting Novsys workers manager service: "
@@ -31,7 +31,7 @@ start() {
 
         RETVAL=$?
         echo
-        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/dcmworkd
+        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/somiworkd
 }
 
 stop() {
@@ -40,7 +40,7 @@ stop() {
 	RETVAL=$?
 
 	echo
-	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/dcmworkd $PIDFILE
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/somiworkd $PIDFILE
 }
 
 case "$1" in
@@ -55,13 +55,13 @@ case "$1" in
 	start
 	;;
   condrestart)
-	if [ -f /var/lock/subsys/dcmworkd ]; then
+	if [ -f /var/lock/subsys/somiworkd ]; then
 	    stop
 	    start
 	fi
 	;;
   status)
-	status dcmworkd
+	status somiworkd
 	RETVAL=$?
 	;;
   *)

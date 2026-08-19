@@ -1,1 +1,1 @@
-install (PROGRAMS dcmworkd DESTINATION sbin)
+install (PROGRAMS somiworkd DESTINATION sbin)

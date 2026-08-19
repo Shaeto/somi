@@ -3,11 +3,11 @@
 # chkconfig: 2345 45 80
 # description: somi IPC manager
 #
-# processname: dcmipcd
-# pidfile: /run/dcmipcd.pid
+# processname: somiipcd
+# pidfile: /run/somiipcd.pid
 #
 ### BEGIN INIT INFO
-# Provides: dcmipcd
+# Provides: somiipcd
 # Required-Start: $local_fs $network
 # Required-Stop: $local_fs $network
 # Short-Description: start and stop somi IPC manager
@@ -24,28 +24,28 @@ start() {
 
 	OPTIONS="--log-config /var/lib/somi/conf/logger.cfg >/dev/null 2>&1"
 
-	touch /run/dcmipcd.pid && chown somi /run/dcmipcd.pid
+	touch /run/somiipcd.pid && chown somi /run/somiipcd.pid
 
 	if [ ! -d /run/somi ] ; then
 	    mkdir -p /run/somi && chown somi:somi /run/somi
 	fi
 
-	daemon --check=dcmipcd --user=somi "/usr/sbin/dcmipcd --daemon -p /run/dcmipcd.pid" $OPTIONS
+	daemon --check=somiipcd --user=somi "/usr/sbin/somiipcd --daemon -p /run/somiipcd.pid" $OPTIONS
 
 	RETVAL=$?
 	echo
-	[ $RETVAL -eq 0 ] && touch /var/lock/subsys/dcmipcd
+	[ $RETVAL -eq 0 ] && touch /var/lock/subsys/somiipcd
 
         return $RETVAL
 }
 
 stop() {
 	echo -n $"Shutting down somi ipc manager: "
-	killproc dcmipcd
+	killproc somiipcd
 	RETVAL=$?
 
 	echo
-	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/dcmipcd /run/dcmipcd.pid
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/somiipcd /run/somiipcd.pid
 
         return $RETVAL
 }
@@ -65,7 +65,7 @@ case "$1" in
         RETVAL=$?
 	;;
   condrestart)
-	if [ -f /var/lock/subsys/dcmipcd ]; then
+	if [ -f /var/lock/subsys/somiipcd ]; then
 	    stop
 	    start
             RETVAL=$?
@@ -74,7 +74,7 @@ case "$1" in
 	fi
 	;;
   status)
-	status dcmipcd
+	status somiipcd
 	RETVAL=$?
 	;;
   *)

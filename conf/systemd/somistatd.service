@@ -8,10 +8,10 @@ Type=simple
 User=somi
 Group=somi
 RemainAfterExit=yes
-SyslogIdentifier=dcmstatd
-PIDFile=/run/somi/dcmstatd.pid
+SyslogIdentifier=somistatd
+PIDFile=/run/somi/somistatd.pid
 PermissionsStartOnly=true
-ExecStart=/usr/sbin/dcmstatd
+ExecStart=/usr/sbin/somistatd
 
 [Install]
 WantedBy=multi-user.target

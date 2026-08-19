@@ -1,46 +1,46 @@
 #!/bin/bash
 #
 # chkconfig: 2345 49 80
-# description: somi administrator service
+# description: somi statistics service
 #
-# processname: dcmadmind
-# pidfile: /var/run/somi/dcmadmind.pid
+# processname: somistatd
+# pidfile: /var/run/somi/somistatd.pid
 #
 ### BEGIN INIT INFO
-# Provides: dcmadmind
+# Provides: somistatd
 # Required-Start: $local_fs $network
 # Required-Stop: $local_fs $network
-# Short-Description: start and stop somi admin service
-# Description: somi admin service
+# Short-Description: start and stop somi statistics service
+# Description: somi statistics service
 ### END INIT INFO
 
 # source function library
 . /etc/init.d/functions
 
 RETVAL=0
-PIDFILE=/run/somi/dcmadmind.pid
-EXECFILE=/usr/sbin/dcmadmind
+PIDFILE=/run/somi/somistatd.pid
+EXECFILE=/usr/sbin/somistatd
 
 start() {
-	echo -n $"Starting Novsys Administrator service: "
+	echo -n $"Starting Novsys Statistics service: "
 
-        OPTIONS=">>/var/log/somi/admind.log 2>&1"
+        OPTIONS=">>/var/log/somi/metrics.log 2>&1"
 
         touch $PIDFILE && chown somi $PIDFILE
 	/usr/sbin/somi_daemon --start --quiet --oknodo --pidfile $PIDFILE --background --make-pidfile --exec $EXECFILE -- >/dev/null 2>&1
 
         RETVAL=$?
         echo
-        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/dcmadmind
+        [ $RETVAL -eq 0 ] && touch /var/lock/subsys/somistatd
 }
 
 stop() {
-	echo -n $"Shutting down Novsys Administrator service: "
+	echo -n $"Shutting down Novsys Statistics service: "
 	/usr/sbin/somi_daemon --stop --quiet --pidfile $PIDFILE
 	RETVAL=$?
 
 	echo
-	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/dcmadmind $PIDFILE
+	[ $RETVAL -eq 0 ] && rm -f /var/lock/subsys/somistatd $PIDFILE
 }
 
 case "$1" in
@@ -55,13 +55,13 @@ case "$1" in
 	start
 	;;
   condrestart)
-	if [ -f /var/lock/subsys/dcmadmind ]; then
+	if [ -f /var/lock/subsys/somistatd ]; then
 	    stop
 	    start
 	fi
 	;;
   status)
-	status dcmadmind
+	status somistatd
 	RETVAL=$?
 	;;
   *)

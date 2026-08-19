@@ -1,17 +1,17 @@
 [Unit]
 Description=somi workers manager service
-Wants=dcmipcd.service
-After=dcmipcd.service
+Wants=somiipcd.service
+After=somiipcd.service
 
 [Service]
 Type=simple
 User=somi
 Group=somi
 RemainAfterExit=yes
-SyslogIdentifier=dcmworkd
-PIDFile=/run/somi/dcmworkd.pid
+SyslogIdentifier=somiworkd
+PIDFile=/run/somi/somiworkd.pid
 PermissionsStartOnly=true
-ExecStart=/usr/sbin/dcmworkd
+ExecStart=/usr/sbin/somiworkd
 
 [Install]
 WantedBy=multi-user.target

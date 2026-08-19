@@ -27,7 +27,7 @@ sub description {
 sub run {
     my $self = shift;
 
-    my @services = qw(dcmipcd dcmhl7d hl7routed somid dcmworkd httpd dcmauditd);
+    my @services = qw(somiipcd somid somiworkd somiadmind somiauditd httpd);
 
     foreach my $s (@services) {
         my ( $child_exit_status, $stdout_output, $stderr_output ) = SOMI::Utils::Execute::run("/usr/sbin/service $s status");

@@ -1,9 +1,8 @@
-# NovoScript SOMI services
-# https://www.novoscript.ru
+# SOMI
 
-enable dcmadmind.service
-enable dcmauditd.service
-enable dcmstatd.service
-enable dcmipcd.service
+enable somiadmind.service
+enable somiauditd.service
+enable somistatd.service
+enable somiipcd.service
 enable somid.service
-enable dcmworkd.service
+enable somiworkd.service

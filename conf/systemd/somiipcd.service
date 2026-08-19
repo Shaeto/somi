@@ -5,15 +5,15 @@ After=network-online.target
 
 [Service]
 Type=forking
-PIDFile=/run/somi/dcmipcd.pid
+PIDFile=/run/somi/somiipcd.pid
 User=somi
 Group=somi
-EnvironmentFile=-/etc/sysconfig/dcmipcd
+EnvironmentFile=-/etc/sysconfig/somiipcd
 PermissionsStartOnly=true
 #RuntimeDirectory=somi
 #RuntimeDirectoryPreserve=true
 #RuntimeDirectoryMode=750
-ExecStart=/usr/sbin/dcmipcd --daemon -p /run/somi/dcmipcd.pid --log-config /var/lib/somi/conf/logger.cfg
+ExecStart=/usr/sbin/somiipcd --daemon -p /run/somi/somiipcd.pid --log-config /var/lib/somi/conf/logger.cfg
 Restart=on-abort
 
 [Install]

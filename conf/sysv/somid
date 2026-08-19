@@ -1,17 +1,17 @@
 #!/bin/bash
 #
 # chkconfig: 2345 49 79
-# description: somi dicom router
+# description: somi medical data processing system
 #
 # processname: somid
 # pidfile: /run/somi/somid.pid
 #
 ### BEGIN INIT INFO
 # Provides: somid
-# Required-Start: $local_fs $network dcmipcd
+# Required-Start: $local_fs $network somiipcd
 # Required-Stop: $local_fs $network
 # Short-Description: start and stop somi dicom router
-# Description: somi dicom router
+# Description: medical data processing system
 ### END INIT INFO
 
 # source function library

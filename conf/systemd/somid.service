@@ -1,7 +1,7 @@
 [Unit]
-Description=somi dicom router
-Wants=dcmipcd.service
-After=dcmipcd.service
+Description=somi medical data processing system
+Wants=somiipcd.service
+After=somiipcd.service
 
 [Service]
 Type=forking
