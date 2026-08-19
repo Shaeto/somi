@@ -392,7 +392,7 @@ void wamp_auth::revoke_access(const wamp_session_id& session_id)
     auto session_identity_itr = m_session_identity.find(session_id);
     if (session_identity_itr != m_session_identity.end())
     {
-        auto& identity = *session_identity_itr->second;
+        const auto& identity = *session_identity_itr->second;
         BONEFISH_TRACE("removing authentication: %1%, identity %2%", session_id % identity);
         m_session_identity.erase(session_identity_itr);
     }

@@ -31,6 +31,7 @@ class SupervisorTokens;
 class AuthorisationManager : public somi::TableManager<somi::props::TableEntity<somi::props::OauthAccessTable>>,
                              public somi::auth::provider,
                              public somi::parallel::worker,
+                             public somi::parallel::waiting,
                              public SomiLogger
 {
 public:
@@ -100,11 +101,17 @@ private:
     std::unique_ptr<SupervisorTokens> m_supervisor_tokens;
     // флаг указывающий на недействительность токена супер-администратора
     std::atomic<bool> m_supervisor_tokens_invalid;
+    // разделение доступа к m_supervisor_tokens
+    std::mutex m_supervisor_tokens_mtx;
 
     void run() override final;
 
     // проверяет состояние токенов супервайзера, пересоздаёт при необходимости
     void check_supervisor_tokens();
+
+    // уведомляем о факте появления недоверия к токенам суперадминистратора
+    // @param index опциональный индекс записи
+    void invalidate_supervisor_tokens(const somi::props::OauthAccessTable::index_type& index);
 };
 
 }
