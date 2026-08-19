@@ -316,9 +316,9 @@ protected:
 private:
     // блокировка совместного использования m_messages
     std::mutex m_semMutex;
+    std::unique_ptr<SomiIPCClient> m_client;
     std::unique_ptr<SomiIPCMessageSender> m_sender;
     std::unique_ptr<SomiIPCMessageReceiver> m_receiver;
-    std::unique_ptr<SomiIPCClient> m_client;
     std::list<std::unique_ptr<SomiIPCEvent>> m_messages;
 
     void run() override final;

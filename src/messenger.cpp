@@ -104,8 +104,8 @@ SomiIPCMessenger::SomiIPCMessenger(void)
 : somi::parallel::worker(0)
 , somi::parallel::waiting(100)
 , SomiLogger(getLogStorageFactory(), SOMI_DATAPROCESSOR_LOG)
+, m_client(std::make_unique<SomiIPCClient>("DCMENGINE"))
 {
-    m_client = std::make_unique<SomiIPCClient>("DCMENGINE");
     m_sender = std::make_unique<SomiIPCMessageSender>(m_client.get());
     chainLog(m_sender.get());
     m_receiver = std::make_unique<SomiIPCMessageReceiver>(m_client.get(), this);
