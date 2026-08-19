@@ -59,7 +59,7 @@
 #include <unordered_map>
 #include <utility>
 
-class SomiIPCMessageSender : public somi::parallel::worker, public SomiLogger
+class SomiIPCMessageSender : public somi::parallel::worker, public somi::parallel::waiting, public SomiLogger
 {
 public:
     SomiIPCMessageSender(SomiIPCClient* client);
@@ -68,12 +68,17 @@ public:
 
     void sendMessage(const SomiIPCEvent& e);
 
+    void cancel() override
+    {
+        somi::parallel::worker::cancel();
+        wakeup();
+    }
+
 protected:
     void processOutgoingMessages();
 
 private:
     std::mutex m_mutex;
-    std::binary_semaphore m_signal;
     std::list<SomiIPCEvent> m_events;
     SomiIPCClient* m_client;
 
@@ -97,33 +102,30 @@ private:
 
 SomiIPCMessenger::SomiIPCMessenger(void)
 : somi::parallel::worker(0)
+, somi::parallel::waiting(100)
 , SomiLogger(getLogStorageFactory(), SOMI_DATAPROCESSOR_LOG)
-, m_signal(0)
 {
-    m_client = new SomiIPCClient("DCMENGINE");
-    m_sender = new SomiIPCMessageSender(m_client);
-    chainLog(m_sender);
-    m_receiver = new SomiIPCMessageReceiver(m_client, this);
-    chainLog(m_receiver);
+    m_client = std::make_unique<SomiIPCClient>("DCMENGINE");
+    m_sender = std::make_unique<SomiIPCMessageSender>(m_client.get());
+    chainLog(m_sender.get());
+    m_receiver = std::make_unique<SomiIPCMessageReceiver>(m_client.get(), this);
+    chainLog(m_receiver.get());
 }
 
 SomiIPCMessenger::~SomiIPCMessenger(void)
 {
-    delete m_sender;
-    delete m_receiver;
-    delete m_client;
 }
 
 void SomiIPCMessenger::setTcpPort(int tcpPort)
 {
-    if (m_client != NULL)
+    if (m_client != nullptr)
         m_client->use_tcp_socket(DEIPC_TIMEOUT_CONNECT, "", tcpPort);
 }
 
 #ifndef _MSC_VER
 void SomiIPCMessenger::setUnixPath(std::string unixPath)
 {
-    if (m_client != NULL)
+    if (m_client != nullptr)
         m_client->use_unix_socket(DEIPC_TIMEOUT_CONNECT, unixPath);
 }
 #endif
@@ -135,7 +137,7 @@ void SomiIPCMessenger::run()
 
     while (!cancelled())
     {
-        m_signal.try_acquire_for(std::chrono::milliseconds(100));
+        somi::parallel::waiting::wait();
 
         processIncomingMessages();
     }
@@ -150,7 +152,7 @@ void SomiIPCMessenger::run()
 void SomiIPCMessenger::processIncomingMessages()
 {
     m_semMutex.lock();
-    std::list<std::unique_ptr<SomiIPCEvent>> list = std::move(m_messages);  // NOLINT
+    std::list<std::unique_ptr<SomiIPCEvent>> list{ std::move(m_messages) };  // NOLINT
     m_semMutex.unlock();
 
     for (const auto& e : list)
@@ -376,7 +378,7 @@ void SomiIPCMessenger::addMessage(std::unique_ptr<SomiIPCEvent> e)
     std::unique_lock locker(m_semMutex);
 
     m_messages.emplace_back(std::move(e));
-    m_signal.release();
+    wakeup();
 }
 
 void SomiIPCMessenger::notifyNewStudy(const somi::net::DicomSession& session,
@@ -854,9 +856,11 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
     return irs_waiting;
 }
 
-SomiIPCMessageSender::SomiIPCMessageSender(SomiIPCClient* client) : somi::parallel::worker(0), m_signal(0)
+SomiIPCMessageSender::SomiIPCMessageSender(SomiIPCClient* client)
+: somi::parallel::worker(0)
+, somi::parallel::waiting(333)
+, m_client(client)
 {
-    m_client = client;
 }
 
 SomiIPCMessageSender::~SomiIPCMessageSender()
@@ -867,7 +871,7 @@ void SomiIPCMessageSender::run()
 {
     while (!cancelled())
     {
-        m_signal.try_acquire_for(std::chrono::milliseconds(333));
+        somi::parallel::waiting::wait();
 
         processOutgoingMessages();
     }
@@ -903,13 +907,14 @@ void SomiIPCMessageSender::sendMessage(const SomiIPCEvent& e)
     std::unique_lock locker(m_mutex);
 
     m_events.push_back(e);
-    m_signal.release();
+    wakeup();
 }
 
-SomiIPCMessageReceiver::SomiIPCMessageReceiver(SomiIPCClient* client, SomiIPCMessenger* messenger) : somi::parallel::worker(0)
+SomiIPCMessageReceiver::SomiIPCMessageReceiver(SomiIPCClient* client, SomiIPCMessenger* messenger)
+: somi::parallel::worker(0)
+, m_client(client)
+, m_messenger(messenger)
 {
-    m_client = client;
-    m_messenger = messenger;
 }
 
 SomiIPCMessageReceiver::~SomiIPCMessageReceiver()

@@ -178,7 +178,10 @@ public:
     }
 };
 
-class SomiIPCMessenger : public somi::parallel::worker, public SomiLogger, public SomiIPCMessengerInterface
+class SomiIPCMessenger : public somi::parallel::worker,
+                         public somi::parallel::waiting,
+                         public SomiLogger,
+                         public SomiIPCMessengerInterface
 {
 public:
     SomiIPCMessenger();
@@ -298,6 +301,12 @@ public:
 
     void notifyDestinationStatus(bool isDown, const std::string& routeUid, somi::net::Address address) override;
 
+    void cancel() override
+    {
+        somi::parallel::worker::cancel();
+        wakeup();
+    }
+
 protected:
     //    const OFMap<std::string, SomiIPCRequestResult>::iterator findRequestByEventUid(const std::string& msg_uid);
     //    bool checkIfStudyDataRequestsFinished(const std::string& storageName, const std::string& studyUid) const;
@@ -305,11 +314,11 @@ protected:
     void processIncomingMessages();
 
 private:
+    // блокировка совместного использования m_messages
     std::mutex m_semMutex;
-    std::binary_semaphore m_signal;
-    SomiIPCMessageSender* m_sender;
-    SomiIPCMessageReceiver* m_receiver;
-    SomiIPCClient* m_client;
+    std::unique_ptr<SomiIPCMessageSender> m_sender;
+    std::unique_ptr<SomiIPCMessageReceiver> m_receiver;
+    std::unique_ptr<SomiIPCClient> m_client;
     std::list<std::unique_ptr<SomiIPCEvent>> m_messages;
 
     void run() override final;
