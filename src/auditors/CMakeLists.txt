@@ -1,1 +1,1 @@
-install (PROGRAMS dcmauditd DESTINATION sbin)
+install (PROGRAMS somiauditd DESTINATION sbin)

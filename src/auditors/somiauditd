@@ -1,0 +1,143 @@
+#!/usr/bin/perl
+
+use strict;
+use warnings;
+
+use threads 'exit' => 'threads_only';
+use threads::shared;
+use Thread::Queue;
+use Fcntl qw(:flock);
+
+use SOMI::Lib;
+
+use Mojo::Log;
+use SOMI::Const;
+use SOMI::Model::Router;
+use SOMI::IPC::Client;
+use SOMI::Model::Storages;
+use SOMI::Utils::DateTime;
+
+# application termination trigger
+my $cancelled : shared = 0;
+
+# initialize main queue
+my $q = Thread::Queue->new();
+
+my $queue_manager_thread;
+
+$SIG{INT}  = \&signal_handler;
+$SIG{TERM} = \&signal_handler;
+
+sub signal_handler {
+    warn "Caught a signal $!";
+    $cancelled = 1;
+}
+
+sub queue_manager {
+    my $qlog = Mojo::Log->new( path => SOMI::Const::AUDITD_LOG_FILE, level => 'warn' );
+    $qlog->format(
+        sub {
+            '[' . POSIX::strftime( "%Y-%m-%d %H:%M:%S", localtime(shift) ) . '] [' . shift() . '] ' . join "\n", @_, '';
+        }
+    );
+
+    $qlog->warn("SOMI Audit Engine queue manager is started");
+
+    # run while main termination signal is 0
+    while ( !$cancelled ) {
+        my $e_pkt = $q->dequeue_timed(1);
+        if ( defined($e_pkt) && ( my $e = SOMI::IPC::Event->new($e_pkt) ) ) {
+            if ( $e->name eq 'COMPLETE-DICOM-STUDY' ) {
+
+                my $study_uid    = $e->other('study');
+                my $storage_name = $e->other('storage');
+            }
+            elsif ( $e->name eq 'INCOMING-HL7-MESSAGE-ORU' ) {
+
+                my $hl7_uid      = $e->other('hl7_message_id');
+                my $storage_name = $e->other('storage');
+            }
+        }
+    }
+
+    $qlog->warn("SOMI Audit Engine queue manager is finished");
+}
+
+my $mlog = Mojo::Log->new( path => SOMI::Const::AUDITD_LOG_FILE, level => 'warn' );
+$mlog->format(
+    sub {
+        '[' . POSIX::strftime( "%Y-%m-%d %H:%M:%S", localtime(shift) ) . '] [' . shift() . '] ' . join "\n", @_, '';
+    }
+);
+$mlog->warn("SOMI Audit Engine is started");
+
+# initialize and start queue management thread
+$queue_manager_thread = threads->create( \&queue_manager );
+
+# initialize somi ipc client, assign my name = AUDIT-MAIN-AUDITOR to receive all messages sent to AUDIT-*
+my $c = SOMI::IPC::Client->new('AUDIT-MAIN-AUDITOR');
+
+# application main loop
+while ( !$cancelled ) {
+
+    # try to read event (encoded as a packet) from IPC, timeout = 1 sec
+    # we need a scalar packet because Thread::Queue is not able to clone our XS/C++ Event Object
+    my $e_pkt = $c->read_event_packet(1);
+    if ($e_pkt) {
+
+        # if received and event is valid push it to main queue
+        $q->enqueue($e_pkt);
+    }
+}
+
+$mlog->warn("Main queue is finished");
+
+# destroy IPC client
+$c = undef;
+
+$mlog->warn("IPC client is destroyed");
+
+# signal queue management thread
+$q->end();
+
+$mlog->warn("Joining queue manager thread");
+
+# wait for the thread termination
+$queue_manager_thread->join() if $queue_manager_thread;
+
+$mlog->warn("Queue manager thread is finished");
+
+# calculate number of events left in main queue and warn if > 0
+my $left = $q->pending();
+
+if ($left) {
+    $mlog->fatal("Still $left events in queue!");
+}
+
+$mlog->warn("SOMI Audit Engine is terminated");
+
+__END__
+
+=head1 NAME
+somiauditd
+
+=head1 AUTHOR
+Evgeny Sabelskiy E<lt>evgeny.sabelskiy@yandex.ruE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright 2026 Evgeny Sabelskiy.
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://apache.org
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+ limitations under the License.
+
+=cut

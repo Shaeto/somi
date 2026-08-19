@@ -1,1 +1,1 @@
-install (PROGRAMS dcmstatd DESTINATION sbin)
+install (PROGRAMS somistatd DESTINATION sbin)
