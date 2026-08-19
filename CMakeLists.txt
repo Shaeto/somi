@@ -179,3 +179,5 @@ add_subdirectory(tools)
 add_subdirectory(web)
 add_subdirectory(schemas)
 add_subdirectory(openapi)
+
+install(FILES CHANGELOG.md DESTINATION ${SOMI_DOCDIR})

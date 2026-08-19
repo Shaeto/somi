@@ -206,6 +206,5 @@ target_link_libraries(hl7scu
 
 # add_executable(anytest)
 
-install(FILES ChangeLog DESTINATION ${SOMI_DOCDIR})
 install(TARGETS somid somiipcd dcmsuexec DESTINATION sbin)
 install(TARGETS somiprop dumpdsi crt2xml checkdsi dcm2dsi somiipc somilua somiscucheck somiscu hl7scu DESTINATION bin)
