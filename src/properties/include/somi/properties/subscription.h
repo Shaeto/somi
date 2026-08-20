@@ -19,9 +19,11 @@
 #ifndef NSSOMI_PROPERTIES_SUBSCRIPTION_H
 #define NSSOMI_PROPERTIES_SUBSCRIPTION_H
 
-#include <json/value.h>
-
 #include <somi/properties/entity.h>
+
+#include <json/value.h>
+#include <memory>
+#include <vector>
 
 namespace somi
 {
@@ -32,7 +34,10 @@ namespace props
 class subscription
 {
 public:
-    subscription()
+    typedef std::function<void(Json::Value&&)> handler_t;
+
+public:
+    subscription(const std::string& listener_id, handler_t reader) : listener_id_(listener_id), handler_(std::move(reader))
     {
     }
 
@@ -40,20 +45,61 @@ public:
     {
     }
 
+    const std::string& get_listener_id() const
+    {
+        return listener_id_;
+    }
+
 private:
+    std::string listener_id_;
+    handler_t handler_;
 };
 
 template<typename T>
 class table_subscription : public subscription
 {
 public:
-    table_subscription(T& entity) : subscription(), entity_(entity)
+    table_subscription(const std::string& listener_id, T& entity, handler_t reader)
+    : subscription(listener_id, std::move(reader))
+    , entity_(entity)
     {
+        entity_.addEventListener(T::EventType::kAny,
+            get_listener_id(),
+            [this](const auto event, const auto& index, const auto& entry)
+            {
+                process_event(event, index, entry);
+            });
+    }
+
+    virtual ~table_subscription()
+    {
+        entity_.removeEventListener(T::EventType::kAny, get_listener_id());
     }
 
 private:
     T& entity_;
+
+    void process_event(const typename T::EventType event_type,
+        [[maybe_unused]] const typename T::index_type& index,
+        [[maybe_unused]] const typename T::entry_type& entry)
+    {
+        switch (event_type)
+        {
+            case T::EventType::kAdd:
+                break;
+            case T::EventType::kSet:
+                break;
+            case T::EventType::kUpdate:
+                break;
+            case T::EventType::kRemove:
+                break;
+            default:
+                break;
+        }
+    }
 };
+
+typedef std::vector<std::unique_ptr<subscription>> subscriptions_t;
 
 }
 }

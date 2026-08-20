@@ -39,8 +39,8 @@ public:
     ~AuthorisationManager() override;
 
     bool findAccessTokenEntry(const std::string& access_token,
-        std::function<void(const somi::props::OauthAccessTable::index_type& index,
-            const somi::props::OauthAccessTable::entry_type& entry)> reader) const;
+        const std::function<void(const somi::props::OauthAccessTable::index_type& index,
+            const somi::props::OauthAccessTable::entry_type& entry)>& reader) const;
 
     unsigned int accessTokenExpiresIn(std::string_view client_id) const;
 
@@ -50,8 +50,8 @@ public:
 
     unsigned int getAccessTokenMaxNumberPerClientAddress() const;
 
-    bool get_auth_scope(
-        std::string_view urn, std::function<void(std::string_view urn, const somi::access::Scope& scope)> reader) override;
+    bool get_auth_scope(std::string_view urn,
+        const std::function<void(std::string_view urn, const somi::access::Scope& scope)>& reader) override;
 
     bool get_auth_secret_params(
         const std::string& authid, std::string& secret_salt, unsigned int& secret_keylen, unsigned int& iterations) override;
@@ -61,26 +61,26 @@ public:
         const std::string& authid,
         std::string_view message,
         std::string_view signature,
-        std::function<void(somi::access::Credential&& credential)> reader) override;
+        const std::function<void(somi::access::Credential&& credential)>& reader) override;
 
     OFCondition auth_by_secret(const std::string& host_id,
         const std::string& client_id,
         const std::string& authid,
         std::string_view secret,
-        std::function<void(somi::access::Credential&& credential)> reader) override;
+        const std::function<void(somi::access::Credential&& credential)>& reader) override;
 
     OFCondition auth_by_token(const std::string& host_id,
         const std::string& access_token,
-        std::function<void(somi::access::Credential&& credential)> reader) override;
+        const std::function<void(somi::access::Credential&& credential)>& reader) override;
 
     OFCondition auth_refresh_token(const std::string& host_id,
         const std::string& client_id,
         const std::string& refresh_token,
-        std::function<void(const std::string& access_token,
+        const std::function<void(const std::string& access_token,
             unsigned int access_token_expires_in,
             const std::string& refresh_token,
             unsigned int refresh_token_expires_in,
-            const somi::access::Scopes& scopes)> reader) override;
+            const somi::access::Scopes& scopes)>& reader) override;
 
     OFCondition auth_revoke_token(const std::string& token, std::string_view token_type_hint) override;
 

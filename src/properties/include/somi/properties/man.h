@@ -52,7 +52,7 @@ public:
         return persistence_;
     }
 
-    std::vector<std::unique_ptr<somi::props::subscription>> subscribe_all(std::string_view prefix);
+    subscriptions_t subscribe_all(const std::string& prefix);
 
 protected:
     void run() override;

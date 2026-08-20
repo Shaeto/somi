@@ -82,7 +82,7 @@ public:
     my $uk_map_name = $prop_name . '_indexes_';
     my $getter_name = 'getBy' . ucfirst($gt->get_method_name($pn));
 %>
-    inline OFCondition <%= $getter_name %>(const <%= $type %>& value, std::function<void(const index_type&, const entry_type&)> reader) const
+    inline OFCondition <%= $getter_name %>(const <%= $type %>& value, const std::function<void(const index_type&, const entry_type&)>& reader) const
     {
         auto it = <%= $uk_map_name %>.left.find(value);
         if (it == <%= $uk_map_name %>.left.end())

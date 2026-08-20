@@ -231,7 +231,7 @@ OFCondition SomiWebWADOhandler::stream(std::string storage_name,
     somi::web::HTTPResponse& rsp,
     std::string container_type,
     std::string content_type,
-    std::function<std::pair<OFCondition, std::unique_ptr<somi::repr::Document>>(DcmFileFormat&)> fDocMaker)
+    const std::function<std::pair<OFCondition, std::unique_ptr<somi::repr::Document>>(DcmFileFormat&)>& fDocMaker)
 {
     if (!fDocMaker)
         return EC_IllegalCall;

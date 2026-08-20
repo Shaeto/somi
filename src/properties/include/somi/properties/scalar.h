@@ -62,7 +62,7 @@ public:
         return item_;
     }
 
-    OFCondition get(std::function<void(const T&)> reader) const
+    OFCondition get(const std::function<void(const T&)>& reader) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -72,7 +72,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition getMeta(std::function<void(const T&, const ScalarMeta&)> reader) const
+    OFCondition getMeta(const std::function<void(const T&, const ScalarMeta&)>& reader) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -104,7 +104,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition set(std::function<bool(T&)> writer)
+    OFCondition set(const std::function<bool(T&)>& writer)
     {
         if (writer == nullptr)
             return EC_IllegalParameter;
@@ -120,7 +120,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition setMeta(std::function<void(T&, ScalarMeta& m)> writer)
+    OFCondition setMeta(const std::function<void(T&, ScalarMeta& m)>& writer)
     {
         if (writer == nullptr)
             return EC_IllegalParameter;

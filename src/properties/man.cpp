@@ -18,6 +18,7 @@
 
 #include <somi/properties/man.h>
 #include <somi/properties/entities.h>
+#include <somi/properties/names.h>
 #include <chrono>
 
 namespace somi
@@ -36,13 +37,14 @@ Manager::~Manager()
 {
 }
 
-std::vector<std::unique_ptr<somi::props::subscription>> Manager::subscribe_all([[maybe_unused]] std::string_view prefix)
+subscriptions_t Manager::subscribe_all(const std::string& prefix)
 {
-    std::vector<std::unique_ptr<somi::props::subscription>> list;
+    subscriptions_t subs;
 
-    list.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::AeACLTable>>>(persistence_.get_aeACLTable()));
+    subs.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::AeACLTable>>>(
+        prefix + std::string{ somi::props::name::aeACLTable }, persistence_.get_aeACLTable(), [](Json::Value&&) {}));
 
-    return list;
+    return subs;
 }
 
 void Manager::run()

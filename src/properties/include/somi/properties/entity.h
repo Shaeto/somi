@@ -56,19 +56,19 @@ public:
 public:
     using Handler = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&)>;
 
-    void addEventListener(EventType et, std::string listenerId, Handler const& handler)
+    void addEventListener(EventType et, std::string listener_id, Handler handler)
     {
         std::lock_guard lock(mutex_l_);
-        handlers_.emplace_back(et, listenerId, handler);
+        handlers_.emplace_back(et, std::move(listener_id), std::move(handler));
         has_any_handler_.store(true, std::memory_order_relaxed);
     }
 
-    void removeEventListener(EventType et, std::string listenerId)
+    void removeEventListener(EventType et, const std::string& listener_id)
     {
         std::lock_guard lock(mutex_l_);
         for (auto it = handlers_.begin(); it != handlers_.end();)
         {
-            if ((et == EventType::kAny || std::get<0>(*it) == et) && (std::get<1>(*it) == listenerId))
+            if ((et == EventType::kAny || std::get<0>(*it) == et) && (std::get<1>(*it) == listener_id))
             {
                 it = handlers_.erase(it);
             }
@@ -177,10 +177,10 @@ public:
 public:
     using Handler = std::function<void(EventType, const typename T::scalar_type&)>;
 
-    void addEventListener(EventType et, std::string listenerId, Handler const& handler)
+    void addEventListener(EventType et, std::string listener_id, Handler handler)
     {
         std::lock_guard lock(mutex_l_);
-        handlers_.emplace_back(et, listenerId, handler);
+        handlers_.emplace_back(et, std::move(listener_id), std::move(handler));
         has_any_handler_.store(true, std::memory_order_relaxed);
     }
 

@@ -733,7 +733,7 @@ public:
 
     int content(std::vector<multipart_content_t>& vContent,
         std::string& sReport,
-        std::function<std::string()> fGetFileName) const override
+        const std::function<std::string()>& fGetFileName) const override
     {
         const char *content_type_header, *boundary_start;
         char buf[8192], type[128], boundary[128];
@@ -1353,7 +1353,7 @@ public:
         return p;
     }
 
-    bool reply(std::function<std::pair<const void*, size_t>(size_t)> fBodyData) override
+    bool reply(const std::function<std::pair<const void*, size_t>(size_t)>& fBodyData) override
     {
         std::unique_ptr<OutputStream> wos = begin_transfer();
 

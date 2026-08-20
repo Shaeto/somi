@@ -463,8 +463,8 @@ unsigned int AuthorisationManager::attacked(std::string_view host_id, std::strin
 }
 
 bool AuthorisationManager::findAccessTokenEntry(const std::string& access_token,
-    std::function<void(const somi::props::OauthAccessTable::index_type& index,
-        const somi::props::OauthAccessTable::entry_type& entry)> reader) const
+    const std::function<void(const somi::props::OauthAccessTable::index_type& index,
+        const somi::props::OauthAccessTable::entry_type& entry)>& reader) const
 {
     OFCondition cond = m_table.getByAccessToken(access_token, reader);
     return cond.good() && cond != EC_PropEntryNotFound;
@@ -493,7 +493,7 @@ unsigned int AuthorisationManager::getAccessTokenMaxNumberPerClientAddress() con
 }
 
 bool AuthorisationManager::get_auth_scope(
-    std::string_view urn, std::function<void(std::string_view urn, const somi::access::Scope& scope)> reader)
+    std::string_view urn, const std::function<void(std::string_view urn, const somi::access::Scope& scope)>& reader)
 {
     if (urn.starts_with(somi::auth::urn::WampTopic))
     {
@@ -550,7 +550,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
     const std::string& authid,
     std::string_view message,
     std::string_view signature,
-    std::function<void(somi::access::Credential&& credential)> reader)
+    const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     if (authid.empty() || message.empty() || signature.empty())
         return EC_AuthMissingParameter;
@@ -770,7 +770,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
     const std::string& client_id,
     const std::string& authid,
     std::string_view secret,
-    std::function<void(somi::access::Credential&& credential)> reader)
+    const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     if (authid.empty() || secret.empty())
         return EC_AuthMissingParameter;
@@ -980,7 +980,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
 OFCondition AuthorisationManager::auth_by_token(const std::string& host_id,
     const std::string& access_token,
-    std::function<void(somi::access::Credential&& credential)> reader)
+    const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     bool authenticated = false;
 
@@ -1030,11 +1030,11 @@ OFCondition AuthorisationManager::auth_by_token(const std::string& host_id,
 OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
     const std::string& client_id,
     const std::string& refresh_token,
-    std::function<void(const std::string& access_token,
+    const std::function<void(const std::string& access_token,
         unsigned int access_token_expires_in,
         const std::string& refresh_token,
         unsigned int refresh_token_expires_in,
-        const somi::access::Scopes& scopes)> reader)
+        const somi::access::Scopes& scopes)>& reader)
 {
     if (client_id.empty())
         return makeOFCondition(OFM_somiauth, EAuth_MissingParameter, OF_error, "A required parameter \"client_id\" is missing");

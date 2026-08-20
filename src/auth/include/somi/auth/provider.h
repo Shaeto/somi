@@ -42,7 +42,7 @@ public:
      * @return статус исполнения, true область найдена и предоставлена
      */
     virtual bool get_auth_scope(
-        std::string_view urn, std::function<void(std::string_view urn, const somi::access::Scope& scope)> reader);
+        std::string_view urn, const std::function<void(std::string_view urn, const somi::access::Scope& scope)>& reader);
 
     /** получить параметры секретного ключа связанного с аутентификационным идентификатором
      * @return статус исполнения, true параметры найдены и предоставлены
@@ -64,7 +64,7 @@ public:
         const std::string& authid,
         std::string_view message,
         std::string_view signature,
-        std::function<void(somi::access::Credential&& credential)> reader);
+        const std::function<void(somi::access::Credential&& credential)>& reader);
 
     /** провести аутентификацию секретом (пароль/секретная фраза)
      * @param host_id строка идентификатор обратившегося устройства
@@ -77,7 +77,7 @@ public:
         const std::string& client_id,
         const std::string& authid,
         std::string_view secret,
-        std::function<void(somi::access::Credential&& credential)> reader);
+        const std::function<void(somi::access::Credential&& credential)>& reader);
 
     /** провести аутентификацию токеном (Bearer-аутентификация)
      * @param host_id строка идентификатор обратившегося устройства
@@ -86,18 +86,18 @@ public:
      */
     virtual OFCondition auth_by_token(const std::string& host_id,
         const std::string& access_token,
-        std::function<void(somi::access::Credential&& credential)> reader);
+        const std::function<void(somi::access::Credential&& credential)>& reader);
 
     /** обновление токена доступа
      */
     virtual OFCondition auth_refresh_token(const std::string& host_id,
         const std::string& client_id,
         const std::string& refresh_token,
-        std::function<void(const std::string& access_token,
+        const std::function<void(const std::string& access_token,
             unsigned int access_token_expires_in,
             const std::string& refresh_token,
             unsigned int refresh_token_expires_in,
-            const somi::access::Scopes& scopes)> reader);
+            const somi::access::Scopes& scopes)>& reader);
 
     /** отзыв токена доступа
      * @param token строка предъявленный токен (access или refresh)
@@ -122,11 +122,11 @@ inline provider::~provider()
 inline OFCondition provider::auth_refresh_token([[maybe_unused]] const std::string& host_id,
     [[maybe_unused]] const std::string& client_id,
     [[maybe_unused]] const std::string& refresh_token,
-    [[maybe_unused]] std::function<void(const std::string& access_token,
+    [[maybe_unused]] const std::function<void(const std::string& access_token,
         unsigned int access_token_expires_in,
         const std::string& refresh_token,
         unsigned int refresh_token_expires,
-        const somi::access::Scopes& scopes)> reader)
+        const somi::access::Scopes& scopes)>& reader)
 {
     return EC_NotYetImplemented;
 }
@@ -138,7 +138,7 @@ inline OFCondition provider::auth_revoke_token(
 }
 
 inline bool provider::get_auth_scope([[maybe_unused]] std::string_view urn,
-    [[maybe_unused]] std::function<void(std::string_view urn, const somi::access::Scope& scope)> reader)
+    [[maybe_unused]] const std::function<void(std::string_view urn, const somi::access::Scope& scope)>& reader)
 {
     return false;
 }
@@ -156,7 +156,7 @@ inline OFCondition provider::auth_by_signature([[maybe_unused]] const std::strin
     [[maybe_unused]] const std::string& authid,
     [[maybe_unused]] std::string_view message,
     [[maybe_unused]] std::string_view signature,
-    [[maybe_unused]] std::function<void(somi::access::Credential&& credential)> reader)
+    [[maybe_unused]] const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     return EC_NotYetImplemented;
 }
@@ -165,14 +165,14 @@ inline OFCondition provider::auth_by_secret([[maybe_unused]] const std::string& 
     [[maybe_unused]] const std::string& client_id,
     [[maybe_unused]] const std::string& authid,
     [[maybe_unused]] std::string_view secret,
-    [[maybe_unused]] std::function<void(somi::access::Credential&& credential)> reader)
+    [[maybe_unused]] const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     return EC_NotYetImplemented;
 }
 
 inline OFCondition provider::auth_by_token([[maybe_unused]] const std::string& host_id,
     [[maybe_unused]] const std::string& access_token,
-    [[maybe_unused]] std::function<void(somi::access::Credential&& credential)> reader)
+    [[maybe_unused]] const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     return EC_NotYetImplemented;
 }

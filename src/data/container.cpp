@@ -725,7 +725,7 @@ std::string AutomationContainer::toString(bool compact) const
     return s;
 }
 
-OFCondition AutomationContainer::enumFolder(const std::string& name, std::function<bool(const DataType&)> user) const
+OFCondition AutomationContainer::enumFolder(const std::string& name, const std::function<bool(const DataType&)>& user) const
 {
     if (user == nullptr)
         return EC_IllegalParameter;
@@ -754,7 +754,7 @@ size_t AutomationContainer::size(const std::string& name) const
     return it->second.size();
 }
 
-OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, std::function<void(DataType&)> user)
+OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, const std::function<void(DataType&)>& user)
 {
     auto it = folders_.find(name);
     if (it == folders_.end() || (pos < 0 && it->second.empty()) || (pos >= 0 && static_cast<size_t>(pos) >= it->second.size()))
@@ -774,7 +774,7 @@ OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, std::
     return EC_Normal;
 }
 
-OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, std::function<void(somi::data::object*)> user)
+OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, const std::function<void(somi::data::object*)>& user)
 {
     auto it = folders_.find(name);
     if (it == folders_.end() || (pos < 0 && it->second.empty()) || (pos >= 0 && static_cast<size_t>(pos) >= it->second.size()))
@@ -801,7 +801,7 @@ OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, std::
 }
 
 OFCondition AutomationContainer::cget(
-    const std::string& name, ssize_t pos, std::function<void(const somi::data::object*)> user) const
+    const std::string& name, ssize_t pos, const std::function<void(const somi::data::object*)>& user) const
 {
     auto it = folders_.find(name);
     if (it == folders_.end() || (pos < 0 && it->second.empty()) || (pos >= 0 && static_cast<size_t>(pos) >= it->second.size()))
@@ -840,7 +840,7 @@ OFCondition AutomationContainer::cget(
 }
 
 OFCondition AutomationContainer::cget(
-    const std::string& name, ssize_t pos, std::function<void(const somi::hl7::Message*)> user) const
+    const std::string& name, ssize_t pos, const std::function<void(const somi::hl7::Message*)>& user) const
 {
     auto it = folders_.find(name);
     if (it == folders_.end() || (pos < 0 && it->second.empty()) || (pos >= 0 && static_cast<size_t>(pos) >= it->second.size()))
@@ -931,7 +931,7 @@ OFCondition AutomationContainer::getAsString(const std::string& name, ssize_t po
     return EC_Normal;
 }
 
-OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, std::function<void(somi::hl7::Message*)> user)
+OFCondition AutomationContainer::get(const std::string& name, ssize_t pos, const std::function<void(somi::hl7::Message*)>& user)
 {
     auto it = folders_.find(name);
     if (it == folders_.end() || (pos < 0 && it->second.empty()) || (pos >= 0 && static_cast<size_t>(pos) >= it->second.size()))

@@ -121,7 +121,7 @@ NSTEST(WAMP_ROUTER)
             const std::string& authid,
             std::string_view message,
             std::string_view signature,
-            std::function<void(somi::access::Credential&& credential)> reader) override
+            const std::function<void(somi::access::Credential&& credential)>& reader) override
         {
             // принимаем запросы только от wamp авторизатора
             if (client_id != "wamp_auth")

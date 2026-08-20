@@ -41,7 +41,8 @@ public:
     {
     }
 
-    OFCondition iteratePresentationContexts(T_ASC_Parameters& params, std::function<bool(DUL_PRESENTATIONCONTEXT*)>) const;
+    OFCondition iteratePresentationContexts(
+        T_ASC_Parameters& params, const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const;
 
     virtual OFCondition accept(
         T_ASC_Parameters& params, somi::props::AeACLEntry::AccessMode mode, bool acceptUnknownClassesAsStorage) const
@@ -56,9 +57,8 @@ class DefaultHandlerSCU : public Handler
 public:
     DefaultHandlerSCU();
 
-    OFCondition accept(T_ASC_Parameters& params,
-        somi::props::AeACLEntry::AccessMode mode,
-        bool acceptUnknownClassesAsStorage) const override;
+    OFCondition accept(
+        T_ASC_Parameters& params, somi::props::AeACLEntry::AccessMode mode, bool acceptUnknownClassesAsStorage) const override;
 
 protected:
 private:
@@ -69,9 +69,8 @@ class DefaultHandlerSCP : public Handler
 public:
     DefaultHandlerSCP();
 
-    OFCondition accept(T_ASC_Parameters& params,
-        somi::props::AeACLEntry::AccessMode mode,
-        bool acceptUnknownClassesAsStorage) const override;
+    OFCondition accept(
+        T_ASC_Parameters& params, somi::props::AeACLEntry::AccessMode mode, bool acceptUnknownClassesAsStorage) const override;
 
 protected:
 private:

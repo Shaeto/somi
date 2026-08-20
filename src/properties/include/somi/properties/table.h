@@ -69,7 +69,7 @@ public:
         index_ = index;
     }
 
-    OFCondition get(const I& index, std::function<void(const I&, const T&)> reader) const
+    OFCondition get(const I& index, const std::function<void(const I&, const T&)>& reader) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -87,7 +87,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition getMeta(const I& index, std::function<void(const I&, const T&, const EntryMeta&)> reader) const
+    OFCondition getMeta(const I& index, const std::function<void(const I&, const T&, const EntryMeta&)>& reader) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -105,7 +105,7 @@ public:
         return EC_Normal;
     }
 
-    size_t getEach(std::function<bool(const I&, const T&)> reader) const
+    size_t getEach(const std::function<bool(const I&, const T&)>& reader) const
     {
         if (reader == nullptr)
             return items_.size();
@@ -115,7 +115,7 @@ public:
         return getEach_nolock(reader);
     }
 
-    size_t getEachMeta(std::function<bool(const I&, const T&, const EntryMeta&)> reader) const
+    size_t getEachMeta(const std::function<bool(const I&, const T&, const EntryMeta&)>& reader) const
     {
         if (reader == nullptr)
             return items_.size();
@@ -135,7 +135,7 @@ public:
         return num;
     }
 
-    OFCondition load(const I& index, std::function<void(const I&, T&, EntryMeta&)> loader)
+    OFCondition load(const I& index, const std::function<void(const I&, T&, EntryMeta&)>& loader)
     {
         if (loader == nullptr)
             return EC_IllegalParameter;
@@ -171,7 +171,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition add(std::function<OFCondition(const I&, T&, std::string&)> adder)
+    OFCondition add(const std::function<OFCondition(const I&, T&, std::string&)>& adder)
     {
         if (adder == nullptr)
             return EC_IllegalParameter;
@@ -212,7 +212,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition add(const I& index, std::function<OFCondition(const I&, T&, EntryMeta&)> adder)
+    OFCondition add(const I& index, const std::function<OFCondition(const I&, T&, EntryMeta&)>& adder)
     {
         if (adder == nullptr)
             return EC_IllegalParameter;
@@ -250,7 +250,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition set(const I& index, std::function<void(const I&, T&, std::string&)> writer)
+    OFCondition set(const I& index, const std::function<void(const I&, T&, std::string&)>& writer)
     {
         if (writer == nullptr)
             return EC_IllegalParameter;
@@ -282,7 +282,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition update(const I& index, std::function<bool(const I&, T&)> updater)
+    OFCondition update(const I& index, const std::function<bool(const I&, T&)>& updater)
     {
         if (updater == nullptr)
             return EC_IllegalParameter;
@@ -306,7 +306,7 @@ public:
         return EC_Normal;
     }
 
-    size_t updateEach(std::function<bool(const I&, T&)> updater)
+    size_t updateEach(const std::function<bool(const I&, T&)>& updater)
     {
         if (updater == nullptr)
             return 0;
@@ -330,7 +330,7 @@ public:
         return num;
     }
 
-    OFCondition remove(const I& index, std::function<void(const I&, const T&)> reader)
+    OFCondition remove(const I& index, const std::function<void(const I&, const T&)>& reader)
     {
         std::unique_lock lock(mutex_rw_);
 
@@ -352,7 +352,7 @@ public:
         return EC_Normal;
     }
 
-    size_t removeEach(std::function<bool(const I&, const T&)> condition)
+    size_t removeEach(const std::function<bool(const I&, const T&)>& condition)
     {
         if (condition == nullptr)
             return 0;
@@ -434,7 +434,7 @@ protected:
         return EC_Normal;
     }
 
-    size_t getEach_nolock(std::function<bool(const I&, const T&)> reader) const
+    size_t getEach_nolock(const std::function<bool(const I&, const T&)>& reader) const
     {
         if (reader == nullptr)
             return items_.size();

@@ -193,7 +193,7 @@ public:
     /** get request multi-part content
      */
     virtual int content(
-        std::vector<multipart_content_t>& vContent, std::string& sReport, std::function<std::string()> fGetFileName) const
+        std::vector<multipart_content_t>& vContent, std::string& sReport, const std::function<std::string()>& fGetFileName) const
         = 0;
 
     /** Make and return a raw input stream
@@ -428,7 +428,7 @@ public:
         Sends HTTP response using the body data supplying function
         fBodyData must return <NULL, 0> to signal about end of the stream
     */
-    virtual bool reply(std::function<std::pair<const void*, size_t>(size_t)> fBodyData) = 0;
+    virtual bool reply(const std::function<std::pair<const void*, size_t>(size_t)>& fBodyData) = 0;
 
     /**
         Sends HTTP response using the body data stream

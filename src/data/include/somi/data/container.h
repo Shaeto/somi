@@ -81,14 +81,14 @@ public:
 
     size_t size(const std::string& name) const;
 
-    OFCondition enumFolder(const std::string& name, std::function<bool(const DataType&)> user) const;
+    OFCondition enumFolder(const std::string& name, const std::function<bool(const DataType&)>& user) const;
 
-    OFCondition get(const std::string& name, ssize_t pos, std::function<void(DataType&)> user);
-    OFCondition get(const std::string& name, ssize_t pos, std::function<void(somi::data::object*)> user);
-    OFCondition get(const std::string& name, ssize_t pos, std::function<void(somi::hl7::Message*)> user);
+    OFCondition get(const std::string& name, ssize_t pos, const std::function<void(DataType&)>& user);
+    OFCondition get(const std::string& name, ssize_t pos, const std::function<void(somi::data::object*)>& user);
+    OFCondition get(const std::string& name, ssize_t pos, const std::function<void(somi::hl7::Message*)>& user);
 
-    OFCondition cget(const std::string& name, ssize_t pos, std::function<void(const somi::data::object*)> user) const;
-    OFCondition cget(const std::string& name, ssize_t pos, std::function<void(const somi::hl7::Message*)> user) const;
+    OFCondition cget(const std::string& name, ssize_t pos, const std::function<void(const somi::data::object*)>& user) const;
+    OFCondition cget(const std::string& name, ssize_t pos, const std::function<void(const somi::hl7::Message*)>& user) const;
 
     // получить текстовое представление документа
     OFCondition getAsString(const std::string& name, ssize_t pos, std::string& result) const;

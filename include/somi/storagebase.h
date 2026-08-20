@@ -583,12 +583,12 @@ public:
     virtual bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const = 0;
     virtual bool getRoutingInfo(std::list<SomiStorageRouteParams>& params) const = 0;
 
-    virtual bool getConnectionInfo(std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)> reader) const
+    virtual bool getConnectionInfo(const std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)>& reader) const
         = 0;
 
-    virtual bool getObjectReceiveInfo(std::function<void(const std::string& instanceUID,
+    virtual bool getObjectReceiveInfo(const std::function<void(const std::string& instanceUID,
             const std::string& seriesUID,
-            const std::list<somi::storage::ObjectReceiveInfo>& info)> reader) const
+            const std::list<somi::storage::ObjectReceiveInfo>& info)>& reader) const
         = 0;
 
     virtual bool getListOfImages(std::vector<somi::storage::ObjectInfo>& list) const = 0;
@@ -608,7 +608,7 @@ public:
         = 0;
 
     virtual bool getSeriesData(
-        std::function<void(const std::string& seriesUID, const somi::dsi::node& data)> reader, bool toUTF8) const
+        const std::function<void(const std::string& seriesUID, const somi::dsi::node& data)>& reader, bool toUTF8) const
         = 0;
 
     virtual bool getListOfModalities(std::set<std::string>& list) const = 0;
@@ -655,7 +655,7 @@ public:
     // update dicom object dataset by (object) instance uid and functor
     // it does not call functor if instance does not exist
     virtual OFCondition updateObject(
-        std::string InstanceUID, std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)> handler)
+        std::string InstanceUID, const std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)>& handler)
         = 0;
 
     virtual std::string pathObject(const std::string& SOPInstanceUID) const = 0;

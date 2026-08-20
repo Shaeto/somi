@@ -1855,7 +1855,7 @@ bool SomiStorageStudyDisk::getRoutingInfo(std::list<SomiStorageRouteParams>& par
 }
 
 bool SomiStorageStudyDisk::getConnectionInfo(
-    std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)> reader) const
+    const std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)>& reader) const
 {
     const somi::dsi::node* cids = m_index->findSubStr("cids"sv);
     if (!cids)
@@ -1889,8 +1889,8 @@ bool SomiStorageStudyDisk::getConnectionInfo(
     return true;
 }
 
-bool SomiStorageStudyDisk::getObjectReceiveInfo(std::function<void(
-        const std::string& instanceUID, const std::string& seriesUID, const std::list<somi::storage::ObjectReceiveInfo>& info)>
+bool SomiStorageStudyDisk::getObjectReceiveInfo(const std::function<void(
+        const std::string& instanceUID, const std::string& seriesUID, const std::list<somi::storage::ObjectReceiveInfo>& info)>&
         reader) const
 {
     const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
@@ -2881,7 +2881,7 @@ bool SomiStorageStudyDisk::getListOfModalities(std::set<std::string>& list) cons
 }
 
 bool SomiStorageStudyDisk::getSeriesData(
-    std::function<void(const std::string& seriesUID, const somi::dsi::node& data)> reader, bool toUTF8) const
+    const std::function<void(const std::string& seriesUID, const somi::dsi::node& data)>& reader, bool toUTF8) const
 {
     const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
@@ -4744,7 +4744,7 @@ std::unique_ptr<SomiStorageImage> SomiStorageStudyDisk::allocImage(bool dsi, std
 }
 
 OFCondition SomiStorageStudyDisk::updateObject(
-    std::string InstanceUID, std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)> handler)
+    std::string InstanceUID, const std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)>& handler)
 {
     if (isReadOnly())
         return EC_IllegalCall;

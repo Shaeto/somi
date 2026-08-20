@@ -38,7 +38,7 @@ public:
     EphemeralTableEntry(T& table, std::function<void(typename T::entry_type&)> fEntry) : m_table(table), m_index()
     {
         m_table.add(
-            [this, &fEntry](const auto& index, auto& entry, std::string& creator) -> OFCondition
+            [this, fEntry = std::move(fEntry)](const auto& index, auto& entry, std::string& creator) -> OFCondition
             {
                 m_index = index;
                 creator = "---";
@@ -87,24 +87,25 @@ public:
     // создаёт временную запись в таблице
     EphemeralTableEntry<T> makeEphemeral(std::function<void(typename T::entry_type&)> fEntry)
     {
-        return EphemeralTableEntry(m_table, fEntry);
+        return EphemeralTableEntry(m_table, std::move(fEntry));
     }
 
     // чтение записи таблицы по индексу
-    bool getEntry(const index_type& index, std::function<void(const index_type& index, const entry_type& entry)> reader) const
+    bool getEntry(
+        const index_type& index, const std::function<void(const index_type& index, const entry_type& entry)>& reader) const
     {
         return m_table.get(index, reader).good();
     }
 
     // обновление записи таблицы по индексу
-    bool updateEntry(const index_type& index, std::function<bool(const index_type& index, entry_type& entry)> updater)
+    bool updateEntry(const index_type& index, const std::function<bool(const index_type& index, entry_type& entry)>& updater)
     {
         return m_table.update(index, updater).good();
     }
 
     // обновление записи таблицы по опциональному индексу
     bool updateEntry(
-        const std::optional<index_type>& index, std::function<bool(const index_type& index, entry_type& entry)> updater)
+        const std::optional<index_type>& index, const std::function<bool(const index_type& index, entry_type& entry)>& updater)
     {
         if (!index.has_value())
             return true;

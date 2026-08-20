@@ -138,7 +138,7 @@ public:
     std::unique_ptr<SomiStorageImage> allocImage(bool dsi, std::string SOPInstanceUID, bool toUTF8) const override;
 
     OFCondition updateObject(std::string InstanceUID,
-        std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)> handler) override;
+        const std::function<bool(const DcmDataset& dset, SomiStorageObjectUpdater& updater)>& handler) override;
 
     const std::string& getDatasetPath() const
     {
@@ -152,8 +152,8 @@ public:
     // get 'root image' (base for study dsi) instance uid
     std::string getIndexInstanceUid() const;
 
-    bool getSeriesData(
-        std::function<void(const std::string& seriesUID, const somi::dsi::node& data)> reader, bool toUTF8) const override;
+    bool getSeriesData(const std::function<void(const std::string& seriesUID, const somi::dsi::node& data)>& reader,
+        bool toUTF8) const override;
 
     bool getListOfImages(std::vector<somi::storage::ObjectInfo>& list) const override;
     bool getListOfImages(somi::dsi::node& list, bool onetoone) const override;
@@ -259,11 +259,12 @@ public:
     bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const override;
     bool getRoutingInfo(std::list<SomiStorageRouteParams>& params) const override;
 
-    bool getConnectionInfo(std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)> reader) const override;
+    bool getConnectionInfo(
+        const std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)>& reader) const override;
 
-    bool getObjectReceiveInfo(std::function<void(const std::string& instanceUID,
+    bool getObjectReceiveInfo(const std::function<void(const std::string& instanceUID,
             const std::string& seriesUID,
-            const std::list<somi::storage::ObjectReceiveInfo>& info)> reader) const override;
+            const std::list<somi::storage::ObjectReceiveInfo>& info)>& reader) const override;
 
     unsigned int getNumImages(void) const override;
 
