@@ -17,8 +17,14 @@
  */
 
 #include <somi/client.h>
+#include <somi/globals.h>
+#include <somi/authman.h>
+#include <somi/logfactory.h>
 #include <somi/wamp/library.h>
 #include <somi/wamp/client.h>
+
+#include <somi/properties/library.h>
+#include <somi/properties/man.h>
 
 namespace somi
 {
@@ -26,7 +32,7 @@ namespace somi
 namespace app
 {
 
-static const unsigned CLIENT_SLEEP_CYCLE_TIME_MS = 500;
+static const unsigned CLIENT_SLEEP_CYCLE_TIME_MS = 1000;
 
 client::client(const SomiLogger& logger)
 : somi::parallel::worker(0)
@@ -37,24 +43,79 @@ client::client(const SomiLogger& logger)
 
 void client::run()
 {
-    unsigned int connect_timeout = 5000;
-    unsigned int channel_timeout = 5000;
-
-    m_messengers.push_back(somi::wamp::client::create(*this,
-        somi::wamp::get_io_context(),
-        somi::wamp::get_raw_listener_url(),
-        "somi",
-        "client1",
-        "secret1",
-        "somi.",
-        connect_timeout,
-        channel_timeout)
-                               ->shared_as_IMessaging());
+    subscribe_properties();
 
     while (!cancelled())
     {
+        check_local_wamp();
         wait();
     }
+    disconnect_local_wamp();
+    unsubscribe_properties();
+}
+
+void client::check_local_wamp()
+{
+    if (m_local_wamp == nullptr || m_local_wamp->get_auth_state() == somi::wamp::client::auth_state::DENIED)
+    {
+        disconnect_local_wamp();
+        connect_local_wamp();
+    }
+}
+
+OFCondition client::connect_local_wamp()
+{
+    std::string my_ticket;
+
+    _somiVLOG_INFO("Connecting to local wamp router: %s", somi::wamp::get_raw_listener_url().toString().c_str());
+
+    OFCondition cond = getAuthorisationManager()->auth_get_supervisor_token(my_ticket);
+    if (cond.bad()) {
+        _somiVLOG_INFO("Unable to get supervisor access token: %s", cond.text());
+        return cond;
+    }
+
+    unsigned int connect_timeout = 5000;
+    unsigned int channel_timeout = 5000;
+
+    // создаём подключение к локальному WAMP маршрутизатору
+    m_local_wamp = somi::wamp::client::create(*this,
+        somi::wamp::get_io_context(),
+        somi::wamp::get_raw_listener_url(),
+        "somi",     // имя царства (realm)
+        "ticket",   // метод аутентификации
+        "somid",    // идентификатор аутентификации
+        my_ticket,  // билет аутентификации
+        "somi.",    // префикс для имён тем каналов посвященных СОМИ
+        connect_timeout,
+        channel_timeout);
+
+    m_local_wamp->start();
+    m_local_wamp->enable();
+
+    return EC_Normal;
+}
+
+OFCondition client::disconnect_local_wamp()
+{
+    if (m_local_wamp)
+    {
+        _somiVLOG_INFO("Disconnecting from local wamp router: %s", somi::wamp::get_raw_listener_url().toString().c_str());
+        m_local_wamp->disable();
+        m_local_wamp->stop();
+        m_local_wamp.reset();
+    }
+
+    return EC_Normal;
+}
+
+void client::subscribe_properties()
+{
+    auto subs = getPropertiesManager()->subscribe_all("hello");
+}
+
+void client::unsubscribe_properties()
+{
 }
 
 client::~client()

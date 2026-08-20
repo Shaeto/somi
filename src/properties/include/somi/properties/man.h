@@ -20,6 +20,8 @@
 #define NSSOMI_PROPERTIES_MANAGER_H
 
 #include <somi/properties/entities.h>
+#include <somi/properties/subscription.h>
+#include <somi/parallel/worker.h>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -32,31 +34,17 @@ namespace somi
 namespace props
 {
 
-class Manager
+class Manager final : public somi::parallel::worker, public somi::parallel::waiting
 {
 public:
     Manager();
 
-    virtual ~Manager();
+    virtual ~Manager() override;
 
-    void start()
+    void cancel() override
     {
-        stopped_ = false;
-        th_.reset(new std::thread(
-            [this]()
-            {
-                run();
-            }));
-    }
-
-    void stop()
-    {
-        stopped_ = true;
-        if (th_ && th_->joinable())
-        {
-            cv_.notify_one();
-            th_->join();
-        }
+        somi::parallel::worker::cancel();
+        wakeup();
     }
 
     Persistence& persistence()
@@ -64,15 +52,12 @@ public:
         return persistence_;
     }
 
+    std::vector<std::unique_ptr<somi::props::subscription>> subscribe_all(std::string_view prefix);
+
 protected:
-    void run();
+    void run() override;
 
 private:
-    std::atomic<bool> stopped_;
-    std::mutex mutex_;
-    std::unique_ptr<std::thread> th_;
-    std::condition_variable cv_;
-
     Persistence persistence_;
 };
 

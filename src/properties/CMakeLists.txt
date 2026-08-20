@@ -143,6 +143,16 @@ list(APPEND mt_args --arg schema=${CMAKE_SOURCE_DIR}/schemas/scalars.json)
 list(APPEND data_h_depends ${CMAKE_SOURCE_DIR}/schemas/scalars.json)
 
 add_custom_command(
+  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/names.h
+  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/g/schema2mt.pl -o ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/names.h
+    ${mt_args} ${CMAKE_CURRENT_SOURCE_DIR}/g/config_names_h.mt
+  DEPENDS ${data_h_depends}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/g/schema2mt.pl ${CMAKE_CURRENT_SOURCE_DIR}/g/genutils.pm
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/g/config_names_h.mt
+)
+target_sources(somiproperties PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/names.h)
+
+add_custom_command(
   OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/entities.h
   COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/g/schema2mt.pl -o ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/entities.h
     ${mt_args} ${CMAKE_CURRENT_SOURCE_DIR}/g/config_data_h.mt

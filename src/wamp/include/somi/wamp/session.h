@@ -70,8 +70,15 @@ protected:
             promise.set_value(autobahn::wamp_authenticate(signature));
             return promise.get_future();
         }
+        else if (challenge.authmethod() == "ticket")
+        {
+            // Возвращаем структуру с секретным билетом для аутентификации
+            boost::promise<autobahn::wamp_authenticate> promise;
+            promise.set_value(autobahn::wamp_authenticate(m_secret));
+            return promise.get_future();
+        }
 
-        throw std::runtime_error("Only wampcra supported");
+        throw std::runtime_error("Only wampcra and ticket supported");
     }
 
 private:

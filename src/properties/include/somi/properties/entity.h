@@ -23,6 +23,7 @@
 #include <list>
 #include <tuple>
 #include <mutex>
+#include <atomic>
 
 #include <somi/properties/table.h>
 #include <somi/properties/scalar.h>
@@ -59,7 +60,7 @@ public:
     {
         std::lock_guard lock(mutex_l_);
         handlers_.emplace_back(et, listenerId, handler);
-        has_any_handler_ = true;
+        has_any_handler_.store(true, std::memory_order_relaxed);
     }
 
     void removeEventListener(EventType et, std::string listenerId)
@@ -74,7 +75,7 @@ public:
             else
                 it++;
         }
-        has_any_handler_ = handlers_.size() != 0;
+        has_any_handler_.store(handlers_.size() != 0, std::memory_order_relaxed);
     }
 
     void dispatchEvents()
@@ -106,7 +107,7 @@ protected:
     void eventLoad(const typename T::index_type& index, const typename T::entry_type& entry) override
     {
         T::eventLoad(index, entry);
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kLoad, index, entry);
@@ -115,7 +116,7 @@ protected:
     void eventAdd(const typename T::index_type& index, const typename T::entry_type& entry) override
     {
         T::eventAdd(index, entry);
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kAdd, index, entry);
@@ -124,7 +125,7 @@ protected:
     void eventSet(const typename T::index_type& index, const typename T::entry_type& entry) override
     {
         T::eventSet(index, entry);
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kSet, index, entry);
@@ -133,7 +134,7 @@ protected:
     void eventUpdate(const typename T::index_type& index, const typename T::entry_type& entry) override
     {
         T::eventUpdate(index, entry);
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kUpdate, index, entry);
@@ -142,7 +143,7 @@ protected:
     void eventRemove(const typename T::index_type& index, const typename T::entry_type& entry) override
     {
         T::eventRemove(index, entry);
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kRemove, index, entry);
@@ -154,7 +155,7 @@ private:
     std::list<std::tuple<const EventType, const std::string, const Handler>> handlers_;
     std::queue<std::tuple<const EventType, const typename T::index_type, const typename T::entry_type>> events_;
 
-    volatile bool has_any_handler_;
+    std::atomic<bool> has_any_handler_;
 };
 
 template<class T>
@@ -180,7 +181,7 @@ public:
     {
         std::lock_guard lock(mutex_l_);
         handlers_.emplace_back(et, listenerId, handler);
-        has_any_handler_ = true;
+        has_any_handler_.store(true, std::memory_order_relaxed);
     }
 
     void removeEventListener(EventType et, std::string listenerId)
@@ -195,7 +196,7 @@ public:
             else
                 it++;
         }
-        has_any_handler_ = handlers_.size() != 0;
+        has_any_handler_.store(handlers_.size() != 0, std::memory_order_relaxed);
     }
 
     void dispatchEvents()
@@ -226,7 +227,7 @@ public:
 protected:
     void eventSet(const typename T::scalar_type& scalar) override
     {
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kSet, scalar);
@@ -234,7 +235,7 @@ protected:
 
     void eventInit(const typename T::scalar_type& scalar) override
     {
-        if (!has_any_handler_)
+        if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kInit, scalar);
@@ -248,7 +249,7 @@ private:
     std::list<std::tuple<EventType, std::string, const Handler>> handlers_;
     std::queue<std::pair<EventType, typename T::scalar_type>> events_;
 
-    volatile bool has_any_handler_;
+    std::atomic<bool> has_any_handler_;
 };
 
 }

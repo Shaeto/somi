@@ -116,6 +116,7 @@ const unsigned int maxNumberOfAllowedSessionsPerWampRouter = 500;
 #include <somi/globals.h>
 #include <somi/incoming.h>
 #include <somi/automan.h>
+#include <somi/client.h>
 #include <somi/storages.h>
 #include <somi/routes.h>
 #include <somi/dcmdb.h>
@@ -206,6 +207,7 @@ static SomiDcmNEventReportListManager* g_dicomEventManager = NULL;
 static std::shared_ptr<somi::access::AuthorisationManager> g_authManager;
 static somi::access::CertificateManager* g_certManager = NULL;
 static somi::incoming::CallManager* g_incomingManager = NULL;
+static std::unique_ptr<somi::app::client> g_appClient;
 
 // static dePoolTable *g_poolManager = NULL;
 
@@ -488,14 +490,14 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     OFCondition cond = somi::data::InitKeyValues(!keyValuesConnection.empty(), keyValuesConnection);
     if (cond.good())
     {
-        somiVLOG_NOTICE("NOVSYS Key/Value database is initialized... [%u]", deGetHeapSize(true));
+        somiVLOG_NOTICE("SOMI Key/Value database is initialized... [%u]", deGetHeapSize(true));
     }
     else
     {
-        somiVLOG_WARN("NOVSYS Failed to initialize Key/Value database [%s], [%u]", cond.text(), deGetHeapSize(true));
+        somiVLOG_WARN("SOMI Failed to initialize Key/Value database [%s], [%u]", cond.text(), deGetHeapSize(true));
     }
 
-    somiVLOG_NOTICE("NOVSYS DICOM Smart Router starting... [%u]", deGetHeapSize(true));
+    somiVLOG_NOTICE("NS-SOMI starting... [%u]", deGetHeapSize(true));
 
     auto _ActiveScriptingModules = somi::lua::CoreScriptingModules(
         std::make_shared<somi::lua::DiskRegistry>(
@@ -726,13 +728,20 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
         somi::conf::wampRealm,
         somi::conf::wampPrefix);
     somi::wamp::start();
+    somiVLOG_NOTICE("local WAMP router is started [%u]", deGetHeapSize(true));
+
+    g_appClient = std::make_unique<somi::app::client>(SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG));
+    g_appClient->start();
+    somiVLOG_NOTICE("Application Client is started [%u]", deGetHeapSize(true));
 
     return true;
 }
 
 bool GlobalFree()
 {
-    somiVLOG_NOTICE("NOVSYS DICOM Smart Router stopping...[%u]", deGetHeapSize(true));
+    somiVLOG_NOTICE("NS-SOMI stopping...[%u]", deGetHeapSize(true));
+
+    g_appClient->stop();
 
     somi::wamp::stop();
     somi::wamp::free();
@@ -1008,6 +1017,13 @@ bool GlobalFree()
         g_authManager.reset();
     }
 
+    if (g_appClient)
+    {
+        somiVLOG_NOTICE("Releasing Application Client...[%u]", deGetHeapSize(true));
+        g_appClient->join();
+        g_appClient.reset();
+    }
+
     somi::props::free();
 
     //
@@ -1019,7 +1035,7 @@ bool GlobalFree()
     somi::data::FreeKeyValues();
     somi::machine::Free();
 
-    somiVLOG_NOTICE("NOVSYS DICOM Smart Router stopped...[%u]", deGetHeapSize(true));
+    somiVLOG_NOTICE("NS-SOMI stopped...[%u]", deGetHeapSize(true));
 
     if (somi::log::getFactory() != nullptr)
     {

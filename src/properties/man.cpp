@@ -26,28 +26,31 @@ namespace somi
 namespace props
 {
 
-Manager::Manager() : stopped_(false)
+static constexpr unsigned MAN_SLEEP_CYCLE_TIME_MS = 300;
+
+Manager::Manager() : somi::parallel::worker(0), somi::parallel::waiting(MAN_SLEEP_CYCLE_TIME_MS)
 {
 }
 
 Manager::~Manager()
 {
-    stop();
+}
+
+std::vector<std::unique_ptr<somi::props::subscription>> Manager::subscribe_all([[maybe_unused]] std::string_view prefix)
+{
+    std::vector<std::unique_ptr<somi::props::subscription>> list;
+
+    list.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::AeACLTable>>>(persistence_.get_aeACLTable()));
+
+    return list;
 }
 
 void Manager::run()
 {
-    while (!stopped_)
+    while (!cancelled())
     {
-        {
-            using namespace std::chrono_literals;
-
-            std::unique_lock<std::mutex> lk(mutex_);
-            cv_.wait_for(lk, 300ms);
-        }
-
-        if (!stopped_)
-            persistence_.dispatchEvents();
+        persistence_.dispatchEvents();
+        wait();
     }
 }
 

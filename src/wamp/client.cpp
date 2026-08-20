@@ -38,6 +38,7 @@ client::client(somi::wamp::client::Key,
     boost::asio::io_context& io,
     somi::net::Address router_addr,
     std::string router_realm,
+    std::string authmethod,
     std::string authid,
     std::string authsecret,
     std::string topic_prefix,
@@ -47,12 +48,15 @@ client::client(somi::wamp::client::Key,
 , somi::parallel::waiting(CLIENT_SLEEP_CYCLE_TIME_MS)
 , SomiLogger(logger)
 , m_is_joined(false)
+, m_state(state::NONE)
+, m_auth_state(auth_state::NONE)
 , m_io(io)
-, m_router_addr(router_addr)
-, m_router_realm(router_realm)
-, m_authid(authid)
-, m_authsecret(authsecret)
-, m_topic_prefix(topic_prefix)
+, m_router_addr(std::move(router_addr))
+, m_router_realm(std::move(router_realm))
+, m_authmethod(std::move(authmethod))
+, m_authid(std::move(authid))
+, m_authsecret(std::move(authsecret))
+, m_topic_prefix(std::move(topic_prefix))
 , m_connect_timeout(connect_timeout)
 , m_channel_timeout(channel_timeout)
 , m_session()
@@ -70,21 +74,27 @@ std::shared_ptr<somi::app::IMessaging> client::shared_as_IMessaging()
 
 void client::run()
 {
+    m_state = state::INITIALISING;
+
     while (!cancelled())
     {
         if (is_enabled())
         {
             if (!is_connected())
             {
-                _somiVLOG_INFO("connect to %s as %s", m_router_addr.toString().c_str(), m_authid.c_str());
+                _somiVLOG_INFO("connect to [%s] as [%s] using [%s] auth method",
+                    m_router_addr.toString().c_str(),
+                    m_authid.c_str(),
+                    m_authmethod.c_str());
 
                 try
                 {
-                    start_wamp_session(m_authid, m_authsecret);
+                    start_wamp_session(m_authmethod, m_authid, m_authsecret);
                 }
                 catch (const std::exception& e)
                 {
                     _somiVLOG_ERR("Failed connect to WAMP: %s", e.what());
+                    m_state = state::EXCEPTION;
                 }
             }
             else
@@ -126,6 +136,8 @@ void client::run()
         std::unique_lock locker(m_pub_queue_mutex);
         m_pub_queue.clear();
     }
+
+    m_state = state::DESTROYING;
 }
 
 void client::publishing()
@@ -288,9 +300,11 @@ void client::subscribing()
     }
 }
 
-void client::start_wamp_session(const std::string& authid, const std::string& authsecret)
+void client::start_wamp_session(const std::string& authmethod, const std::string& authid, const std::string& authsecret)
 {
     bool debug = false;
+
+    m_state = state::CONNECTING;
 
     switch (m_router_addr.scheme().typeof())
     {
@@ -367,24 +381,36 @@ void client::start_wamp_session(const std::string& authid, const std::string& au
         connect_future.get();
         _somiVLOG_DEBUG("Connected to: %s", m_router_addr.toString().c_str());
 
+        m_state = state::JOINING;
         boost::future<void> start_future = m_session->start();
         if (!waitFutureReady(start_future, m_channel_timeout))
             throw std::runtime_error("start timeout or cancelled");
         start_future.get();
         _somiLOG_DEBUG("Session started");
 
-        std::vector<std::string> authmethods = { "anonymous", "wampcra" };
+        // РЕШИТЬ: нужен ли анонимный метод по умолчанию ?
+        std::vector<std::string> authmethods = { "anonymous" };
+        if (authmethod != "anonymous")
+        {
+            authmethods.push_back(authmethod);
+        }
         boost::future<uint64_t> join_future = m_session->join(m_router_realm, authmethods, authid);
         if (!waitFutureReady(join_future, m_channel_timeout))
             throw std::runtime_error("join timeout or cancelled");
         auto session_id = join_future.get();
 
+        m_state = state::JOINED;
         _somiVLOG_DEBUG("Successfully joined realm! Session ID: %s", std::to_string(session_id).c_str());
         m_is_joined = true;
+        m_auth_state = auth_state::OK;
     }
     catch (const std::exception& e)
     {
         _somiVLOG_ERR("wamp connect: %s", e.what());
+        if (std::string_view{ e.what() }.starts_with("wamp.error.auth"))
+        {
+            m_auth_state = auth_state::DENIED;
+        }
         throw;
     }
 }
@@ -395,11 +421,13 @@ void client::stop_wamp_session()
     {
         if (m_session)
         {
+            m_state = state::LEAVING;
             auto leave_future = m_session->leave();
             if (!waitFutureReady(leave_future, m_channel_timeout))
                 throw std::runtime_error("timeout or cancelled");
             _somiVLOG_DEBUG("left session: %s", leave_future.get().c_str());
 
+            m_state = state::CLOSING;
             auto stop_future = m_session->stop();
             if (!waitFutureReady(stop_future, m_channel_timeout))
                 throw std::runtime_error("timeout or cancelled");
@@ -417,11 +445,13 @@ void client::stop_wamp_session()
             m_transport.reset();
             _somiLOG_DEBUG("disconnected");
         }
+        m_state = state::CLOSED;
         m_is_joined = false;
     }
     catch (const std::exception& e)
     {
         m_is_joined = false;
+        m_state = state::EXCEPTION;
         _somiVLOG_ERR("wamp disconnect: %s", e.what());
         throw;
     }

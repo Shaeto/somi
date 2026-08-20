@@ -66,12 +66,39 @@ private:
     };
 
 public:
+    // перечисление возможных состояний подключения клиента
+    enum class state : uint8_t
+    {
+        NONE,
+        INITIALISING,
+        CONNECTING,
+        JOINING,
+        JOINED,
+        LEAVING,
+        CLOSING,
+        CLOSED,
+        DESTROYING,
+        EXCEPTION
+    };
+
+    // перечисление описывающее качество учётных данных клиента
+    enum class auth_state : uint8_t
+    {
+        // неизвестно
+        NONE,
+        // принято WAMP маршрутизатором
+        OK,
+        // отказано, возможно требуется замена
+        DENIED
+    };
+
     // конструктор недоступный никому
     explicit client(Key,
         const SomiLogger& logger,
         boost::asio::io_context& io,
         somi::net::Address router_addr,
         std::string router_realm,
+        std::string authmethod,
         std::string authid,
         std::string authsecret,
         std::string topic_prefix,
@@ -132,6 +159,16 @@ public:
     // вспомогательный методы для получения shared_ptr на somi::app::IMessaging
     std::shared_ptr<somi::app::IMessaging> shared_as_IMessaging();
 
+    state get_state() const
+    {
+        return m_state;
+    }
+
+    auth_state get_auth_state() const
+    {
+        return m_auth_state;
+    }
+
 protected:
     template<typename... Args>
     boost::future<void> safe_publish(const std::string& topic, Args&&... args);
@@ -146,7 +183,7 @@ protected:
     }
 
     // запросить создание соединения клиента с WAMP маршрутизатором
-    void start_wamp_session(const std::string& authid, const std::string& authsecret);
+    void start_wamp_session(const std::string& authmethod, const std::string& authid, const std::string& authsecret);
 
     // запросить завершение связи клиента с WAMP маршрутизатором
     void stop_wamp_session();
@@ -195,13 +232,18 @@ private:
     std::atomic<bool> m_enable_connection;
     // состояние подключенности клиента к WAMP
     std::atomic<bool> m_is_joined;
-
+    // описание состояния клиента
+    std::atomic<state> m_state;
+    // информация об аутентификации клиента
+    std::atomic<auth_state> m_auth_state;
     // контекст ASIO
     boost::asio::io_context& m_io;
     // адрес для подключения к WAMP маршрутизатора
     somi::net::Address m_router_addr;
     // имя царства WAMP маршрутизатора
     std::string m_router_realm;
+    // метод аутентификации ("anonymous", "ticket", "wampcra", ...)
+    std::string m_authmethod;
     // идентификатор клиента для авторизации
     std::string m_authid;
     // секретная фраза клиента для авторизации

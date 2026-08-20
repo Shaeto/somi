@@ -84,6 +84,8 @@ public:
 
     OFCondition auth_revoke_token(const std::string& token, std::string_view token_type_hint) override;
 
+    OFCondition auth_get_supervisor_token(std::string& token) override;
+
     // проверка наличия временной блокировки к ресурсу
     unsigned int blocked(std::string_view host_id, std::string_view resource);
 

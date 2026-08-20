@@ -104,6 +104,11 @@ public:
      * @return статус исполнения, EC_Normal если токен удалён
      */
     virtual OFCondition auth_revoke_token(const std::string& token, std::string_view token_type_hint);
+
+    /** получить токен суперадминистратора
+     * @return статус исполнения, EC_Normal если токен доступен
+     */
+    virtual OFCondition auth_get_supervisor_token(std::string& token);
 };
 
 inline provider::provider()
@@ -168,6 +173,11 @@ inline OFCondition provider::auth_by_secret([[maybe_unused]] const std::string& 
 inline OFCondition provider::auth_by_token([[maybe_unused]] const std::string& host_id,
     [[maybe_unused]] const std::string& access_token,
     [[maybe_unused]] std::function<void(somi::access::Credential&& credential)> reader)
+{
+    return EC_NotYetImplemented;
+}
+
+inline OFCondition provider::auth_get_supervisor_token([[maybe_unused]] std::string& token)
 {
     return EC_NotYetImplemented;
 }

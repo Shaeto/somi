@@ -66,8 +66,8 @@ public:
     // @param life_time число время жизни токенов испоьзуется при заполнении структуры таблицы в полях дат экспирации
     SupervisorTokens(unsigned int valid_time,
         unsigned int life_time,
-        std::string access_token,
-        std::string refresh_token,
+        const std::string& access_token,
+        const std::string& refresh_token,
         somi::props::OauthAccessTable& table)
     : somi::EphemeralTableEntry<somi::props::OauthAccessTable>(table,
         [&life_time, &access_token, &refresh_token](auto& entry)
@@ -82,11 +82,11 @@ public:
             entry.auth_name = "somi"sv;
             entry.auth_addr = "127.0.0.1"sv;
 
-            entry.access_token = std::move(access_token);
+            entry.access_token = access_token;
             entry.issued = std::time(nullptr);
             entry.expires = entry.issued + life_time;
 
-            entry.refresh_token = std::move(refresh_token);
+            entry.refresh_token = refresh_token;
             entry.rt_issued = entry.issued;
             entry.rt_expires = entry.rt_issued + life_time;
 
@@ -118,6 +118,7 @@ public:
                 entry.auth_id.c_str(),
                 entry.auth_addr.c_str());
         })
+    , m_access_token(access_token)
     {
         // время валидности не может быть < 30 секунд
         m_valid_time = std::max(30u, valid_time);
@@ -129,11 +130,18 @@ public:
         return std::time(nullptr) >= (m_issued + m_valid_time);
     }
 
+    const std::string& access_token() const
+    {
+        return m_access_token;
+    }
+
 private:
     // время действительности токенов в секундах
     unsigned int m_valid_time;
     // дата/время генерации токенов
     std::time_t m_issued;
+    // копия токена доступа
+    std::string m_access_token;
 };
 
 AuthorisationManager::AuthorisationManager(somi::props::TableEntity<somi::props::OauthAccessTable>& table)
@@ -1217,6 +1225,17 @@ OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, st
     }
 
     return EC_PropEntryNotFound;
+}
+
+OFCondition AuthorisationManager::auth_get_supervisor_token(std::string& token)
+{
+    std::unique_lock locker(m_supervisor_tokens_mtx);
+
+    if (m_supervisor_tokens_invalid || m_supervisor_tokens == nullptr || m_supervisor_tokens->is_invalid())
+        return EC_AuthTokenNotFound;
+
+    token = m_supervisor_tokens->access_token();
+    return EC_Normal;
 }
 
 }

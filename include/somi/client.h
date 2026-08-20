@@ -25,10 +25,13 @@
 namespace somi
 {
 
+namespace wamp
+{
+class client;
+}
+
 namespace app
 {
-
-class IMessaging;
 
 /* класс Pub/Sub/RPC клиента для связи СОМИ с внешним миром приложений
  */
@@ -53,7 +56,13 @@ private:
     void run() override final;
 
 private:
-    std::list<std::shared_ptr<somi::app::IMessaging>> m_messengers;
+    std::shared_ptr<somi::wamp::client> m_local_wamp;
+
+    void check_local_wamp();
+    OFCondition connect_local_wamp();
+    OFCondition disconnect_local_wamp();
+    void subscribe_properties();
+    void unsubscribe_properties();
 };
 
 }  // namespace app
