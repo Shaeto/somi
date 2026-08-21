@@ -118,7 +118,7 @@ static std::string_view <%= $storage_class_name %>_<%= $gt->get_property_enum_ty
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $storage_class_name %>& result, bool storage_operation)
+OFCondition from_json(const Json::Value& value, <%= $property_name %>& result, bool storage_operation)
 {
     try {
         if (value.type() == Json::nullValue)
@@ -132,7 +132,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
          if (!<%= $storage_class_name %>_<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(value.asCString(), <%= $pn %>))
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid value");
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -142,7 +142,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
          if (!date8601_to_epoch(<%= $pn %>, <%= $pn %>_str))
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> is invalid datetime");
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -150,7 +150,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
          std::string <%= $pn %> = value.asString();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %        if ($ext_class) {
-          result.set(std::stoll(<%= $pn %>));
+          result.<%= $pn %>.set(std::stoll(<%= $pn %>));
 %        } else {
           result.<%= $pn %> = std::stoll(<%= $pn %>);
 %        }
@@ -158,7 +158,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
          std::string <%= $pn %> = value.asString();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %        if ($ext_class) {
-          result.set(std::stoull(<%= $pn %>));
+          result.<%= $pn %>.set(std::stoull(<%= $pn %>));
 %        } else {
           result.<%= $pn %> = std::stoull(<%= $pn %>);
 %        }
@@ -176,7 +176,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
          std::string <%= $pn %> = value.asString();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -185,7 +185,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         if (!value.isBool())
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> has invalid type");
 %       if ($ext_class) {
-         result.set(value.asBool());
+         result.<%= $pn %>.set(value.asBool());
 %       } else {
          result.<%= $pn %> = value.asBool();
 %       }
@@ -193,7 +193,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         int <%= $pn %> = value.asInt();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -201,7 +201,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         unsigned int <%= $pn %> = value.asUInt();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -209,7 +209,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         int64_t <%= $pn %> = value.asInt64();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -217,7 +217,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         uint64_t <%= $pn %> = value.asUInt64();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -225,7 +225,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         double <%= $pn %> = value.asDouble();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -233,7 +233,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         std::string <%= $pn %> = value.asString();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
 %       if ($ext_class) {
-         result.set(<%= $cpp_type %>(<%= $pn %>));
+         result.<%= $pn %>.set(<%= $cpp_type %>(<%= $pn %>));
 %       } else {
          result.<%= $pn %> = <%= $cpp_type %>(<%= $pn %>);
 %       }
@@ -250,7 +250,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
 %    }
         }
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -284,7 +284,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
 %    }
         }
 %       if ($ext_class) {
-         result.set(<%= $pn %>);
+         result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
          result.<%= $pn %> = <%= $pn %>;
 %       }
@@ -292,7 +292,7 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
         OFCondition class_from_json_rc = somi::props::from_json(value, <%= $pn %>, storage_operation);
         if (class_from_json_rc.bad())
             return class_from_json_rc;
-        result = <%= $pn %>;
+        result.<%= $pn %> = <%= $pn %>;
 %  }
 %  }
     } catch (const std::exception & e) {
@@ -303,13 +303,13 @@ OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $stora
 }
 #pragma GCC diagnostic pop
 
-Json::Value <%= $property_name %>_to_json(const <%= $storage_class_name %>& s)
+Json::Value to_json(const <%= $property_name %>& s)
 {
     Json::Value r;
 <%
   my $fn;
   if ($ext_class) {
-    $fn = "get()";
+    $fn = "$pn.get()";
   } else {
     $fn = "$pn";
   }
@@ -380,7 +380,7 @@ Json::Value <%= $property_name %>_to_json(const <%= $storage_class_name %>& s)
         r = obj;
     }
 %   } else {
-    r = to_json(s, true);
+    r = to_json(s.<%= $pn %>, true);
 %   }
 %  }
     return r;
@@ -400,14 +400,14 @@ Json::Value <%= $property_name %>_to_json(const <%= $storage_class_name %>& s)
     my $property_name = ucfirst($pn) . 'Prop';
 %>
 
-OFCondition <%= $scalar_class_name %>_from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation)
+OFCondition from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation)
 {
     if (!node.isObject())
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "scalar node has invalid type");
 
     try {
-        OFCondition cond = scalar.setMeta([storage_operation, &node](<%= $storage_class_name %>& s, ScalarMeta& m) {
-              OFCondition cond_ = <%= $property_name %>_from_json(node["value"], s, storage_operation);
+        OFCondition cond = scalar.setMeta([storage_operation, &node](<%= $property_name %>& s, ScalarMeta& m) {
+              OFCondition cond_ = from_json(node["value"], s, storage_operation);
               if (cond_.bad())
                   throw std::invalid_argument(std::string("scalar value : ") + cond_.text());
               cond_ = ScalarMeta_from_json(node, m);
@@ -424,13 +424,13 @@ OFCondition <%= $scalar_class_name %>_from_json(const Json::Value& node, <%= $sc
     return EC_Normal;
 }
 
-Json::Value <%= $scalar_class_name %>_to_json(const <%= $scalar_class_name %>& scalar)
+Json::Value to_json(const <%= $scalar_class_name %>& scalar)
 {
     Json::Value value;
-    scalar.getMeta([&value](const <%= $storage_class_name %>& s, const ScalarMeta& m) {
+    scalar.getMeta([&value](const <%= $property_name %>& s, const ScalarMeta& m) {
         value = Json::objectValue;
         ScalarMeta_to_json(value, m);
-        value["value"] = <%= $property_name %>_to_json(s);
+        value["value"] = to_json(s);
     });
 
     return value;

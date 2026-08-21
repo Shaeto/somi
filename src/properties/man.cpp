@@ -21,6 +21,8 @@
 #include <somi/properties/names.h>
 #include <chrono>
 
+#include <somi/properties/json_aeaclentry.h>
+
 namespace somi
 {
 
@@ -37,9 +39,9 @@ Manager::~Manager()
 {
 }
 
-subscriptions_t Manager::subscribe_all(const std::string& prefix)
+subscriptions Manager::subscribe_all(const std::string& prefix)
 {
-    subscriptions_t subs;
+    subscriptions subs;
 
     subs.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::AeACLTable>>>(
         prefix + std::string{ somi::props::name::aeACLTable }, persistence_.get_aeACLTable(), [](Json::Value&&) {}));

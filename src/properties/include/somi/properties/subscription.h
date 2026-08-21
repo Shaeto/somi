@@ -24,6 +24,7 @@
 #include <json/value.h>
 #include <memory>
 #include <vector>
+#include <utility>
 
 namespace somi
 {
@@ -48,6 +49,31 @@ public:
     const std::string& get_listener_id() const
     {
         return listener_id_;
+    }
+
+protected:
+    void add(Json::Value&& v)
+    {
+        if (handler_ != nullptr)
+            handler_(std::move(v));
+    }
+
+    void set(Json::Value&& v)
+    {
+        if (handler_ != nullptr)
+            handler_(std::move(v));
+    }
+
+    void update(Json::Value&& v)
+    {
+        if (handler_ != nullptr)
+            handler_(std::move(v));
+    }
+
+    void remove(Json::Value&& v)
+    {
+        if (handler_ != nullptr)
+            handler_(std::move(v));
     }
 
 private:
@@ -86,12 +112,16 @@ private:
         switch (event_type)
         {
             case T::EventType::kAdd:
+                add(to_json(entry, false));
                 break;
             case T::EventType::kSet:
+                set(to_json(entry, false));
                 break;
             case T::EventType::kUpdate:
+                update(to_json(entry, false));
                 break;
             case T::EventType::kRemove:
+                remove(to_json(entry, false));
                 break;
             default:
                 break;
@@ -99,7 +129,22 @@ private:
     }
 };
 
-typedef std::vector<std::unique_ptr<subscription>> subscriptions_t;
+class subscriptions
+{
+public:
+    subscriptions()
+    {
+    }
+
+    template<typename T>
+    void push_back(T&& sub)
+    {
+        m_subs.push_back(std::forward<T>(sub));
+    }
+
+private:
+    std::vector<std::unique_ptr<subscription>> m_subs;
+};
 
 }
 }

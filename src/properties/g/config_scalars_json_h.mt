@@ -44,15 +44,15 @@ namespace props
 
   my $property_name = ucfirst($pn) . 'Prop';
 %>
-Json::Value <%= $property_name %>_to_json(const <%= $storage_class_name %>& s);
-OFCondition <%= $property_name %>_from_json(const Json::Value& value, <%= $storage_class_name %>& result, bool storage_operation);
+Json::Value to_json(const <%= $property_name %>& s);
+OFCondition from_json(const Json::Value& value, <%= $property_name %>& result, bool storage_operation);
 % }
 % foreach my $pn (@properties) {
 %   next if $props->{ $pn }->{ hide };
 %   my $scalar_class_name = ucfirst($pn) . 'Scalar';
 %   my $storage_class_name = ucfirst($pn) . 'Prop';
-Json::Value <%= $scalar_class_name %>_to_json(const <%= $scalar_class_name %>& scalar);
-OFCondition <%= $scalar_class_name %>_from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation);
+Json::Value to_json(const <%= $scalar_class_name %>& scalar);
+OFCondition from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation);
 % }
 }
 }

@@ -32,7 +32,7 @@ namespace somi
 namespace props
 {
 
-OFCondition <%= $table_class_name %>_from_json(const Json::Value& entries, <%= $table_class_name %>& t, bool storage_operation)
+OFCondition from_json(const Json::Value& entries, <%= $table_class_name %>& t, bool storage_operation)
 {
     if (!entries.isArray())
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "entries node has invalid type");
@@ -53,7 +53,7 @@ OFCondition <%= $table_class_name %>_from_json(const Json::Value& entries, <%= $
             OFCondition add_cond;
             if (storage_operation) {
               add_cond = t.load(index,[i, storage_operation, &node, &entry]([[maybe_unused]] const auto& idx, auto& e, EntryMeta& m) {
-                  OFCondition cond = <%= $entry_class_name %>_from_json(entry, e, storage_operation ? EntryReadMode::kStorage : EntryReadMode::kSet);
+                  OFCondition cond = from_json(entry, e, storage_operation ? EntryReadMode::kStorage : EntryReadMode::kSet);
                   if (cond.bad())
                       throw std::invalid_argument(std::string("[") + std::to_string(i) + "].value : " + cond.text());
                   cond = TableEntryMeta_from_json(node, m);
@@ -62,7 +62,7 @@ OFCondition <%= $table_class_name %>_from_json(const Json::Value& entries, <%= $
               });
             } else {
               add_cond = t.add(index,[i, storage_operation, &t, &node, &entry]([[maybe_unused]] const auto& idx, auto& e, EntryMeta& m) -> OFCondition {
-                  OFCondition cond = <%= $entry_class_name %>_from_json(entry, e, storage_operation ? EntryReadMode::kStorage : EntryReadMode::kSet);
+                  OFCondition cond = from_json(entry, e, storage_operation ? EntryReadMode::kStorage : EntryReadMode::kSet);
                   if (cond.bad())
                       return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, (std::string("[") + std::to_string(i) + "].value : " + cond.text()).c_str());
                   cond = t.create(e);
@@ -88,14 +88,14 @@ OFCondition <%= $table_class_name %>_from_json(const Json::Value& entries, <%= $
     return EC_Normal;
 }
 
-Json::Value <%= $table_class_name %>_to_json(const <%= $table_class_name %>& t, bool storage_operation)
+Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation)
 {
     Json::Value entries = Json::arrayValue;
     t.getEachMeta([storage_operation, &entries](const auto& idx, const auto& e, const EntryMeta& m)->bool {
         Json::Value node = Json::objectValue;
         node["id"] = <%= $table_class_name %>::index_type::data_type(idx);
         TableEntryMeta_to_json(node, m);
-        node["value"] = <%= $entry_class_name %>_to_json(e, storage_operation);
+        node["value"] = to_json(e, storage_operation);
         entries.append(node);
         return true;
     });
@@ -103,13 +103,13 @@ Json::Value <%= $table_class_name %>_to_json(const <%= $table_class_name %>& t, 
     return entries;
 }
 
-OFCondition <%= $table_class_name %>Entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)
+OFCondition entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)
 {
     entry = Json::objectValue;
     OFCondition cond = t.getMeta(index, [&entry](const auto& idx, const auto& e, const EntryMeta& m) {
         entry["id"] = <%= $table_class_name %>::index_type::data_type(idx);
         TableEntryMeta_to_json(entry, m);
-        entry["value"] = <%= $entry_class_name %>_to_json(e, false);
+        entry["value"] = to_json(e, false);
     });
 
     return cond;

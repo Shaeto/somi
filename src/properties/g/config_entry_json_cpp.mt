@@ -76,7 +76,7 @@ namespace somi
 
 namespace props
 {
-OFCondition <%= $entry_class_name %>_from_json(const Json::Value& value, <%= $entry_class_name %>& e, EntryReadMode mode)
+OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, EntryReadMode mode)
 {
     // not used for now
     // cppcheck-suppress variableScope
@@ -281,7 +281,7 @@ OFCondition <%= $entry_class_name %>_from_json(const Json::Value& value, <%= $en
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
-Json::Value <%= $entry_class_name %>_to_json(const <%= $entry_class_name %>& e, bool storage_operation)
+Json::Value to_json(const <%= $entry_class_name %>& e, bool storage_operation)
 {
     Json::Value r = Json::objectValue;
 

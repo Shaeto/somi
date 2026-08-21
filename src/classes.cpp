@@ -455,7 +455,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                     getPropertiesManager()->persistence().get_aeDefaultAllowedTransferSyntaxes().get(
                         [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](const auto& scalar)
                         {
-                            checkConfigurationCompliance(scalar.conf(),
+                            checkConfigurationCompliance(scalar.aeDefaultAllowedTransferSyntaxes.conf(),
                                 pc.proposedTransferSyntax,
                                 abstractSyntax,
                                 abstractSyntaxSupported,
@@ -610,8 +610,8 @@ bool SomiAeSOPClassManager::getPreferredSyntaxes(
     getPropertiesManager()->persistence().get_aeDefaultRemotePreferredSyntaxes().get(
         [&sopClassUID, &transferSyntaxes, &found](const auto& conf)
         {
-            const auto& it = conf.conf().find(sopClassUID);
-            if (it == conf.conf().end())
+            const auto& it = conf.aeDefaultRemotePreferredSyntaxes.conf().find(sopClassUID);
+            if (it == conf.aeDefaultRemotePreferredSyntaxes.conf().end())
                 return;
             found = true;
             if (it->first.enabled())

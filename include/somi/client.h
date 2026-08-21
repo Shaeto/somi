@@ -30,6 +30,11 @@ namespace wamp
 class client;
 }
 
+namespace props
+{
+class subscriptions;
+}
+
 namespace app
 {
 
@@ -56,7 +61,10 @@ private:
     void run() override final;
 
 private:
+    // канал связи с локальным WAMP маршрутизатором
     std::shared_ptr<somi::wamp::client> m_local_wamp;
+    // подписка на события от свойств конфигурации
+    std::unique_ptr<somi::props::subscriptions> m_properties_subs;
 
     void check_local_wamp();
     OFCondition connect_local_wamp();

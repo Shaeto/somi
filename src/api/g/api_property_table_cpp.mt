@@ -88,7 +88,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
     {
     case PropHandlerTableLevel:
     {
-        r["value"] = <%= $table_class_name %>_to_json(<%= $table_id %>_, false);
+        r["value"] = somi::props::to_json(<%= $table_id %>_, false);
 
         rsp.status_code(200);
 
@@ -107,7 +107,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
             return true;
         }
 
-        OFCondition cond = <%= $table_class_name %>Entry_to_json(r, <%= $table_id %>_, index);
+        OFCondition cond = somi::props::entry_to_json(r, <%= $table_id %>_, index);
         if (cond.bad())
         {
             reportError(rsp, 404, cond.text());
@@ -148,7 +148,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
             }
 
             Json::Value j_entry;
-            OFCondition cond = <%= $table_class_name %>Entry_to_json(j_entry, <%= $table_id %>_, index);
+            OFCondition cond = somi::props::entry_to_json(j_entry, <%= $table_id %>_, index);
             if (cond.bad())
             {
                 Json::Value errorStatus;
@@ -192,7 +192,7 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
     OFCondition cond, add_cond = <%= $table_id %>_.add([this, &credential, &new_idx, &json_entry, &cond](auto idx, auto& e, auto& u) -> OFCondition
     {
         // import writable fields from json
-        cond = <%= $entry_class_name %>_from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
+        cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
         if (cond.good()) {
             cond = <%= $table_id %>_.create(e);
         }
@@ -219,7 +219,7 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
 
 
     Json::Value reply_json;
-    cond = <%= $table_class_name %>Entry_to_json(reply_json, <%= $table_id %>_, new_idx);
+    cond = somi::props::entry_to_json(reply_json, <%= $table_id %>_, new_idx);
 
     somi::web::HTTPRequestHandler::audit(credential, req, "<%= $table_id %>." + std::string(new_idx), Json::nullValue, reply_json["value"]);
 
@@ -268,16 +268,16 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
     OFCondition cond, set_cond = <%= $table_id %>_.set(index, [this, &cond, &credential, &json_entry, &a_orig_json, &a_new_json](auto idx, auto& e, auto& u)
     {
         // save orig data for auditing
-        a_orig_json = <%= $entry_class_name %>_to_json(e, false);
+        a_orig_json = somi::props::to_json(e, false);
 
         // import writable fields from json
-        cond = <%= $entry_class_name %>_from_json(json_entry, e, somi::props::EntryReadMode::kSet);
+        cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kSet);
         if (cond.good()) {
             cond = <%= $table_id %>_.create(e);
         }
         if (cond.good()) {
             // save result for auditing
-            a_new_json = <%= $entry_class_name %>_to_json(e, false);
+            a_new_json = somi::props::to_json(e, false);
             u = credential.get_auth_name();
         }
     });
@@ -299,7 +299,7 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
     somi::web::HTTPRequestHandler::audit(credential, req, "<%= $table_id %>." + std::string(index), a_orig_json, a_new_json);
 
     Json::Value reply_json;
-    cond = <%= $table_class_name %>Entry_to_json(reply_json, <%= $table_id %>_, index);
+    cond = somi::props::entry_to_json(reply_json, <%= $table_id %>_, index);
     if (cond.bad())
     {
         reportError(rsp, 500, cond.text());
@@ -353,7 +353,7 @@ bool <%= $table_class_name %>REST::waDelete(const somi::access::Credential& cred
         OFCondition del_cond = <%= $table_id %>_.remove(index,
             [&a_orig_json](auto idx, const auto& e)
             {
-                a_orig_json = <%= $entry_class_name %>_to_json(e, false);
+                a_orig_json = somi::props::to_json(e, false);
             });
 
         if (del_cond.bad())
@@ -400,7 +400,7 @@ bool <%= $table_class_name %>REST::waDelete(const somi::access::Credential& cred
             OFCondition del_cond = <%= $table_id %>_.remove(index,
                 [&a_orig_json](auto idx, const auto& e)
                 {
-                    a_orig_json = <%= $entry_class_name %>_to_json(e, false);
+                    a_orig_json = somi::props::to_json(e, false);
                 });
 
             if (del_cond.bad())

@@ -21,6 +21,7 @@
 
 #include <stdint.h>
 #include <string>
+#include <string_view>
 
 namespace somi
 {
@@ -34,7 +35,7 @@ class HardwareID
 {
 public:
     /// default constructor
-    HardwareID()
+    HardwareID([[maybe_unused]] std::string_view hid = std::string_view{})
     {
     }
 
@@ -51,7 +52,7 @@ class SerialNumber
 {
 public:
     /// default constructor
-    SerialNumber()
+    SerialNumber([[maybe_unused]] std::string_view sn = std::string_view{})
     {
     }
 

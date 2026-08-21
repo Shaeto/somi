@@ -98,7 +98,7 @@
         } elsif ($subtype eq 'uint64') {
           $defaults{$pn} = $default;
         } elsif ( length($subtype) ) {
-          $defaults{$pn} = $gt->get_property_cpp_type($pn, $gt->get_property_type($props->{ $pn })) . "(\"$default\")";
+          $defaults{$pn} = "\"$default\""; # $gt->get_property_cpp_type($pn, $gt->get_property_type($props->{ $pn })) . "(\"$default\")";
         } else {
           $defaults{$pn} = "\"$default\"";
         }
@@ -119,7 +119,7 @@
       if ($form eq 'scalar') {
         if ($type eq 'string') {
           if ( $ext_class && length($subtype) ) {
-            $defaults{$pn} = $gt->get_property_cpp_type($pn, $gt->get_property_type($props->{ $pn })) . "(\"\")";
+            $defaults{$pn} = ""; # $gt->get_property_cpp_type($pn, $gt->get_property_type($props->{ $pn })) . "(\"\")";
           } elsif ($subtype eq 'datetime') {
             $defaults{$pn} = 0;
           } elsif ($subtype eq 'int64') {
@@ -168,9 +168,10 @@ namespace props
 
      my $scalar_class_name = ucfirst($pn) . 'Scalar';
      my $storage_class_name = $ext_class ? $cpp_type : ucfirst($pn) . 'Prop';
+     my $property_name = ucfirst($pn) . 'Prop';
 
-     if (!$ext_class) {
-%>class <%= $storage_class_name %> {
+     if (1 || !$ext_class) {
+%>class <%= $property_name %> {
 %   if ($type eq 'string' && $subtype eq 'enum') {
 public:
 %     my $enum_name = $gt->get_property_enum_type_name($pn);
@@ -183,7 +184,7 @@ public:
       };
 %   }
 public:
-    <%= $storage_class_name %>()
+    <%= $property_name %>()
 %   if (exists($defaults{$pn})) {
         : <%= "$pn(" . $defaults{$pn} . ")" %>
 %   }
@@ -194,7 +195,7 @@ public:
 };
 %    }
 
-typedef Scalar<<%= $storage_class_name %>> <%= $scalar_class_name %>;
+typedef Scalar<<%= $property_name %>> <%= $scalar_class_name %>;
 
 % }
 }

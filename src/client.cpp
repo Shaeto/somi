@@ -70,7 +70,8 @@ OFCondition client::connect_local_wamp()
     _somiVLOG_INFO("Connecting to local wamp router: %s", somi::wamp::get_raw_listener_url().toString().c_str());
 
     OFCondition cond = getAuthorisationManager()->auth_get_supervisor_token(my_ticket);
-    if (cond.bad()) {
+    if (cond.bad())
+    {
         _somiVLOG_INFO("Unable to get supervisor access token: %s", cond.text());
         return cond;
     }
@@ -111,11 +112,12 @@ OFCondition client::disconnect_local_wamp()
 
 void client::subscribe_properties()
 {
-    auto subs = getPropertiesManager()->subscribe_all("hello");
+    m_properties_subs = std::make_unique<somi::props::subscriptions>(getPropertiesManager()->subscribe_all("hello"));
 }
 
 void client::unsubscribe_properties()
 {
+    m_properties_subs.reset();
 }
 
 client::~client()

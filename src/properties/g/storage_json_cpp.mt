@@ -90,7 +90,7 @@ OFCondition JsonStorage::read<%= ucfirst $t %>()
             properties_.get_<%= $t %>().set_cur_index(j_next_id.as<<%= ucfirst $t %>::index_type::data_type>());
 
         Json::Value entries = root["value"];
-        return <%= ucfirst $t %>_from_json(entries, properties_.get_<%= $t %>(), true);
+        return from_json(entries, properties_.get_<%= $t %>(), true);
     }
     catch (const std::exception & e)
     {
@@ -110,7 +110,7 @@ OFCondition JsonStorage::write<%= ucfirst $t %>()
         Json::Value root;
 
         root["next_id"] = <%= ucfirst $t %>::index_type::data_type(properties_.get_<%= $t %>().get_cur_index());
-        root["value"] = <%= ucfirst $t %>_to_json(properties_.get_<%= $t %>(), true);
+        root["value"] = to_json(properties_.get_<%= $t %>(), true);
 
         std::ofstream ostrm(json_file_path, std::ios::trunc);
 
@@ -157,7 +157,7 @@ OFCondition JsonStorage::read<%= ucfirst $s %>Scalar()
             return makeOFCondition(OFM_somiprops, EPropCond_ReadFailed, OF_error, ("Failed to read <%= $s %>: " + errs).c_str());
         }
 
-        return <%= ucfirst $s %>Scalar_from_json(root, properties_.get_<%= $s %>(), true);
+        return from_json(root, properties_.get_<%= $s %>(), true);
     }
     catch (const std::exception & e)
     {
@@ -176,7 +176,7 @@ OFCondition JsonStorage::write<%= ucfirst $s %>Scalar()
 
     try
     {
-        Json::Value root = <%= ucfirst $s %>Scalar_to_json(properties_.get_<%= $s %>());
+        Json::Value root = to_json(properties_.get_<%= $s %>());
 
         std::ofstream ostrm(json_file_path, std::ios::trunc);
 

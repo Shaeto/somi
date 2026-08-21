@@ -52,7 +52,7 @@ public:
         return persistence_;
     }
 
-    subscriptions_t subscribe_all(const std::string& prefix);
+    subscriptions subscribe_all(const std::string& prefix);
 
 protected:
     void run() override;

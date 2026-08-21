@@ -32,8 +32,8 @@ namespace Dicom {
 class SyntaxConfiguration;
 }  // namespace Dicom
 
-OFCondition from_json(const Json::Value& value, somi::props::Dicom::SyntaxConfiguration& result, bool storage_operation);
-Json::Value to_json(const somi::props::Dicom::SyntaxConfiguration& v, bool storage_operation);
+OFCondition from_json(const Json::Value& value, somi::props::Dicom::SyntaxConfiguration& result, bool storage_operation = true);
+Json::Value to_json(const somi::props::Dicom::SyntaxConfiguration& v, bool storage_operation = true);
 
 }
 }

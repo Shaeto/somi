@@ -128,7 +128,7 @@ NSTEST(PROP_CERTIFICATE)
                         })
                     .good());
 
-        Json::Value t = CertificateTable_to_json(table, false);
+        Json::Value t = somi::props::to_json(table, false);
 
         NSDIAG(toString(t));
 
@@ -183,7 +183,7 @@ NSTEST(CERTIFICATE_AND_PKEY)
                         })
                     .good());
 
-        Json::Value t = CertificateTable_to_json(table, false);
+        Json::Value t = somi::props::to_json(table, false);
 
         NSDIAG(toString(t));
 

@@ -92,7 +92,7 @@ NSTEST(CRYPTOKEYS)
                         })
                     .good());
 
-        Json::Value t = CryptoKeyTable_to_json(table, false);
+        Json::Value t = somi::props::to_json(table, false);
 
         NSDIAG(toString(t));
     }

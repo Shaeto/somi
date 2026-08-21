@@ -60,6 +60,7 @@ namespace api
    my $ext_class = $scalar->{ 'class' } // '';
    my $scalar_class_name = ucfirst($sn) . 'Scalar';
    my $storage_class_name = $ext_class ? $ext_class : "somi::props::" . ucfirst($sn) . 'Prop';
+   my $property_name = "somi::props::" . ucfirst($sn) . 'Prop';
 %>
 
 // cppcheck-suppress constParameterReference
@@ -89,7 +90,7 @@ bool <%= $scalar_class_name %>REST::waGet(const somi::access::Credential& creden
 {
     StopWatch(*this, credential, req);
 
-    Json::Value r = <%= $scalar_class_name %>_to_json(<%= $sn %>_);
+    Json::Value r = somi::props::to_json(<%= $sn %>_);
     rsp.status_code(200);
     return rsp.replyJson(r);
 }
@@ -115,12 +116,12 @@ bool <%= $scalar_class_name %>REST::waPut(const somi::access::Credential& creden
         return reportError(rsp, 400, "scalar node has invalid type");
 
     try {
-        OFCondition cond = <%= $sn %>_.setMeta([&credential, &req_json](<%= $storage_class_name %>& ss, somi::props::ScalarMeta& m) {
-              <%= $storage_class_name %> s;
+        OFCondition cond = <%= $sn %>_.setMeta([&credential, &req_json](<%= $property_name %>& ss, somi::props::ScalarMeta& m) {
+              <%= $property_name %> s;
 % if ($ext_class) {
               OFCondition cond = somi::props::from_json(req_json["value"], s, false);
 % } else {
-              OFCondition cond = <%= $storage_class_name %>_from_json(req_json["value"], s, false);
+              OFCondition cond = somi::props::from_json(req_json["value"], s, false);
 % }
               if (cond.bad())
                   throw std::invalid_argument(std::string("scalar value : ") + cond.text());
@@ -136,7 +137,7 @@ bool <%= $scalar_class_name %>REST::waPut(const somi::access::Credential& creden
         return reportError(rsp, 400, e.what());
     }
 
-    Json::Value reply_json = <%= $scalar_class_name %>_to_json(<%= $sn %>_);
+    Json::Value reply_json = somi::props::to_json(<%= $sn %>_);
 
     rsp.status_code(200);
 
