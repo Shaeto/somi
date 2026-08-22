@@ -23,9 +23,10 @@
 namespace SomiDicomConformance
 {
 
-// cppcheck-suppress constParameterReference
 OFCondition Handler::iteratePresentationContexts(
-    T_ASC_Parameters& params, const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const
+    // cppcheck-suppress constParameterReference
+    T_ASC_Parameters& params,
+    const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const
 {
     return EC_NotYetImplemented;
 }

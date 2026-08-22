@@ -124,34 +124,34 @@ public:
             });
     }
 
-    virtual ~table_subscription()
+    virtual ~table_subscription() override
     {
         entity_.removeEventListener(T::EventType::kAny, get_listener_id());
     }
 
 protected:
-    void add(Json::Value&& v)
+    void add(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kAdd, get_topic(), get_urn(), std::move(v));
         }
     }
 
-    void set(Json::Value&& v)
+    void set(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kSet, get_topic(), get_urn(), std::move(v));
         }
     }
 
-    void update(Json::Value&& v)
+    void update(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kUpdate, get_topic(), get_urn(), std::move(v));
         }
     }
 
-    void remove(Json::Value&& v)
+    void remove(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kRemove, get_topic(), get_urn(), std::move(v));
@@ -163,7 +163,7 @@ private:
 
     void process_event(const typename T::EventType event_type,
         [[maybe_unused]] const typename T::index_type& index,
-        [[maybe_unused]] const typename T::entry_type& entry)
+        [[maybe_unused]] const typename T::entry_type& entry) const
     {
         switch (event_type)
         {
@@ -202,20 +202,20 @@ public:
             });
     }
 
-    virtual ~scalar_subscription()
+    virtual ~scalar_subscription() override
     {
         entity_.removeEventListener(T::EventType::kAny, get_listener_id());
     }
 
 protected:
-    void set(Json::Value&& v)
+    void set(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kSet, get_topic(), get_urn(), std::move(v));
         }
     }
 
-    void update(Json::Value&& v)
+    void update(Json::Value&& v) const
     {
         if (handler() != nullptr) {
             handler()(subscription::Event::kUpdate, get_topic(), get_urn(), std::move(v));
@@ -226,7 +226,7 @@ private:
     T& entity_;
 
     void process_event(const typename T::EventType event_type,
-        [[maybe_unused]] const typename T::scalar_type& scalar)
+        [[maybe_unused]] const typename T::scalar_type& scalar) const
     {
         switch (event_type)
         {
