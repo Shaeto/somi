@@ -61,6 +61,8 @@ private:
     void run() override final;
 
 private:
+    // блокировка доступа
+    std::mutex m_local_wamp_mtx;
     // канал связи с локальным WAMP маршрутизатором
     std::shared_ptr<somi::wamp::client> m_local_wamp;
     // подписка на события от свойств конфигурации

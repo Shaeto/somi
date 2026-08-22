@@ -35,10 +35,22 @@ namespace props
 class subscription
 {
 public:
-    typedef std::function<void(Json::Value&&)> handler_t;
+    enum class Event : uint8_t
+    {
+        kAdd,
+        kSet,
+        kUpdate,
+        kRemove
+    };
+
+    typedef std::function<void(Event evt, const std::string& topic, const std::string& urn, Json::Value&&)> handler_t;
 
 public:
-    subscription(const std::string& listener_id, handler_t reader) : listener_id_(listener_id), handler_(std::move(reader))
+    subscription(const std::string& listener_id, const std::string& topic, const std::string& urn, handler_t reader)
+    : listener_id_(listener_id)
+    , topic_(topic)
+    , urn_(urn)
+    , handler_(std::move(reader))
     {
     }
 
@@ -51,42 +63,57 @@ public:
         return listener_id_;
     }
 
+    const std::string& get_topic() const
+    {
+        return topic_;
+    }
+
+    const std::string& get_urn() const
+    {
+        return urn_;
+    }
+
 protected:
-    void add(Json::Value&& v)
+    const handler_t& handler() const
     {
-        if (handler_ != nullptr)
-            handler_(std::move(v));
-    }
-
-    void set(Json::Value&& v)
-    {
-        if (handler_ != nullptr)
-            handler_(std::move(v));
-    }
-
-    void update(Json::Value&& v)
-    {
-        if (handler_ != nullptr)
-            handler_(std::move(v));
-    }
-
-    void remove(Json::Value&& v)
-    {
-        if (handler_ != nullptr)
-            handler_(std::move(v));
+        return handler_;
     }
 
 private:
     std::string listener_id_;
+    std::string topic_;
+    std::string urn_;
     handler_t handler_;
 };
+
+constexpr std::string_view to_string_view(subscription::Event event)
+{
+    switch (event)
+    {
+        case subscription::Event::kAdd:
+            return "add";
+        case subscription::Event::kSet:
+            return "set";
+        case subscription::Event::kUpdate:
+            return "update";
+        case subscription::Event::kRemove:
+            return "remove";
+    }
+    return std::string_view{};
+}
+
+inline std::string to_string(subscription::Event event)
+{
+    return std::string{ to_string_view(event) };
+}
 
 template<typename T>
 class table_subscription : public subscription
 {
 public:
-    table_subscription(const std::string& listener_id, T& entity, handler_t reader)
-    : subscription(listener_id, std::move(reader))
+    table_subscription(
+        const std::string& listener_id, const std::string& topic, const std::string& urn, T& entity, handler_t reader)
+    : subscription(listener_id, topic, urn, std::move(reader))
     , entity_(entity)
     {
         entity_.addEventListener(T::EventType::kAny,
@@ -100,6 +127,31 @@ public:
     virtual ~table_subscription()
     {
         entity_.removeEventListener(T::EventType::kAny, get_listener_id());
+    }
+
+protected:
+    void add(Json::Value&& v)
+    {
+        if (handler() != nullptr)
+            handler()(subscription::Event::kAdd, get_topic(), get_urn(), std::move(v));
+    }
+
+    void set(Json::Value&& v)
+    {
+        if (handler() != nullptr)
+            handler()(subscription::Event::kSet, get_topic(), get_urn(), std::move(v));
+    }
+
+    void update(Json::Value&& v)
+    {
+        if (handler() != nullptr)
+            handler()(subscription::Event::kUpdate, get_topic(), get_urn(), std::move(v));
+    }
+
+    void remove(Json::Value&& v)
+    {
+        if (handler() != nullptr)
+            handler()(subscription::Event::kRemove, get_topic(), get_urn(), std::move(v));
     }
 
 private:

@@ -37,7 +37,7 @@ inline boost::future<void> client::safe_publish(const std::string& topic, Args&&
         std::tuple<Args...> arguments(std::forward<Args>(args)...);
 
         // Отправляем публикацию
-        return m_session->publish(m_topic_prefix + topic, arguments)
+        return m_session->publish(make_topic(topic), arguments)
             .then(
                 [this, topic](boost::future<void> fut)
                 {
@@ -87,7 +87,7 @@ inline boost::future<autobahn::wamp_call_result> client::safe_call(const std::st
         std::tuple<Args...> arguments(std::forward<Args>(args)...);
 
         // 2. Делаем вызов и перехватываем возможные ошибки самого транспорта
-        return m_session->call(m_topic_prefix + procedure, arguments)
+        return m_session->call(make_topic(procedure), arguments)
             .then(
                 [this, procedure](boost::future<autobahn::wamp_call_result> fut)
                 {

@@ -137,6 +137,12 @@ public:
         wakeup();
     }
 
+    // разрешить/запретить использование префикса для имён топиков
+    void set_use_prefix(bool use)
+    {
+        m_use_prefix.store(use, std::memory_order_relaxed);
+    }
+
     // клиент имеет активную WAMP сессию и рабочий канал связи ?
     bool is_connected() const
     {
@@ -167,6 +173,17 @@ public:
     auth_state get_auth_state() const
     {
         return m_auth_state;
+    }
+
+    // формирование имени канала
+    std::string make_topic(const std::string& name) const
+    {
+        // это настолько редкое событие что допустимо использовать relaxed
+        if (m_use_prefix.load(std::memory_order_relaxed))
+        {
+            return m_topic_prefix + name;
+        }
+        return name;
     }
 
 protected:
@@ -250,6 +267,8 @@ private:
     std::string m_authsecret;
     // префикс топиков
     std::string m_topic_prefix;
+    // использовать префикс для имён топиков?
+    std::atomic<bool> m_use_prefix;
     // транспортный таймаут подключения к серверу
     unsigned int m_connect_timeout;
     // таймаут на вызовы WAMP сессии (handshake, challenge, publish, ...)

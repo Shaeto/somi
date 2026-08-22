@@ -25,6 +25,7 @@
 
 #include <somi/properties/library.h>
 #include <somi/properties/man.h>
+#include <somi/properties/urn.h>
 
 namespace somi
 {
@@ -112,7 +113,16 @@ OFCondition client::disconnect_local_wamp()
 
 void client::subscribe_properties()
 {
-    m_properties_subs = std::make_unique<somi::props::subscriptions>(getPropertiesManager()->subscribe_all("hello"));
+    m_properties_subs = std::make_unique<somi::props::subscriptions>(getPropertiesManager()->subscribe_all("client",
+        "properties.",
+        [this](auto event, const auto& topic, const auto& urn, auto&& data)
+        {
+            std::unique_lock lock(m_local_wamp_mtx);
+            if (m_local_wamp)
+            {
+                m_local_wamp->publish(topic, urn, data);
+            }
+        }));
 }
 
 void client::unsubscribe_properties()

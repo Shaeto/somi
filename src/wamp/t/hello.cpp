@@ -249,7 +249,7 @@ NSTEST(WAMP_ROUTER)
     std::future<somi::app::publication> pub_future = pub_promise.get_future();
 
     // подписываемся на топик на который у нас есть права
-    auto subid = client1->subscribe("ru.novoscript.somi.topic",
+    auto subid = client1->subscribe("topic",
         [&pub_promise]([[maybe_unused]] const auto& sub_id, const auto& publication)
         {
             pub_promise.set_value(publication);
@@ -261,16 +261,17 @@ NSTEST(WAMP_ROUTER)
         NSCHECK_WAIT(client1->is_subscription_active(subid, sub_error), 5000);
     }
 
-    client2->publish("ru.novoscript.somi.topic", "somi:test:message:0", "hello world!"s);
+    client2->publish("topic", "somi:test:message:0", "hello world!"s);
 
     // 5 секунд ждём поступления тестовой публикации
     NSCHECK(pub_future.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
 
     auto publication = pub_future.get();
-    NSCHECK(publication.topic == "ru.novoscript.somi.topic" && publication.urn == "somi:test:message:0"
+    NSCHECK(publication.topic == "topic" && publication.urn == "somi:test:message:0"
         && publication.payload.asString() == "hello world!"s);
 
     // подписываемся на топик на который у нас есть НЕТ прав
+    client1->set_use_prefix(false);
     auto subid2 = client1->subscribe("com.novoscript.somi.topic",
         [&pub_promise]([[maybe_unused]] const auto& sub_id, const auto& publication_)
         {

@@ -57,6 +57,7 @@ client::client(somi::wamp::client::Key,
 , m_authid(std::move(authid))
 , m_authsecret(std::move(authsecret))
 , m_topic_prefix(std::move(topic_prefix))
+, m_use_prefix(true)
 , m_connect_timeout(connect_timeout)
 , m_channel_timeout(channel_timeout)
 , m_session()
@@ -165,7 +166,7 @@ void client::publishing()
         {
             std::tuple<std::string, Json::Value> arguments(msg.urn, msg.payload);
             auto weak_self = weak_from_this();
-            m_session->publish(msg.topic, arguments)
+            m_session->publish(make_topic(msg.topic), arguments)
                 .then(
                     [this, weak_self, urn = msg.urn](boost::future<void> f)
                     {
@@ -229,7 +230,7 @@ void client::subscribing()
             {
                 auto weak_self = weak_from_this();
                 m_session
-                    ->subscribe(topic,
+                    ->subscribe(make_topic(topic),
                         [this, weak_self, topic](const autobahn::wamp_event& event)
                         {
                             auto shared_self = weak_self.lock();
