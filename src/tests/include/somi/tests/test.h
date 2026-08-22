@@ -128,6 +128,22 @@ private:
         }                                                  \
     } while (0)
 
+// проверяет факт выкидывания исключения при вычислении выражения
+#define CHECK_THROW(expr)             \
+    do                                \
+    {                                 \
+        bool thrown = false;          \
+        try                           \
+        {                             \
+            expr;                     \
+        }                             \
+        catch (const std::exception&) \
+        {                             \
+            thrown = true;            \
+        }                             \
+        NSCHECK(thrown);              \
+    } while (0)
+
 // ожидает наступления условия в течении timeout миллисекунд
 #define NSCHECK_WAIT(condition, timeout)                                                       \
     {                                                                                          \

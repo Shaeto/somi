@@ -4,6 +4,7 @@ add_executable(hl7_tests
   message.cpp
   ack.cpp
   utils.cpp
+  path.cpp
 )
 
 target_link_libraries(hl7_tests
