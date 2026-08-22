@@ -22,8 +22,6 @@
 #include <somi/properties/names.h>
 #include <chrono>
 
-#include <somi/properties/json_aeaclentry.h>
-
 namespace somi
 {
 
@@ -40,21 +38,6 @@ Manager::~Manager()
 {
 }
 
-subscriptions Manager::subscribe_all(
-    const std::string& listener_id_prefix, const std::string& topic_prefix, somi::props::subscription::handler_t handler)
-{
-    subscriptions subs;
-
-    subs.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::AeACLTable>>>(
-        listener_id_prefix + std::string{ somi::props::name::aeACLTable },
-        topic_prefix + std::string{ somi::props::name::aeACLTable },
-        std::string{ somi::props::urn::aeACLTable },
-        persistence_.get_aeACLTable(),
-        std::move(handler)));
-
-    return subs;
-}
-
 void Manager::run()
 {
     while (!cancelled())
@@ -66,3 +49,6 @@ void Manager::run()
 
 }
 }
+
+// включаем код метода subscribe_all()
+#include <somi/properties/g/man_sub_all.inl>

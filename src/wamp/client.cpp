@@ -164,7 +164,7 @@ void client::publishing()
 
         try
         {
-            std::tuple<std::string, Json::Value> arguments(msg.urn, msg.payload);
+            std::tuple<std::string, std::string, Json::Value> arguments(msg.event, msg.urn, msg.payload);
             auto weak_self = weak_from_this();
             m_session->publish(make_topic(msg.topic), arguments)
                 .then(
@@ -246,7 +246,10 @@ void client::subscribing()
                                     for (const auto& handler_it : wamp_it->second.subscribers)
                                     {
                                         handler_it->event_handler(handler_it->sub_id,
-                                            { topic, event->argument<std::string>(0), event->argument<Json::Value>(1) });
+                                            { topic,
+                                                event->argument<std::string>(0),
+                                                event->argument<std::string>(1),
+                                                event->argument<Json::Value>(1) });
                                     }
                                 }
                             }
@@ -477,13 +480,14 @@ void client::handle_disconnect(const std::string& reason)
     }
 }
 
-somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, const std::string& message)
+somi::app::IMessaging::pub_id_t client::publish(
+    const std::string& topic, const std::string& event, const std::string& urn, const std::string& message)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
     auto pub_id = ++m_pub_request_id;
     // сохраняем документ в хранилище
-    m_publications.try_emplace(pub_id, publication_type::message, topic, urn, Json::Value(message));
+    m_publications.try_emplace(pub_id, publication_type::message, topic, event, urn, Json::Value(message));
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,
@@ -496,13 +500,14 @@ somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const 
     return pub_id;
 }
 
-somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, const Json::Value& document)
+somi::app::IMessaging::pub_id_t client::publish(
+    const std::string& topic, const std::string& event, const std::string& urn, const Json::Value& document)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
     auto pub_id = ++m_pub_request_id;
     // сохраняем документ в хранилище
-    m_publications.try_emplace(pub_id, publication_type::message, topic, urn, document);
+    m_publications.try_emplace(pub_id, publication_type::message, topic, event, urn, document);
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,
@@ -515,13 +520,14 @@ somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const 
     return pub_id;
 }
 
-somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& urn, Json::Value&& document)
+somi::app::IMessaging::pub_id_t client::publish(
+    const std::string& topic, const std::string& event, const std::string& urn, Json::Value&& document)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
     auto pub_id = ++m_pub_request_id;
     // сохраняем документ в хранилище
-    m_publications.try_emplace(pub_id, publication_type::message, topic, urn, std::move(document));
+    m_publications.try_emplace(pub_id, publication_type::message, topic, event, urn, std::move(document));
     // добавляем идентификатор публикации в очередь отправки
     m_pub_queue.push_back(topic + urn,
         pub_id,

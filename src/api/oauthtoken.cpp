@@ -152,7 +152,10 @@ bool SomiWebOAuthTokenHandler::waPost(
                     tokens.auth_role = "user";
                     tokens.preferred_username = entry.name;
 
-                    tokens.auth_name = entry.fullname;
+                    tokens.auth_name = username;
+                    if (!entry.fullname.empty())
+                        tokens.auth_name += '@' + entry.fullname;
+
                     tokens.auth_email = entry.email;
                     if (entry.locale != somi::props::UserAccountEntry::Locale::kDefault)
                         tokens.auth_locale = somi::props::UserAccountEntry::Locale_to_string_view(entry.locale);

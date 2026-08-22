@@ -97,7 +97,7 @@ public:
     {
         std::unique_lock lock(mutex_rw_);
 
-        item_ = item;
+        item_ = std::move(item);
 
         eventSet(item_);
 
@@ -115,7 +115,29 @@ public:
             eventSet(item_);
 
         // meta_.update_date = std::time(nullptr);
+        return EC_Normal;
+    }
 
+    OFCondition update(T item)
+    {
+        std::unique_lock lock(mutex_rw_);
+
+        item_ = std::move(item);
+
+        eventUpdate(item_);
+
+        return EC_Normal;
+    }
+
+    OFCondition update(const std::function<bool(T&)>& updater)
+    {
+        if (updater == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        if (writer(item_))
+            eventUpdate(item_);
 
         return EC_Normal;
     }
@@ -136,6 +158,10 @@ public:
 
 protected:
     virtual void eventSet(const T&)
+    {
+    }
+
+    virtual void eventUpdate(const T&)
     {
     }
 

@@ -261,7 +261,7 @@ NSTEST(WAMP_ROUTER)
         NSCHECK_WAIT(client1->is_subscription_active(subid, sub_error), 5000);
     }
 
-    client2->publish("topic", "somi:test:message:0", "hello world!"s);
+    client2->publish("topic", "send", "somi:test:message:0", "hello world!"s);
 
     // 5 секунд ждём поступления тестовой публикации
     NSCHECK(pub_future.wait_for(std::chrono::seconds(5)) == std::future_status::ready);

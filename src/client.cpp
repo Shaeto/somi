@@ -57,7 +57,15 @@ void client::run()
 
 void client::check_local_wamp()
 {
-    if (m_local_wamp == nullptr || m_local_wamp->get_auth_state() == somi::wamp::client::auth_state::DENIED)
+    bool reconnect_required = false;
+
+    {
+        std::unique_lock lock(m_local_wamp_mtx);
+        reconnect_required
+            = m_local_wamp == nullptr || m_local_wamp->get_auth_state() == somi::wamp::client::auth_state::DENIED;
+    }
+
+    if (reconnect_required)
     {
         disconnect_local_wamp();
         connect_local_wamp();
@@ -70,6 +78,7 @@ OFCondition client::connect_local_wamp()
 
     _somiVLOG_INFO("Connecting to local wamp router: %s", somi::wamp::get_raw_listener_url().toString().c_str());
 
+    // запрашиваем текущий токен суперадминистратора
     OFCondition cond = getAuthorisationManager()->auth_get_supervisor_token(my_ticket);
     if (cond.bad())
     {
@@ -80,6 +89,7 @@ OFCondition client::connect_local_wamp()
     unsigned int connect_timeout = 5000;
     unsigned int channel_timeout = 5000;
 
+    std::unique_lock lock(m_local_wamp_mtx);
     // создаём подключение к локальному WAMP маршрутизатору
     m_local_wamp = somi::wamp::client::create(*this,
         somi::wamp::get_io_context(),
@@ -100,6 +110,7 @@ OFCondition client::connect_local_wamp()
 
 OFCondition client::disconnect_local_wamp()
 {
+    std::unique_lock lock(m_local_wamp_mtx);
     if (m_local_wamp)
     {
         _somiVLOG_INFO("Disconnecting from local wamp router: %s", somi::wamp::get_raw_listener_url().toString().c_str());
@@ -120,7 +131,7 @@ void client::subscribe_properties()
             std::unique_lock lock(m_local_wamp_mtx);
             if (m_local_wamp)
             {
-                m_local_wamp->publish(topic, urn, data);
+                m_local_wamp->publish(topic, somi::props::to_string(event), urn, data);
             }
         }));
 }

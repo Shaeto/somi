@@ -37,6 +37,7 @@ struct publication
 {
     publication_type type;
     std::string topic;
+    std::string event;
     std::string urn;
     Json::Value payload;
 };

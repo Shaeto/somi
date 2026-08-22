@@ -52,8 +52,9 @@ public:
         return persistence_;
     }
 
-    subscriptions subscribe_all(
-        const std::string& listener_id_prefix, const std::string& topic_prefix, somi::props::subscription::handler_t handler);
+    subscriptions subscribe_all(const std::string& listener_id_prefix,
+        const std::string& topic_prefix,
+        const somi::props::subscription::handler_t& handler);
 
 protected:
     void run() override;

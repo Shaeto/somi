@@ -166,7 +166,8 @@ public:
     {
         kAny,
         kInit,
-        kSet
+        kSet,
+        kUpdate
     };
 
 public:
@@ -231,6 +232,14 @@ protected:
             return;
         std::lock_guard lock(mutex_e_);
         events_.emplace(EventType::kSet, scalar);
+    }
+
+    void eventUpdate(const typename T::scalar_type& scalar) override
+    {
+        if (!has_any_handler_.load(std::memory_order_relaxed))
+            return;
+        std::lock_guard lock(mutex_e_);
+        events_.emplace(EventType::kUpdate, scalar);
     }
 
     void eventInit(const typename T::scalar_type& scalar) override

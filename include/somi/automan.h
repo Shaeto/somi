@@ -596,7 +596,7 @@ private:
     bool findEntry(const somi::net::Address& caller,
         const somi::net::Address& callee,
         somi::props::AutomationEntry::Trigger eventID,
-        std::function<bool(const index_type& index, const entry_type& entry)> reader);
+        const std::function<bool(const index_type& index, const entry_type& entry)>& reader);
 
     /** Получение инициализированного сценария автоматизации по индексу
      * @param index - индекс записи в хранилище
@@ -618,7 +618,7 @@ private:
     OFCondition allocScenario(const somi::net::Address& caller,
         const somi::net::Address& callee,
         somi::props::AutomationEntry::Trigger eventID,
-        std::function<void(somi::data::AutomationContainer& data)> condata,
+        const std::function<void(somi::data::AutomationContainer& data)>& condata,
         std::list<std::shared_ptr<Scenario>>& scns,
         const SomiLogger* logger);
 

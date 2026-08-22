@@ -794,7 +794,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
     std::optional<somi::props::UserAccountTable::index_type> user_index;
 
     getPropertiesManager()->persistence().get_clientAccountTable().getById(authid,
-        [this, &host_id, &signed_uid, &authrole, &client_index, secret](const auto& index, const auto& entry)
+        [this, &host_id, &signed_uid, &authrole, &authname, &client_index, secret](const auto& index, const auto& entry)
         {
             client_index = index;
             if (!entry.enabled)
@@ -803,6 +803,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
             {
                 signed_uid = entry.uid;
                 authrole = "client";
+                authname = entry.id;
             }
             else
             {
@@ -832,6 +833,8 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                         signed_uid = entry.uid;
                         authrole = "user";
                         authname = entry.name;
+                        if (!entry.fullname.empty())
+                            authname += '@' + entry.fullname;
                     }
                     else
                     {

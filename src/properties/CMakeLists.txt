@@ -1,4 +1,4 @@
-make_directory( "${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties" )
+make_directory( "${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/g" )
 
 list(APPEND tables "${SOMI_PROPERTIES_TABLE_LIST}")
 
@@ -161,6 +161,16 @@ add_custom_command(
   DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/g/config_urn_h.mt
 )
 target_sources(somiproperties PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/urn.h)
+
+add_custom_command(
+  OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/g/man_sub_all.inl
+  COMMAND ${CMAKE_CURRENT_SOURCE_DIR}/g/schema2mt.pl -o ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/g/man_sub_all.inl
+    ${mt_args} ${CMAKE_CURRENT_SOURCE_DIR}/g/man_sub_all_inl.mt
+  DEPENDS ${data_h_depends}
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/g/schema2mt.pl ${CMAKE_CURRENT_SOURCE_DIR}/g/genutils.pm
+  DEPENDS ${CMAKE_CURRENT_SOURCE_DIR}/g/man_sub_all_inl.mt
+)
+target_sources(somiproperties PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/g/man_sub_all.inl)
 
 add_custom_command(
   OUTPUT ${CMAKE_CURRENT_BINARY_DIR}/include/somi/properties/entities.h

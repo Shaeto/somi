@@ -132,26 +132,30 @@ public:
 protected:
     void add(Json::Value&& v)
     {
-        if (handler() != nullptr)
+        if (handler() != nullptr) {
             handler()(subscription::Event::kAdd, get_topic(), get_urn(), std::move(v));
+        }
     }
 
     void set(Json::Value&& v)
     {
-        if (handler() != nullptr)
+        if (handler() != nullptr) {
             handler()(subscription::Event::kSet, get_topic(), get_urn(), std::move(v));
+        }
     }
 
     void update(Json::Value&& v)
     {
-        if (handler() != nullptr)
+        if (handler() != nullptr) {
             handler()(subscription::Event::kUpdate, get_topic(), get_urn(), std::move(v));
+        }
     }
 
     void remove(Json::Value&& v)
     {
-        if (handler() != nullptr)
+        if (handler() != nullptr) {
             handler()(subscription::Event::kRemove, get_topic(), get_urn(), std::move(v));
+        }
     }
 
 private:
@@ -174,6 +178,63 @@ private:
                 break;
             case T::EventType::kRemove:
                 remove(to_json(entry, false));
+                break;
+            default:
+                break;
+        }
+    }
+};
+
+template<typename T>
+class scalar_subscription : public subscription
+{
+public:
+    scalar_subscription(
+        const std::string& listener_id, const std::string& topic, const std::string& urn, T& entity, handler_t reader)
+    : subscription(listener_id, topic, urn, std::move(reader))
+    , entity_(entity)
+    {
+        entity_.addEventListener(T::EventType::kAny,
+            get_listener_id(),
+            [this](const auto event, const auto& scalar)
+            {
+                process_event(event, scalar);
+            });
+    }
+
+    virtual ~scalar_subscription()
+    {
+        entity_.removeEventListener(T::EventType::kAny, get_listener_id());
+    }
+
+protected:
+    void set(Json::Value&& v)
+    {
+        if (handler() != nullptr) {
+            handler()(subscription::Event::kSet, get_topic(), get_urn(), std::move(v));
+        }
+    }
+
+    void update(Json::Value&& v)
+    {
+        if (handler() != nullptr) {
+            handler()(subscription::Event::kUpdate, get_topic(), get_urn(), std::move(v));
+        }
+    }
+
+private:
+    T& entity_;
+
+    void process_event(const typename T::EventType event_type,
+        [[maybe_unused]] const typename T::scalar_type& scalar)
+    {
+        switch (event_type)
+        {
+            case T::EventType::kSet:
+                set(to_json(scalar));
+                break;
+            case T::EventType::kUpdate:
+                update(to_json(scalar));
                 break;
             default:
                 break;
