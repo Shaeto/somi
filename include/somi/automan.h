@@ -662,6 +662,9 @@ private:
     // увеличивается при изменении данных от которых зависит его состояние
     // позволяет соответственно реагировать коду полагающемуся на кэш(и)
     std::atomic<unsigned int> m_cache_version;
+
+    // фиксируем в статистике правила факт исполнения
+    void updateExecutionStats(typename somi::props::AutomationTable::index_type index, const OFCondition& rc);
 };
 
 }

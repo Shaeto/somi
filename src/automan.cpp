@@ -141,6 +141,18 @@ std::string Manager::EventKey::to_string(const EventKey& t)
     return s;
 }
 
+void Manager::updateExecutionStats(
+    typename somi::props::AutomationTable::index_type index, [[maybe_unused]] const OFCondition& rc)
+{
+    updateEntry(index,
+        [](const auto& entry_index, auto& entry) -> bool
+        {
+            entry.numStarts++;
+            entry.lastStart = std::time(nullptr);
+            return true;
+        });
+}
+
 bool Manager::findEntry(const somi::net::Address& caller,
     const somi::net::Address& callee,
     somi::props::AutomationEntry::Trigger eventID,
@@ -522,6 +534,7 @@ OFCondition Manager::eventInDICOMListRequestTask(std::shared_ptr<Scenario> scn,
                 _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
             }
+            updateExecutionStats(scn->index, rce);
 
             EventInDICOMListRequestResult res(scn->index, rce);
 
@@ -593,6 +606,7 @@ OFCondition Manager::eventInDICOMListResponseTask(std::shared_ptr<Scenario> scn,
                 _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
             }
+            updateExecutionStats(scn->index, rce);
 
             EventInDICOMListResponseResult res(scn->index, rce, response.dataset);
 
@@ -656,6 +670,7 @@ OFCondition Manager::eventDICOMObjectProcessingTask(std::shared_ptr<Scenario> sc
                 _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
             }
+            updateExecutionStats(scn->index, rce);
 
             EventDICOMObject res{ scn->index, rce };
 
@@ -1653,6 +1668,8 @@ OFCondition Manager::eventInHL7AcceptMessageTask(std::shared_ptr<Scenario> scn,
                 _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
             }
+            updateExecutionStats(scn->index, rce);
+
             std::string ackCode;
             std::string ackCodeReason;
             std::unique_ptr<somi::hl7::Message> ack;
@@ -1780,6 +1797,8 @@ OFCondition Manager::eventInHL7ProcessMessageTask(std::shared_ptr<Scenario> scn,
                 _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
             }
+            updateExecutionStats(scn->index, rce);
+
             std::string ackCode;
             std::string ackCodeReason;
             std::unique_ptr<somi::hl7::Message> ack;
@@ -1909,6 +1928,8 @@ OFCondition Manager::eventInHL7AcceptAcknowledgmentTask(std::shared_ptr<Scenario
                     _somiVLLOG_ERR(
                         ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 }
+                updateExecutionStats(scn->index, rce);
+
                 std::unique_ptr<somi::hl7::Message> ack;
                 // забираем ACK сообщение из контекста обратно
                 data.take(ack, "hl7Ack", 0);
@@ -2033,6 +2054,8 @@ OFCondition Manager::eventInHL7ApplicationAcknowledgmentTask(std::shared_ptr<Sce
                     _somiVLLOG_ERR(
                         ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
                 }
+                updateExecutionStats(scn->index, rce);
+
                 std::unique_ptr<somi::hl7::Message> ack;
                 // опциональное ACK сообщение для возврата клиенту
                 data.take(ack, "hl7Ack", 0);
