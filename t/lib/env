@@ -1,0 +1,73 @@
+source "$(dirname "${BASH_SOURCE[0]}")/functions"
+
+# список профилей тестовых ресурсов
+declare -A test_profiles
+test_profiles["storage-0"]="type=standard,quota-size=1G"
+test_profiles["dicom-local-0"]="_protocol=dicom,_host=127.0.0.1"
+test_profiles["dicom-remote-0"]="_protocol=dicom,_host=localhost"
+test_profiles["dicom-acl-0"]="access-mode=readWrite"
+
+## @fn request_test_env()
+## @brief запрос ресурсов для тестирования
+## @param $1 идентификатор необходимой тестовой среды
+request_test_env() {
+  local test_env_id=$1
+
+  case "$test_env_id" in
+  dicom-cfind-0)
+    # среда для тестирования c-find
+    ## 1 хранилище - отдельное тестовое с идентификатором 0
+    ## 1 локальное DICOM устройство с идентификатором 0
+    ## 1 удалённое DICOM устройство с идентификатором 0
+
+    # инициализируем хранилище с профилем "storage-0" и тестовым ИД 0
+    init_test_storage "0" ${test_profiles["storage-0"]}
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      exit $rc
+    fi
+    local storage_id=${somi_func_results[0]}
+
+    # инициализируем локальное DICOM устройство с профилем "dicom-local-0" и тестовым ИД 0
+    init_test_dicom_local "0" "0" ${test_profiles["dicom-local-0"]}
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      exit $rc
+    fi
+    local local_id=${somi_func_results[0]}
+    local local_addr=${somi_func_results[1]}
+    local local_protocol=${somi_func_results[2]}
+    local local_host=${somi_func_results[3]}
+    local local_port=${somi_func_results[4]}
+    local local_ae=${somi_func_results[5]}
+
+    # инициализируем удалённое DICOM устройство с профилем "dicom-remote-0" и тестовым ИД 0
+    init_test_dicom_remote "0" ${test_profiles["dicom-remote-0"]}
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      exit $rc
+    fi
+    local remote_id=${somi_func_results[0]}
+    local remote_addr=${somi_func_results[1]}
+    local remote_protocol=${somi_func_results[2]}
+    local remote_host=${somi_func_results[3]}
+    local remote_port=${somi_func_results[4]}
+    local remote_ae=${somi_func_results[5]}
+
+    # инициализируем правило доступа удалённого устройства к локальному устройству
+    init_test_dicom_acl "0" "$remote_addr" "0" "${local_addr}" ${test_profiles["dicom-acl-0"]}
+    rc=$?
+    if [ $rc -ne 0 ]; then
+      exit $rc
+    fi
+
+    # возвращаем основные параметры получившейся среды
+    somi_func_results=("${storage_id}" "${remote_addr}" "${remote_ae}" "${local_addr}" "${local_ae}" "${local_host}" "${local_port}")
+    return 0
+    ;;
+  *)
+    # неизвестный идентификатор
+    return 255
+    ;;
+  esac
+}

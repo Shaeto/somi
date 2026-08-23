@@ -37,6 +37,7 @@ namespace props
 OFCondition from_json(const Json::Value& entries, <%= $table_class_name %>& t, bool storage_operation);
 Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation);
 OFCondition entry_to_json(Json::Value& entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index);
+OFCondition entry_to_json(Json::Value& entry, const <%= $entry_class_name %>& e, const EntryMeta& m, const <%= $table_class_name %>::index_type index);
 
 }
 }

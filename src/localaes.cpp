@@ -81,7 +81,7 @@ bool SomiAeLocalManager::open()
     // удаление или изменение свойств устройства должно приводить к сбросу TLayer записи в кэше
     getPropertiesManager()->persistence().get_aeLocalTable().addEventListener(TableEntity<AeLocalTable>::EventType::kAny,
         "somi::dicom::SomiAeLocalManager",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {

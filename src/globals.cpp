@@ -375,7 +375,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_logLevel().addEventListener(
         somi::props::ScalarEntity<somi::props::LogLevelScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar)
+        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             enum_somiLogLevel level;
 
@@ -406,7 +406,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_syslogLevel().addEventListener(
         somi::props::ScalarEntity<somi::props::SyslogLevelScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar)
+        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             enum_somiLogLevel level;
 
@@ -442,7 +442,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_plainLog().addEventListener(
         somi::props::ScalarEntity<somi::props::PlainLogScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar)
+        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             somi::log::getFactory()->setWritePlainLogs(scalar.plainLog);
         });
@@ -450,7 +450,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_systemdLog().addEventListener(
         somi::props::ScalarEntity<somi::props::SystemdLogScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar)
+        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             somi::log::getFactory()->setWriteSystemdLogs(scalar.systemdLog);
         });
@@ -458,7 +458,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_priorPullerWorkers().addEventListener(
         somi::props::ScalarEntity<somi::props::PriorPullerWorkersScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar)
+        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (g_dicomStudyPullerRequestManager
                 && g_dicomStudyPullerRequestManager->getMaxNumWorkers() != scalar.priorPullerWorkers)

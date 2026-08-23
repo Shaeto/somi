@@ -178,7 +178,7 @@ void HostMonitor::workBegin()
 
     getPropertiesManager()->persistence().get_aeRemoteTable().addEventListener(TableEntity<AeRemoteTable>::EventType::kAny,
         "somi::dicom::HostMonitor",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {

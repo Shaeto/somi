@@ -57,7 +57,7 @@ bool CertificateManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::CertificateTable>::EventType::kRemove,
         "Certificates",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             std::unique_lock lock(m_certs_mutex);
             m_certs.erase(entry.fingerprint);

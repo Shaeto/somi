@@ -54,7 +54,7 @@ public:
     }
 
 public:
-    using Handler = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&)>;
+    using Handler = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&, const EntryMeta&)>;
 
     void addEventListener(EventType et, std::string listener_id, Handler handler)
     {
@@ -97,63 +97,69 @@ public:
             {
                 if (std::get<0>(f) == EventType::kAny || std::get<0>(f) == std::get<0>(e))
                 {
-                    std::get<2>(f)(std::get<0>(e), std::get<1>(e), std::get<2>(e));
+                    std::get<2>(f)(std::get<0>(e), std::get<1>(e), std::get<2>(e), std::get<3>(e));
                 }
             }
         }
     }
 
 protected:
-    void eventLoad(const typename T::index_type& index, const typename T::entry_type& entry) override
+    void eventLoad(
+        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
     {
-        T::eventLoad(index, entry);
+        T::eventLoad(index, entry, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kLoad, index, entry);
+        events_.emplace(EventType::kLoad, index, entry, entry_meta);
     }
 
-    void eventAdd(const typename T::index_type& index, const typename T::entry_type& entry) override
+    void eventAdd(
+        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
     {
-        T::eventAdd(index, entry);
+        T::eventAdd(index, entry, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kAdd, index, entry);
+        events_.emplace(EventType::kAdd, index, entry, entry_meta);
     }
 
-    void eventSet(const typename T::index_type& index, const typename T::entry_type& entry) override
+    void eventSet(
+        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
     {
-        T::eventSet(index, entry);
+        T::eventSet(index, entry, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kSet, index, entry);
+        events_.emplace(EventType::kSet, index, entry, entry_meta);
     }
 
-    void eventUpdate(const typename T::index_type& index, const typename T::entry_type& entry) override
+    void eventUpdate(
+        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
     {
-        T::eventUpdate(index, entry);
+        T::eventUpdate(index, entry, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kUpdate, index, entry);
+        events_.emplace(EventType::kUpdate, index, entry, entry_meta);
     }
 
-    void eventRemove(const typename T::index_type& index, const typename T::entry_type& entry) override
+    void eventRemove(
+        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
     {
-        T::eventRemove(index, entry);
+        T::eventRemove(index, entry, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kRemove, index, entry);
+        events_.emplace(EventType::kRemove, index, entry, entry_meta);
     }
 
 private:
     std::mutex mutex_l_;
     std::mutex mutex_e_;
     std::list<std::tuple<const EventType, const std::string, const Handler>> handlers_;
-    std::queue<std::tuple<const EventType, const typename T::index_type, const typename T::entry_type>> events_;
+    std::queue<std::tuple<const EventType, const typename T::index_type, const typename T::entry_type, const EntryMeta>>
+        events_;
 
     std::atomic<bool> has_any_handler_;
 };
@@ -176,7 +182,7 @@ public:
     }
 
 public:
-    using Handler = std::function<void(EventType, const typename T::scalar_type&)>;
+    using Handler = std::function<void(EventType, const typename T::scalar_type&, const ScalarMeta&)>;
 
     void addEventListener(EventType et, std::string listener_id, Handler handler)
     {
@@ -219,35 +225,35 @@ public:
             {
                 if (std::get<0>(f) == EventType::kAny || std::get<0>(f) == std::get<0>(e))
                 {
-                    std::get<2>(f)(e.first, e.second);
+                    std::get<2>(f)(std::get<0>(e), std::get<1>(e), std::get<2>(e));
                 }
             }
         }
     }
 
 protected:
-    void eventSet(const typename T::scalar_type& scalar) override
+    void eventSet(const typename T::scalar_type& scalar, const ScalarMeta& scalar_meta) override
     {
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kSet, scalar);
+        events_.emplace(EventType::kSet, scalar, scalar_meta);
     }
 
-    void eventUpdate(const typename T::scalar_type& scalar) override
+    void eventUpdate(const typename T::scalar_type& scalar, const ScalarMeta& scalar_meta) override
     {
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kUpdate, scalar);
+        events_.emplace(EventType::kUpdate, scalar, scalar_meta);
     }
 
-    void eventInit(const typename T::scalar_type& scalar) override
+    void eventInit(const typename T::scalar_type& scalar, const ScalarMeta& scalar_meta) override
     {
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        events_.emplace(EventType::kInit, scalar);
+        events_.emplace(EventType::kInit, scalar, scalar_meta);
     }
 
 private:
@@ -256,7 +262,7 @@ private:
     // для обработки событий
     std::mutex mutex_e_;
     std::list<std::tuple<EventType, std::string, const Handler>> handlers_;
-    std::queue<std::pair<EventType, typename T::scalar_type>> events_;
+    std::queue<std::tuple<EventType, typename T::scalar_type, const ScalarMeta>> events_;
 
     std::atomic<bool> has_any_handler_;
 };

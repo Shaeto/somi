@@ -166,7 +166,7 @@ public:
 
         items_[index] = { r, m };
 
-        eventLoad(index, r);
+        eventLoad(index, r, m);
 
         return EC_Normal;
     }
@@ -207,7 +207,7 @@ public:
         m.create_date = std::time(nullptr);
         items_[index] = { r, m };
 
-        eventAdd(index, r);
+        eventAdd(index, r, m);
 
         return EC_Normal;
     }
@@ -245,7 +245,7 @@ public:
 
         items_[index] = { r, m };
 
-        eventAdd(index, r);
+        eventAdd(index, r, m);
 
         return EC_Normal;
     }
@@ -277,7 +277,7 @@ public:
         it->second.first = r;
         it->second.second.update_date = std::time(nullptr);
 
-        eventSet(index, r);
+        eventSet(index, r, m);
 
         return EC_Normal;
     }
@@ -300,8 +300,10 @@ public:
 
         /// std::lock_guard lock2(mutex_u_);
 
+        const EntryMeta& m = r->second.second;
+
         if (updater(index, r->second.first))
-            eventUpdate(index, r->second.first);
+            eventUpdate(index, r->second.first, m);
 
         return EC_Normal;
     }
@@ -322,7 +324,8 @@ public:
 
             if (updater(it->first, it->second.first))
             {
-                eventUpdate(it->first, it->second.first);
+                const EntryMeta& m = it->second.second;
+                eventUpdate(it->first, it->second.first, m);
                 num++;
             }
         }
@@ -345,7 +348,9 @@ public:
         if (reader)
             reader(index, it->second.first);
 
-        eventRemove(index, it->second.first);
+        const EntryMeta& m = it->second.second;
+
+        eventRemove(index, it->second.first, m);
 
         items_.erase(it);
 
@@ -369,7 +374,9 @@ public:
                 continue;
             }
 
-            eventRemove(it->first, it->second.first);
+            const EntryMeta& m = it->second.second;
+
+            eventRemove(it->first, it->second.first, m);
 
             it = items_.erase(it);
             num++;
@@ -403,23 +410,23 @@ public:
     }
 
 protected:
-    virtual void eventLoad(const I&, const T&)
+    virtual void eventLoad(const I&, const T&, const EntryMeta&)
     {
     }
 
-    virtual void eventAdd(const I&, const T&)
+    virtual void eventAdd(const I&, const T&, const EntryMeta&)
     {
     }
 
-    virtual void eventSet(const I&, const T&)
+    virtual void eventSet(const I&, const T&, const EntryMeta&)
     {
     }
 
-    virtual void eventUpdate(const I&, const T&)
+    virtual void eventUpdate(const I&, const T&, const EntryMeta&)
     {
     }
 
-    virtual void eventRemove(const I&, const T&)
+    virtual void eventRemove(const I&, const T&, const EntryMeta&)
     {
     }
 

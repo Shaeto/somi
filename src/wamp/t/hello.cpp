@@ -267,8 +267,8 @@ NSTEST(WAMP_ROUTER)
     NSCHECK(pub_future.wait_for(std::chrono::seconds(5)) == std::future_status::ready);
 
     auto publication = pub_future.get();
-    NSCHECK(publication.topic == "topic" && publication.urn == "somi:test:message:0"
-        && publication.payload.asString() == "hello world!"s);
+    NSCHECK(publication.topic == "topic" && publication.payload["urn"] == "somi:test:message:0"
+        && publication.payload["value"].asString() == "hello world!"s);
 
     // подписываемся на топик на который у нас есть НЕТ прав
     client1->set_use_prefix(false);

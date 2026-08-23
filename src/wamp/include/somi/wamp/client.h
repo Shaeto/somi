@@ -154,9 +154,9 @@ public:
     somi::app::IMessaging::pub_id_t publish(
         const std::string& topic, const std::string& event, const std::string& urn, const std::string& message) override;
     somi::app::IMessaging::pub_id_t publish(
-        const std::string& topic, const std::string& event, const std::string& urn, const Json::Value& document) override;
+        const std::string& topic, const std::string& event, const Json::Value& document) override;
     somi::app::IMessaging::pub_id_t publish(
-        const std::string& topic, const std::string& event, const std::string& urn, Json::Value&& document) override;
+        const std::string& topic, const std::string& event, Json::Value&& document) override;
 
     somi::app::IMessaging::sub_id_t subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler) override;
     bool is_subscribed(const sub_id_t& id) const override;

@@ -88,7 +88,7 @@ public:
 
         item_ = T();
 
-        eventInit(item_);
+        eventInit(item_, meta_);
 
         return EC_Normal;
     }
@@ -99,7 +99,7 @@ public:
 
         item_ = std::move(item);
 
-        eventSet(item_);
+        eventSet(item_, meta_);
 
         return EC_Normal;
     }
@@ -112,7 +112,7 @@ public:
         std::unique_lock lock(mutex_rw_);
 
         if (writer(item_))
-            eventSet(item_);
+            eventSet(item_, meta_);
 
         // meta_.update_date = std::time(nullptr);
         return EC_Normal;
@@ -124,7 +124,7 @@ public:
 
         item_ = std::move(item);
 
-        eventUpdate(item_);
+        eventUpdate(item_, meta_);
 
         return EC_Normal;
     }
@@ -137,7 +137,7 @@ public:
         std::unique_lock lock(mutex_rw_);
 
         if (writer(item_))
-            eventUpdate(item_);
+            eventUpdate(item_, meta_);
 
         return EC_Normal;
     }
@@ -151,21 +151,21 @@ public:
 
         writer(item_, meta_);
 
-        eventSet(item_);
+        eventSet(item_, meta_);
 
         return EC_Normal;
     }
 
 protected:
-    virtual void eventSet(const T&)
+    virtual void eventSet(const T&, const ScalarMeta&)
     {
     }
 
-    virtual void eventUpdate(const T&)
+    virtual void eventUpdate(const T&, const ScalarMeta&)
     {
     }
 
-    virtual void eventInit(const T&)
+    virtual void eventInit(const T&, const ScalarMeta&)
     {
     }
 

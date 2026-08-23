@@ -34,7 +34,6 @@ struct publication
 {
     std::string topic;
     std::string event;
-    std::string urn;
     Json::Value payload;
 };
 
@@ -55,11 +54,8 @@ public:
     virtual pub_id_t publish(
         const std::string& topic, const std::string& event, const std::string& urn, const std::string& message)
         = 0;
-    virtual pub_id_t publish(
-        const std::string& topic, const std::string& event, const std::string& urn, const Json::Value& document)
-        = 0;
-    virtual pub_id_t publish(const std::string& topic, const std::string& event, const std::string& urn, Json::Value&& document)
-        = 0;
+    virtual pub_id_t publish(const std::string& topic, const std::string& event, const Json::Value& document) = 0;
+    virtual pub_id_t publish(const std::string& topic, const std::string& event, Json::Value&& document) = 0;
 
     // оставить заявку на подписку на события в канале
     virtual sub_id_t subscribe(const std::string& topic, event_handler handler) = 0;

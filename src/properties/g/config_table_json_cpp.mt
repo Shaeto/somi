@@ -93,8 +93,9 @@ Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation)
     Json::Value entries = Json::arrayValue;
     t.getEachMeta([storage_operation, &entries](const auto& idx, const auto& e, const EntryMeta& m)->bool {
         Json::Value node = Json::objectValue;
-        node["id"] = <%= $table_class_name %>::index_type::data_type(idx);
         TableEntryMeta_to_json(node, m);
+        node["id"] = <%= $table_class_name %>::index_type::data_type(idx);
+        node["urn"] = std::string{<%= $table_class_name %>::urn()} + ":" + std::to_string(idx);
         node["value"] = to_json(e, storage_operation);
         entries.append(node);
         return true;
@@ -107,12 +108,24 @@ OFCondition entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t
 {
     entry = Json::objectValue;
     OFCondition cond = t.getMeta(index, [&entry](const auto& idx, const auto& e, const EntryMeta& m) {
-        entry["id"] = <%= $table_class_name %>::index_type::data_type(idx);
         TableEntryMeta_to_json(entry, m);
+        entry["id"] = <%= $table_class_name %>::index_type::data_type(idx);
+        entry["urn"] = std::string{<%= $table_class_name %>::urn()} + ":" + std::to_string(idx);
         entry["value"] = to_json(e, false);
     });
 
     return cond;
+}
+
+OFCondition entry_to_json(Json::Value & entry, const <%= $entry_class_name %>& e, const EntryMeta& m, const <%= $table_class_name %>::index_type index)
+{
+    entry = Json::objectValue;
+    TableEntryMeta_to_json(entry, m);
+    entry["id"] = <%= $table_class_name %>::index_type::data_type(index);
+    entry["urn"] = std::string{<%= $table_class_name %>::urn()} + ":" + std::to_string(index);
+    entry["value"] = to_json(e, false);
+
+    return EC_Normal;
 }
 
 }

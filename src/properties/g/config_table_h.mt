@@ -73,6 +73,10 @@ namespace props
 class <%= $table_class_name %> : public <%= $base_class_name %>
 {
 public:
+    static constexpr std::string_view urn()
+    {
+        return "urn:somi:prop:table:<%= $table_id %>";
+    }
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };
@@ -97,9 +101,9 @@ protected:
 
     OFCondition validate(const index_type& index, const entry_type& entry) override;
 % if (scalar(@$uniqueKeys)) {
-    inline void eventLoad(const index_type& index, const entry_type& entry) override
+    inline void eventLoad(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventLoad(index, entry);
+        <%= $base_class_name %>::eventLoad(index, entry, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };
@@ -113,9 +117,9 @@ protected:
 %>
     }
 
-    inline void eventAdd(const index_type& index, const entry_type& entry) override
+    inline void eventAdd(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventAdd(index, entry);
+        <%= $base_class_name %>::eventAdd(index, entry, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };
@@ -129,9 +133,9 @@ protected:
 %>
     }
 
-    inline void eventSet(const index_type& index, const entry_type& entry) override
+    inline void eventSet(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventSet(index, entry);
+        <%= $base_class_name %>::eventSet(index, entry, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };
@@ -150,9 +154,9 @@ protected:
 %>
     }
 
-    inline void eventUpdate(const index_type& index, const entry_type& entry) override
+    inline void eventUpdate(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventUpdate(index, entry);
+        <%= $base_class_name %>::eventUpdate(index, entry, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };
@@ -171,9 +175,9 @@ protected:
 %>
     }
 
-    inline void eventRemove(const index_type& index, const entry_type& entry) override
+    inline void eventRemove(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventRemove(index, entry);
+        <%= $base_class_name %>::eventRemove(index, entry, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };

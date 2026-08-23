@@ -54,6 +54,8 @@
     }
   }
 
+  $includes{'string_view'} = 1;
+
   # значения свойств по умолчанию
   my %defaults;
   foreach my $pn (@properties) {
@@ -195,7 +197,14 @@ public:
 };
 %    }
 
-typedef Scalar<<%= $property_name %>> <%= $scalar_class_name %>;
+class <%= $scalar_class_name %>: public Scalar<<%= $property_name %>>
+{
+public:
+    static constexpr std::string_view urn()
+    {
+        return "urn:somi:prop:scalar:<%= $pn %>";
+    }
+};
 
 % }
 }

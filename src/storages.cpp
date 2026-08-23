@@ -65,14 +65,14 @@ bool SomiStorageManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAdd,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             // пока не реагируем на это событие
         });
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kSet,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             auto storage = getStorage(index);
             if (storage)
@@ -89,7 +89,7 @@ bool SomiStorageManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kRemove,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             std::unique_lock wlock(mutex_rw_);
             m_storages.erase(index);

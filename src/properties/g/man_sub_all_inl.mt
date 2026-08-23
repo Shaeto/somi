@@ -32,7 +32,9 @@
 % foreach my $t (@table_names) {
 %  my $entry_id = ucfirst ($t =~ s/Table$/Entry/gr);
 %  my $entry_header_name = lc $entry_id;
-#include <somi/properties/json_<%= $entry_header_name %>.h>
+%  my $table_class_name = ucfirst $t;
+%  my $table_header_name = lc $table_class_name;
+#include <somi/properties/json_<%= $table_header_name %>.h>
 % }
 #include <somi/properties/json_scalars.h>
 #include <somi/properties/urn.h>
@@ -55,7 +57,6 @@ subscriptions Manager::subscribe_all(
     subs.push_back(std::make_unique<somi::props::table_subscription<somi::props::TableEntity<somi::props::<%= $class_name %>>>>(
         listener_id_prefix + std::string{ somi::props::name::<%= $prop_name %> },
         topic_prefix + std::string{ somi::props::name::<%= $prop_name %> },
-        std::string{ somi::props::urn::<%= $prop_name %> },
         persistence_.get_<%= $prop_name %>(),
         handler));
 % }
@@ -66,7 +67,6 @@ subscriptions Manager::subscribe_all(
     subs.push_back(std::make_unique<somi::props::scalar_subscription<somi::props::ScalarEntity<somi::props::<%= $class_name %>>>>(
         listener_id_prefix + std::string{ somi::props::name::<%= $prop_name %> },
         topic_prefix + std::string{ somi::props::name::<%= $prop_name %> },
-        std::string{ somi::props::urn::<%= $prop_name %> },
         persistence_.get_<%= $prop_name %>(),
         handler));
 % }

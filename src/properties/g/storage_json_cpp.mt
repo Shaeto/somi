@@ -235,7 +235,8 @@ bool JsonStorage::open(bool readOnly)
 %   next if $table_schemas{$t}->{memOnly};
 
     properties_.get_<%= $t %>().addEventListener(TableEntity<<%= ucfirst $t %>>::EventType::kAny, "<%= ucfirst $t %>_JSON_storage",
-               [this]([[maybe_unused]] TableEntity<<%= ucfirst $t %>>::EventType event, [[maybe_unused]] const auto& index, [[maybe_unused]] const auto& entry)
+               [this]([[maybe_unused]] TableEntity<<%= ucfirst $t %>>::EventType event,
+               [[maybe_unused]] const auto& index, [[maybe_unused]] const auto& entry, [[maybe_unused]] const auto& entry_meta)
     {
         if (event != TableEntity<<%= ucfirst $t %>>::EventType::kLoad)
             write<%= ucfirst $t %>();
@@ -248,7 +249,8 @@ bool JsonStorage::open(bool readOnly)
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions($scalars->{ $s });
 %   next if !$writeAllowed;
     properties_.get_<%= $s %>().addEventListener(ScalarEntity<<%= ucfirst $s %>Scalar>::EventType::kSet, "<%= ucfirst $s %>_JSON_storage",
-               [this]([[maybe_unused]] ScalarEntity<<%= ucfirst $s %>Scalar>::EventType event, [[maybe_unused]] const <%= ucfirst $s %>Scalar::scalar_type& entry)
+               [this]([[maybe_unused]] ScalarEntity<<%= ucfirst $s %>Scalar>::EventType event,
+               [[maybe_unused]] const <%= ucfirst $s %>Scalar::scalar_type& entry, [[maybe_unused]] const auto& scalar_meta)
     {
         write<%= ucfirst $s %>Scalar();
     });

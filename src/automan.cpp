@@ -78,7 +78,7 @@ bool Manager::open()
 
     getPropertiesManager()->persistence().get_automationTable().addEventListener(TableEntity<AutomationTable>::EventType::kAny,
         "somi::automation::Manager",
-        [this](auto event, const auto& index, const auto& entry)
+        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {
