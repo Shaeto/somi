@@ -56,9 +56,9 @@ class SomiApplication {
     this.#auth = new SomiAuth(access_token);
     this.#stash = new SomiStash();
     this.#ui_registry = new SomiUIRegistry();
-    this.#properties = new SomiProperties(this.#auth, base_url);
+    this.#client = new SomiClient(access_token, base_url, "somi.");
+    this.#properties = new SomiProperties(this.#auth, base_url, { client: this.#client });
     this.#controllers = new SomiControllers(this.#auth, base_url);
-    this.#client = new SomiClient(access_token, base_url);
   }
 
   init() {
@@ -93,6 +93,10 @@ class SomiApplication {
 
   get auth() {
     return this.#auth;
+  }
+
+  get client() {
+    return this.#client;
   }
 
   get locale() {

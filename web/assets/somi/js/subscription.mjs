@@ -17,32 +17,22 @@
  */
 
 class SomiObservable {
-  #value;
   #next_sub_id = 0;
   #subscriptions = new Map();
 
-  constructor(value) {
-    this.#value = value;
+  constructor() {
   }
 
   subscribe(events) {
     const id = this.#next_sub_id++;
     this.#subscriptions.set(id, events);
-    if (this.#value !== undefined) {
-      if ("onvalue" in events) events.onvalue(this.#value);
-    } else {
-      this.next();
-    }
     return new SomiSubscription(() => this.#subscriptions.delete(id));
   }
 
-  next(value) {
-    if (value !== undefined) {
-      this.#value = value;
-      this.#subscriptions.forEach((f) => {
-        if ("onvalue" in f) f.onvalue(this.#value);
-      });
-    }
+  event(name, value) {
+     this.#subscriptions.forEach((f) => {
+        if (name in f) f[name](value);
+     });
   }
 
   error(error) {
@@ -50,12 +40,31 @@ class SomiObservable {
       if ("onerror" in f) f.onerror(error);
     });
   }
+}
 
-  pipe(...fList) {
-    const obs = new SomiObservable();
-    const res = fList.slice(1).reduce((val, f) => f(val), fList[0](this.#value));
-    obs.next(res);
-    return obs;
+class SomiObservableValue extends SomiObservable {
+  #value;
+
+  constructor(value) {
+    super();
+    this.#value = value;
+  }
+
+  subscribe(events) {
+    const sub = super.subscribe(events);
+    if (this.#value !== undefined) {
+      if ("onvalue" in events) events.onvalue(this.#value);
+    } else {
+      this.next();
+    }
+    return sub;
+  }
+
+  next(value) {
+    if (value !== undefined) {
+      this.#value = value;
+      this.event("onvalue", value);
+    }
   }
 
   get value() {
@@ -69,4 +78,4 @@ class SomiSubscription {
   }
 }
 
-export { SomiObservable, SomiSubscription };
+export { SomiObservable, SomiObservableValue, SomiSubscription };

@@ -17,12 +17,12 @@
  */
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiObservable } from "./subscription.mjs";
+import { SomiObservableValue } from "./subscription.mjs";
 
 // общие классы и методы управляющих элементов
 
 // базовый класс для UI элементов
-class SomiUIControl extends SomiObservable {
+class SomiUIControl extends SomiObservableValue {
   // опциональный идентификатор
   #id;
   // атрибут указывающий на то что мы хотим запретить изменение данных

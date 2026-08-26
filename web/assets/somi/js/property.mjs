@@ -251,11 +251,13 @@ class SomiPropertyScalar extends SomiHTTPData {
 class SomiProperties {
   #base_url;
   #auth;
+  #client;
   #properties = new Map();
 
-  constructor(auth, base_url, options) {
+  constructor(auth, base_url, options = {}) {
     this.#base_url = base_url;
     this.#auth = auth;
+    if ("client" in options) this.#client = options["client"];
   }
 
   table(name) {
@@ -266,6 +268,9 @@ class SomiProperties {
       new SomiUrl(this.#base_url).property(name),
     );
     this.#properties.set(name, obj);
+    if (this.#client !== undefined) {
+        this.#client.table(name, obj);
+    }
 
     return obj;
   }

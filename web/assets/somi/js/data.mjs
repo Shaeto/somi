@@ -16,15 +16,15 @@
  * limitations under the License.
  */
 
-import { SomiObservable } from "./subscription.mjs";
+import { SomiObservableValue } from "./subscription.mjs";
 
 // базовый класс для хранилища данных
-class SomiData extends SomiObservable {
+class SomiData extends SomiObservableValue {
   // атрибут указывающий на то что мы хотим запретить изменение данных
   #readonly = 0;
-  constructor(value, options) {
+  constructor(value, options = {}) {
     super(value);
-    if (options != null && "readonly" in options) this.#readonly = options["readonly"] ? 1 : 0;
+    if ("readonly" in options) this.#readonly = options["readonly"] ? 1 : 0;
   }
 
   init() {}

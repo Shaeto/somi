@@ -140,6 +140,7 @@
           }
         },
         language: somi.locale.datatable,
+        rowId: 'id',
         columns: [
           {
             width: '1%',
@@ -261,17 +262,30 @@
       }
 
       loadTableData(value) {
-            let entries = [];
-            for (let i = 0; i < value.length; i++) {
-              entries.push(new <%= $entry_id %>(value[i].id, value[i].value));
-            }
-            table.clear().rows.add(entries).draw();
+        let entries = [];
+        for (let i = 0; i < value.length; i++) {
+          entries.push(new <%= $entry_id %>(value[i].id, value[i].value));
+        }
+        table.clear().rows.add(entries).draw();
+      }
+
+      setTableRow(data) {
+        var row = table.row('#' + data.id);
+        if (row !== undefined) {
+          // доступ до предыдущих данных (пока не используем нигде)
+          var rowData = row.data();
+          // формируем новые
+          const newRowData = new <%= $entry_id %>(data.id, data.value);
+          // устанавливаем и перерисовываем
+          row.data(newRowData).invalidate().draw(false);
+        }
       }
 
       init() {
         <%= $table_id %>_init();
         somi.properties.table("<%= $table_id %>").subscribe({
           onvalue: (data) => { this.loadTableData(data); },
+          onset: (data) => { this.setTableRow(data); },
           onerror: (error) => { if (error.status === 401) somi.logout(); }
         });
       }
