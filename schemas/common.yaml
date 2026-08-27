@@ -27,6 +27,18 @@ $defs:
         format: date-time
         description: modification date ISO 8601
 
+  ResourceAuthors:
+    type: object
+    properties:
+      creator:
+        type: string
+        description: the resource creator name
+        example: 'admin'
+      updater:
+        type: string
+        description: the resource updater name
+        example: 'admin'
+
   SuccessMessage:
     properties:
       status:

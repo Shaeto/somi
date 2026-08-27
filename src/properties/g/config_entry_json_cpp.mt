@@ -113,7 +113,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
     my $cpp_type = $gt->get_property_cpp_type($pn, $form, $type, $subtype, $class);
 %>
     {
-        const Json::Value c = value["<%= $pn %>"];
+        const Json::Value& c = value["<%= $pn %>"];
 %   if (!$writeAllowed && !$createAllowed) {
         if (mode != EntryReadMode::kStorage && c.type() != Json::nullValue)
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "<%= $pn %> is read only property");
@@ -226,7 +226,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
 %    if ($subtype eq 'string') {
                 r.<%= $gt->get_property_name($pn) %>.emplace(m, c[m].asString());
 %    } elsif ($subtype eq 'string-array') {
-                Json::Value strings = c[m];
+                const Json::Value& strings = c[m];
                 if (strings.isArray()) {
                     for (Json::ArrayIndex j = 0; j < strings.size(); j++) {
                         r.<%= $gt->get_property_name($pn) %>[m].push_back(strings[j].asString());
@@ -234,7 +234,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
                 } else
                     r.<%= $gt->get_property_name($pn) %>[m].push_back(strings.asString());
 %    } elsif ($subtype eq 'string-set') {
-                Json::Value strings = c[m];
+                const Json::Value& strings = c[m];
                 if (strings.isArray()) {
                     std::set<std::string> set_items;
                     for (Json::ArrayIndex j = 0; j < strings.size(); j++) {

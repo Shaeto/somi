@@ -400,6 +400,7 @@ sub _print_entries {
 
     # load all entries of the table
     my ( $table, $cond ) = $config->get_table($path);
+
     if ( !defined($table) ) {
         $cli->error("failed to load list of entries for $path: $cond") unless defined($table);
         return ( 0, undef );

@@ -261,12 +261,13 @@
       constructor(options) {
       }
 
-      loadTableData(value) {
-        let entries = [];
-        for (let i = 0; i < value.length; i++) {
-          entries.push(new <%= $entry_id %>(value[i].id, value[i].value));
+      loadTableData(data) {
+        let rows_data = [];
+        const entries = data["value"];
+        for (let i = 0; i < entries.length; i++) {
+          rows_data.push(new <%= $entry_id %>(entries[i].id, entries[i].value));
         }
-        table.clear().rows.add(entries).draw();
+        table.clear().rows.add(rows_data).draw();
       }
 
       setTableRow(data) {

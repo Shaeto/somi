@@ -264,7 +264,7 @@ OFCondition from_json(const Json::Value& value, <%= $property_name %>& result, b
 %    if ($subtype eq 'string') {
             <%= $pn %>.emplace(m, value[m].asString());
 %    } elsif ($subtype eq 'string-array') {
-            Json::Value strings = value[m];
+            const Json::Value& strings = value[m];
             if (strings.isArray()) {
                 for (Json::ArrayIndex j = 0; j < strings.size(); j++) {
                     <%= $pn %>[m].push_back(strings[j].asString());
@@ -272,7 +272,7 @@ OFCondition from_json(const Json::Value& value, <%= $property_name %>& result, b
             } else
                 <%= $pn %>[m].push_back(strings.asString());
 %    } elsif ($subtype eq 'string-set') {
-            Json::Value strings = value[m];
+            const Json::Value& strings = value[m];
             if (strings.isArray()) {
                 for (Json::ArrayIndex j = 0; j < strings.size(); j++) {
                     <%= $pn %>[m].insert(strings[j].asString());

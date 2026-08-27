@@ -200,19 +200,31 @@ foreach my $schema (@$schemas) {
                     'content'     => {
                         'application/json' => {
                             'schema' => {
-                                'type'  => 'array',
-                                'items' => {
-                                    'allOf' => [
-                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
-                                        {
-                                            'type'       => 'object',
-                                            'properties' => {
-                                                'id'    => $id_schema,
-                                                'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                'allOf' => [
+                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                    {
+                                        'type'  => 'object',
+                                        'properties' => {
+                                            'value' => {
+                                                'type'  => 'array',
+                                                'items' => {
+                                                    'allOf' => [
+                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
+                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
+                                                        {
+                                                            'type'       => 'object',
+                                                            'properties' => {
+                                                                'id'    => $id_schema,
+                                                                'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                                            }
+                                                        }
+                                                    ]
+                                                }
                                             }
                                         }
-                                    ]
-                                }
+                                    }
+                                ]
                             }
                         }
                     }
@@ -316,6 +328,8 @@ foreach my $schema (@$schemas) {
                             'schema' => {
                                 'allOf' => [
                                     { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
+                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
                                     {
                                         'type'       => 'object',
                                         'properties' => {
@@ -463,19 +477,36 @@ foreach my $schema (@$schemas) {
                     'content'     => {
                         'application/json' => {
                             'schema' => {
-                                'type'  => 'array',
-                                'items' => {
-                                    'anyOf' => [
-                                        {
-                                            'type'       => 'object',
-                                            'properties' => {
-                                                'id'    => $id_schema,
-                                                'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                'allOf' => [
+                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                    {
+                                        'type' => 'object',
+                                        'properties' => {
+                                            'value' => {
+                                                'type'  => 'array',
+                                                'items' => {
+                                                    'anyOf' => [
+                                                        {
+                                                            'allOf' => [
+                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
+                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
+                                                                {
+                                                                    'type'       => 'object',
+                                                                    'properties' => {
+                                                                        'id'    => $id_schema,
+                                                                        'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                                                    }
+                                                                }
+                                                            ]
+                                                        },
+                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
+                                                    ]
+                                                }
                                             }
-                                        },
-                                        { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
-                                    ]
-                                }
+                                        }
+                                    }
+                                ]
                             }
                         }
                     }

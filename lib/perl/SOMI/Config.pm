@@ -101,6 +101,7 @@ sub _error_message {
 sub get_table {
     my $self = shift;
     my $uri  = shift;
+    my $meta = shift;
 
     return $self->condition( undef, 'Invalid argument' ) unless defined($uri) && length($uri);
 
@@ -117,7 +118,11 @@ sub get_table {
 
     $self->{_cache}->{$uri} = $data if $self->{_cache_data} && defined($data);
 
-    return $self->condition( $data, 'OK' );
+    # возвращаем таблицу с мета-данными
+    return $self->condition( $data, 'OK' ) if $meta;
+
+    # возвращаем только массив записей таблицы
+    return $self->condition( $data->{ value }, 'OK' );
 }
 
 # чтение записи таблицы конфигурации
@@ -142,8 +147,10 @@ sub get_record {
 
     return $self->condition( undef, _error_message($res) ) unless $res->is_success;
 
+    # возвращаем запись с мета-данными
     return $self->condition( $res->json, 'OK' ) if $entry;
 
+    # возвращаем только данные записи
     return $self->condition( $res->json->{value}, 'OK' );
 }
 

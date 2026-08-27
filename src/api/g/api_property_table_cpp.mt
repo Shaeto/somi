@@ -88,7 +88,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
     {
     case PropHandlerTableLevel:
     {
-        r["value"] = somi::props::to_json(<%= $table_id %>_, false);
+        r = somi::props::to_json(<%= $table_id %>_, false);
 
         rsp.status_code(200);
 
@@ -120,7 +120,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
     }
     case PropHandlerBatchLevel:
     {
-        r = Json::arrayValue;
+        Json::Value entries = Json::arrayValue;
 
         std::string id = req.param("id");
         std::vector<std::string> ids = somi::strutil::split(id, ",");
@@ -143,7 +143,7 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
                 Json::Value errorStatus;
                 errorStatus["error"]["code"] = 400;
                 errorStatus["error"]["message"] = "invalid parameter 'id'";
-                r.append(errorStatus);
+                entries.append(std::move(errorStatus));
                 continue;
             }
 
@@ -155,12 +155,14 @@ bool <%= $table_class_name %>REST::waGet(const somi::access::Credential& credent
                 errorStatus["error"]["id"] = index.value();
                 errorStatus["error"]["code"] = 404;
                 errorStatus["error"]["message"] = cond.text();
-                r.append(errorStatus);
+                entries.append(std::move(errorStatus));
                 continue;
             }
 
-            r.append(j_entry);
+            entries.append(std::move(j_entry));
         }
+        r["urn"] = std::string{somi::props::<%= $table_class_name %>::urn()};
+        r["value"] = std::move(entries);
         rsp.status_code(200);
         return rsp.replyJson(r);
     }
@@ -185,7 +187,7 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
         return true;
     }
 
-    Json::Value json_entry = req_json["value"];
+    const Json::Value& json_entry = req_json["value"];
 
     somi::props::<%= $table_class_name %>::index_type new_idx;
 
@@ -250,7 +252,7 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
         return true;
     }
 
-    Json::Value json_entry = req_json["value"];
+    const Json::Value& json_entry = req_json["value"];
 
     somi::props::<%= $table_class_name %>::index_type index;
     try

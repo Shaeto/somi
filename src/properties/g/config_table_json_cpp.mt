@@ -32,21 +32,29 @@ namespace somi
 namespace props
 {
 
-OFCondition from_json(const Json::Value& entries, <%= $table_class_name %>& t, bool storage_operation)
+OFCondition from_json(const Json::Value& value, <%= $table_class_name %>& t, bool storage_operation)
 {
+    if (!value.isObject())
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "table node has invalid type");
+
+    const Json::Value& urn = value["urn"];
+    if (!urn.isString() || urn.asString() != <%= $table_class_name %>::urn())
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, ".urn node has invalid value");
+
+    const Json::Value& entries = value["value"];
     if (!entries.isArray())
-        return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "entries node has invalid type");
+        return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, ".value node has invalid type");
 
     try {
         for (Json::ArrayIndex i = 0; i < entries.size(); i++)
         {
-            Json::Value node = entries[i];
+            const Json::Value& node = entries[i];
             if (!node.isObject())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, (std::string("[") + std::to_string(i) + "] must be object type").c_str());
 
             <%= $table_class_name %>::index_type index = node["id"].as<<%= $table_class_name %>::index_type::data_type>();
 
-            Json::Value entry = node["value"];
+            const Json::Value& entry = node["value"];
             if (!entry.isObject())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, (std::string("[") + std::to_string(i) + "].value must be object type").c_str());
 
@@ -101,7 +109,11 @@ Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation)
         return true;
     });
 
-    return entries;
+    Json::Value value = Json::objectValue;
+    value["urn"] = std::string{<%= $table_class_name %>::urn()};
+    value["value"] = std::move(entries);
+
+    return value;
 }
 
 OFCondition entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)
