@@ -507,7 +507,7 @@
           },
           {
             "$ref": "#/components/parameters/offset"
-          }"get"
+          }
         ],
         "responses": {
           "200": {
