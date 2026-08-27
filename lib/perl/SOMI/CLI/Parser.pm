@@ -241,7 +241,7 @@ sub _parse_value {
                 $state = 4;
                 next;
             }
-            if ( $c =~ /[\w\.\-:#\/\@\*<>]/u ) {
+            if ( $c =~ /[\w\.,\-:#\/\@\*<>!]/u ) {
                 $value .= $c;
                 $state = 3;
                 next;
@@ -262,7 +262,7 @@ sub _parse_value {
                 $value .= '"';
                 return ( $value, $i );
             }
-            if ( $c =~ /[\w\.\-:#\/\@\* <>]/u ) {
+            if ( $c =~ /[\w\.,\-:#\/\@\* <>!]/u ) {
                 $value .= $c;
                 next;
             }
@@ -272,7 +272,7 @@ sub _parse_value {
         if ( $state == 3 ) {
 
             # незакавыченная строка, пробелы не разрешены
-            if ( $c =~ /[\w\.\-:#\/\@\*<>]/u ) {
+            if ( $c =~ /[\w\.\-:#\/\@\*<>!]/u ) {
                 $value .= $c;
                 next;
             }
@@ -293,7 +293,7 @@ sub _parse_value {
                 $value .= '"';
                 return ( $value, $i );
             }
-            if ( $c =~ /[\w\.\-:\/\@ <>]/u ) {
+            if ( $c =~ /[\w\.,\-:\/\@ <>!]/u ) {
                 $value .= $c;
                 next;
             }
