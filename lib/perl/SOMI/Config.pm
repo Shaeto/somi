@@ -105,8 +105,14 @@ sub get_table {
 
     return $self->condition( undef, 'Invalid argument' ) unless defined($uri) && length($uri);
 
-    return $self->{_cache}->{$uri}
-      if $self->{_cache_data} && exists( $self->{_cache}->{$uri} ) && defined( $self->{_cache}->{$uri} );
+    if ( $self->{_cache_data} && exists( $self->{_cache}->{$uri} ) && defined( $self->{_cache}->{$uri} ) ) {
+
+        # возвращаем таблицу с мета-данными
+        return $self->condition( $self->{_cache}->{$uri}, 'OK' ) if $meta;
+
+        # возвращаем только массив записей таблицы
+        return $self->condition( $self->{_cache}->{$uri}->{value}, 'OK' );
+    }
 
     my $r = $self->agent->get( $self->url . "/$uri" );
 
@@ -114,15 +120,15 @@ sub get_table {
 
     return $self->condition( undef, _error_message($res) ) unless $res->is_success;
 
-    my $data = $res->json->{value};
+    my $table = $res->json;
 
-    $self->{_cache}->{$uri} = $data if $self->{_cache_data} && defined($data);
+    $self->{_cache}->{$uri} = $table if $self->{_cache_data} && defined($table);
 
     # возвращаем таблицу с мета-данными
-    return $self->condition( $data, 'OK' ) if $meta;
+    return $self->condition( $table, 'OK' ) if $meta;
 
     # возвращаем только массив записей таблицы
-    return $self->condition( $data->{ value }, 'OK' );
+    return $self->condition( $table->{value}, 'OK' );
 }
 
 # чтение записи таблицы конфигурации

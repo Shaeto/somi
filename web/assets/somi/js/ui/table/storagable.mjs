@@ -55,8 +55,7 @@ class SomiUIDataTable extends SomiUITable {
 
     // подписываемся на список хранилищ
     somi.properties.table("storageTable").subscribe({
-      onvalue: (data) => {
-        const entries = data.value;
+      onvalue: (entries) => {
         const storages = [];
         for (let i = 0; i < entries.length; i++) {
           storages.push({ id: entries[i].id, name: entries[i].value.name, uid: entries[i].value.uid });

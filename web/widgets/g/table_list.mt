@@ -261,22 +261,21 @@
       constructor(options) {
       }
 
-      loadTableData(data) {
+      loadTableData(entries) {
         let rows_data = [];
-        const entries = data["value"];
         for (let i = 0; i < entries.length; i++) {
           rows_data.push(new <%= $entry_id %>(entries[i].id, entries[i].value));
         }
         table.clear().rows.add(rows_data).draw();
       }
 
-      setTableRow(data) {
-        var row = table.row('#' + data.id);
+      setTableRow(entry) {
+        var row = table.row('#' + entry.id);
         if (row !== undefined) {
           // доступ до предыдущих данных (пока не используем нигде)
           var rowData = row.data();
           // формируем новые
-          const newRowData = new <%= $entry_id %>(data.id, data.value);
+          const newRowData = new <%= $entry_id %>(entry.id, entry.value);
           // устанавливаем и перерисовываем
           row.data(newRowData).invalidate().draw(false);
         }
