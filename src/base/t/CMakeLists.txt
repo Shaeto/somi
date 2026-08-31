@@ -7,6 +7,7 @@ add_executable(base_tests
   workers.cpp
   deque.cpp
   dsi.cpp
+  invocable.cpp
 )
 
 target_link_libraries(base_tests

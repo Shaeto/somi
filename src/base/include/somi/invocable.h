@@ -19,11 +19,11 @@
 #ifndef NSSOMI_INVOCABLE_H
 #define NSSOMI_INVOCABLE_H
 
-namespace somi
-{
-
 #include <concepts>
 #include <utility>
+
+namespace somi
+{
 
 // Шаблон класса защитника для запуска переданного кода при своем уничтожении
 template<std::invocable<> F>
