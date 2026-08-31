@@ -20,6 +20,7 @@
 #define NSSOMI_INVOCABLE_H
 
 #include <concepts>
+#include <optional>
 #include <utility>
 
 namespace somi
@@ -29,7 +30,7 @@ namespace somi
 template<std::invocable<> F>
 class scope_guard
 {
-    F cleanup;
+    std::optional<F> cleanup;
 
 public:
     explicit scope_guard(F&& f) noexcept(std::is_nothrow_move_constructible_v<F>) : cleanup(std::forward<F>(f))
@@ -38,7 +39,17 @@ public:
 
     ~scope_guard()
     {
-        cleanup();
+        release();
+    }
+
+    // Принудительный вызов cleanup. После этого вызова деструктор ничего вызывать не будет.
+    void release() noexcept(std::is_nothrow_invocable_v<F>)
+    {
+        if (cleanup)
+        {
+            std::invoke(*cleanup);
+            cleanup.reset();
+        }
     }
 
     scope_guard(const scope_guard&) = delete;

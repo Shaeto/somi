@@ -104,3 +104,44 @@ NSTEST(SCOPEGUARD_EARLY_RETURN)
 
     return 0;
 }
+
+// принудительный вызов release(): cleanup выполняется сразу, деструктор больше ничего не вызывает
+NSTEST(SCOPEGUARD_RELEASE)
+{
+    int flag = 0;
+
+    {
+        somi::scope_guard guard([&flag]() { flag = 5; });
+        guard.release();
+        NSCHECK(flag == 5);
+    }
+
+    // деструктор после release() не должен вызывать cleanup повторно
+    NSCHECK(flag == 5);
+
+    return 0;
+}
+
+// повторный вызов release() не выполняет cleanup ещё раз (no-op)
+NSTEST(SCOPEGUARD_RELEASE_IDEMPOTENT)
+{
+    int flag = 0;
+    int calls = 0;
+
+    {
+        somi::scope_guard guard([&calls, &flag]() {
+            ++calls;
+            flag += 1;
+        });
+
+        guard.release();
+        guard.release();
+        NSCHECK(calls == 1);
+        NSCHECK(flag == 1);
+    }
+
+    NSCHECK(calls == 1);
+    NSCHECK(flag == 1);
+
+    return 0;
+}
