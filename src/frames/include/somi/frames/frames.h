@@ -44,13 +44,20 @@ public:
     Uint8 getFrameBitsPerSample(DcmDataset* dataSet, int frameNumber = 0);
 
 protected:
-    Uint8 scanJpeg2000DataForBitDepth(
-        const Uint8* data, const Uint32 fragmentLength, int* width = NULL, int* height = NULL, int* num_components = NULL);
+    Uint8 scanJpeg2000DataForBitDepth(const Uint8* data,
+        const Uint32 fragmentLength,
+        unsigned int& width,
+        unsigned int& height,
+        unsigned int& num_components,
+        bool& sgnd);
 
     Uint8 scanJpegDataForBitDepth(const Uint8* data, const Uint32 fragmentLength);
 
-    Uint8 scanJpegLSDataForBitDepth(
-        const Uint8* data, const Uint32 fragmentLength, int* width = NULL, int* height = NULL, int* num_components = NULL);
+    Uint8 scanJpegLSDataForBitDepth(const Uint8* data,
+        const Uint32 fragmentLength,
+        unsigned int& width,
+        unsigned int& height,
+        unsigned int& num_components);
 
 private:
 };

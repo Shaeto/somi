@@ -123,8 +123,12 @@ static Uint32 readUint32(const Uint8* data)
         ((Uint32) (*data) << 24) | ((Uint32) (*(data + 1)) << 16) | ((Uint32) (*(data + 2)) << 8) | ((Uint32) (*(data + 3))));
 }
 
-Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(
-    const Uint8* data, const Uint32 fragmentLength, int* width, int* height, int* num_components)
+Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
+    const Uint32 fragmentLength,
+    unsigned int& width,
+    unsigned int& height,
+    unsigned int& num_components,
+    bool& sgnd)
 {
     Uint32 offset = 0;
     while (offset + 4 < fragmentLength)
@@ -138,12 +142,9 @@ Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(
                 offset += 2;
                 break;
             case 0xff51:  // SIZ!
-                if (num_components)
-                    *num_components = readUint16(data + offset + 38);
-                if (width)
-                    *width = readUint32(data + offset + 6);
-                if (height)
-                    *height = readUint32(data + offset + 10);
+                num_components = readUint16(data + offset + 38);
+                width = readUint32(data + offset + 6);
+                height = readUint32(data + offset + 10);
                 return (data[offset + 40] & 0x7f) + 1;
             case 0xff52:  // COD
             case 0xff53:  // COC
@@ -168,7 +169,7 @@ Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(
                 }
                 else
                 {
-                    return DcmJp2kHelper::guessStreamBitness(data, fragmentLength, width, height, num_components);
+                    return DcmJp2kHelper::guessStreamBitness(data, fragmentLength, width, height, num_components, sgnd);
                 }
                 break;
         }
@@ -328,8 +329,11 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
     return 0;  // no SOF marker found
 }
 
-Uint8 SomiFrameAccess::scanJpegLSDataForBitDepth(
-    const Uint8* data, const Uint32 fragmentLength, int* width, int* height, [[maybe_unused]] int* num_components)
+Uint8 SomiFrameAccess::scanJpegLSDataForBitDepth(const Uint8* data,
+    const Uint32 fragmentLength,
+    unsigned int& width,
+    unsigned int& height,
+    [[maybe_unused]] unsigned int& num_components)
 {
     Uint32 offset = 0;
 
@@ -355,10 +359,8 @@ Uint8 SomiFrameAccess::scanJpegLSDataForBitDepth(
                 return 0;
             case 0xF7:
                 // start of frame
-                if (height)
-                    *height = readUint16(data + offset + 1);
-                if (width)
-                    *width = readUint16(data + offset + 3);
+                height = readUint16(data + offset + 1);
+                width = readUint16(data + offset + 3);
                 return data[offset];
                 break;
             case 0xFE:
@@ -890,17 +892,22 @@ Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumbe
     }
 
     Uint8 bits = 0;
+    unsigned int width;
+    unsigned int height;
+    unsigned int num_components;
+    bool sgnd;
+
     switch (trSyn)
     {
         case EXS_JPEGLSLossless:
         case EXS_JPEGLSLossy:
-            bits = scanJpegLSDataForBitDepth(data, (Uint32) size);
+            bits = scanJpegLSDataForBitDepth(data, (Uint32) size, width, height, num_components);
             break;
         case EXS_JPEG2000LosslessOnly:
         case EXS_JPEG2000:
         case EXS_JPEG2000MulticomponentLosslessOnly:
         case EXS_JPEG2000Multicomponent:
-            bits = scanJpeg2000DataForBitDepth(data, (Uint32) size);
+            bits = scanJpeg2000DataForBitDepth(data, (Uint32) size, width, height, num_components, sgnd);
             break;
         case EXS_JPEGProcess1:
         case EXS_JPEGProcess2_4:
