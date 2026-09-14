@@ -66,7 +66,8 @@ cmake --build . --config Release --parallel \$(nproc)
 
 ## 📄 Лицензирование / License
 
-Весь проект распространяется под лицензией **Apache License 2.0**. Для удобства навигации по коду информация разделена на два файла:
+Весь проект распространяется под лицензией **GNU Affero General Public License version 3**. Для удобства навигации по коду информация разделена на два файла:
 
-* [LICENSE](LICENSE) - Основной код и серверная часть (Apache 2.0).
-* [LICENSE-UI](LICENSE-UI) - Пользовательский интерфейс и внешние фронтенд-компоненты (Apache 2.0 + уведомления о встроенных библиотеках Bootstrap, jQuery, D3 и др.).
+* [LICENSE](LICENSE) - Основной код и серверная часть (GNU Affero General Public License version 3).
+* [LICENSE-UI](LICENSE-UI) - Пользовательский интерфейс и внешние фронтенд-компоненты (GNU Affero General Public License version 3 + 
+    уведомления о встроенных библиотеках Bootstrap, jQuery, D3 и др.).
