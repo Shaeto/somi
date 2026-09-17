@@ -74,7 +74,7 @@ else()
   message("ANTLR4_INCLUDE_DIRS = ${ANTLR4_INCLUDE_DIRS}")
 endif()
 
-find_package(Boost 1.81 REQUIRED COMPONENTS system thread chrono)
+find_package(Boost 1.81 REQUIRED CONFIG COMPONENTS system thread chrono)
 find_package(Threads REQUIRED)
 find_package(Lua REQUIRED)
 find_package(LibXml2 REQUIRED)
