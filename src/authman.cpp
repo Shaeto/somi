@@ -162,7 +162,7 @@ AuthorisationManager::~AuthorisationManager()
 std::string AuthorisationManager::make_token(unsigned int len)
 {
     std::string str;
-    somi::crypto::Random::generate_base64(len, str);
+    somi::crypto::Random::generate_base64u(len, str);
     return str;
 }
 
