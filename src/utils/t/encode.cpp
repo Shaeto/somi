@@ -21,6 +21,7 @@
 #include <somi/utils/encode.h>
 #include <somi/utils/decode.h>
 #include <string>
+#include <vector>
 
 NSTEST(base_encode)
 {
@@ -37,6 +38,56 @@ NSTEST(base_encode)
 
     NSCHECK(Base64Encode(s) == "Xy9JX1VIPXIydDJILFZOclNnYVhiWk9gampUSXpEbzphbEJqSXBnZnE/NT15bVQtWDVaNg==");
     NSCHECK(Base64Decode("Xy9JX1VIPXIydDJILFZOclNnYVhiWk9gampUSXpEbzphbEJqSXBnZnE/NT15bVQtWDVaNg==") == s);
+
+    return 0;
+}
+
+NSTEST(base64u_encode)
+{
+    struct Base64TestCase
+    {
+        std::string_view input;         // Исходная строка
+        std::string_view expected_u;    // Ожидаемый Base64 URL Safe (без padding)
+        std::string_view expected_std;  // Для сравнения: стандартный Base64 (с padding)
+    };
+
+    const std::vector<Base64TestCase> b64url_test_cases = { // === ГРУППА 1: Длина кратна 3 (Остаток 0) ===
+        // В этих случаях Base64 и Base64url полностью совпадают
+        { "", "", "" },
+        { "any", "YW55", "YW55" },
+        { "abcdef", "YWJjZGVm", "YWJjZGVm" },
+        { "Привет", "0J_RgNC40LLQtdGC", "0J_RgNC40LLQtdGC" },  // UTF-8 (12 байт)
+
+        // === ГРУППА 2: Остаток 1 байт (В стандартном Base64 было бы "==" в конце) ===
+        // В Base64url хвост "==" отбрасывается, строка короче на 2 символа
+        { "A", "QQ", "QQ==" },
+        { "abcd", "YWJjZA", "YWJjZA==" },
+        { "Hello", "SGVsbG8", "SGVsbG8==" },
+        { "{~}", "e359", "e359==" },
+
+        // === ГРУППА 3: Остаток 2 байта (В стандартном Base64 было бы "=" в конце) ===
+        // В Base64url хвост "=" отбрасывается, строка короче на 1 символ
+        { "AB", "QUI", "QUI=" },
+        { "abcde", "YWJjZGU", "YWJjZGU=" },
+        { "Hello!", "SGVsbG8h", "SGVsbG8h" },
+
+        // === ГРУППА 4: Тест на спецсимволы (бинарные данные / URL-опасные знаки) ===
+        // Показывает замену '+' на '-' и '/' на '_'
+        // Стандартный Base64 для этих байт дает ">>++//" или подобные сочетания
+        { "\xff\xff\xff\xff", "_____w", "/////w==" },
+        { "\x00\x00\x0c\xff\xff", "AAAAD__-", "AAAAD//+" },
+        { "\xFB\xFF\xBF", "----", "++++" }
+    };
+
+    for (const auto& [input, expected_u, expected_std] : b64url_test_cases)
+    {
+        std::size_t len_s = Base64EncodeGetLength(input.length());
+        std::size_t len_u = Base64UEncodeGetLength(input.length());
+
+        NSCHECK(len_s == len_u);
+        NSCHECK(Base64Encode(input) == expected_std);
+        NSCHECK(Base64UEncode(input) == expected_u);
+    }
 
     return 0;
 }

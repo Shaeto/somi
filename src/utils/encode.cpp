@@ -38,6 +38,10 @@ static DWORD BASE64_INPUT = 3;
 static DWORD BASE64_OUTPUT = 4;
 static LPCSTR BASE64_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/=";
 
+static DWORD BASE64U_INPUT = 3;
+static DWORD BASE64U_OUTPUT = 4;
+static LPCSTR BASE64U_TABLE = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
+
 static const char* c_pszErrorInvalidParameter = "Invalid parameter";
 
 #ifndef __max
@@ -334,4 +338,102 @@ std::string Base64Encode(std::string_view src)
 std::string Base64Encode(const std::vector<unsigned char>& src)
 {
     return Base64Encode(src.data(), src.size());
+}
+
+////////////////////////////////////////
+// URL Safe Base64 Encoding
+
+unsigned long Base64UEncodeGetLength(unsigned long size)
+{
+    return ((size * 4) + 2) / 3;
+}
+
+unsigned long Base64UEncode(void* dest, const void* src, unsigned long size)
+{
+    if (!dest || !src)
+        throw std::runtime_error(c_pszErrorInvalidParameter);
+
+    ///
+
+    LPCBYTE pSrc = reinterpret_cast<LPCBYTE>(src);
+    LPBYTE pDest = reinterpret_cast<LPBYTE>(dest);
+    DWORD dwSrcSize = size;
+    DWORD dwDestSize = 0;
+
+    while (dwSrcSize >= 1)
+    {
+        unsigned long dwBlockSize = __min(dwSrcSize, BASE64U_INPUT);
+
+        // Encode inputs...
+        BYTE n1, n2 = 0, n3 = 0, n4 = 0;
+        switch (dwBlockSize)
+        {
+            case 3:
+                n4 = (pSrc[2] & 0x3f);
+                n3 = ((pSrc[2] & 0xc0) >> 6);
+                [[fallthrough]];
+            case 2:
+                n3 |= ((pSrc[1] & 0x0f) << 2);
+                n2 = ((pSrc[1] & 0xf0) >> 4);
+                [[fallthrough]];
+            case 1:
+                n2 |= ((pSrc[0] & 0x03) << 4);
+                n1 = ((pSrc[0] & 0xfc) >> 2);
+                break;
+
+            default:
+                // not possible
+                n1 = 0;
+                break;
+        }
+        pSrc += dwBlockSize;
+        dwSrcSize -= dwBlockSize;
+
+        // Output...
+        switch (dwBlockSize)
+        {
+            case 1:
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n1]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n2]);
+                dwDestSize += 2;
+                break;
+            case 2:
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n1]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n2]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n3]);
+                dwDestSize += 3;
+                break;
+            case 3:
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n1]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n2]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n3]);
+                *pDest++ = static_cast<BYTE>(BASE64U_TABLE[n4]);
+                dwDestSize += BASE64U_OUTPUT;  // 4
+                break;
+
+            default:
+                break;
+        }
+    }
+
+    return dwDestSize;
+}
+
+std::string Base64UEncode(const void* src, unsigned long size)
+{
+    unsigned long rlen = Base64UEncodeGetLength(size);
+    std::string s(rlen, '\0');
+    rlen = Base64UEncode(s.data(), src, size);
+    s.resize(rlen);
+    return s;
+}
+
+std::string Base64UEncode(std::string_view src)
+{
+    return Base64UEncode(src.data(), src.size());
+}
+
+std::string Base64UEncode(const std::vector<unsigned char>& src)
+{
+    return Base64UEncode(src.data(), src.size());
 }
