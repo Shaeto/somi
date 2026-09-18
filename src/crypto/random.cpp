@@ -52,5 +52,28 @@ bool Random::generate_base64(unsigned int len, std::string& str) noexcept
     return true;
 }
 
+bool Random::generate_base64u(unsigned int len, std::string& str) noexcept
+{
+    if (len == 0)
+        return false;
+
+    try
+    {
+        std::vector<unsigned char> bytes(len);
+
+        int rc = RAND_bytes(bytes.data(), static_cast<int>(bytes.size()));
+
+        if (rc == 0)
+            return false;
+
+        str = Base64UEncode(bytes);
+    }
+    catch (...)
+    {
+        return false;
+    }
+    return true;
+}
+
 }  // namespace somi
 }  // namespace crypto

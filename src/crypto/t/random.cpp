@@ -26,7 +26,10 @@ NSTEST(SOMI_CRYPTO_RANDOM)
     std::string r;
 
     NSCHECK(somi::crypto::Random::generate_base64(128, r));
-    NSCHECK(r.size());
+    NSCHECK(r.size() == 172);
+
+    NSCHECK(somi::crypto::Random::generate_base64u(128, r));
+    NSCHECK(r.size() == 171);
 
     return 0;
 }
