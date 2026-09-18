@@ -21,6 +21,7 @@
 #include <somi/utils/encode.h>
 #include <somi/utils/decode.h>
 #include <string>
+#include <string_view>
 #include <vector>
 
 NSTEST(base_encode)
@@ -51,19 +52,21 @@ NSTEST(base64u_encode)
         std::string_view expected_std;  // Для сравнения: стандартный Base64 (с padding)
     };
 
+    using namespace std::literals::string_view_literals;
+
     const std::vector<Base64TestCase> b64url_test_cases = { // === ГРУППА 1: Длина кратна 3 (Остаток 0) ===
         // В этих случаях Base64 и Base64url полностью совпадают
         { "", "", "" },
         { "any", "YW55", "YW55" },
         { "abcdef", "YWJjZGVm", "YWJjZGVm" },
-        { "Привет", "0J_RgNC40LLQtdGC", "0J_RgNC40LLQtdGC" },  // UTF-8 (12 байт)
+        { "Привет", "0J_RgNC40LLQtdGC", "0J/RgNC40LLQtdGC" },  // UTF-8 (12 байт)
 
         // === ГРУППА 2: Остаток 1 байт (В стандартном Base64 было бы "==" в конце) ===
         // В Base64url хвост "==" отбрасывается, строка короче на 2 символа
         { "A", "QQ", "QQ==" },
         { "abcd", "YWJjZA", "YWJjZA==" },
-        { "Hello", "SGVsbG8", "SGVsbG8==" },
-        { "{~}", "e359", "e359==" },
+        { "Hello", "SGVsbG8", "SGVsbG8=" },
+        { "{~}", "e359", "e359" },
 
         // === ГРУППА 3: Остаток 2 байта (В стандартном Base64 было бы "=" в конце) ===
         // В Base64url хвост "=" отбрасывается, строка короче на 1 символ
@@ -74,9 +77,9 @@ NSTEST(base64u_encode)
         // === ГРУППА 4: Тест на спецсимволы (бинарные данные / URL-опасные знаки) ===
         // Показывает замену '+' на '-' и '/' на '_'
         // Стандартный Base64 для этих байт дает ">>++//" или подобные сочетания
-        { "\xff\xff\xff\xff", "_____w", "/////w==" },
-        { "\x00\x00\x0c\xff\xff", "AAAAD__-", "AAAAD//+" },
-        { "\xFB\xFF\xBF", "----", "++++" }
+        { "\xff\xff\xff\xff"sv, "_____w", "/////w==" },
+        { "\x00\x00\x0c\xff\xff"sv, "AAAM__8", "AAAM//8=" },
+        { "\xFB\xFF\xBF"sv, "-_-_", "+/+/" }
     };
 
     for (const auto& [input, expected_u, expected_std] : b64url_test_cases)
@@ -84,9 +87,12 @@ NSTEST(base64u_encode)
         std::size_t len_s = Base64EncodeGetLength(input.length());
         std::size_t len_u = Base64UEncodeGetLength(input.length());
 
-        NSCHECK(len_s == len_u);
-        NSCHECK(Base64Encode(input) == expected_std);
-        NSCHECK(Base64UEncode(input) == expected_u);
+        NSCHECK(len_s == expected_std.length());
+        NSCHECK(len_u == expected_u.length());
+        auto real_u = Base64UEncode(input);
+        NSCHECK(real_u == expected_u);
+        auto real_std = Base64Encode(input);
+        NSCHECK(real_std == expected_std);
     }
 
     return 0;
