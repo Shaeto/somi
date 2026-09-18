@@ -78,7 +78,7 @@ class SomiStudyTable extends SomiUIDataTable {
                 StudyInstanceUID = data["0020000D"].Value[0];
               }
               if (StudyInstanceUID !== undefined && StudyInstanceUID.length) {
-                const storage_rs_path = somi.url.dicomrs(this.storage);
+                const storage_rs_path = new URL(somi.url.dicomrs(this.storage), somi.url.base_url);
                 let weasis_cmd =
                   '$dicom:rs --url="' + storage_rs_path + '" --request="studyUID=' + StudyInstanceUID + '"';
 
