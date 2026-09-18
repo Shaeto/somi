@@ -3,41 +3,18 @@ package SOMI::Utils::Interface;
 use strict;
 use warnings;
 
-use SOMI::Utils::Execute;
+use IO::Interface::Simple;
 
 sub list_network_interfaces {
-    my ( $child_exit_status, $stdout_output, $stderr_output ) =
-      SOMI::Utils::Execute::run( [ '/bin/sh', '-c', 'LANG=C /sbin/ip addr' ] );
-    my $out = `LANG=C /sbin/ip addr`;
-    return [ 500, "Can't get the output of /sbin/ip addr: $stderr_output (exit=$child_exit_status)" ]
-      unless $child_exit_status == 0;
-    my @ifaces_txt = $out =~ /^\d: (.+?)(?=\z|^\d+:)/gms;
-    return [ 500, "Can't find any interface from output of /sbin/ip addr, not even lo!" ]
-      unless @ifaces_txt;
+    my @interfaces = IO::Interface::Simple->interfaces;
+
     my @ifaces;
-    my $i = 0;
-    for (@ifaces_txt) {
-        $i++;
-        if (/\A(lo):/) {
-            push @ifaces, { dev => $1, mac => '', addr => '' };
+    for my $if (@interfaces) {
+        if ( $if->is_loopback ) {
+            push @ifaces, { dev => $if->name, mac => '', addr => '' };
+            next;
         }
-        else {
-            my $iface = {};
-            s!\A(\S+):!! or do {
-                next;
-            };
-            $iface->{dev} = $1;
-            m!^\s*inet (\S+?)(?:/\d+)?\s+.*scope\s+(?:global|link)!ms and do {
-                $iface->{addr} = $1;
-            };
-            m!^\s*inet6 (\S+?)(?:/\d+)?\s+.*scope\s+(?:global|link)!ms and do {
-                $iface->{addr6} = $1;
-            };
-            m!^\s*link/ether (\S+)!m and do {
-                $iface->{mac} = $1;
-            };
-            push @ifaces, $iface;
-        }
+        push @ifaces, { dev => $if->name, mac => $if->hwaddr, addr => $if->address };
     }
     [ 200, "OK", \@ifaces ];
 }
