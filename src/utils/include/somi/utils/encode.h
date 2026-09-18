@@ -46,4 +46,11 @@ std::string Base64Encode(const void* src, unsigned long size);
 std::string Base64Encode(std::string_view src);
 std::string Base64Encode(const std::vector<unsigned char>& src);
 
+// URL-Safe Base64 Encoding
+unsigned long Base64UEncodeGetLength(unsigned long size);
+unsigned long Base64UEncode(void* dest, const void* src, unsigned long size);
+std::string Base64UEncode(const void* src, unsigned long size);
+std::string Base64UEncode(std::string_view src);
+std::string Base64UEncode(const std::vector<unsigned char>& src);
+
 #endif  // NSSOMI_ENCODE_H

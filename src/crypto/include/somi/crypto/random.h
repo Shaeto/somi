@@ -36,6 +36,9 @@ class Random
 public:
     // генерирует len байт случайных данных и возвращает в виде base64 строки
     static bool generate_base64(unsigned int len, std::string& str) noexcept;
+
+    // генерирует len байт случайных данных и возвращает в виде URL-безопасной base64 строки
+    static bool generate_base64u(unsigned int len, std::string& str) noexcept;
 };
 
 }  // namespace crypto
