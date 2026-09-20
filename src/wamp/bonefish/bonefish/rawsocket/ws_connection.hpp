@@ -139,6 +139,7 @@ inline void ws_connection<T>::async_ws_accept()
             {
                 res.result(boost::beast::http::status::bad_request);
                 res.body() = "Unsupported WebSocket Subprotocol";
+                res.prepare_payload();
             }
         }
     };
@@ -202,6 +203,7 @@ inline void ws_connection<T>::async_ws_handshake()
                     }
                 }
             }
+
             shared_self->async_ws_accept();
         }
     };
