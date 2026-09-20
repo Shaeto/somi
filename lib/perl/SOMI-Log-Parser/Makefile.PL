@@ -44,7 +44,7 @@ WriteMakefile(
     XSPROTOARG        => '-prototypes',
     XSOPT             => '-C++ -hiertype',
     TYPEMAPS          => ['perlobject.map'],
-    OPTIMIZE	      => $debug ? '-g' : '-march=core2 -funroll-loops -O3',
+    OPTIMIZE	      => '-g',
     INSTALLDIRS       => 'vendor',
     MAN3PODS          => { },
 );

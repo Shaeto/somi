@@ -1,11 +1,9 @@
-string(APPEND SOMI_IPC_CXX_FLAGS ${CMAKE_CXX_FLAGS} " -I${LIBXML2_INCLUDE_DIRS}")
-
 add_custom_command(
   OUTPUT ${CMAKE_CURRENT_SOURCE_DIR}/blib/arch/auto/SOMI/Log/Parser/Parser.so
   BYPRODUCTS ${CMAKE_CURRENT_SOURCE_DIR}/Makefile
   COMMAND /usr/bin/perl Makefile.PL
     -current_source_dir=${CMAKE_CURRENT_SOURCE_DIR} -current_binary_dir=${CMAKE_CURRENT_BINARY_DIR}
-    -top_source_dir="${CMAKE_SOURCE_DIR}" -top_binary_dir="${CMAKE_BINARY_DIR}" -cxxflags=${SOMI_IPC_CXX_FLAGS}
+    -top_source_dir="${CMAKE_SOURCE_DIR}" -top_binary_dir="${CMAKE_BINARY_DIR}" -cxxflags=${CMAKE_CXX_FLAGS}
   COMMAND make
   DEPENDS Makefile.PL
   WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR}
