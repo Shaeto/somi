@@ -286,6 +286,7 @@
         somi.properties.table("<%= $table_id %>").subscribe({
           onvalue: (data) => { this.loadTableData(data); },
           onset: (data) => { this.setTableRow(data); },
+          onupdate: (data) => { this.setTableRow(data); },
           onerror: (error) => { if (error.status === 401) somi.logout(); }
         });
       }
