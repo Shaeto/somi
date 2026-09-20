@@ -15,17 +15,6 @@ while getopts "d:" arg; do
   esac
 done
 
-if ! pg_isready > /dev/null ; then
-  systemctl enable postgresql.service
-  systemctl start postgresql.service
-  sleep 10
-fi
-
-if ! pg_isready > /dev/null ; then
-  echo "PostgreSQL server is down !!!"
-  exit 255
-fi
-
 # get current schema version
 if [ -z "$SOMI_CYGWIN" ]; then
   VERSION=$(su -s /bin/sh somi -c "psql $DATABASE -A -t -c \"select value from config where name='version'\"")
