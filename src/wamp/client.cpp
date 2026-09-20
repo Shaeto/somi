@@ -174,7 +174,7 @@ void client::publishing()
             auto weak_self = weak_from_this();
             m_session->publish(make_topic(msg.topic), arguments)
                 .then(
-                    [this, weak_self, &urn](boost::future<void> f)
+                    [this, weak_self, urn](boost::future<void> f)
                     {
                         auto shared_self = weak_self.lock();
                         try
