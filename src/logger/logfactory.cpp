@@ -190,20 +190,15 @@ static void fnLogConsole(const char* file, int line, const char* fmt, ...)
     }
 
     char buf[65535];
+    int num_printf_chars = std::vsnprintf(buf, sizeof(buf), fmt, args);
 
-#ifdef HAVE_VSNPRINTF
-#ifdef HAVE_PROTOTYPE_STD__VSNPRINTF
-    int num_printf_chars = std::vsnprintf(buf, sizeof(buf) - 1, fmt, args);  // vsnprintf is better but not available everywhere
-#else
-    int num_printf_chars = vsnprintf(buf, sizeof(buf) - 1, fmt, args);  // vsnprintf is better but not available everywhere
-#endif
-#else
-#error Need vsnprintf to compile this code
-#endif
-
-    auto& ostr = ofConsole.lockCout();
-    ostr << timestamp << ", Level: INFO, " << std::string_view(buf, num_printf_chars) << std::endl;
-    ofConsole.unlockCout();
+    if (num_printf_chars > 0)
+    {
+        auto& ostr = ofConsole.lockCout();
+        ostr << timestamp << ", Level: INFO, "
+             << std::string_view(buf, std::min(static_cast<size_t>(num_printf_chars), sizeof(buf) - 1)) << std::endl;
+        ofConsole.unlockCout();
+    }
 
     va_end(args);
 }
@@ -1267,20 +1262,15 @@ bool SomiLogStorage::writeVAMessage(enum_somiLogLevel level,
 #endif
         {
             char buf[65535];
-#ifdef HAVE_VSNPRINTF
-#ifdef HAVE_PROTOTYPE_STD__VSNPRINTF
-            int num_printf_chars
-                = std::vsnprintf(buf, sizeof(buf) - 1, format, argptr);  // vsnprintf is better but not available everywhere
-#else
-            int num_printf_chars
-                = vsnprintf(buf, sizeof(buf) - 1, format, argptr);  // vsnprintf is better but not available everywhere
-#endif
-#else
-#error Need vsnprintf to compile this code
-#endif
+            int num_printf_chars = std::vsnprintf(buf, sizeof(buf), format, argptr);
             if (num_printf_chars >= 0)
             {
-                writeMessage(str, metainfo, std::string_view(buf, num_printf_chars), 0, fileName, lineNo);
+                writeMessage(str,
+                    metainfo,
+                    std::string_view{ buf, std::min(static_cast<size_t>(num_printf_chars), sizeof(buf) - 1) },
+                    0,
+                    fileName,
+                    lineNo);
             }
         }
 

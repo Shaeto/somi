@@ -99,17 +99,13 @@ static std::string deFormatStr(size_t max_size, const char* fmt, ...)
     va_start(ap, fmt);
 
     int res_size = 0;
-#ifdef _MSC_VER
-    res_size = _vsnprintf(buffer, max_size - 1, fmt, ap);
-#else
-    res_size = vsnprintf(buffer, max_size, fmt, ap);
-#endif
+    res_size = std::vsnprintf(buffer, max_size, fmt, ap);
     va_end(ap);
 
     if (res_size <= 0)
         return str;
 
-    str.assign(buffer, res_size);
+    str.assign(buffer, std::min(static_cast<size_t>(res_size), max_size - 1));
 
     return str;
 }

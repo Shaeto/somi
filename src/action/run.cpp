@@ -31,6 +31,7 @@
 #include <somi/data/keyvalues.h>
 #include <somi/data/sequence.h>
 #include <dcmtk/ofstd/ofconapp.h>
+#include "dcmtk/dcmdata/cmdlnarg.h" /* for prepareCmdLineArgs */
 #include <dcmtk/oflog/oflog.h>
 #include <dcmtk/oflog/logmacro.h>
 #include <dcmtk/ofstd/ofcmdln.h>
@@ -79,6 +80,7 @@ int main(int argc, char* argv[])
     OFCommandLine cmd;
 
     cmd.setParamColumn(LONGCOL + SHORTCOL + 4);
+    cmd.addParam("scnfile-in", "Action scenario file to be evaluated", OFCmdParam::PM_MultiOptional);
     // cmd.addParam("action", "File path to action scenario");
     // cmd.addParam("context", "File path to action context");
 
@@ -86,12 +88,12 @@ int main(int argc, char* argv[])
     cmd.addGroup("general options:", LONGCOL, SHORTCOL + 2);
     cmd.addOption("--help", "-h", "print this help text and exit", OFCommandLine::AF_Exclusive);
     cmd.addOption("--version", "print version information and exit", OFCommandLine::AF_Exclusive);
-    cmd.addOption("--work-dir", "-wd", "application working directory (by default = .)");
+    cmd.addOption("--work-dir", "-wd", 1, "[d]irectory: string (default: \".\")", "application working directory");
     OFLog::addOptions(cmd);
 
     cmd.addGroup("input options:");
     cmd.addSubGroup("input files:");
-    cmd.addOption("--read-context", "-rc", "file path to read input context");
+    cmd.addOption("--read-context", "-rc", 1, "[f]ile path", "file path to read input context");
     cmd.addSubGroup("input documents:");
     cmd.addOption("--input-dicom",
         "-di",
@@ -117,6 +119,7 @@ int main(int argc, char* argv[])
     cmd.addOption("--output-compact", "+oc", "use compact formatting (no indentations)");
 
     /* evaluate command line */
+    prepareCmdLineArgs(argc, argv, NSSOMI_CONSOLE_APPLICATION);
     if (app.parseCommandLine(cmd, argc, argv))
     {
         /* check exclusive options first */
@@ -204,6 +207,8 @@ int main(int argc, char* argv[])
             }
         } while (cmd.gotoNextOption());
     }
+
+    int paramCount = cmd.getParamCount();
 
     /* print resource identifier */
     OFLOG_DEBUG(appLogger, rcsid << OFendl);
@@ -296,14 +301,40 @@ int main(int argc, char* argv[])
 
     std::unique_ptr<std::string> scn_text;
 
-    try
+    if (paramCount)
     {
-        scn_text = std::make_unique<std::string>((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+        // указан файл для чтения сценария
+        const char* paramScnFileName = NULL;
+
+        cmd.getParam(paramCount, paramScnFileName);
+        try
+        {
+            std::ifstream file(paramScnFileName, std::ios::in);
+            if (!file)
+            {
+                throw std::runtime_error("Unable to open file");
+            }
+            scn_text = std::make_unique<std::string>((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
+        }
+        catch (const std::exception& ex)
+        {
+            OFLOG_ERROR(appLogger, "Failed to read scenario from file [" << paramScnFileName << "]: " << ex.what());
+            return -1;
+        }
     }
-    catch (const std::exception& ex)
+    else
     {
-        OFLOG_ERROR(appLogger, "Failed to read scenario from stdin: " << ex.what());
-        return -1;
+        // читаем текст сценария из стандартного входного потока
+        try
+        {
+            scn_text
+                = std::make_unique<std::string>((std::istreambuf_iterator<char>(std::cin)), std::istreambuf_iterator<char>());
+        }
+        catch (const std::exception& ex)
+        {
+            OFLOG_ERROR(appLogger, "Failed to read scenario from stdin: " << ex.what());
+            return -1;
+        }
     }
 
     if (scn_text == nullptr)

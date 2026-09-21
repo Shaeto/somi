@@ -203,7 +203,9 @@ bool Manager::findEntry(const somi::net::Address& caller,
                         std::string(somi::props::AutomationEntry::Trigger_to_string_view(eventID)).c_str());
                     return true;
                 }
-                if (!e.srcAddress.matches(callerAnyPort))
+                // если в правиле задана маска адреса источника - пытаемся проверить
+                // если не задано - считаем за совпадение
+                if (e.srcAddress.defined() && !e.srcAddress.matches(callerAnyPort))
                 {
                     // нужно обработать вариант когда в правилах задано имя хоста вместо TCP адреса
                     if (e.srcAddress.host().typeof() == somi::net::Host::Type::hostname)
@@ -249,7 +251,9 @@ bool Manager::findEntry(const somi::net::Address& caller,
                         return true;
                     }
                 }
-                if (!e.localAddress.matches(callee))
+                // если в правиле задана маска адреса локального сервиса - пытаемся проверить
+                // если не задано - считаем за совпадение
+                if (e.localAddress.defined() && !e.localAddress.matches(callee))
                 {
                     _somiVLOG_DEBUG("Skipping record %s due to a callee address mismatch [%s !~ %s]",
                         std::to_string(idx).c_str(),
@@ -438,8 +442,11 @@ OFCondition Manager::allocScenario(const somi::net::Address& caller,
             }
 
             somi::condition::Context context(&data, event_time, event_horizon, this, somi::lua::getFactory());
+
             // это очень объемное сообщение, нужно добавлять уровень TRACE
-            _somiVLLOG_DEBUG(ext, "Condition context: %s", context.toString(true).c_str());
+            // сообщение точно будет содержать PHI!
+            // _somiVLLOG_DEBUG(ext, "Condition context: %s", context.toString(true).c_str());
+
             OFCondition rc = scn_->condition->solve(context, timeUntilTruth);
             if (rc.bad())
             {

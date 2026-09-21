@@ -2012,7 +2012,7 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
                     + "' in the context");
         }
 
