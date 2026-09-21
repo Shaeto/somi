@@ -51,12 +51,7 @@ std::string& format(std::string& str, size_t size, const char* fmt, ...)
 
     va_list ap;
     va_start(ap, fmt);
-
-#ifdef _MSC_VER
-    int res_size = _vsnprintf(str.data(), size, fmt, ap);
-#else
-    int res_size = vsnprintf(str.data(), size, fmt, ap);
-#endif
+    int res_size = std::vsnprintf(str.data(), str.capacity(), fmt, ap);
     va_end(ap);
 
     if (res_size <= 0)
@@ -64,7 +59,7 @@ std::string& format(std::string& str, size_t size, const char* fmt, ...)
         str.clear();
     }
     else
-        str.resize(static_cast<size_t>(res_size));
+        str.resize(std::min(static_cast<size_t>(res_size), str.capacity() - 1));
 
     return str;
 }

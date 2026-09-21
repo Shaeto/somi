@@ -904,9 +904,7 @@ int slprintf(char* buffer, size_t count, const char* fmt, ...)
     int ret;
 
     va_start(ap, fmt);
-    ret = _vsnprintf(buffer, count - 1, fmt, ap);
-    if (ret < 0)
-        buffer[count - 1] = '\0';
+    ret = std::vsnprintf(buffer, count, fmt, ap);
     va_end(ap);
     return ret;
 }
