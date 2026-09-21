@@ -1313,6 +1313,7 @@ sub draw_select_automation_trigger {
     return $self->_draw_select(
         $page,
         [
+            'urn:somi:dicom:storage:object'                  => '{=!Storage adds a DICOM object!=}',
             'urn:somi:dicom:net:scp:cstore:object'           => '{=!DICOM SCP C-STORE object!=}',
             'urn:somi:dicom:net:scu:cstore:object'           => '{=!DICOM SCU C-STORE object!=}',
             'urn:somi:dicom:net:scp:cfind:request'           => '{=!DICOM SCP C-FIND request!=}',
