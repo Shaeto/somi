@@ -20,10 +20,8 @@ somiaction
     | OPCREATE object ASSIGN contextdoc            #CreateObjectAction
     | OPMODIFY object ASSIGN contextdoc            #ModifyObjectAction
     | OPREMOVE object                              #RemoveObjectAction
-    | OPCREATE contextdoc ASSIGN expression        #CreateExprContextDocAction
-    | OPSET contextdoc ASSIGN expression           #SetExprContextDocAction
-    | OPCREATE contextdoc ASSIGN contextdoc        #CreateContextDocAction
-    | OPSET contextdoc ASSIGN contextdoc           #SetContextDocAction
+    | OPCREATE contextdoc ASSIGN expression        #CreateContextDocAction
+    | OPSET contextdoc ASSIGN expression           #SetContextDocAction
     | OPREMOVE contextdoc                          #RemoveContextDocAction
     | script                                       #ScriptAction
     | COMMENT                                      #CommentAction
@@ -49,6 +47,7 @@ expression
     | seqsource                                   #ExpressionAutoSequence
     | func                                        #ExpressionFunction
     | script                                      #ExpressionScript
+    | contextdoc                                  #ExpressionContextDocument
     | STRING                                      #ExpressionString
     | DEC_NUMBER                                  #ExpressionDecimalNumber
     | HEX_NUMBER                                  #ExpressionHexNumber

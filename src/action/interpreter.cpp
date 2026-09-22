@@ -70,6 +70,19 @@ static std::string trim_quotes(std::string str)
     return str;
 }
 
+enum class ExpressionType : uint8_t
+{
+    null,
+    string,
+    integer,
+    number,
+    dicom,
+    hl7,
+    script,
+    function,
+    document
+};
+
 class Expression
 {
 public:
@@ -79,6 +92,12 @@ public:
 
     Expression(size_t lineno) : m_line_number(lineno)
     {
+    }
+
+    // тип выражения, для уточнения вариантов обработки
+    virtual ExpressionType typeOf() const
+    {
+        return ExpressionType::null;
     }
 
     virtual std::unique_ptr<Expression> clone() const
@@ -212,6 +231,11 @@ public:
     {
     }
 
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::string;
+    }
+
     OFCondition asString(std::string& r, const Context& ctx) const override
     {
         if (m_cached)
@@ -252,6 +276,11 @@ public:
 
     ExpressionString(ExpressionString&& that) = default;
 
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::string;
+    }
+
     std::unique_ptr<Expression> clone() const override
     {
         return std::make_unique<ExpressionString>(*this);
@@ -281,6 +310,11 @@ public:
     std::unique_ptr<Expression> clone() const override
     {
         return std::make_unique<ExpressionInteger>(*this);
+    }
+
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::integer;
     }
 
     OFCondition asString(std::string& r, [[maybe_unused]] const Context& ctx) const override
@@ -328,6 +362,11 @@ public:
     }
 
     ExpressionFunction(ExpressionFunction&& that) = default;
+
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::function;
+    }
 
     std::unique_ptr<Expression> clone() const override
     {
@@ -645,6 +684,11 @@ public:
 
     ExpressionScript(ExpressionScript&& that) = default;
 
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::script;
+    }
+
     std::unique_ptr<Expression> clone() const override
     {
         return std::make_unique<ExpressionScript>(*this);
@@ -700,6 +744,47 @@ private:
     std::string m_script;
 };
 
+class ExpressionContextDocument : public Expression
+{
+public:
+    ExpressionContextDocument(size_t lineno, std::string doc_name) : Expression(lineno), m_doc_name(doc_name)
+    {
+    }
+
+    ExpressionContextDocument(const ExpressionContextDocument& that) = default;
+
+    ExpressionContextDocument(ExpressionContextDocument&& that) = default;
+
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::document;
+    }
+
+    const std::string& get_docname() const
+    {
+        return m_doc_name;
+    }
+
+    std::unique_ptr<Expression> clone() const override
+    {
+        return std::make_unique<ExpressionContextDocument>(*this);
+    }
+
+    bool requireContext() const override
+    {
+        return true;
+    }
+
+    OFCondition asString(std::string& r, const Context& ctx) const override
+    {
+        return ctx.cdata().getAsString(m_doc_name, 0, r);
+    }
+
+protected:
+private:
+    std::string m_doc_name;
+};
+
 class ExpressionDicomField : public Expression
 {
 public:
@@ -746,6 +831,11 @@ public:
     }
 
     ExpressionDicomField(ExpressionDicomField&& that) = default;
+
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::dicom;
+    }
 
     std::unique_ptr<Expression> clone() const override
     {
@@ -974,6 +1064,11 @@ public:
             m_def_value = that.m_def_value->clone();
     }
 
+    ExpressionType typeOf() const override
+    {
+        return ExpressionType::hl7;
+    }
+
     std::unique_ptr<Expression> clone() const override
     {
         return std::make_unique<ExpressionHL7Field>(*this);
@@ -1058,7 +1153,10 @@ public:
     {
     }
 
-    ExpressionKeyValue(const ExpressionKeyValue& that) : Expression(that), m_key_name(that.m_key_name->clone()), m_lifetime(that.m_lifetime)
+    ExpressionKeyValue(const ExpressionKeyValue& that)
+    : Expression(that)
+    , m_key_name(that.m_key_name->clone())
+    , m_lifetime(that.m_lifetime)
     {
         if (that.m_def_value)
             m_def_value = that.m_def_value->clone();
@@ -1224,7 +1322,10 @@ public:
 
     ExpressionConcat(ExpressionConcat&& that) = default;
 
-    ExpressionConcat(const ExpressionConcat& that) : Expression(that), m_left(that.m_left->clone()), m_right(that.m_right->clone())
+    ExpressionConcat(const ExpressionConcat& that)
+    : Expression(that)
+    , m_left(that.m_left->clone())
+    , m_right(that.m_right->clone())
     {
     }
 
@@ -2735,29 +2836,66 @@ private:
     std::string m_doc_name;
 };
 
-class ActionContextDocCreateFromExpr : public ActionContextDoc
+class ActionContextDocCreate : public ActionContextDoc
 {
 public:
-    ActionContextDocCreateFromExpr(size_t lineno, std::string doc_name, std::unique_ptr<Expression> value)
+    ActionContextDocCreate(size_t lineno, std::string doc_name, std::unique_ptr<Expression> expr)
     : ActionContextDoc(lineno, doc_name)
-    , m_value(std::move(value))
+    , m_expr(std::move(expr))
     {
     }
 
-    ActionContextDocCreateFromExpr(ActionContextDocCreateFromExpr&&) = default;
+    ActionContextDocCreate(ActionContextDocCreate&&) = default;
 
-    ActionContextDocCreateFromExpr(const ActionContextDocCreateFromExpr&) = default;
+    ActionContextDocCreate(const ActionContextDocCreate& that) : ActionContextDoc(that)
+    {
+        if (that.m_expr != nullptr)
+        {
+            m_expr = that.m_expr->clone();
+        }
+    }
 
     std::unique_ptr<Action> clone() const override
     {
-        return std::make_unique<ActionContextDocCreateFromExpr>(*this);
+        return std::make_unique<ActionContextDocCreate>(*this);
     }
 
     OFCondition execute(Context& ctx) const override
     {
+        if (m_expr == nullptr)
+            return condition(EC_IllegalParameter);
+
+        // параметр указывает на документ контекста ?
+        if (m_expr->typeOf() == ExpressionType::document)
+        {
+            // можем так сделать потому что проверили через typeOf
+            // rtti для бедных
+            std::string doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
+
+            somi::data::AutomationContainer::DataType doc;
+            OFCondition cond = ctx.data().clone(doc, doc_name_src, 0);
+            if (cond.bad())
+                return cond;
+
+            if (ctx.data().size(get_docname()))
+            {
+// пока в случае существования целевого документа ничего не делаем и ошибку не производим
+#if 0
+            return makeOFCondition(OFM_somitran,
+                EAction_ActionFailed,
+                OF_error,
+                (std::string("CREATE CONTEXT DOCUMENT, target doc '") + get_docname() + "' already exists: " + cond.text()).c_str());
+//            return ctx.data().replace(std::move(doc), get_docname(), 0);
+#else
+                return EC_Normal;
+#endif
+            }
+            return ctx.data().insert(std::move(doc), get_docname(), 0);
+        }
+
         std::string value;
 
-        OFCondition cond = m_value.asString(value, ctx);
+        OFCondition cond = m_expr->asString(value, ctx);
         if (cond.bad())
             return makeOFCondition(OFM_somitran,
                 EAction_IllegalParameter,
@@ -2783,32 +2921,67 @@ public:
 
 protected:
 private:
-    CachedStringExpression m_value;
+    std::unique_ptr<Expression> m_expr;
 };
 
-class ActionContextDocSetFromExpr : public ActionContextDoc
+class ActionContextDocSet : public ActionContextDoc
 {
 public:
-    ActionContextDocSetFromExpr(size_t lineno, std::string doc_name, std::unique_ptr<Expression> value)
+    ActionContextDocSet(size_t lineno, std::string doc_name, std::unique_ptr<Expression> expr)
     : ActionContextDoc(lineno, doc_name)
-    , m_value(std::move(value))
+    , m_expr(std::move(expr))
     {
     }
 
-    ActionContextDocSetFromExpr(ActionContextDocSetFromExpr&&) = default;
+    ActionContextDocSet(ActionContextDocSet&&) = default;
 
-    ActionContextDocSetFromExpr(const ActionContextDocSetFromExpr&) = default;
+    ActionContextDocSet(const ActionContextDocSet& that) : ActionContextDoc(that)
+    {
+        if (that.m_expr != nullptr)
+        {
+            m_expr = that.m_expr->clone();
+        }
+    }
 
     std::unique_ptr<Action> clone() const override
     {
-        return std::make_unique<ActionContextDocSetFromExpr>(*this);
+        return std::make_unique<ActionContextDocSet>(*this);
     }
 
     OFCondition execute(Context& ctx) const override
     {
+        if (m_expr == nullptr)
+            return condition(EC_IllegalParameter);
+
+        // параметр указывает на документ контекста ?
+        if (m_expr->typeOf() == ExpressionType::document)
+        {
+            // можем так сделать потому что проверили через typeOf
+            // rtti для бедных
+            std::string doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
+
+            somi::data::AutomationContainer::DataType doc;
+            OFCondition cond = ctx.data().clone(doc, doc_name_src, 0);
+            if (cond.bad())
+                return cond;
+
+            if (ctx.data().size(get_docname()))
+            {
+                //            return ctx.data().replace(std::move(doc), get_docname(), 0);
+                return makeOFCondition(OFM_somitran,
+                    EAction_ActionFailed,
+                    OF_error,
+                    (std::string("CREATE CONTEXT DOCUMENT, target doc '") + get_docname() + "' already exists: " + cond.text())
+                        .c_str());
+            }
+
+            return ctx.data().insert(std::move(doc), get_docname(), 0);
+        }
+
+        // работаем как со строковым выражением
         std::string value;
 
-        OFCondition cond = m_value.asString(value, ctx);
+        OFCondition cond = m_expr->asString(value, ctx);
         if (cond.bad())
             return makeOFCondition(OFM_somitran,
                 EAction_IllegalParameter,
@@ -2826,97 +2999,7 @@ public:
 
 protected:
 private:
-    CachedStringExpression m_value;
-};
-
-class ActionContextDocCreate : public ActionContextDoc
-{
-public:
-    ActionContextDocCreate(size_t lineno, std::string doc_name_dst, std::string doc_name_src)
-    : ActionContextDoc(lineno, doc_name_dst)
-    , m_doc_name_src(doc_name_src)
-    {
-    }
-
-    ActionContextDocCreate(ActionContextDocCreate&&) = default;
-
-    ActionContextDocCreate(const ActionContextDocCreate&) = default;
-
-    std::unique_ptr<Action> clone() const override
-    {
-        return std::make_unique<ActionContextDocCreate>(*this);
-    }
-
-    OFCondition execute(Context& ctx) const override
-    {
-        somi::data::AutomationContainer::DataType doc;
-        OFCondition cond = ctx.data().clone(doc, m_doc_name_src, 0);
-        if (cond.bad())
-            return cond;
-
-        if (ctx.data().size(get_docname()))
-        {
-// пока в случае существования целевого документа ничего не делаем и ошибку не производим
-#if 0
-            return makeOFCondition(OFM_somitran,
-                EAction_ActionFailed,
-                OF_error,
-                (std::string("CREATE CONTEXT DOCUMENT, target doc '") + get_docname() + "' already exists: " + cond.text()).c_str());
-//            return ctx.data().replace(std::move(doc), get_docname(), 0);
-#else
-            return EC_Normal;
-#endif
-        }
-
-        return ctx.data().insert(std::move(doc), get_docname(), 0);
-    }
-
-protected:
-private:
-    std::string m_doc_name_src;
-};
-
-class ActionContextDocSet : public ActionContextDoc
-{
-public:
-    ActionContextDocSet(size_t lineno, std::string doc_name_dst, std::string doc_name_src)
-    : ActionContextDoc(lineno, doc_name_dst)
-    , m_doc_name_src(doc_name_src)
-    {
-    }
-
-    ActionContextDocSet(ActionContextDocSet&&) = default;
-
-    ActionContextDocSet(const ActionContextDocSet&) = default;
-
-    std::unique_ptr<Action> clone() const override
-    {
-        return std::make_unique<ActionContextDocSet>(*this);
-    }
-
-    OFCondition execute(Context& ctx) const override
-    {
-        somi::data::AutomationContainer::DataType doc;
-        OFCondition cond = ctx.data().clone(doc, m_doc_name_src, 0);
-        if (cond.bad())
-            return cond;
-
-        if (ctx.data().size(get_docname()))
-        {
-            //            return ctx.data().replace(std::move(doc), get_docname(), 0);
-            return makeOFCondition(OFM_somitran,
-                EAction_ActionFailed,
-                OF_error,
-                (std::string("CREATE CONTEXT DOCUMENT, target doc '") + get_docname() + "' already exists: " + cond.text())
-                    .c_str());
-        }
-
-        return ctx.data().insert(std::move(doc), get_docname(), 0);
-    }
-
-protected:
-private:
-    std::string m_doc_name_src;
+    std::unique_ptr<Expression> m_expr;
 };
 
 class ActionContextDocRemove : public ActionContextDoc
@@ -3159,6 +3242,15 @@ protected:
         expressions_.emplace(new ExpressionScript(ctx->getStart()->getLine(), script));
     }
 
+    void exitExpressionContextDocument(actionParser::ExpressionContextDocumentContext* ctx) override
+    {
+        // выражение получаемое на основе документа или сам документ
+
+        std::string doc_name = trim_quotes(ctx->contextdoc()->docname()->getText());
+
+        expressions_.emplace(new ExpressionContextDocument(ctx->getStart()->getLine(), doc_name));
+    }
+
     void exitExpressionRegularExpression(actionParser::ExpressionRegularExpressionContext* ctx) override
     {
         // выражение вычисляемое применением правила замены регулярного выражения к выражению на стеке
@@ -3265,40 +3357,24 @@ protected:
         }
     }
 
-    void exitCreateExprContextDocAction(actionParser::CreateExprContextDocActionContext* ctx) override
-    {
-        std::string doc_name = trim_quotes(ctx->contextdoc()->docname()->getText());
-
-        auto value = std::move(expressions_.top());
-        expressions_.pop();
-
-        actions_.emplace_back(new ActionContextDocCreateFromExpr(ctx->getStart()->getLine(), doc_name, std::move(value)));
-    }
-
-    void exitSetExprContextDocAction(actionParser::SetExprContextDocActionContext* ctx) override
-    {
-        std::string doc_name = trim_quotes(ctx->contextdoc()->docname()->getText());
-
-        auto value = std::move(expressions_.top());
-        expressions_.pop();
-
-        actions_.emplace_back(new ActionContextDocSetFromExpr(ctx->getStart()->getLine(), doc_name, std::move(value)));
-    }
-
     void exitCreateContextDocAction(actionParser::CreateContextDocActionContext* ctx) override
     {
-        std::string doc1_name = trim_quotes(ctx->contextdoc(0)->docname()->getText());
-        std::string doc2_name = trim_quotes(ctx->contextdoc(1)->docname()->getText());
+        std::string doc_name = trim_quotes(ctx->contextdoc()->docname()->getText());
 
-        actions_.emplace_back(new ActionContextDocCreate(ctx->getStart()->getLine(), doc1_name, doc2_name));
+        auto value = std::move(expressions_.top());
+        expressions_.pop();
+
+        actions_.emplace_back(new ActionContextDocCreate(ctx->getStart()->getLine(), doc_name, std::move(value)));
     }
 
     void exitSetContextDocAction(actionParser::SetContextDocActionContext* ctx) override
     {
-        std::string doc1_name = trim_quotes(ctx->contextdoc(0)->docname()->getText());
-        std::string doc2_name = trim_quotes(ctx->contextdoc(1)->docname()->getText());
+        std::string doc_name = trim_quotes(ctx->contextdoc()->docname()->getText());
 
-        actions_.emplace_back(new ActionContextDocSet(ctx->getStart()->getLine(), doc1_name, doc2_name));
+        auto value = std::move(expressions_.top());
+        expressions_.pop();
+
+        actions_.emplace_back(new ActionContextDocSet(ctx->getStart()->getLine(), doc_name, std::move(value)));
     }
 
     void exitRemoveContextDocAction(actionParser::RemoveContextDocActionContext* ctx) override
