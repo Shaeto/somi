@@ -1141,7 +1141,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
     }
     if (m_aeLocalIndex.has_value())
     {
-        dcmff->getMetaInfo()->putAndInsertOFStringArray(DCM_ReceivingApplicationEntityTitle, m_aeLocalAddress.toString());
+        dcmff->getMetaInfo()->putAndInsertOFStringArray(DCM_ReceivingApplicationEntityTitle, m_session.calledAE());
         dcmff->getMetaInfo()->putAndInsertOFStringArray(DCM_ReceivingPresentationAddress, m_aeLocalAddress.toString());
     }
 
