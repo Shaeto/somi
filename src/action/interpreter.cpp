@@ -3774,7 +3774,7 @@ OFCondition Interpreter::execute(Context& ctx) const
     return executor_->execute(ctx);
 }
 
-Interpreter::Interpreter(std::string expression) : expression_(expression)
+Interpreter::Interpreter(const std::string& expression) : expression_(expression)
 {
     std::stringstream istr(expression);
 
