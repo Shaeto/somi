@@ -1127,7 +1127,7 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
     somi::props::OauthAccessEntry tokens;
 
     cond = m_table.set(rt_index,
-        [this, access_token_expires_in, refresh_token_expires_in, &tokens](const auto& index, auto& entry, auto& updater)
+        [this, access_token_expires_in, refresh_token_expires_in, &tokens](const auto& index, auto& entry, auto& updater) -> OFCondition
         {
             // формируем новые токены
             entry.access_token = make_token();
@@ -1141,6 +1141,7 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
             updater = "somi";
 
             tokens = entry;
+            return EC_Normal;
         });
 
     if (cond.bad())

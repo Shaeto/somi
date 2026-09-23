@@ -3771,6 +3771,9 @@ private:
 
 OFCondition Interpreter::execute(Context& ctx) const
 {
+    if (executor_ == nullptr)
+        return EC_IllegalCall;
+
     return executor_->execute(ctx);
 }
 

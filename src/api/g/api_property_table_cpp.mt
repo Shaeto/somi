@@ -191,18 +191,20 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
 
     somi::props::<%= $table_class_name %>::index_type new_idx;
 
-    OFCondition cond, add_cond = <%= $table_id %>_.add([this, &credential, &new_idx, &json_entry, &cond](auto idx, auto& e, auto& u) -> OFCondition
+    OFCondition cond = <%= $table_id %>_.add([this, &credential, &new_idx, &json_entry](auto idx, auto& e, auto& u) -> OFCondition
     {
         // import writable fields from json
-        cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
-        if (cond.good()) {
-            cond = <%= $table_id %>_.create(e);
-        }
-        if (cond.good()) {
-            u = credential.get_auth_name();
-            new_idx = idx;
-        }
-        return cond;
+        OFCondition cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
+        if (cond.bad())
+            return cond;
+
+        cond = <%= $table_id %>_.create(e);
+        if (cond.bad())
+            return cond;
+
+        u = credential.get_auth_name();
+        new_idx = idx;
+        return EC_Normal;
     });
 
     if (cond.bad())
@@ -212,13 +214,6 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
         reportError(rsp, 400, cond.text());
         return true;
     }
-
-    if (add_cond.bad())
-    {
-        reportError(rsp, 400, add_cond.text());
-        return true;
-    }
-
 
     Json::Value reply_json;
     cond = somi::props::entry_to_json(reply_json, <%= $table_id %>_, new_idx);
@@ -267,21 +262,24 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
 
     Json::Value a_orig_json, a_new_json;
 
-    OFCondition cond, set_cond = <%= $table_id %>_.set(index, [this, &cond, &credential, &json_entry, &a_orig_json, &a_new_json](auto idx, auto& e, auto& u)
+    OFCondition cond = <%= $table_id %>_.set(index, [this, &credential, &json_entry, &a_orig_json, &a_new_json](auto idx, auto& e, auto& u) -> OFCondition
     {
         // save orig data for auditing
         a_orig_json = somi::props::to_json(e, false);
 
         // import writable fields from json
-        cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kSet);
-        if (cond.good()) {
-            cond = <%= $table_id %>_.create(e);
-        }
-        if (cond.good()) {
-            // save result for auditing
-            a_new_json = somi::props::to_json(e, false);
-            u = credential.get_auth_name();
-        }
+        OFCondition cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kSet);
+        if (cond.bad())
+            return cond;
+
+        cond = <%= $table_id %>_.create(e);
+        if (cond.bad())
+            return cond;
+
+        // save result for auditing
+        a_new_json = somi::props::to_json(e, false);
+        u = credential.get_auth_name();
+        return EC_Normal;
     });
 
     if (cond.bad())
@@ -289,12 +287,6 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
         _somiVLOG_DEBUG("Failed to change table <%= $table_class_name %> entry using json: %s",
             somi::api::to_string(json_entry).c_str());
         reportError(rsp, 400, cond.text());
-        return true;
-    }
-
-    if (set_cond.bad())
-    {
-        reportError(rsp, 404, set_cond.text());
         return true;
     }
 

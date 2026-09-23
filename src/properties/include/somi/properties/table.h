@@ -251,7 +251,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition set(const I& index, const std::function<void(const I&, T&, std::string&)>& writer)
+    OFCondition set(const I& index, const std::function<OFCondition(const I&, T&, std::string&)>& writer)
     {
         if (writer == nullptr)
             return EC_IllegalParameter;
@@ -269,13 +269,14 @@ public:
         T& r = it->second.first;
         EntryMeta& m = it->second.second;
 
-        writer(index, r, m.updater);
-
-        OFCondition cond = validate(index, r);
+        OFCondition cond = writer(index, r, m.updater);
         if (cond.bad())
             return cond;
 
-        it->second.first = r;
+        cond = validate(index, r);
+        if (cond.bad())
+            return cond;
+
         it->second.second.update_date = std::time(nullptr);
 
         eventSet(index, r, m);

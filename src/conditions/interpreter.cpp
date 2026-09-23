@@ -3282,8 +3282,8 @@ Interpreter::Interpreter(const std::string& expression) : expression_(expression
 
 OFCondition Interpreter::solve(const Context& ctx, int64_t& timeUntilTruth) const
 {
-    if (!solver_)
-        return EC_IllegalParameter;
+    if (solver_ == nullptr)
+        return EC_IllegalCall;
 
     return solver_->solve(ctx, timeUntilTruth);
 }
