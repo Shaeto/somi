@@ -63,7 +63,7 @@ public:
     {
     }
 
-    Interpreter(std::string expression);
+    Interpreter(const std::string& expression);
 
     Interpreter(const Interpreter& that) : expression_(that.expression_)
     {

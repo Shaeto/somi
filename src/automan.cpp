@@ -166,9 +166,10 @@ bool Manager::findEntry(const somi::net::Address& caller,
     somi::net::Address callerAnyPort = caller;
     callerAnyPort.port(somi::net::Port::Type::any);
 
+    // формируем идентификатор события на основе сетевых параметров и типе триггера
     EventKey key{ callerAnyPort, callee, eventID };
 
-    // запрашиваем список сценариев из кеша
+    // запрашиваем список подходящих данному событию сценариев из кэша
     if (!m_event_cache.get(key,
             [&entries](const auto& entries_)
             {
@@ -423,7 +424,7 @@ OFCondition Manager::allocScenario(const somi::net::Address& caller,
                 return false;
             if (!scn_->valid)
             {
-                _somiVLLOG_DEBUG(ext,
+                _somiVLLOG_ERR(ext,
                     "Skipping invalid scenario %s, event %s",
                     std::to_string(scn_->index).c_str(),
                     std::string(somi::props::AutomationEntry::Trigger_to_string_view(eventID)).c_str());
@@ -450,7 +451,7 @@ OFCondition Manager::allocScenario(const somi::net::Address& caller,
             OFCondition rc = scn_->condition->solve(context, timeUntilTruth);
             if (rc.bad())
             {
-                _somiVLLOG_DEBUG(ext,
+                _somiVLLOG_ERR(ext,
                     "Skipping failed scenario %s condition, event %s: %s",
                     std::to_string(scn_->index).c_str(),
                     std::string(somi::props::AutomationEntry::Trigger_to_string_view(eventID)).c_str(),

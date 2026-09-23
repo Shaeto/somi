@@ -1550,7 +1550,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         }
 
         cond = replaceImage(
-            true, session, study, instanceUID, filterApplied ? nullptr : path.c_str(), dataset->getDff(), params);
+            true, session, study, instanceUID, filterApplied ? "" : path, dataset->getDff(), params);
 
         if (cond.bad())
         {

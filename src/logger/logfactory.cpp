@@ -601,6 +601,11 @@ bool SomiLogStorageInterface::writeVMessage(enum_somiLogLevel level,
     return true;
 }
 
+enum_somiLogLevel SomiLogStorageInterface::getFilter() const
+{
+    return DELL_default;
+}
+
 bool SomiLogStorageInterface::checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter) const
 {
     return false;
@@ -1543,7 +1548,7 @@ void SomiLogger::extLOG(enum_somiLogLevel level, const char* fileName, int lineN
 {
     if (m_log)
     {
-        m_log->writeMessage(level, m_logFilter, fileName, lineNo, getLogMetainfo(), msg);
+        m_log->writeMessage(level, getLogFilter(), fileName, lineNo, getLogMetainfo(), msg);
     }
 }
 
@@ -1554,7 +1559,7 @@ void SomiLogger::extVLOG(enum_somiLogLevel level, const char* fileName, int line
 
     if (m_log)
     {
-        m_log->writeVAMessage(level, m_logFilter, fileName, lineNo, getLogMetainfo(), fmt, argptr);
+        m_log->writeVAMessage(level, getLogFilter(), fileName, lineNo, getLogMetainfo(), fmt, argptr);
     }
 
     va_end(argptr);

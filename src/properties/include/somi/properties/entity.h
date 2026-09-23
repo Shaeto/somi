@@ -89,7 +89,7 @@ public:
                 mutex_e_.unlock();
                 break;
             }
-            auto e = events_.front();
+            auto e = std::move(events_.front());
             events_.pop();
             mutex_e_.unlock();
 
@@ -217,7 +217,7 @@ public:
                 mutex_e_.unlock();
                 break;
             }
-            auto e = events_.front();
+            auto e = std::move(events_.front());
             events_.pop();
             mutex_e_.unlock();
 

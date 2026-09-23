@@ -253,6 +253,8 @@ public:
         const char* format,
         ...);
 
+    virtual enum_somiLogLevel getFilter() const;
+
     virtual bool checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter = DELL_default) const;
 
     virtual ~SomiLogStorageInterface() = default;
@@ -311,7 +313,7 @@ public:
 
     bool setFilter(enum_somiLogLevel filter);
 
-    enum_somiLogLevel getFilter() const;
+    enum_somiLogLevel getFilter() const override;
 
     void setSyslogFilter(enum_somiLogLevel filter);
     void setWritePlainLogs(bool value)
@@ -650,6 +652,13 @@ public:
 
     enum_somiLogLevel getLogFilter() const
     {
+        // если политика логгера не определена
+        // следуем настройкам прикреплённого хранилища
+        if (m_logFilter == DELL_default)
+        {
+            if (m_log)
+                return m_log->getFilter();
+        }
         return m_logFilter;
     }
 
@@ -888,7 +897,7 @@ extern tLogMetainfo cLogEmptyMetainfo;
 
 #define somiLOG_AUDIT(msg)                                                                               \
     {                                                                                                    \
-        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                                \
+        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                               \
         auto _audit_logger_s = _audit_logger.getLogStorage();                                            \
         if (_audit_logger_s)                                                                             \
         {                                                                                                \
@@ -900,7 +909,7 @@ extern tLogMetainfo cLogEmptyMetainfo;
 
 #define somiVLOG_AUDIT(fmt, ...)                                                                                       \
     {                                                                                                                  \
-        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                                              \
+        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                                             \
         auto _audit_logger_s = _audit_logger.getLogStorage();                                                          \
         if (_audit_logger_s)                                                                                           \
         {                                                                                                              \
