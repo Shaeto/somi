@@ -550,7 +550,7 @@ void RequestHandlerWorker::run()
                 {
                     somi::net::Address prev_aeRemoteAddress;
                     OFCondition update_cond = getPropertiesManager()->persistence().get_aeRemoteTable().set(update_index,
-                        [this, &prev_aeRemoteAddress](const auto& idx, auto& e, const auto& u)
+                        [this, &prev_aeRemoteAddress](const auto& idx, auto& e, const auto& u) -> OFCondition
                         {
                             prev_aeRemoteAddress = e.address;
 
@@ -558,6 +558,7 @@ void RequestHandlerWorker::run()
                                 m_session.callingHost(),
                                 prev_aeRemoteAddress.port(),
                                 prev_aeRemoteAddress.path());
+                            return EC_Normal;
                         });
                     if (update_cond.good())
                     {

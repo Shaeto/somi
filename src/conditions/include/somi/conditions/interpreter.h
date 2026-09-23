@@ -59,20 +59,25 @@ public:
 
     Interpreter(const std::string& expression);
 
-    Interpreter(Interpreter&&) = default;
+    Interpreter(Interpreter&& that) = default;
 
     Interpreter(const Interpreter& that) : expression_(that.expression_)
     {
-        if (that.solver_)
+        if (that.solver_ != nullptr)
             solver_ = that.solver_->clone();
     }
 
     Interpreter& operator=(const Interpreter& that)
     {
+        if (this == &that)
+        {
+            return *this;
+        }
+
         expression_ = that.expression_;
         solver_.reset();
 
-        if (that.solver_)
+        if (that.solver_ != nullptr)
             solver_ = that.solver_->clone();
 
         return *this;

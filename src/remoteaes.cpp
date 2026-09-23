@@ -202,9 +202,10 @@ OFCondition SomiAeRemoteManager::set_aeRemoteLastCheckConnectionStatus(
     index_type index, somi::props::AeRemoteEntry::LastCheckConnectionStatus status)
 {
     return m_table.set(index,
-        [&status](const auto& idx, auto& e, const auto& u)
+        [&status](const auto& idx, auto& e, const auto& u) -> OFCondition
         {
             e.lastCheckConnectionStatus = status;
+            return EC_Normal;
         });
 }
 
@@ -212,13 +213,14 @@ OFCondition SomiAeRemoteManager::report_aeRemoteLastCheckConnectionStatus(
     index_type index, somi::props::AeRemoteEntry::LastCheckConnectionStatus status)
 {
     return m_table.set(index,
-        [&status](const auto& idx, auto& e, const auto& u)
+        [&status](const auto& idx, auto& e, const auto& u) -> OFCondition
         {
             e.lastCheckConnectionStatus = status;
             e.lastCheckConnectionDate = time(nullptr);
             e.checkConnectionNumTries++;
             if (status == somi::props::AeRemoteEntry::LastCheckConnectionStatus::kDccDied)
                 e.checkConnectionNumFailed++;
+            return EC_Normal;
         });
 }
 

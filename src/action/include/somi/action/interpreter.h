@@ -75,6 +75,10 @@ public:
 
     Interpreter& operator=(const Interpreter& that)
     {
+       if (this == &that) {
+            return *this;
+        }
+
         expression_ = that.expression_;
         executor_.reset();
 
