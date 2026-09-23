@@ -77,7 +77,7 @@ body {
         <div class="alert alert-danger mt-3" role="alert"><%= $message %></div>
 % }
         <p class="mt-2 text-body-secondary"><%= "s.$serial, v.$version" %></p>
-        <p class="mt-2 mb-3 text-body-secondary">© 2011–2026</p>
+        <p class="mt-2 mb-3 text-body-secondary">{=!SOMI!=}</p>
       </div>
       <input type="hidden" name="login_target" value="<%== $login_target %>">
     </form>
