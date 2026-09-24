@@ -644,7 +644,7 @@ public:
         const std::string& SOPInstanceUID,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params = NULL,
+        const somi::list& data_params,
         uint64_t* old_image_size = NULL,
         uint64_t* old_dsi_size = NULL,
         uint64_t* new_image_size = NULL,
@@ -893,7 +893,7 @@ public:
     virtual OFCondition newObject(const somi::net::DicomSession& session,
         const std::string& path,
         std::unique_ptr<somi::data::object> dataset,
-        somi::list* params,
+        const somi::list& data_params,
         uint64_t size = 0,
         bool* isNewImage = NULL,
         bool* isNewStudy = NULL,
@@ -907,7 +907,7 @@ public:
         const std::string& imageUid,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params)
+        const somi::list& data_params)
         = 0;
 
     virtual OFCondition replaceImage(bool register_duplicate,
@@ -916,7 +916,7 @@ public:
         const std::string& imageUid,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params)
+        const somi::list& data_params)
         = 0;
 
     virtual std::string findObjectStudy(std::string SOPInstanceUID) = 0;

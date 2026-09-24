@@ -187,7 +187,7 @@ void SomiDcmPullGetCallback::callback(T_DIMSE_C_GetRQ* request, int responseCoun
 static void storeCallback(void* callbackData,
     T_DIMSE_StoreProgress* progress,
     T_DIMSE_C_StoreRQ* req,
-    char* imageFileName, // cppcheck-suppress constParameterCallback
+    char* imageFileName,  // cppcheck-suppress constParameterCallback
     DcmDataset** imageDataSet,
     T_DIMSE_C_StoreRSP* rsp,
     DcmDataset** statusDetail)
@@ -220,7 +220,6 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
     std::unique_ptr<DcmQueryRetrieveDatabaseHandle> dbHandle;
     int completeMode = -1;
     std::string storageName;
-    somi::list params;
 
     if (!assoc || !assoc->params)
         return;
@@ -267,25 +266,27 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
 
     DcmDataset* dset = dcmff->getDataset();
 
-    SomiQueryRetrieveStoreContext context(
-        storageName, *dbHandle, std::move(dcmff), false, false, true, completeMode, NULL);
+    SomiQueryRetrieveStoreContext context(storageName, *dbHandle, std::move(dcmff), false, false, true, completeMode, NULL);
 
     chainLog(&context);
 
     _somiVLOG_INFO(
         "Received C-Store Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-    params.Add("src_ae", callingTitle, true);
-    params.Add("src_host", callingHostName, true);
-    params.Add("dst", m_dstAddress.toString(), true);
-    params.Add("dst_ae", m_dstAddress.path().toString(), true);
-    params.Add("dst_addr", m_dstAddress.host().tcp_hostname(), true);
-    params.Add("dst_port", m_dstAddress.port().tcp_port(), true);
+    {
+        somi::list params;
+        params.Add("src_ae", callingTitle, true);
+        params.Add("src_host", callingHostName, true);
+        params.Add("dst", m_dstAddress.toString(), true);
+        params.Add("dst_ae", m_dstAddress.path().toString(), true);
+        params.Add("dst_addr", m_dstAddress.host().tcp_hostname(), true);
+        params.Add("dst_port", m_dstAddress.port().tcp_port(), true);
 
-    if (completeMode != -1)
-        params.Add("complete_mode", completeMode, true);
+        if (completeMode != -1)
+            params.Add("complete_mode", completeMode, true);
 
-    context.setImageParams(&params);
+        context.putImageParams(std::move(params));
+    }
 
     if (!dcmIsaStorageSOPClassUID(request->AffectedSOPClassUID))
     {

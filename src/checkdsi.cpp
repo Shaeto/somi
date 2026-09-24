@@ -366,7 +366,7 @@ public:
         return true;
     }
 
-    bool fixStudyUIDs()
+    bool fixStudyUIDs() const
     {
         printf("Fixing study uids for cache <1.1.10 versions ...\n");
 

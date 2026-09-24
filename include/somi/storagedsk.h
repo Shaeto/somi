@@ -99,7 +99,7 @@ public:
         const std::string& datasetPath,
         const std::string& metadataPath,
         DcmFileFormat* dff,
-        somi::list* params = NULL);
+        const somi::list& data_params);
 
     bool open(const std::string& datasetPath,
         const std::string& metadataPath,
@@ -113,7 +113,7 @@ public:
         const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
         DcmFileFormat* dff,
-        somi::list* params,
+        const somi::list& data_params,
         somi::dsi::node* image_dsi = NULL,
         uint64_t* image_size = NULL,
         uint64_t* index_size = NULL);
@@ -125,7 +125,7 @@ public:
         const std::string& SOPInstanceUID,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params = NULL,
+        const somi::list& data_params,
         uint64_t* old_image_size = NULL,
         uint64_t* old_dsi_size = NULL,
         uint64_t* new_image_size = NULL,

@@ -69,7 +69,7 @@ public:
         const std::string& datasetPath,
         const std::string& metadataPath,
         DcmFileFormat* dff,
-        somi::list* params = NULL);
+        const somi::list& data_params);
 
     int rdlock() override;
     int wrlock() override;
@@ -161,7 +161,7 @@ public:
     OFCondition newObject(const somi::net::DicomSession& session,
         const std::string& path,
         std::unique_ptr<somi::data::object> dataset,
-        somi::list* params,
+        const somi::list& data_params,
         uint64_t size = 0,
         bool* isNewImage = NULL,
         bool* isNewStudy = NULL,
@@ -273,7 +273,7 @@ public:
         const std::string& imageUid,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params) override;
+        const somi::list& data_params) override;
 
     OFCondition replaceImage(bool register_duplicate,
         const somi::net::DicomSession& session,
@@ -281,7 +281,7 @@ public:
         const std::string& imageUid,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params) override;
+        const somi::list& data_params) override;
 
     std::string getStatusMessage() const override;
 
@@ -307,8 +307,8 @@ protected:
         SomiStorageStudyLocal** entry,
         const std::string& SOPInstanceUID,
         bool wrlock,
-        DcmFileFormat* dff = NULL,
-        somi::list* params = NULL);
+        DcmFileFormat* dff,
+        const somi::list& data_params);
 
 
     entryStatus tryGetStudy(const std::string& SOPInstanceUID, bool wrlock, SomiStorageStudyLocal** study);

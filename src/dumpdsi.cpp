@@ -312,7 +312,7 @@ void dumpdsi(const somi::dsi::node* dsi, bool showTags, bool showAUX, int level)
         }
 }
 
-void dumpdsi_search(const somi::dsi::node* dsi, somi::list& tags, somi::list& auxs, bool showTags, bool showAUX, int level)
+void dumpdsi_search(const somi::dsi::node* dsi, const somi::list& tags, const somi::list& auxs, bool showTags, bool showAUX, int level)
 {
     std::string str;
 

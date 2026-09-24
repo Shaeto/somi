@@ -83,13 +83,14 @@ public:
     void putOffendingElements(const DcmTagKey& tag);
     void putErrorElements(const DcmTagKey& tag);
 
-    void setImageParams(somi::list* params)
+    void putDataParams(somi::list&& params)
     {
-        m_image_params = params;
+        m_data_params = std::move(params);
     }
-    somi::list* getImageParams()
+
+    const somi::list& getDataParams() const
     {
-        return m_image_params;
+        return m_data_params;
     }
 
 private:
@@ -99,7 +100,8 @@ private:
     /// an optional DICOM dataset with status detail, may be NULL.
     DcmDataset* statusDetail_;
 
-    somi::list* m_image_params;
+    /// дополнительные параметры объекта данных
+    somi::list m_data_params;
 
     void addStatusDetail(const DcmElement& elem);
 };

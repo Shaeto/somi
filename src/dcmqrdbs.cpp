@@ -49,13 +49,11 @@
 
 DcmQueryRetrieveDatabaseStatus::DcmQueryRetrieveDatabaseStatus(Uint16 status) : status_(status), statusDetail_(NULL)
 {
-    m_image_params = NULL;
 }
 
 DcmQueryRetrieveDatabaseStatus::DcmQueryRetrieveDatabaseStatus(const DcmQueryRetrieveDatabaseStatus& org)
 : status_(org.status_)
 , statusDetail_(NULL)
-, m_image_params(NULL)
 {
     if (org.statusDetail_)
         statusDetail_ = OFstatic_cast(DcmDataset*, org.statusDetail_->clone());
@@ -81,7 +79,7 @@ DcmQueryRetrieveDatabaseStatus& DcmQueryRetrieveDatabaseStatus::operator=(const 
             else
                 statusDetail_ = NULL;
         }
-        m_image_params = nullptr;
+        m_data_params = org.m_data_params;
     }
     return *this;
 }

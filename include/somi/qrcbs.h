@@ -91,12 +91,12 @@ public:
         T_DIMSE_C_StoreRSP* rsp,
         DcmDataset** stDetail);
 
-    void setImageParams(somi::list* params)
+    void putImageParams(somi::list&& params)
     {
-        m_image_params = params;
+        m_image_params = std::move(params);
     }
 
-    somi::list* getImageParams()
+    somi::list& imageParams()
     {
         return m_image_params;
     }
@@ -173,7 +173,7 @@ private:
     /// write DICOM files with DICOM metaheader
     bool m_useMetaheader;
 
-    somi::list* m_image_params;
+    somi::list m_image_params;
 
     int m_newImages;
     int m_dupImages;

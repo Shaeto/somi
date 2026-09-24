@@ -837,7 +837,7 @@ bool SomiStorageStudyDisk::create(const somi::net::DicomSession& session,
     const std::string& datasetPath,
     const std::string& metadataPath,
     DcmFileFormat* dff,
-    somi::list* params)
+    const somi::list& data_params)
 {
     std::string str;
 
@@ -910,12 +910,12 @@ bool SomiStorageStudyDisk::create(const somi::net::DicomSession& session,
     m_index->add("caller"sv, session.callingAddress().toString());
     m_index->add("callee"sv, session.calledAddress().toString());
 
-    if (params)
+    if (!data_params.IsEmpty())
     {
         std::string_view name, value;
 
-        params->Start();
-        while (params->Next(name, value))
+        data_params.Start();
+        while (data_params.Next(name, value))
         {
             m_index->add(name, value);
         }
@@ -2086,7 +2086,7 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
     const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
     DcmFileFormat* dff,
-    somi::list* params,
+    const somi::list& data_params,
     somi::dsi::node* image_dsi,
     uint64_t* image_size,
     uint64_t* index_size)
@@ -2206,12 +2206,12 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
     image_dsi->add("caller"sv, session.callingAddress().toString());
     image_dsi->add("callee"sv, session.calledAddress().toString());
 
-    if (params)
+    if (!data_params.IsEmpty())
     {
         std::string_view name, value;
 
-        params->Start();
-        while (params->Next(name, value))
+        data_params.Start();
+        while (data_params.Next(name, value))
         {
             image_dsi->add(name, value);
         }
@@ -2272,10 +2272,10 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
         modality = "";
     }
 
-    if (params)
+    if (!data_params.IsEmpty())
     {
-        t1 = params->Findi64("t1"sv);
-        t2 = params->Findi64("t2"sv);
+        t1 = data_params.Findi64("t1"sv);
+        t2 = data_params.Findi64("t2"sv);
     }
 
     {
@@ -2291,7 +2291,7 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
 
         if (t1)
         {
-            uint64_t s1 = params->Findi64("s1"sv);
+            uint64_t s1 = data_params.Findi64("s1"sv);
 
             // store image arrival time - we'll need it for routing
             imageItem->add64("t1"sv, t1, true);
@@ -2344,7 +2344,7 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
 
     changeIndex();
 
-    if (!params)
+    if (data_params.IsEmpty())
     {
         _somiVLOG_INFO("Add new image %s:%s (%" PRIu64 " bytes), study %s",
             SOPClassUID.c_str(),
@@ -2354,8 +2354,8 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
     }
     else
     {
-        std::string_view caller_sv = params->Find("caller", "Unknown_Caller");
-        std::string_view callee_sv = params->Find("callee", "Unknown_Callee");
+        std::string_view caller_sv = data_params.Find("caller", "Unknown_Caller");
+        std::string_view callee_sv = data_params.Find("callee", "Unknown_Callee");
 
         _somiVLOG_INFO("Add new image %s:%s (%" PRIu64 " bytes), study %s (%.*s->%.*s)",
             SOPClassUID.c_str(),
@@ -2508,7 +2508,7 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
     const std::string& SOPInstanceUID,
     const std::string& fileName,
     DcmFileFormat* dff,
-    somi::list* params,
+    const somi::list& data_params,
     uint64_t* old_image_size,
     uint64_t* old_dsi_size,
     uint64_t* new_image_size,
@@ -2721,12 +2721,12 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
         return EC_InternalError;
     }
 
-    if (params)
+    if (!data_params.IsEmpty())
     {
         std::string_view name, value;
 
-        params->Start();
-        while (params->Next(name, value))
+        data_params.Start();
+        while (data_params.Next(name, value))
         {
             oldIndex.add(name, value);
         }
@@ -2766,10 +2766,10 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
     }
 
     int64_t t1 = 0, t2 = 0;
-    if (params)
+    if (!data_params.IsEmpty())
     {
-        t1 = params->Findi64("t1"sv);
-        t2 = params->Findi64("t2"sv);
+        t1 = data_params.Findi64("t1"sv);
+        t2 = data_params.Findi64("t2"sv);
     }
 
     somi::dsi::node* imageItem = imageList->findSubStr(SOPInstanceUID);
@@ -3511,7 +3511,7 @@ int SomiStorageStudyDisk::calculateTransferStatus() const
                     }
                 }
             }
-            if ((subject.length() == 0 || subject == "study") && subjects.GetCount() == 0)
+            if ((subject.length() == 0 || subject == "study") && subjects.IsEmpty())
             {
                 // fallback and compatibility with previous versions
                 subject = "study";
@@ -3734,7 +3734,7 @@ bool SomiStorageStudyDisk::getRoutePathImages(
         }
     }
 
-    if ((subject.length() == 0 || subject == "study") && subjects.GetCount() == 0)
+    if ((subject.length() == 0 || subject == "study") && subjects.IsEmpty())
     {
         // fallback and compatibility with previous versions
         subject = "study";
@@ -5003,7 +5003,7 @@ OFCondition SomiStorageStudyDisk::updateObject(
         OFCondition cond = dff->saveFile(tmpFileName.c_str(), xfer, EET_ExplicitLength);
         if (cond.good())
         {
-            cond = getStorage()->replaceImage(false, somi::net::DicomSession(), this, InstanceUID, tmpFileName, dff, nullptr);
+            cond = getStorage()->replaceImage(false, somi::net::DicomSession(), this, InstanceUID, tmpFileName, dff, {});
         }
         else
         {

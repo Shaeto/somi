@@ -64,7 +64,6 @@ SomiQueryRetrieveStoreContext::SomiQueryRetrieveStoreContext(const std::string& 
 , m_filepad(0)
 , m_itempad(0)
 , m_useMetaheader(true)
-, m_image_params(NULL)
 , m_newImages(0)
 , m_dupImages(0)
 , m_newStudies(0)
@@ -92,11 +91,7 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
                 getIncomingCallManager()->updateExpectedData(*m_aeicProgressStatus, progress->totalBytes, false);
             }
             {
-                somi::list* image_params = getImageParams();
-                if (image_params)
-                {
-                    image_params->Add64("t1", getTimeMilliseconds());
-                }
+                imageParams().Add64("t1", getTimeMilliseconds());
             }
             break;
         case DIMSE_StoreEnd:
@@ -107,12 +102,8 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
                 getIncomingCallManager()->updateExpectedData(*m_aeicProgressStatus, progress->totalBytes, false);
             }
             {
-                somi::list* image_params = getImageParams();
-                if (image_params)
-                {
-                    image_params->Add64("t2", getTimeMilliseconds());
-                    image_params->Add64("s1", (uint64_t) progress->progressBytes);
-                }
+                imageParams().Add64("t2", getTimeMilliseconds());
+                imageParams().Add64("s1", (uint64_t) progress->progressBytes);
             }
             break;
         default:
@@ -139,7 +130,7 @@ OFCondition SomiQueryRetrieveStoreContext::saveImageToDB(const T_DIMSE_C_StoreRQ
         return EC_Normal; /* nothing else to do */
     }
 
-    dbStatus.setImageParams(getImageParams());
+    dbStatus.putDataParams(std::move(imageParams()));
 
     bool isNewImage, isNewStudy;
     std::string objDescription, studyUID;
@@ -232,9 +223,9 @@ void SomiQueryRetrieveStoreContext::callbackHandler(
     /* in */
     T_DIMSE_StoreProgress* progress, /* progress state */
     // cppcheck-suppress constParameterPointer
-    T_DIMSE_C_StoreRQ* req,          /* original store request */
-    const char* imageFileName,             /* being received into */
-    DcmDataset** imageDataSet,       /* being received into */
+    T_DIMSE_C_StoreRQ* req,    /* original store request */
+    const char* imageFileName, /* being received into */
+    DcmDataset** imageDataSet, /* being received into */
     /* out */
     T_DIMSE_C_StoreRSP* rsp, /* final store response */
     DcmDataset** stDetail)

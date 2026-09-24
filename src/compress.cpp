@@ -448,7 +448,7 @@ private:
                 somi::fsutil::getFileSize(tmpFileName, &f_new_size);
 
                 OFCondition rp_cond = storage->replaceImage(
-                    false, somi::net::DicomSession(), m_studyUid, imageUid, tmpFileName, &fileformat, NULL);
+                    false, somi::net::DicomSession(), m_studyUid, imageUid, tmpFileName, &fileformat, {});
                 if (rp_cond.good())
                 {
                     _somiVLOG_INFO("Image %s:%s:%s compression finished", m_storageName.c_str(), m_studyUid.c_str(), imageUid.c_str());

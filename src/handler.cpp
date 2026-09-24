@@ -1180,7 +1180,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
     if (m_aeLocalCompleteStudyMode != -1)
         params.Add("complete_mode"sv, m_aeLocalCompleteStudyMode, true);
 
-    context.setImageParams(&params);
+    context.putImageParams(std::move(params));
 
     if (!acceptUnknownSOPClasses() && !dcmIsaStorageSOPClassUID(req->AffectedSOPClassUID))
     {

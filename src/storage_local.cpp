@@ -243,7 +243,7 @@ OFCondition SomiStorageLocal::open(const std::string& path,
 bool SomiStorageLocal::find_lost_studies(unsigned int limit)
 {
     _somiLOG_INFO("migration loop begin");
-    if (!m_study_migration_list.GetCount())
+    if (m_study_migration_list.IsEmpty())
     {
         // load list of studies from disk storage
         loadListOfStudies(m_study_migration_list);
@@ -367,7 +367,7 @@ bool SomiStorageLocal::find_lost_studies(unsigned int limit)
 bool SomiStorageLocal::find_lost_workitems(unsigned int limit)
 {
     _somiLOG_INFO("migration loop begin");
-    if (!m_order_migration_list.GetCount())
+    if (m_order_migration_list.IsEmpty())
     {
         // load list of orders from disk storage
         loadListOfWorkitems(m_order_migration_list);
@@ -888,7 +888,7 @@ void SomiStorageLocal::processIncomingImages()
                           somi::net::Path("upload.processor"))),
             fileName,
             NULL,
-            &imgParams,
+            imgParams,
             -1,
             NULL,
             NULL,
@@ -1316,7 +1316,7 @@ bool SomiStorageLocal::updateStudyDbRouteInfo(
 OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     const std::string& path,
     std::unique_ptr<somi::data::object> dataset,
-    somi::list* params,
+    const somi::list& data_params,
     [[maybe_unused]] uint64_t size,
     bool* isNewImage,
     bool* isNewStudy,
@@ -1455,7 +1455,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     bool updateStudyDB = false, duplicate_study = false;
     SomiStorageStudyLocal* study;
 
-    switch (getOrCreateStudy(session, &study, studyUID, true, dataset->getDff(), params))
+    switch (getOrCreateStudy(session, &study, studyUID, true, dataset->getDff(), data_params))
     {
         case gesFailed:
             _somiVLLOG_ERR(cid_log, "Cannot find/create study %s!", studyUID.c_str());
@@ -1484,7 +1484,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
                                 studyUID.c_str(),
                                 details.c_str(),
                                 instanceUID.c_str());
-                            if (getOrCreateStudy(session, &study, studyUID, true, dataset->getDff(), params) == gesFailed)
+                            if (getOrCreateStudy(session, &study, studyUID, true, dataset->getDff(), data_params) == gesFailed)
                             {
                                 _somiVLLOG_ERR(cid_log, "Cannot find/create study %s!", studyUID.c_str());
                                 return EC_InvalidValue;
@@ -1550,7 +1550,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         }
 
         cond = replaceImage(
-            true, session, study, instanceUID, filterApplied ? "" : path, dataset->getDff(), params);
+            true, session, study, instanceUID, filterApplied ? "" : path, dataset->getDff(), data_params);
 
         if (cond.bad())
         {
@@ -1584,7 +1584,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
             sopClassUID,
             instanceUID,
             dataset->getDff(),
-            params,
+            data_params,
             &image_dsi,
             &image_size,
             &dsi_size))
@@ -1594,7 +1594,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
 
     if (new_study)
     {
-        if (params)
+        if (!data_params.IsEmpty())
         {
             getAccessLogger()->OnStudyRecv(session, getName(), study->getUID(), study->getStudyDetails().c_str());
         }
@@ -1620,11 +1620,11 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         // m_db->update...
     }
 
-    if (params)
+    if (!data_params.IsEmpty())
     {
         DcmXfer xfer(dset->getOriginalXfer());
 
-        int mo_id = params->Findi("mo_id");
+        int mo_id = data_params.Findi("mo_id");
         if (mo_id && instanceUID.length())
         {
             getProxyRequestManager()->notifyMoveRequest(
@@ -2248,7 +2248,7 @@ SomiStorageLocal::getStudyStatus SomiStorageLocal::getOrCreateStudy(const somi::
     const std::string& SOPInstanceUID,
     bool wrlock,
     DcmFileFormat* dff,
-    somi::list* params)
+    const somi::list& data_params)
 {
     int r = -1;
     SomiStorageStudyLocal* study = nullptr;
@@ -2322,7 +2322,7 @@ SomiStorageLocal::getStudyStatus SomiStorageLocal::getOrCreateStudy(const somi::
             }
 
             if (!study->create(
-                    session, calcStudyDatasetPath(SOPInstanceUID), calcStudyMetadataPath(SOPInstanceUID), dff, params))
+                    session, calcStudyDatasetPath(SOPInstanceUID), calcStudyMetadataPath(SOPInstanceUID), dff, data_params))
             {
                 delete study;
                 return gesFailed;
@@ -2708,7 +2708,7 @@ OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
     const std::string& imageUid,
     const std::string& fileName,
     DcmFileFormat* dff,
-    somi::list* params)
+    const somi::list& data_params)
 {
     SomiStorageStudy* study = getStudy(studyUid, true);
 
@@ -2719,7 +2719,7 @@ OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
     }
     SomiStorageItemLocker lock(study, false, true, true);
 
-    return replaceImage(register_duplicate, session, study, imageUid, fileName, dff, params);
+    return replaceImage(register_duplicate, session, study, imageUid, fileName, dff, data_params);
 }
 
 OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
@@ -2728,7 +2728,7 @@ OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
     const std::string& imageUid,
     const std::string& fileName,
     DcmFileFormat* dff,
-    somi::list* params)
+    const somi::list& data_params)
 {
     if (!study)
         return EC_IllegalCall;
@@ -2740,7 +2740,7 @@ OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
         imageUid,
         fileName,
         dff,
-        params,
+        data_params,
         &old_image_size,
         &old_dsi_size,
         &new_image_size,
@@ -2915,7 +2915,7 @@ bool SomiStorageLocal::unlinkOldest(std::string* unlinkedStudyUID, bool onlyObso
         // request retention rules for this storage
         getVNA()->getRetention(m_name, list);
 
-        if (!list.GetCount())
+        if (list.IsEmpty())
         {
             // no active rules for this VNA storage, add default record
             int intVNADefaultRP = getVNA()->get_vnaDefaultRetentionPeriod();
@@ -3123,11 +3123,11 @@ bool SomiStorageStudyLocal::create(const somi::net::DicomSession& session,
     const std::string& datasetPath,
     const std::string& metadataPath,
     DcmFileFormat* dff,
-    somi::list* params)
+    const somi::list& data_params)
 {
     std::string str;
 
-    if (!SomiStorageStudyDisk::create(session, datasetPath, metadataPath, dff, params))
+    if (!SomiStorageStudyDisk::create(session, datasetPath, metadataPath, dff, data_params))
         return false;
 
     if (m_index->find(0x00080016, str))
@@ -3386,7 +3386,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
                         if (cond.good())
                         {
                             if (getStorage()
-                                    ->replaceImage(false, somi::net::DicomSession(), this, objectUid, tmpFileName, dff, NULL)
+                                    ->replaceImage(false, somi::net::DicomSession(), this, objectUid, tmpFileName, dff, {})
                                     .bad())
                             {
                             }
