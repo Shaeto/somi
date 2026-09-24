@@ -90,7 +90,7 @@ find_library(SYSTEMD_LIBRARY NAMES systemd)
 
 find_package(PkgConfig)
 pkg_check_modules(YAMLCPP REQUIRED yaml-cpp)
-pkg_check_modules(SOMIPQXX REQUIRED somi-libpqxx)
+pkg_check_modules(SOMIPQXX REQUIRED libpqxx)
 
 find_package(Gettext REQUIRED)
 
