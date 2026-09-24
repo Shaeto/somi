@@ -35,6 +35,7 @@ import {
 import { SomiUIToolTableColumn } from "#somi/ui/table/tool_column.mjs";
 import { SomiUITableColumns } from "#somi/ui/table/columns.mjs";
 import { SomiUIUtils } from "#somi/ui/util.mjs";
+import { SomiDicomAddress } from "#somi/dicom/address.mjs";
 
 import * as uidprops from "#somi/dicom/uid/prop.mjs";
 
@@ -552,9 +553,10 @@ class SomiStudyTrackingInfo extends SomiUIControl {
           conn["_in_noo"]++;
           conn["_in_size"] += v.s1;
         }
-        if (!data_sources_map.has(conn.caller)) {
-          data_sources_map.set(conn.caller, {
-            address: conn.caller,
+        const caller_noport = new SomiDicomAddress(conn.caller).toString({ port: false });
+        if (!data_sources_map.has(caller_noport)) {
+          data_sources_map.set(caller_noport, {
+            address: caller_noport,
             cids: { [v.cid]: 1 },
             begin: BigInt(v.t1),
             finish: BigInt(v.t2),
@@ -565,7 +567,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
             _in_speed: null,
           });
         } else {
-          const ds = data_sources_map.get(conn.caller);
+          const ds = data_sources_map.get(caller_noport);
           const begin = BigInt(v.t1);
           const finish = BigInt(v.t2);
           if (ds.begin > begin) ds.begin = begin;
@@ -627,7 +629,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
     this.#transfer_chart.add("original", value.objects, (d) => {
       // свойства оригинальных объектов находятся либо в начала массива если он имеет размер 1
       // либо на второй позиции
-      const i = d.versions.length === 0 ? d.versions[0] : d.versions[1];
+      const i = d.versions.length === 1 ? d.versions[0] : d.versions[1];
       const t1 = i.t1;
       const t2 = i.t2;
       const s = i.s1;

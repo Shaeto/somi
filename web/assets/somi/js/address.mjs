@@ -112,8 +112,10 @@ class SomiAddress {
     this.#fragment = fragment_;
 
     if (authority_ !== undefined && authority_.length) {
-      // разбираем authority
-      regExp = /^((([a-z0-9\-]+)(:([a-z0-9\-]+))?)@)?([a-z0-9\-]+(\.[a-z0-9\-]+)*|\*)(:(\d+|\*))?$/;
+      // разбираем authority - username@hostname:port
+      // hostname - полный IPv6 в обязательных квадратных скобках
+      // или IPv4-адрес (c опт префиксом ::ffff:) или DNS/доменное имя
+      regExp = /^((([a-z0-9\-]+)(:([a-z0-9\-]+))?)@)?((\[[a-f0-9:]+\])|(?:::ffff:)?(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9\-]+(\.[a-z0-9\-]+)*|\*)(:(\d+|\*))?$/i;
       const result = regExp.exec(authority_);
       if (result === null) throw new TypeError("Wrong authority");
 
@@ -187,6 +189,9 @@ class SomiAddress {
   }
 
   toString(options = {}) {
+    if (this.#protocol === undefined)
+      return "";
+
     let s = this.protocol + ":";
 
     // если стоит опция authority то обязательно выдаем это даже если пусто
