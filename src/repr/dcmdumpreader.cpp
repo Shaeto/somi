@@ -261,7 +261,7 @@ static OFCondition insertIntoSet(
 
     if (l_error == EC_Normal)
     {
-        DcmElement* newElement = NULL;
+        std::unique_ptr<DcmElement> newElement;
         DcmObject* topOfStack = stack.top();
 
         // convert tagkey to tag including VR
@@ -297,11 +297,16 @@ static OFCondition insertIntoSet(
 
         // create new element (special handling for pixel sequence and item)
         if (newTagVR == EVR_pixelSQ)
-            newElement = new DcmPixelData(tag);
+            newElement.reset(new DcmPixelData(tag));
         else if (newTagVR == EVR_pixelItem)
-            newElement = new DcmPixelItem(DCM_PixelItemTag);
+            newElement.reset(new DcmPixelItem(DCM_PixelItemTag));
         else
-            newElementError = DcmItem::newDicomElementWithVR(newElement, tag);
+        {
+            DcmElement* newElementPtr = nullptr;
+            newElementError = DcmItem::newDicomElementWithVR(newElementPtr, tag);
+            if (newElementError.good())
+                newElement.reset(newElementPtr);
+        }
 
         if (newElementError == EC_Normal)
         {
@@ -315,7 +320,7 @@ static OFCondition insertIntoSet(
             {
                 // check for uncompressed pixel data (i.e. no pixel sequence present)
                 if (tagkey == DCM_PixelData && (newTagVR == EVR_OB || newTagVR == EVR_OW))
-                    OFstatic_cast(DcmPixelData*, newElement)->setNonEncapsulationFlag(true /*alwaysUnencapsulated*/);
+                    OFstatic_cast(DcmPixelData*, newElement.get())->setNonEncapsulationFlag(true /*alwaysUnencapsulated*/);
                 // fill value
                 if (value && value[0])
                 {
@@ -348,26 +353,27 @@ static OFCondition insertIntoSet(
                         case EVR_metainfo:
                         {
                             DcmItem* item = OFstatic_cast(DcmItem*, topOfStack);
-                            item->insert(newElement);
+                            item->insert(newElement.release());
                             // special handling for pixel sequence
                             if (newTagVR == EVR_pixelSQ)
                             {
                                 DcmPixelSequence* pixelSeq = new DcmPixelSequence(DCM_PixelSequenceTag);
                                 if (pixelSeq != NULL)
                                 {
-                                    OFstatic_cast(DcmPixelData*, newElement)->putOriginalRepresentation(xfer, NULL, pixelSeq);
+                                    OFstatic_cast(DcmPixelData*, newElement.get())
+                                        ->putOriginalRepresentation(xfer, NULL, pixelSeq);
                                     stack.push(pixelSeq);
                                 }
                             }
                             else if (newElement->ident() == EVR_SQ)
-                                stack.push(newElement);
+                                stack.push(newElement.release());
                         }
                         break;
                         case EVR_pixelSQ:
                             if (newTagVR == EVR_pixelItem)
                             {
                                 DcmPixelSequence* pixelSeq = OFstatic_cast(DcmPixelSequence*, topOfStack);
-                                pixelSeq->insert(OFstatic_cast(DcmPixelItem*, newElement));
+                                pixelSeq->insert(OFstatic_cast(DcmPixelItem*, newElement.release()));
                             }
                             else
                                 l_error = EC_InvalidTag;

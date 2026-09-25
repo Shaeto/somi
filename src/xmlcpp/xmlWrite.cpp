@@ -1,14 +1,15 @@
 #include <string.h>
 #include <somi/xmlWrite.h>
-#include <libxml/parser.h>
 #include <stdio.h>
 #include <string>
 
-#include "libxml/encoding.h"
-#include "libxml/entities.h"
-#include "libxml/globals.h"
-#include "libxml/parser.h"
-#include "libxml/xmlstring.h"
+#include <libxml/parser.h>
+#include <libxml/xmlversion.h>
+#include <libxml/encoding.h>
+#include <libxml/entities.h>
+#include <libxml/globals.h>
+#include <libxml/parser.h>
+#include <libxml/xmlstring.h>
 
 xmlChar* ConvertInput(const char* in, const char* encoding);
 
@@ -38,7 +39,8 @@ private:
 };
 
 /****************************************************************************/
-XmlNewDocument::XmlNewDocument(const char* encoding) : document_(xmlNewDoc(reinterpret_cast<const xmlChar *>(XML_DEFAULT_VERSION)))
+XmlNewDocument::XmlNewDocument(const char* encoding)
+: document_(xmlNewDoc(reinterpret_cast<const xmlChar*>(XML_DEFAULT_VERSION)))
 {
     if (encoding)
     {
@@ -89,7 +91,7 @@ bool XmlNewDocument::save(std::string& sXMLstring)
         xmlDocDumpMemory(document_, &text, &size);
         if (text != nullptr)
         {
-            sXMLstring = reinterpret_cast<const char*> (text);
+            sXMLstring = reinterpret_cast<const char*>(text);
             xmlFree(text);
             return true;
         }
@@ -313,12 +315,16 @@ xmlChar* ConvertInput(const char* in, const char* encoding)
 
     size = (int) strlen(in) + 1;
     out_size = size * 2 - 1;
-    out = reinterpret_cast<unsigned char*> (xmlMalloc((size_t) out_size));
+    out = reinterpret_cast<unsigned char*>(xmlMalloc((size_t) out_size));
 
     if (out != 0)
     {
         temp = size - 1;
-        int ret = handler->input(out, &out_size, reinterpret_cast<const xmlChar*> (in), &temp);
+#if LIBXML_VERSION >= 21200
+        int ret = handler->input.legacyFunc(out, &out_size, reinterpret_cast<const xmlChar*>(in), &temp);
+#else
+        int ret = handler->input(out, &out_size, reinterpret_cast<const xmlChar*>(in), &temp);
+#endif
         if ((ret < 0) || (temp - size + 1))
         {
             if (ret < 0)
@@ -335,7 +341,7 @@ xmlChar* ConvertInput(const char* in, const char* encoding)
         }
         else
         {
-            out = reinterpret_cast<unsigned char*> (xmlRealloc(out, out_size + 1));
+            out = reinterpret_cast<unsigned char*>(xmlRealloc(out, out_size + 1));
             out[out_size] = 0; /*null terminating out */
         }
     }

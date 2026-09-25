@@ -26,16 +26,16 @@
 #include <somi/i2d/i2dmagick.h>
 #include <dcmtk/ofstd/ofstd.h>
 #include <dcmtk/dcmdata/libi2d/i2doutpl.h>
-#include <magick/MagickCore.h>
 #include <dcmtk/dcmdata/dcxfer.h>
 #include <dcmtk/oflog/logmacro.h>
 #include <dcmtk/ofstd/ofcond.h>
 #include <dcmtk/ofstd/oftypes.h>
-#include <magick/cache.h>
-#include <magick/constitute.h>
-#include <magick/exception.h>
-#include <magick/image.h>
-#include <magick/magick-type.h>
+#include <MagickCore/MagickCore.h>
+#include <MagickCore/cache.h>
+#include <MagickCore/constitute.h>
+#include <MagickCore/exception.h>
+#include <MagickCore/image.h>
+#include <MagickCore/magick-type.h>
 #include <stddef.h>
 #include <sys/types.h>
 #include <string>
@@ -95,6 +95,19 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
         Uint16* pixels = reinterpret_cast<Uint16*>(pixData);
         for (ssize_t y = 0; y < (ssize_t) image->rows; y++)
         {
+#if (MagickLibVersion >= 0x700)
+            const Quantum* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            if (q != NULL)
+            {
+                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                {
+                    *(pixels++) = GetPixelRed(image, q);
+                    *(pixels++) = GetPixelGreen(image, q);
+                    *(pixels++) = GetPixelBlue(image, q);
+                    q += GetPixelChannels(image);
+                }
+            }
+#else
             const PixelPacket* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
             if (q != NULL)
             {
@@ -106,6 +119,7 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
                     ++q;
                 }
             }
+#endif
         }
         bitsAlloc = 16;
         bitsStored = 16;
@@ -116,6 +130,19 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
         Uint8* pixels = reinterpret_cast<Uint8*>(pixData);
         for (ssize_t y = 0; y < (ssize_t) image->rows; y++)
         {
+#if (MagickLibVersion >= 0x700)
+            const Quantum* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            if (q != NULL)
+            {
+                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                {
+                    *(pixels++) = GetPixelRed(image, q) >> 8;
+                    *(pixels++) = GetPixelGreen(image, q) >> 8;
+                    *(pixels++) = GetPixelBlue(image, q) >> 8;
+                    q += GetPixelChannels(image);
+                }
+            }
+#else
             const PixelPacket* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
             if (q != NULL)
             {
@@ -127,6 +154,7 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
                     ++q;
                 }
             }
+#endif
         }
         bitsAlloc = 8;
         bitsStored = 8;

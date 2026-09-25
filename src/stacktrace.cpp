@@ -50,8 +50,6 @@
 
 /* 2 characters for each byte, plus 1 each for 0, x, and NULL */
 #define PTRSTR_LEN (sizeof(void*) * 2 + 3)
-#define true 1
-#define false 0
 
 #ifndef __cplusplus
 #define _GNU_SOURCE
@@ -129,7 +127,7 @@ static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, int naddr)
                 ret_buf[naddr - 1] = buf;
             pc = addr[naddr - 1];
 
-            found = false;
+            found = 0;
             bfd_map_over_sections(abfd, find_address_in_section, NULL);
 
             if (!found)
@@ -394,9 +392,9 @@ static void slurp_symtab(bfd* abfd)
     if ((bfd_get_file_flags(abfd) & HAS_SYMS) == 0)
         return;
 
-    symcount = bfd_read_minisymbols(abfd, false, reinterpret_cast<void**>(&syms), &size);
+    symcount = bfd_read_minisymbols(abfd, 0, reinterpret_cast<void**>(&syms), &size);
     if (symcount == 0)
-        symcount = bfd_read_minisymbols(abfd, true /* dynamic */, reinterpret_cast<void**>(&syms), &size);
+        symcount = bfd_read_minisymbols(abfd, 1 /* dynamic */, reinterpret_cast<void**>(&syms), &size);
 
     if (symcount < 0)
         fatal("bfd_read_minisymbols() failed");

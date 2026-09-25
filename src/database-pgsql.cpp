@@ -406,7 +406,7 @@ inline static std::string _smart_sql_esc(pqxx::connection_base& conn, std::strin
 
     while (begin < end)
     {
-        utf8::uint32_t u = utf8::unchecked::next(begin);
+        uint32_t u = utf8::unchecked::next(begin);
 
         if (u == '\\')
         {

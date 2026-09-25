@@ -19,6 +19,8 @@
 
 #include <vector>
 #include <regex>
+#include <locale>
+#include <codecvt>
 
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__)
@@ -26,6 +28,7 @@
 #endif
 #pragma GCC diagnostic ignored "-Woverloaded-virtual"
 #pragma GCC diagnostic ignored "-Wattributes"
+#pragma GCC diagnostic ignored "-Wshadow"
 #include "actionParser.h"
 #include "actionLexer.h"
 #include "actionParserBaseListener.h"
@@ -1555,7 +1558,10 @@ public:
     }
 
 private:
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     mutable std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> m_converter;
+#pragma GCC diagnostic pop
 
     std::unique_ptr<Expression> m_left;
     std::string m_opcode;

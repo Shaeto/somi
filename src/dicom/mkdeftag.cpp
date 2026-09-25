@@ -253,6 +253,7 @@ int main(int argc, char* argv[])
         if (!fout)
         {
             fprintf(stderr, "Failed to open file \"%s\", giving up\n", filename);
+            dcmDataDict.wrunlock();
             return -1;
         }
     }
@@ -350,6 +351,7 @@ int main(int argc, char* argv[])
         printDefined(fout, *repIter);
     }
     fputs("\n#endif /* !NSSOMI_DICOM_DEFTAG_H */\n", fout);
+    fclose(fout);
 
     dcmDataDict.wrunlock();
     return 0;
