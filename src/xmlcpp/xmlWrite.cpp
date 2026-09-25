@@ -5,52 +5,14 @@
 
 #include <libxml/parser.h>
 #include <libxml/xmlversion.h>
-#include <libxml/encoding.h>
 #include <libxml/entities.h>
 #include <libxml/globals.h>
 #include <libxml/parser.h>
 #include <libxml/xmlstring.h>
 
-xmlChar* ConvertInput(const char* in, const char* encoding);
-
-class xmlStrConv
-{
-public:
-    xmlStrConv(const char* in, const std::string& encoding)
-    {
-        result_ = (in && encoding.length()) ? ConvertInput(in, encoding.c_str()) : NULL;
-    }
-    xmlStrConv(const char* in, const char* encoding)
-    {
-        result_ = (in && encoding) ? ConvertInput(in, encoding) : NULL;
-    }
-    ~xmlStrConv()
-    {
-        if (result_)
-            xmlFree(result_);
-    }
-    operator xmlChar*() const
-    {
-        return result_;
-    }
-
-private:
-    xmlChar* result_;
-};
-
 /****************************************************************************/
-XmlNewDocument::XmlNewDocument(const char* encoding)
-: document_(xmlNewDoc(reinterpret_cast<const xmlChar*>(XML_DEFAULT_VERSION)))
+XmlNewDocument::XmlNewDocument() : document_(xmlNewDoc(reinterpret_cast<const xmlChar*>(XML_DEFAULT_VERSION)))
 {
-    if (encoding)
-    {
-        encoding_ = encoding;
-    }
-    else
-    {
-        //		encoding_ = "ISO-8859-1";
-        encoding_ = "UTF-8";
-    }
     last_ = first_ = NULL;
 }
 
@@ -70,12 +32,12 @@ XmlNewDocument::~XmlNewDocument()
     }
 }
 
-bool XmlNewDocument::save(const char* file)
+bool XmlNewDocument::save(const std::string& file)
 {
     if (document_)
     {
         xmlKeepBlanksDefault(1);
-        return xmlSaveFileEnc(file, document_, encoding_.c_str()) >= 0;
+        return xmlSaveFileEnc(file.c_str(), document_, "UTF-8") >= 0;
     }
     return false;
 }
@@ -99,22 +61,21 @@ bool XmlNewDocument::save(std::string& sXMLstring)
     return false;
 }
 
-bool XmlNewDocument::saveWellFormatted(const char* file)
+bool XmlNewDocument::saveWellFormatted(const std::string& file)
 {
     if (document_)
     {
         xmlKeepBlanksDefault(0);
-        return xmlSaveFormatFileEnc(file, document_, encoding_.c_str(), 1) >= 0;
+        return xmlSaveFormatFileEnc(file.c_str(), document_, "UTF-8", 1) >= 0;
     }
     return false;
 }
 
-XmlNewNodePtr XmlNewDocument::addNode(const char* name)
+XmlNewNodePtr XmlNewDocument::addNode(const std::string& name)
 {
-    if (document_ && name)
+    if (document_ && !name.empty())
     {
-        XmlNewNodePtr ptr
-            = new XmlNewNode(document_, xmlNewDocNode(document_, NULL, xmlStrConv(name, encoding_), NULL), encoding_.c_str());
+        XmlNewNodePtr ptr = new XmlNewNode(document_, xmlNewDocNode(document_, NULL, reinterpret_cast<const xmlChar*>(name.c_str()), NULL));
         if (last_)
         {
             last_->next_ = ptr;
@@ -133,47 +94,38 @@ XmlNewNodePtr XmlNewDocument::addNode(const char* name)
     return NULL;
 }
 
-XmlNewNodePtr XmlNewDocument::addNode(const char* name, const char* content)
+XmlNewNodePtr XmlNewDocument::addNode(const std::string& name, const std::string& content)
 {
     XmlNewNodePtr ptr = addNode(name);
 
-    if (ptr && content)
+    if (ptr && !content.empty())
     {
         ptr->setString(content);
     }
     return ptr;
 }
 
-void XmlNewDocument::addComment(const char* content)
+void XmlNewDocument::addComment(const std::string& content)
 {
     if (document_)
     {
-        xmlNewDocComment(document_, xmlStrConv(content, encoding_));
+        xmlNewDocComment(document_, reinterpret_cast<const xmlChar*>(content.c_str()));
     }
 }
 
-void XmlNewDocument::setAttribute(const char* name, const char* attr)
+void XmlNewDocument::setAttribute(const std::string& name, const std::string& attr)
 {
     if (document_)
     {
-        xmlNewDocProp(document_, xmlStrConv(name, encoding_), xmlStrConv(attr, encoding_));
+        xmlNewDocProp(document_, reinterpret_cast<const xmlChar*>(name.c_str()), reinterpret_cast<const xmlChar*>(attr.c_str()));
     }
 }
 
 /****************************************************************************/
-XmlNewNode::XmlNewNode(xmlDocPtr d, xmlNodePtr c, const char* encoding) : node_(c), document_(d)
+XmlNewNode::XmlNewNode(xmlDocPtr d, xmlNodePtr c) : node_(c), document_(d)
 {
     first_ = last_ = NULL;
     next_ = NULL;
-    if (encoding)
-    {
-        encoding_ = encoding;
-    }
-    else
-    {
-        //		encoding_ = "ISO-8859-1";
-        encoding_ = "UTF-8";
-    }
 }
 
 XmlNewNode::~XmlNewNode()
@@ -188,13 +140,13 @@ XmlNewNode::~XmlNewNode()
     }
 }
 
-XmlNewNodePtr XmlNewNode::addNode(const char* name)
+XmlNewNodePtr XmlNewNode::addNode(const std::string& name)
 {
-    if (name)
+    if (!name.empty())
     {
-        xmlNodePtr node = xmlNewNode(NULL, xmlStrConv(name, encoding_));
+        xmlNodePtr node = xmlNewNode(NULL, reinterpret_cast<const xmlChar*>(name.c_str()));
         xmlAddChild(node_, node);
-        XmlNewNodePtr ptr = new XmlNewNode(document_, node, encoding_.c_str());
+        XmlNewNodePtr ptr = new XmlNewNode(document_, node);
         if (last_)
         {
             last_->next_ = ptr;
@@ -213,22 +165,22 @@ XmlNewNodePtr XmlNewNode::addNode(const char* name)
     return NULL;
 }
 
-XmlNewNodePtr XmlNewNode::addNode(const char* name, const char* content)
+XmlNewNodePtr XmlNewNode::addNode(const std::string& name, const std::string& content)
 {
     XmlNewNodePtr ptr = addNode(name);
 
-    if (ptr && content)
+    if (ptr && !content.empty())
     {
         ptr->setString(content);
     }
     return ptr;
 }
 
-void XmlNewNode::addComment(const char* content)
+void XmlNewNode::addComment(const std::string& content)
 {
-    xmlNodePtr node = xmlNewComment(xmlStrConv(content, encoding_));
+    xmlNodePtr node = xmlNewComment(reinterpret_cast<const xmlChar*>(content.c_str()));
     xmlAddChild(node_, node);
-    XmlNewNodePtr ptr = new XmlNewNode(document_, node_, encoding_.c_str());
+    XmlNewNodePtr ptr = new XmlNewNode(document_, node_);
     if (last_)
     {
         last_->next_ = ptr;
@@ -249,15 +201,15 @@ void XmlNewNode::setType(xmlElementType type)
     node_->type = type;
 }
 
-void XmlNewNode::setAttribute(const char* name, const char* attr)
+void XmlNewNode::setAttribute(const std::string& name, const std::string& attr)
 {
     if (node_)
     {
-        xmlSetProp(node_, xmlStrConv(name, encoding_), xmlStrConv(attr, encoding_));
+        xmlSetProp(node_, reinterpret_cast<const xmlChar*>(name.c_str()), reinterpret_cast<const xmlChar*>(attr.c_str()));
     }
 }
 
-void XmlNewNode::setAttribute(const char* name, int attr)
+void XmlNewNode::setAttribute(const std::string& name, int attr)
 {
     char str_attr[256];
 
@@ -265,7 +217,7 @@ void XmlNewNode::setAttribute(const char* name, int attr)
     setAttribute(name, str_attr);
 }
 
-void XmlNewNode::setAttribute(const char* name, unsigned int attr)
+void XmlNewNode::setAttribute(const std::string& name, unsigned int attr)
 {
     char str_attr[256];
 
@@ -273,84 +225,12 @@ void XmlNewNode::setAttribute(const char* name, unsigned int attr)
     setAttribute(name, str_attr);
 }
 
-void XmlNewNode::setString(const char* str)
+void XmlNewNode::setString(const std::string& str)
 {
     if (node_)
     {
-        xmlChar* encoded = xmlEncodeEntitiesReentrant(document_, xmlStrConv(str, encoding_));
+        xmlChar* encoded = xmlEncodeEntitiesReentrant(document_, reinterpret_cast<const xmlChar*>(str.c_str()));
         xmlNodeSetContent(node_, encoded);
         xmlFree(encoded);
     }
-}
-
-/****************************************************************************/
-
-/**
- * ConvertInput:
- * @in: string in a given encoding
- * @encoding: the encoding used
- *
- * Converts @in into UTF-8 for processing with libxml2 APIs
- *
- * Returns the converted UTF-8 string, or NULL in case of error.
- */
-xmlChar* ConvertInput(const char* in, const char* encoding)
-{
-    xmlChar* out;
-    int size;
-    int out_size;
-    int temp;
-    xmlCharEncodingHandlerPtr handler;
-
-    if (in == 0)
-        return 0;
-
-    handler = xmlFindCharEncodingHandler(encoding);
-
-    if (!handler)
-    {
-        printf("ConvertInput: no encoding handler found for '%s'\n", encoding ? encoding : "");
-        return 0;
-    }
-
-    size = (int) strlen(in) + 1;
-    out_size = size * 2 - 1;
-    out = reinterpret_cast<unsigned char*>(xmlMalloc((size_t) out_size));
-
-    if (out != 0)
-    {
-        temp = size - 1;
-#if LIBXML_VERSION >= 21200
-        int ret = handler->input.legacyFunc(out, &out_size, reinterpret_cast<const xmlChar*>(in), &temp);
-#else
-        int ret = handler->input(out, &out_size, reinterpret_cast<const xmlChar*>(in), &temp);
-#endif
-        if ((ret < 0) || (temp - size + 1))
-        {
-            if (ret < 0)
-            {
-                printf("ConvertInput: conversion wasn't successful.\n");
-            }
-            else
-            {
-                printf("ConvertInput: conversion wasn't successful. converted: %i octets.\n", temp);
-            }
-
-            xmlFree(out);
-            out = 0;
-        }
-        else
-        {
-            out = reinterpret_cast<unsigned char*>(xmlRealloc(out, out_size + 1));
-            out[out_size] = 0; /*null terminating out */
-        }
-    }
-    else
-    {
-        printf("ConvertInput: no mem\n");
-    }
-
-    xmlCharEncCloseFunc(handler);
-
-    return out;
 }

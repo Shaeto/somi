@@ -91,7 +91,7 @@ xmlNodePtr XmlNode::findNode(xmlNodePtr elem)
 
 int XmlNode::getChildCountByName(const char* nameSigned) const
 {
-    const xmlChar* name = reinterpret_cast<const xmlChar*> (nameSigned);
+    const xmlChar* name = reinterpret_cast<const xmlChar*>(nameSigned);
     xmlNodePtr elem = node_->xmlChildrenNode;
     int count = 0;
     while (elem)
@@ -129,7 +129,7 @@ xmlNodePtr XmlNode::findNodeByName(xmlNodePtr elem, const xmlChar* name)
 
 XmlNode XmlNode::getChildByName(const char* nameSigned)
 {
-    const xmlChar* name = reinterpret_cast<const xmlChar*> (nameSigned);
+    const xmlChar* name = reinterpret_cast<const xmlChar*>(nameSigned);
     xmlNodePtr child = findNodeByName(node_->children, name);  // xmlChildrenNode, name);
     return XmlNode(document_, child);
 }
@@ -142,7 +142,7 @@ XmlNode XmlNode::getNextSiblingByName()
 
 const char* XmlNode::getName() const
 {
-    return reinterpret_cast<const char*> (node_->name);
+    return reinterpret_cast<const char*>(node_->name);
 }
 
 int XmlNode::getType() const
@@ -152,7 +152,7 @@ int XmlNode::getType() const
 
 bool XmlNode::isName(const char* name)
 {
-    const int r = xmlStrcmp(node_->name, reinterpret_cast<const xmlChar*> (name));
+    const int r = xmlStrcmp(node_->name, reinterpret_cast<const xmlChar*>(name));
     return (0 == r);
 }
 
@@ -172,7 +172,7 @@ std::string XmlNode::getString()
         xmlChar* text = xmlNodeGetContent(node_);
         if (text)
         {
-            s = reinterpret_cast<const char*> (text);
+            s = reinterpret_cast<const char*>(text);
             xmlFree(text);
         }
     }
@@ -181,16 +181,16 @@ std::string XmlNode::getString()
 
 bool XmlNode::hasAttribute(const char* attr) const
 {
-    const xmlChar* attrName = reinterpret_cast<const xmlChar*> (attr);
+    const xmlChar* attrName = reinterpret_cast<const xmlChar*>(attr);
     xmlAttrPtr prop = xmlHasProp(node_, attrName);
     return prop != NULL;
 }
 
 std::string XmlNode::getAttribute(const char* attr) const
 {
-    const xmlChar* attrName = reinterpret_cast<const xmlChar*> (attr);
+    const xmlChar* attrName = reinterpret_cast<const xmlChar*>(attr);
     xmlChar* prop = xmlGetProp(node_, attrName);
-    std::string s(prop ? reinterpret_cast<const char*> (prop) : "");
+    std::string s(prop ? reinterpret_cast<const char*>(prop) : "");
     xmlFree(prop);
     return s;
 }
