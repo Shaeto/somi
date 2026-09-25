@@ -9,6 +9,10 @@ target_link_libraries(somii2d
   PUBLIC -lofstd -loflog -ldcmdata -li2d -ldcmxml
 )
 
+target_compile_definitions(somii2d PRIVATE 
+    IMAGEMAGICK_MAJOR_VERSION=${IMAGEMAGICK_MAJOR_VERSION}
+)
+
 add_executable(img2dcmi img2dcm.cpp)
 target_link_libraries(img2dcmi somii2d)
 

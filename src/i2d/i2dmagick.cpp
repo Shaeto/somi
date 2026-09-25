@@ -30,12 +30,23 @@
 #include <dcmtk/oflog/logmacro.h>
 #include <dcmtk/ofstd/ofcond.h>
 #include <dcmtk/ofstd/oftypes.h>
+
+#if IMAGEMAGICK_MAJOR_VERSION >= 7
 #include <MagickCore/MagickCore.h>
 #include <MagickCore/cache.h>
 #include <MagickCore/constitute.h>
 #include <MagickCore/exception.h>
 #include <MagickCore/image.h>
 #include <MagickCore/magick-type.h>
+#else
+#include <magick/MagickCore.h>
+#include <magick/cache.h>
+#include <magick/constitute.h>
+#include <magick/exception.h>
+#include <magick/image.h>
+#include <magick/magick-type.h>
+#endif
+
 #include <stddef.h>
 #include <sys/types.h>
 #include <string>

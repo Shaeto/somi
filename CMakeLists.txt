@@ -78,7 +78,16 @@ find_package(Boost 1.81 REQUIRED CONFIG COMPONENTS thread chrono)
 find_package(Threads REQUIRED)
 find_package(Lua REQUIRED)
 find_package(LibXml2 REQUIRED)
+
 find_package(ImageMagick REQUIRED COMPONENTS Magick++ MagickWand MagickCore)
+# Извлекаем первую цифру (мажорную версию) из строки версии
+if(ImageMagick_VERSION_STRING MATCHES "^([0-9]+)")
+    set(IMAGEMAGICK_MAJOR_VERSION "${CMAKE_MATCH_1}")
+else()
+    # Запасной вариант, если что-то пошло не так
+    set(IMAGEMAGICK_MAJOR_VERSION 6) 
+endif()
+
 find_package(PostgreSQL REQUIRED)
 find_package(OpenSSL REQUIRED)
 find_package(ZLIB REQUIRED)
