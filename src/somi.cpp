@@ -428,7 +428,7 @@ int main(int argc, char* argv[])
             }
             else
             {
-                struct passwd* userEntry = getpwnam(username.c_str());
+                const struct passwd* userEntry = getpwnam(username.c_str());
                 if (userEntry)
                 {
                     opt_userid = userEntry->pw_uid;

@@ -1695,7 +1695,7 @@ void SomiWebSTOWhandler::prepareResponseXML(
         if (pValue != nullptr)
         {
             pValue->setAttribute("number", "1");
-            pValue->setString(studyURL.c_str());  // processing error
+            pValue->setString(studyURL);  // processing error
         }
     }
 

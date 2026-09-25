@@ -353,20 +353,21 @@ static OFCondition insertIntoSet(
                         case EVR_metainfo:
                         {
                             DcmItem* item = OFstatic_cast(DcmItem*, topOfStack);
-                            item->insert(newElement.release());
+                            DcmElement* newElementPtr = newElement.release();
+                            item->insert(newElementPtr);
                             // special handling for pixel sequence
                             if (newTagVR == EVR_pixelSQ)
                             {
                                 DcmPixelSequence* pixelSeq = new DcmPixelSequence(DCM_PixelSequenceTag);
                                 if (pixelSeq != NULL)
                                 {
-                                    OFstatic_cast(DcmPixelData*, newElement.get())
+                                    OFstatic_cast(DcmPixelData*, newElementPtr)
                                         ->putOriginalRepresentation(xfer, NULL, pixelSeq);
                                     stack.push(pixelSeq);
                                 }
                             }
-                            else if (newElement->ident() == EVR_SQ)
-                                stack.push(newElement.release());
+                            else if (newElementPtr->ident() == EVR_SQ)
+                                stack.push(newElementPtr);
                         }
                         break;
                         case EVR_pixelSQ:

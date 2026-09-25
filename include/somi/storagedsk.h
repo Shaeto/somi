@@ -95,13 +95,13 @@ public:
 
     ~SomiStorageStudyDisk() override;
 
-    bool create(const somi::net::DicomSession& session,
+    virtual bool create(const somi::net::DicomSession& session,
         const std::string& datasetPath,
         const std::string& metadataPath,
         DcmFileFormat* dff,
         const somi::list& data_params);
 
-    bool open(const std::string& datasetPath,
+    virtual bool open(const std::string& datasetPath,
         const std::string& metadataPath,
         bool validateDCM,
         bool validateDSI,
@@ -320,7 +320,7 @@ protected:
         bool validateDSI,
         somi::dsi::node* imageList);
     bool makeDSIFromDCM(const std::string& src, const std::string& dst);
-    bool reindex();
+    virtual bool reindex();
 
     virtual bool replaceDicomIndex(DcmFileFormat* dff);
     virtual int getDataDelay(time_t* last_release_time = NULL) const;

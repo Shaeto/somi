@@ -474,11 +474,11 @@ bool SomiIPCEvent::store(std::string path)
     sprintf(buf, "%lld", (long long) m_time);
     hdr->addNode("created", buf);
     hdr->addNode("uid", getUid().c_str());
-    hdr->addNode("in-reply-to-uid", m_inreplyto_uid.c_str());
-    hdr->addNode("name", m_name.c_str());
-    hdr->addNode("sender", m_sender.c_str());
-    hdr->addNode("recipient", m_recipient.c_str());
-    hdr->addNode("flags", m_flags.c_str());
+    hdr->addNode("in-reply-to-uid", m_inreplyto_uid);
+    hdr->addNode("name", m_name);
+    hdr->addNode("sender", m_sender);
+    hdr->addNode("recipient", m_recipient);
+    hdr->addNode("flags", m_flags);
 
     sprintf(buf, "%u", m_timeout);
     hdr->addNode("timeout", buf);
@@ -493,7 +493,7 @@ bool SomiIPCEvent::store(std::string path)
 
         for (; it != m_other.end(); it++)
         {
-            prm->addNode((*it).first.c_str(), (*it).second.c_str());
+            prm->addNode((*it).first, (*it).second);
         }
     }
 
@@ -520,14 +520,14 @@ bool SomiIPCEvent::store(std::string path)
             dataFilePath = (*ev_iter).path;
         }
 
-        XmlNewNodePtr file = files->addNode("file", dataFilePath.c_str());
+        XmlNewNodePtr file = files->addNode("file", dataFilePath);
         file->setAttribute("name", (*ev_iter).name.c_str());
         file->setAttribute("remove", (*ev_iter).removeAfter ? "yes" : "no");
 
         ++ev_iter;
     }
 
-    if (!doc.saveWellFormatted(hdrFilePath.c_str()))
+    if (!doc.saveWellFormatted(hdrFilePath))
         return false;
 
     FILE* f = fopen((path + "body").c_str(), "w");

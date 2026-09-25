@@ -111,7 +111,7 @@ public:
         m_con->updateTimeLastUsed();
     }
 
-    virtual ~SomiPgSQLConnectionLockerImpl()
+    ~SomiPgSQLConnectionLockerImpl() override
     {
         m_con->Unlock();
     }
