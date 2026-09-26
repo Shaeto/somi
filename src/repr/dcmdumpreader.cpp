@@ -353,8 +353,10 @@ static OFCondition insertIntoSet(
                         case EVR_metainfo:
                         {
                             DcmItem* item = OFstatic_cast(DcmItem*, topOfStack);
+                            l_error = item->insert(newElement.get());
+                            if (l_error.bad())
+                                return l_error;
                             DcmElement* newElementPtr = newElement.release();
-                            item->insert(newElementPtr);
                             // special handling for pixel sequence
                             if (newTagVR == EVR_pixelSQ)
                             {
