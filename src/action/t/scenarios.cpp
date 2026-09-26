@@ -206,5 +206,8 @@ NSTEST(SCENARIOUS)
     fprintf(stderr, "%s\n", output.c_str());
 #endif
 
+    somi::data::FreeKeyValues();
+    somi::data::FreeSequences();
+
     return 0;
 }
