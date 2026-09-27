@@ -23,33 +23,34 @@
 
 #include <somi/global_path.h>
 #include <somi/dsi.h>
-#include <somi/dicom/scu.h>
+#include <somi/dicom/scudcm.h>
 #include "DicomNetwork.h"
 
 SomiDcmScuW::SomiDcmScuW(SomiLogStorage* log) : SomiLogger()
 {
-    somi::dicom::scu_context ctx(getWorkPath());
-    m_scu = somi::dicom::scu::createSCU(somi::net::Scheme::Type::dicom, SomiLogger(log), std::move(ctx));
     if (log)
     {
         setLogStorage(log);
-        chainLog(*m_scu);
     }
 }
 
 OFCondition SomiDcmScuW::open(
     const std::string& callingAddress, const std::string& calledAddress, unsigned int timeout, unsigned pdu_size)
 {
-    if (!m_scu)
-    {
-        return makeOFCondition(OFM_dcmnet, 0x7D73, OF_error, "somi::dicom::scu is not initialized");
-    }
-
-    OFCondition cond = EC_NotYetImplemented;  // m_scu->open(callingAddress, calledAddress, timeout, pdu_size, 0, 0);
-
+    somi::dicom::scu_context ctx(getWorkPath());
+    auto scu = std::make_unique<somi::dicom::scudcm>(*this, std::move(ctx));
+    chainLog(*scu);
+    OFCondition cond = scu->open(somi::net::Address(callingAddress),
+        somi::net::Address(calledAddress),
+        timeout,
+        timeout,
+        false,
+        pdu_size,
+        std::nullopt,
+        std::nullopt);
     if (cond.bad())
         return cond;
-
+    m_scu = std::move(scu);
     return EC_Normal;
 }
 
@@ -59,21 +60,29 @@ SomiDcmScuW::~SomiDcmScuW()
 
 void SomiDcmScuW::close()
 {
-    m_scu->close();
+    if (m_scu)
+        m_scu->close();
+    m_scu.reset();
 }
 
 OFCondition SomiDcmScuW::createAssociation()
 {
+    if (!m_scu)
+        return EC_IllegalCall;
     return m_scu->createAssociation();
 }
 
 OFCondition SomiDcmScuW::requestAssociation()
 {
+    if (!m_scu)
+        return EC_IllegalCall;
     return m_scu->requestAssociation();
 }
 
 OFCondition SomiDcmScuW::addPresentationContext(const std::string& sopClassUid, const std::list<std::string>& transferSyntaxes)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
     return m_scu->addPresentationContext(sopClassUid, transferSyntaxes);
 }
 
@@ -163,16 +172,33 @@ OFCondition SomiDcmScuW::addPresentationContextsFromFiles(const std::list<std::s
 
 OFCondition SomiDcmScuW::get(const std::string& root, DcmDataset& request, SomiDcmGetSCUCallback& cb)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->getSCU(request, UID_GETStudyRootQueryRetrieveInformationModel, DIMSE_PRIORITY_MEDIUM, &cb);
 }
 
 OFCondition SomiDcmScuW::storeFile(const std::string& fname)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->storeFile(fname.c_str(), NULL, NULL);
+}
+
+OFCondition SomiDcmScuW::store(DcmFileFormat& dfile)
+{
+    if (!m_scu)
+        return EC_IllegalCall;
+
+    return m_scu->store(dfile, 0);
 }
 
 OFCondition SomiDcmScuW::createUPS(std::string& uid, DcmDataset& workitem)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     OFCondition cond = m_scu->createUPS(uid, workitem);
     if (cond.good())
         m_getLastAffectedSOPInstanceUID = uid;
@@ -182,22 +208,34 @@ OFCondition SomiDcmScuW::createUPS(std::string& uid, DcmDataset& workitem)
 
 OFCondition SomiDcmScuW::updateUPS(const std::string& uid, DcmDataset& items)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->updateUPS(uid, items);
 }
 
 OFCondition SomiDcmScuW::getUPS(const std::string& uid, DcmDataset& result)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->getUPS(uid, result);
 }
 
 
 OFCondition SomiDcmScuW::deleteUPS(const std::string& uid)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->deleteUPS(uid);
 }
 
 DIC_US SomiDcmScuW::getLastStatusCode() const
 {
+    if (!m_scu)
+        return 0;
+
     return m_scu->getLastStatusCode();
 }
 
@@ -270,6 +308,9 @@ private:
 
 OFCondition SomiDcmScuW::findWorklist(DcmDataset& request, std::list<DcmDataset*>& result)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     SomiDcmFindSCUPerlCallback cbfindWorklistCallback(result, 0);
     chainLog(&cbfindWorklistCallback);
 
@@ -279,6 +320,9 @@ OFCondition SomiDcmScuW::findWorklist(DcmDataset& request, std::list<DcmDataset*
 
 OFCondition SomiDcmScuW::findUPS(DcmDataset& request, std::list<DcmDataset*>& result)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     SomiDcmFindSCUPerlCallback cbfindWorklistCallback(result, 0);
     chainLog(&cbfindWorklistCallback);
 
@@ -288,6 +332,9 @@ OFCondition SomiDcmScuW::findUPS(DcmDataset& request, std::list<DcmDataset*>& re
 // root is STUDY for Study Root Model, PATIENT for Patient Root Model
 OFCondition SomiDcmScuW::find(const std::string& root, DcmDataset& request, std::list<DcmDataset*>& result)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     std::string uid;
 
     if (root == "PATIENT")
@@ -317,6 +364,9 @@ OFCondition SomiDcmScuW::nreportRQ(const std::string& SOPClassUID,
     DcmDataset& dset,
     unsigned int& DimseStatus)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->nreportSCU(SOPClassUID, SOPInstanceUID, eventTypeID, &dset, DimseStatus);
 }
 
@@ -326,6 +376,9 @@ OFCondition SomiDcmScuW::nactionRQ(const std::string& SOPClassUID,
     DcmDataset& dset,
     unsigned int& DimseStatus)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->nactionSCU(SOPClassUID, SOPInstanceUID, actionTypeID, &dset, DimseStatus);
 }
 
@@ -336,5 +389,8 @@ OFCondition SomiDcmScuW::commitRQ(bool asyncMode,
     std::function<void(const T_DIMSE_N_EventReportRQ& request, DcmDataset* rqDataset, DcmDataset* statusDetail)>
         nreportRQHandler)
 {
+    if (!m_scu)
+        return EC_IllegalCall;
+
     return m_scu->commitSCU(asyncMode, rqDataset, nactionRSPHandler, nreportRQHandler);
 }

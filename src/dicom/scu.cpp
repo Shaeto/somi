@@ -569,12 +569,9 @@ OFCondition scu::store(DcmDataset& dataSet,
 }
 
 OFCondition scu::store(
-    DcmFileFormat* dfile, uint64_t fileSize, E_TransferSyntax ixfer, T_DIMSE_DetectedCancelParameters* cancelParameters)
+    DcmFileFormat& dfile, uint64_t fileSize, E_TransferSyntax ixfer, T_DIMSE_DetectedCancelParameters* cancelParameters)
 {
-    if (dfile == nullptr)
-        return EC_IllegalParameter;
-
-    DcmDataset* dset = dfile->getDataset();
+    DcmDataset* dset = dfile.getDataset();
     if (dset == nullptr)
         return EC_IllegalParameter;
 
@@ -614,7 +611,7 @@ OFCondition scu::storeFile(const std::string& fname, uint64_t* pFileSize, T_DIMS
     if (pFileSize)
         *pFileSize = fileSize;
 
-    return store(&dcmff, fileSize, EXS_Unknown, cancelParameters);
+    return store(dcmff, fileSize, EXS_Unknown, cancelParameters);
 }
 
 }
