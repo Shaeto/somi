@@ -1912,9 +1912,12 @@ PPCODE:
     {
         XSRETURN_UNDEF;
     }
-    mXPUSHu(t);
-    mXPUSHi(ts_pos);
-    mXPUSHu(ts_len);
+    EXTEND(SP, 3);
+    mPUSHu(t);
+    mPUSHi(ts_pos);
+    mPUSHu(ts_len);
+    XSRETURN(3);
+
 
 # parse log message and find CID substring ("CID: N")
 # input parameters:
@@ -1941,9 +1944,11 @@ PPCODE:
     {
         XSRETURN_UNDEF;
     }
-    mXPUSHu(cid);
-    mXPUSHu(cid_pos);
-    mXPUSHu(cid_len);
+    EXTEND(SP, 3);
+    mPUSHu(cid);
+    mPUSHu(cid_pos);
+    mPUSHu(cid_len);
+    XSRETURN(3);
 
 # parse log message and find DIR substring ("DIR: IN/OUT")
 # input parameters:
@@ -1970,13 +1975,15 @@ PPCODE:
     if (!THIS->ParseDIR(s, len, dir, dir_pos, dir_len))
         XSRETURN_UNDEF;
 
+    EXTEND(SP, 3);
     if (dir == SomiLogParser::logline_dir::in) {
-      mXPUSHp("in", 2);
+      mPUSHp("in", 2);
     } else {
-      mXPUSHp("out", 3);
+      mPUSHp("out", 3);
     }
-    mXPUSHu(dir_pos);
-    mXPUSHu(dir_len);
+    mPUSHu(dir_pos);
+    mPUSHu(dir_len);
+    XSRETURN(3);
 
 # parse log message and determines the log level
 # input parameters:
@@ -2003,32 +2010,34 @@ PPCODE:
     if (!THIS->ParseLevel(s, len, lvl, lvl_pos, lvl_len))
         XSRETURN_UNDEF;
 
+    EXTEND(SP, 3);
     switch (lvl) {
       case SomiLogParser::logline_lvl::audit:
-        mXPUSHp("audit", 5);
+        mPUSHp("audit", 5);
         break;
       case SomiLogParser::logline_lvl::error:
-        mXPUSHp("error", 5);
+        mPUSHp("error", 5);
         break;
       case SomiLogParser::logline_lvl::warning:
-        mXPUSHp("warning", 7);
+        mPUSHp("warning", 7);
         break;
       case SomiLogParser::logline_lvl::notice:
-        mXPUSHp("notice", 6);
+        mPUSHp("notice", 6);
         break;
       case SomiLogParser::logline_lvl::informational:
-        mXPUSHp("informational", 13);
+        mPUSHp("informational", 13);
         break;
       case SomiLogParser::logline_lvl::debug:
-        mXPUSHp("debug", 5);
+        mPUSHp("debug", 5);
         break;
       case SomiLogParser::logline_lvl::unknown:
       default:
-        mXPUSHp("unknown", 7);
+        mPUSHp("unknown", 7);
         break;
     }
-    mXPUSHu(lvl_pos);
-    mXPUSHu(lvl_len);
+    mPUSHu(lvl_pos);
+    mPUSHu(lvl_len);
+    XSRETURN(3);
 
 # parse log file and return all matching messages
 # in:
@@ -2415,3 +2424,4 @@ PPCODE:
 
 
     mXPUSHu(rc == 0 ? 1 : 0);
+    XSRETURN(1);

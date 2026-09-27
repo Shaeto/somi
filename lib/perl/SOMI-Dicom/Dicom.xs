@@ -72,10 +72,30 @@ extern "C"
 
 typedef PerlIO *	OutputStream;
 
-#define SOMI_PERL_COND(res, code, text) \
-        mXPUSHu(res); \
-        mXPUSHu(code); \
-        mXPUSHs(newSVpv(text, 0));
+#define SOMI_RETURN_COND(cond) \
+    STMT_START { \
+        const auto& _somi_cond_ref = (cond); \
+        \
+        if (GIMME_V == G_SCALAR) { \
+            /* Если вызвали как `my $res = func();`, отдаем ТОЛЬКО первое значение */ \
+            EXTEND(SP, 1); \
+            PUSHs(sv_2mortal(newSVuv(_somi_cond_ref.good() ? 1 : 0))); \
+            XSRETURN(1); \
+        } else { \
+            /* Если списочный или пустой контекст, отдаем все 3 значения */ \
+            EXTEND(SP, 3); \
+            if (_somi_cond_ref.good()) { \
+                PUSHs(sv_2mortal(newSVuv(1))); \
+                PUSHs(&PL_sv_undef); \
+                PUSHs(&PL_sv_undef); \
+            } else { \
+                PUSHs(sv_2mortal(newSVuv(0))); \
+                PUSHs(sv_2mortal(newSVuv(_somi_cond_ref.code()))); \
+                PUSHs(sv_2mortal(newSVpv(_somi_cond_ref.text(), 0))); \
+            } \
+            XSRETURN(3); \
+        } \
+    } STMT_END
 
 void loadSOMIBuiltinDictionary();
 
@@ -84,7 +104,7 @@ class SOMIDicomPerlLogStorageFactory: public SomiLogStorageFactory
 public:
     SOMIDicomPerlLogStorageFactory(const OFString& log_path) : SomiLogStorageFactory(log_path, SOMI_LOGROTATE_SIZE_OFF, SOMI_LOGROTATE_COUNT_OFF)
     {
-	setFilter(DELL_debug);
+        setFilter(DELL_debug);
     }
 /*
     SomiLogStorage *getLogStorage(const char *module, OFBool create = OFTrue)
@@ -162,6 +182,11 @@ public:
         }
 
         return EC_Normal;
+    }
+
+    void close()
+    {
+        m_df.reset();
     }
 
     int save( OFString path )
@@ -539,17 +564,17 @@ public:
 	// load our private dicom dictionary
 	loadSOMIBuiltinDictionary();
 	// register global JPEG decompression codecs
-	DJDecoderRegistration::registerCodecs();
+	DJDecoderRegistration::registerCodecs(EDC_photometricInterpretation, EUC_never);
 	// register global JPEG compression codecs
-	DJEncoderRegistration::registerCodecs();
+	DJEncoderRegistration::registerCodecs(ECC_lossyYCbCr, EUC_never);
 	// register global JPEG-LS decompression codecs
-	DJLSDecoderRegistration::registerCodecs();
+	DJLSDecoderRegistration::registerCodecs(EJLSUC_never);
 	// register global JPEG-LS compression codecs
-	DJLSEncoderRegistration::registerCodecs();
+	DJLSEncoderRegistration::registerCodecs(0, 0, 0, 0, true, 0, true, EJLSUC_never);
 	// register global JPEG-2000 decompression codecs
-	DJ2KDecoderRegistration::registerCodecs();
+	DJ2KDecoderRegistration::registerCodecs(EJ2KUC_never);
 	// register global JPEG-2000 compression codecs
-	DJ2KEncoderRegistration::registerCodecs();
+	DJ2KEncoderRegistration::registerCodecs(0, true, EJ2KUC_never, false, EJ2PC_auto);
 	// register RLE compression codec
 	DcmRLEEncoderRegistration::registerCodecs();
 	// register RLE decompression codec
@@ -700,17 +725,12 @@ PPCODE:
             toCharset = s;
     }
 
-    cond = THIS->open(path, toCharset);
+    SOMI_RETURN_COND(THIS->open(path, toCharset));
 
-    if (cond.good()) {
-	mXPUSHu(1);
-    } else {
-	mXPUSHu(0);
-	mXPUSHs(newSVpv(cond.text(), 0));
-    }
-#    RETVAL = THIS->open(path, toCharset);
-#OUTPUT:
-#RETVAL
+void
+SomiDcmFileW::close()
+CODE:
+    THIS->close();
 
 int
 SomiDcmFileW::create()
@@ -1843,12 +1863,7 @@ SomiDcmScuW::open(callingAddress, calledAddress, timeout, pdu_size)
     unsigned int timeout
     unsigned int pdu_size
 PPCODE:
-    OFCondition cond = THIS->open(callingAddress, calledAddress, timeout, pdu_size);
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(THIS->open(callingAddress, calledAddress, timeout, pdu_size));
 
 void
 SomiDcmScuW::close()
@@ -1858,22 +1873,12 @@ CODE:
 void
 SomiDcmScuW::createAssociation()
 PPCODE:
-    OFCondition cond = THIS->createAssociation();
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(THIS->createAssociation());
 
 void
 SomiDcmScuW::requestAssociation()
 PPCODE:
-    OFCondition cond = THIS->requestAssociation();
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(THIS->requestAssociation());
 
 void
 SomiDcmScuW::addPresentationContext(sopClassUid, syntaxes)
@@ -1901,12 +1906,7 @@ PPCODE:
 	}
     }
 
-    OFCondition cond = THIS->addPresentationContext(sopClassUid, transferSyntaxes);
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(THIS->addPresentationContext(sopClassUid, transferSyntaxes));
 
 void
 SomiDcmScuW::addPresentationContextsFromFiles(files)
@@ -1933,12 +1933,7 @@ PPCODE:
 	}
     }
 
-    OFCondition cond = THIS->addPresentationContextsFromFiles(fileList);
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(THIS->addPresentationContextsFromFiles(fileList));
 
 void
 SomiDcmScuW::get(root, request, callback)
@@ -1959,22 +1954,26 @@ PPCODE:
         (void) THIS;
 //	cond = THIS->get(root, *req, );
     }
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-	SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::storeFile(filename)
     OFString filename
 PPCODE:
-    OFCondition cond = THIS->storeFile(filename);
-    if (cond.bad()) {
-	SOMI_PERL_COND(0, cond.code(), cond.text());
+    SOMI_RETURN_COND(THIS->storeFile(filename));
+
+void
+SomiDcmScuW::store(file)
+    SomiDcmFileW *file
+PPCODE:
+    auto *dff = file->dff();
+    OFCondition cond;
+    if (dff == nullptr) {
+        cond = EC_IllegalParameter;
     } else {
-	SOMI_PERL_COND(1, 0, "");
+        cond = THIS->store(*dff);
     }
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::createUPS(uid, dataset)
@@ -1992,11 +1991,8 @@ PPCODE:
     }
     if (cond.good())
         cond = THIS->createUPS(uid, *ups);
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::updateUPS(uid, dataset)
@@ -2014,11 +2010,8 @@ PPCODE:
     }
     if (cond.good())
         cond = THIS->updateUPS(uid, *ups);
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::getUPS(uid, result)
@@ -2037,12 +2030,12 @@ PPCODE:
 
     if (cond.good())
 	cond = THIS->getUPS(uid, *ups);
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
+
+    if (cond.good()) {
         convertToUTF8(ups, DCMTypes::CF_discardIllegal, OFTrue);
     }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::findUPS(request, result)
@@ -2076,11 +2069,8 @@ PPCODE:
 	    }
 	}
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::deleteUPS(uid)
@@ -2089,11 +2079,7 @@ PPCODE:
     OFCondition cond = EC_Normal;
     cond = THIS->deleteUPS(uid);
 
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::find(root, request, result)
@@ -2128,11 +2114,8 @@ PPCODE:
 	    }
 	}
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::findWorklist(request, result)
@@ -2166,11 +2149,8 @@ PPCODE:
 	    }
 	}
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::NActionRQ(SOPClassUID, SOPInstanceUID, actionTypeID, dset, DimseStatus)
@@ -2203,11 +2183,8 @@ PPCODE:
             }
 	}
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::NReportRQ(SOPClassUID, SOPInstanceUID, reportTypeID, dset, DimseStatus)
@@ -2240,11 +2217,8 @@ PPCODE:
             }
 	}
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::commitRQ(waitAnswer, request, params)
@@ -2360,11 +2334,8 @@ PPCODE:
                             }
                         });
     }
-    if (cond.bad()) {
-        SOMI_PERL_COND(0, cond.code(), cond.text());
-    } else {
-        SOMI_PERL_COND(1, 0, "");
-    }
+
+    SOMI_RETURN_COND(cond);
 
 void
 SomiDcmScuW::getLastStatusCode()
