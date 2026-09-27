@@ -83,12 +83,13 @@ static OFCondition iterateRequestedPresentationContexts(
         return EC_IllegalCall;
 
     DUL_PRESENTATIONCONTEXT* presentationCtx
-        = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(params.DULparams.requestedPresentationContext->front());
+        = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(LST_Head(&params.DULparams.requestedPresentationContext));
+    (void) LST_Position(&params.DULparams.requestedPresentationContext, reinterpret_cast<LST_NODE*>(presentationCtx));
     while (presentationCtx != NULL)
     {
         handler(params, *presentationCtx);
 
-        presentationCtx = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(params.DULparams.requestedPresentationContext->next());
+        presentationCtx = reinterpret_cast<DUL_PRESENTATIONCONTEXT*>(LST_Next(&params.DULparams.requestedPresentationContext));
     }
 
     return EC_Normal;
