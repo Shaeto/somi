@@ -75,9 +75,9 @@ public:
      * @param occurrence - the occurrence of the selected name in the query (0 based).
      * @return true if key was found
      */
-    virtual bool header(std::string name, std::string& value, size_t occurrence = 0) const = 0;
+    virtual bool header(const std::string& name, std::string& value, size_t occurrence = 0) const = 0;
 
-    std::string header(std::string name, size_t occurrence = 0) const
+    std::string header(const std::string& name, size_t occurrence = 0) const
     {
         std::string value;
         header(name, value, occurrence);
@@ -89,13 +89,13 @@ public:
      * @param value - the destination string
      * @return true if key was found
      */
-    virtual bool param(std::string name, std::string& value) const = 0;
+    virtual bool param(const std::string& name, std::string& value) const = 0;
 
     /** Return parameter value by name
      * @param name - the key to search for
      * @return string - value of the key
      */
-    std::string param(std::string name) const
+    std::string param(const std::string& name) const
     {
         std::string value;
         param(name, value);
@@ -107,7 +107,7 @@ public:
      * @param value - the destination array
      * @return true if key was found
      */
-    virtual bool param(std::string name, std::vector<std::string>& value) const = 0;
+    virtual bool param(const std::string& name, std::vector<std::string>& value) const = 0;
 
     /** Return all parameters
      * @return nothing - parameters hash map
@@ -119,7 +119,7 @@ public:
      * @param value - the destination string
      * @return true if cookie was found
      */
-    virtual bool cookie(std::string name, std::string& value) const = 0;
+    virtual bool cookie(const std::string& name, std::string& value) const = 0;
 
     /** Return pre-parsed Accept header(s)
      * [
@@ -135,7 +135,7 @@ public:
      * @param content_options - optional list of the document type options
      * @return true if web client can accept such document
      */
-    bool accept(std::string content_type, std::vector<std::pair<std::string, std::string>> content_options) const;
+    bool accept(const std::string& content_type, const std::vector<std::pair<std::string, std::string>>& content_options) const;
 
     /** Returns list of options for matching mime types from Accept header
      * @param content_type - content type for matching
@@ -144,7 +144,7 @@ public:
      * @return array of matched mime type preferences
      */
     std::vector<std::unordered_map<std::string, std::string>> accepts(
-        std::string content_type, std::vector<std::pair<std::string, std::string>> content_options) const;
+        const std::string& content_type, const std::vector<std::pair<std::string, std::string>>& content_options) const;
 
     /** Decode JSON message body directly using JSONCPP if possible
      */
@@ -193,8 +193,9 @@ public:
 
     /** get request multi-part content
      */
-    virtual int content(
-        std::vector<multipart_content_t>& vContent, std::string& sReport, const std::function<std::string()>& fGetFileName) const
+    virtual int content(std::vector<multipart_content_t>& vContent,
+        std::string& sReport,
+        const std::function<std::string()>& fGetFileName) const
         = 0;
 
     /** Make and return a raw input stream
@@ -392,7 +393,7 @@ public:
 
     /** Add a new HTTP response header
      */
-    virtual bool add_header(std::string name, std::string value, bool overwrite = true) = 0;
+    virtual bool add_header(const std::string& name, std::string value, bool overwrite = true) = 0;
 
     /** Add a set of new HTTP response headers
      */
@@ -400,15 +401,15 @@ public:
 
     /** Find by name and return all values of the response header field
      */
-    virtual bool get_header(std::string name, std::list<std::string>& value) = 0;
+    virtual bool get_header(const std::string& name, std::list<std::string>& value) = 0;
 
     /** Checks if required header field exists
      */
-    virtual bool exists_header(std::string name) = 0;
+    virtual bool exists_header(const std::string& name) = 0;
 
     /** Remove an existing header(s) from HTTP response
      */
-    virtual bool del_header(std::string name) = 0;
+    virtual bool del_header(const std::string& name) = 0;
 
     /** Make and return a raw output stream
      */
@@ -422,7 +423,7 @@ public:
      * @return pointer to the streamer instance
      */
     virtual std::unique_ptr<DocumentOutputStream> begin_document_transfer(
-        std::string container_type, std::string content_type)
+        const std::string& container_type, const std::string& content_type)
         = 0;
 
     /**
@@ -455,7 +456,7 @@ public:
         {
             add_header("Content-Type", "text/plain; charset=utf-8", false);
         }
-        return reply(reinterpret_cast<const uint8_t*> ((body.data())), body.size());
+        return reply(reinterpret_cast<const uint8_t*>((body.data())), body.size());
     }
 
     bool reply(const std::string& body)
@@ -464,7 +465,7 @@ public:
         {
             add_header("Content-Type", "text/plain; charset=utf-8", false);
         }
-        return reply(reinterpret_cast<const uint8_t*> ((body.data())), body.size());
+        return reply(reinterpret_cast<const uint8_t*>((body.data())), body.size());
     }
 
     /** Sends json document
@@ -722,8 +723,7 @@ protected:
         return m_scopes;
     }
 
-    virtual void audit(
-        const somi::access::Credential& credential, const HTTPRequest& req, const HTTPResponse& rsp) const
+    virtual void audit(const somi::access::Credential& credential, const HTTPRequest& req, const HTTPResponse& rsp) const
     {
     }
 
