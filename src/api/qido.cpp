@@ -331,11 +331,19 @@ bool SomiWebQIDOhandler::waGet(
 
     if (!can_accept_json && !can_accept_dicom_json && !can_accept_xml)
     {
-        reportError(rsp,
-            400,
-            "please specify header with 'Accept: multipart/related; type=application/dicom+xml' or 'Accept: application/json' or 'Accept: application/dicom+json', we got this "
-                + req.header("accept"));
-        return true;
+        std::string client_accept = req.header("accept");
+        if (client_accept.empty())
+        {
+            can_accept_dicom_json = true;
+        }
+        else
+        {
+            reportError(rsp,
+                400,
+                "please specify header with 'Accept: multipart/related; type=application/dicom+xml' or 'Accept: application/json' or 'Accept: application/dicom+json', we got this "
+                    + req.header("accept"));
+            return true;
+        }
     }
 
     bool asJson = true;

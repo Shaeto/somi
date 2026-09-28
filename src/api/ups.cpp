@@ -227,11 +227,19 @@ bool SomiWebUPShandler::waGet(
 
     if (!can_accept_json && !can_accept_dicom_json && !can_accept_xml)
     {
-        reportError(rsp,
-            400,
-            "please specify header with 'Accept: multipart/related; type=application/dicom+xml' or 'Accept: application/json' or 'Accept: application/dicom+json', we got this "
-                + req.header("accept"));
-        return true;
+        std::string client_accept = req.header("accept");
+        if (client_accept.empty())
+        {
+            can_accept_dicom_json = true;
+        }
+        else
+        {
+            reportError(rsp,
+                400,
+                "please specify header with 'Accept: multipart/related; type=application/dicom+xml' or 'Accept: application/json' or 'Accept: application/dicom+json', we got this "
+                    + req.header("accept"));
+            return true;
+        }
     }
 
     bool asJson = true;
@@ -280,8 +288,10 @@ bool SomiWebUPShandler::waGet(
             if (db)
             {
                 DcmQueryRetrieveDatabaseStatus dbStatus(STATUS_FIND_Pending_MatchesAreContinuing);
-                OFCondition cond = db->startWorklistRequest(
-                    UID_FINDModalityWorklistInformationModel, dset, &dbStatus, getAES()->get_aeDefaultMaxNumOrdersInFindResult());
+                OFCondition cond = db->startWorklistRequest(UID_FINDModalityWorklistInformationModel,
+                    dset,
+                    &dbStatus,
+                    getAES()->get_aeDefaultMaxNumOrdersInFindResult());
 
                 if (cond.bad())
                 {
