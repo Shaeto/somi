@@ -121,7 +121,7 @@ class SomiAddress {
 
       this.#userinfo = result[2];
       this.#hostname = result[6];
-      this.#port = result[9];
+      this.#port = result[10];
     }
   }
 
