@@ -421,7 +421,6 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
     std::unique_ptr<DcmQueryRetrieveDatabaseHandle> dbHandle;
     int completeMode = -1;
     std::string storageName;
-    somi::list params;
 
     if (!assoc || !assoc->params)
         return;
@@ -472,28 +471,31 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
             "Received C-Store Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
     }
 
-    params.Add("caller", m_srcAddress.toString(), true);
-    params.Add("callee", m_dstAddress.toString(), true);
-
-    if (completeMode != -1)
-        params.Add("complete_mode", completeMode, true);
-
-    if (m_moveMsgID > 0)
     {
-        params.Add("mo_id", m_moveMsgID);
-    }
+        somi::list params;
+        params.Add("caller", m_srcAddress.toString(), true);
+        params.Add("callee", m_dstAddress.toString(), true);
 
-    if (m_moveOrigAE.length())
-    {
-        params.Add("mo_ae", m_moveOrigAE);
-    }
+        if (completeMode != -1)
+            params.Add("complete_mode", completeMode, true);
 
-    if (getLogChainId() > 0)
-    {
-        params.Add64("cid", getLogChainId());
-    }
+        if (m_moveMsgID > 0)
+        {
+            params.Add("mo_id", m_moveMsgID);
+        }
 
-    context.setImageParams(&params);
+        if (m_moveOrigAE.length())
+        {
+            params.Add("mo_ae", m_moveOrigAE);
+        }
+
+        if (getLogChainId() > 0)
+        {
+            params.Add64("cid", getLogChainId());
+        }
+
+        context.putImageParams(std::move(params));
+    }
 
     if (!dcmIsaStorageSOPClassUID(request->AffectedSOPClassUID))
     {

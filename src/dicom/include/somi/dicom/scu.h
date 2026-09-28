@@ -450,7 +450,7 @@ public:
         const std::string& fname, uint64_t* pFileSize = NULL, T_DIMSE_DetectedCancelParameters* cancelParameters = NULL);
 
     virtual OFCondition store(
-        DcmFileFormat* dfile, uint64_t fileSize, E_TransferSyntax ixfer, T_DIMSE_DetectedCancelParameters* cancelParameters);
+        DcmFileFormat& dfile, uint64_t fileSize, E_TransferSyntax ixfer = EXS_Unknown, T_DIMSE_DetectedCancelParameters* cancelParameters = NULL);
 
     virtual OFCondition store(DcmDataset& dataSet,
         uint64_t fileSize,

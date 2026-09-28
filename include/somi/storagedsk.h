@@ -95,13 +95,13 @@ public:
 
     ~SomiStorageStudyDisk() override;
 
-    bool create(const somi::net::DicomSession& session,
+    virtual bool create(const somi::net::DicomSession& session,
         const std::string& datasetPath,
         const std::string& metadataPath,
         DcmFileFormat* dff,
-        somi::list* params = NULL);
+        const somi::list& data_params);
 
-    bool open(const std::string& datasetPath,
+    virtual bool open(const std::string& datasetPath,
         const std::string& metadataPath,
         bool validateDCM,
         bool validateDSI,
@@ -113,7 +113,7 @@ public:
         const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
         DcmFileFormat* dff,
-        somi::list* params,
+        const somi::list& data_params,
         somi::dsi::node* image_dsi = NULL,
         uint64_t* image_size = NULL,
         uint64_t* index_size = NULL);
@@ -125,7 +125,7 @@ public:
         const std::string& SOPInstanceUID,
         const std::string& fileName,
         DcmFileFormat* dff,
-        somi::list* params = NULL,
+        const somi::list& data_params,
         uint64_t* old_image_size = NULL,
         uint64_t* old_dsi_size = NULL,
         uint64_t* new_image_size = NULL,
@@ -320,7 +320,7 @@ protected:
         bool validateDSI,
         somi::dsi::node* imageList);
     bool makeDSIFromDCM(const std::string& src, const std::string& dst);
-    bool reindex();
+    virtual bool reindex();
 
     virtual bool replaceDicomIndex(DcmFileFormat* dff);
     virtual int getDataDelay(time_t* last_release_time = NULL) const;

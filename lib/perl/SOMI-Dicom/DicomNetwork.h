@@ -42,6 +42,7 @@ public:
     OFCondition addPresentationContext(const std::string& sopClassUid, const std::list<std::string>& transferSyntaxes);
     OFCondition addPresentationContextsFromFiles(const std::list<std::string>& fileList);
     OFCondition storeFile(const std::string& fname);
+    OFCondition store(DcmFileFormat& dfile);
 
     // GET
     OFCondition get(const std::string& root, DcmDataset& request, SomiDcmGetSCUCallback& cb);

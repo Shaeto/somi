@@ -19,6 +19,8 @@
 
 #include <vector>
 #include <regex>
+#include <locale>
+#include <codecvt>
 
 #pragma GCC diagnostic push
 #if defined(__GNUC__) && !defined(__clang__)
@@ -26,6 +28,7 @@
 #endif
 #pragma GCC diagnostic ignored "-Woverloaded-virtual"
 #pragma GCC diagnostic ignored "-Wattributes"
+#pragma GCC diagnostic ignored "-Wshadow"
 #include "actionParser.h"
 #include "actionLexer.h"
 #include "actionParserBaseListener.h"
@@ -1555,7 +1558,10 @@ public:
     }
 
 private:
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
     mutable std::wstring_convert<std::codecvt_utf8_utf16<wchar_t>> m_converter;
+#pragma GCC diagnostic pop
 
     std::unique_ptr<Expression> m_left;
     std::string m_opcode;
@@ -2870,7 +2876,7 @@ public:
         {
             // можем так сделать потому что проверили через typeOf
             // rtti для бедных
-            std::string doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
+            const std::string& doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
 
             somi::data::AutomationContainer::DataType doc;
             OFCondition cond = ctx.data().clone(doc, doc_name_src, 0);
@@ -2958,7 +2964,7 @@ public:
         {
             // можем так сделать потому что проверили через typeOf
             // rtti для бедных
-            std::string doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
+            const std::string& doc_name_src = reinterpret_cast<ExpressionContextDocument*>(m_expr.get())->get_docname();
 
             somi::data::AutomationContainer::DataType doc;
             OFCondition cond = ctx.data().clone(doc, doc_name_src, 0);

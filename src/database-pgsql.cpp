@@ -406,7 +406,7 @@ inline static std::string _smart_sql_esc(pqxx::connection_base& conn, std::strin
 
     while (begin < end)
     {
-        utf8::uint32_t u = utf8::unchecked::next(begin);
+        uint32_t u = utf8::unchecked::next(begin);
 
         if (u == '\\')
         {
@@ -850,7 +850,7 @@ int64_t SomiDatabasePgSQL::updateStudy(
 
     std::string tag_str;
 
-    if (obj.find("status"sv, tag_str) && tag_str.find("COMPLETE") == 0)
+    if (obj.find("status"sv, tag_str) && tag_str.starts_with("COMPLETE"))
     {
         if (time_updated > 0)
         {
@@ -943,7 +943,7 @@ int64_t SomiDatabasePgSQL::getStudy(
         std::optional<std::string> completed = std::nullopt;
 
         std::string tag_str;
-        if (obj.find("status"sv, tag_str) && tag_str.find("COMPLETE") == 0)
+        if (obj.find("status"sv, tag_str) && tag_str.starts_with("COMPLETE"))
         {
             if (time_updated > 0)
             {
@@ -3485,9 +3485,8 @@ bool SomiDatabasePgSQL::findStudyHandler(const deDicomQuery& qp,
             for (pqxx::result::size_type i = 0; i != r.size(); ++i)
             {
                 std::string curr_uid = pqxx::to_string(r[i][0]);
-                if (uniq_study.find(curr_uid) == uniq_study.end())
+                if (uniq_study.insert(curr_uid).second)
                 {
-                    uniq_study.insert(curr_uid);
                     result.emplace_back(std::move(curr_uid), "1");
                 }
             }

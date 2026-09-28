@@ -270,7 +270,7 @@ void RoutePath::compile()
 }
 
 std::vector<std::unordered_map<std::string, std::string>> HTTPRequest::accepts(
-    std::string content_type, std::vector<std::pair<std::string, std::string>> content_options) const
+    const std::string& content_type, const std::vector<std::pair<std::string, std::string>>& content_options) const
 {
     std::vector<std::unordered_map<std::string, std::string>> r;
 
@@ -343,7 +343,8 @@ std::vector<std::unordered_map<std::string, std::string>> HTTPRequest::accepts(
     return r;
 }
 
-bool HTTPRequest::accept(std::string content_type, std::vector<std::pair<std::string, std::string>> content_options) const
+bool HTTPRequest::accept(
+    const std::string& content_type, const std::vector<std::pair<std::string, std::string>>& content_options) const
 {
     auto content_ = somi::strutil::split(content_type, "/"sv);
     if (content_.size() != 2)
@@ -588,19 +589,42 @@ public:
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-Host", s))
         {
-            m_host = s;
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
+            {
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                    m_host = _first_value;
+            }
         }
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-For", s))
         {
-            m_remote_addr = s;
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
+            {
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                    m_remote_addr = _first_value;
+            }
         }
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-Proto", s))
         {
-            if (!mg_strncasecmp(s.c_str(), "https", 5))
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
             {
-                m_SSL = true;
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                {
+                    if (!mg_strncasecmp(_first_value.c_str(), "https", 5))
+                    {
+                        m_SSL = true;
+                    }
+                }
             }
         }
 
@@ -864,7 +888,7 @@ public:
         return m_SSL;
     }
 
-    bool header(std::string name, std::string& value, [[maybe_unused]] size_t occurrence = 0) const override final
+    bool header(const std::string& name, std::string& value, [[maybe_unused]] size_t occurrence = 0) const override final
     {
         // TBD add "occurrence" handling
         const char* val = CivetServer::getHeader(m_conn, name);
@@ -875,7 +899,7 @@ public:
         return true;
     }
 
-    bool param(std::string name, std::string& value) const override
+    bool param(const std::string& name, std::string& value) const override
     {
         auto it = m_parameters.find(name);
         if (it != m_parameters.end())
@@ -888,7 +912,7 @@ public:
         return false;
     }
 
-    bool param(std::string name, std::vector<std::string>& value) const override
+    bool param(const std::string& name, std::vector<std::string>& value) const override
     {
         auto it = m_parameters.find(name);
         if (it != m_parameters.end())
@@ -904,7 +928,7 @@ public:
         return m_parameters;
     }
 
-    bool cookie(std::string name, std::string& value) const override
+    bool cookie(const std::string& name, std::string& value) const override
     {
         try
         {
@@ -1018,7 +1042,7 @@ public:
 protected:
     // create request parameter
     // internal method
-    void add_param(std::string name, std::string value) const
+    void add_param(const std::string& name, std::string value) const
     {
         auto v = m_parameters.find(name);
         if (v == m_parameters.end())
@@ -1228,7 +1252,7 @@ public:
             throw CivetException("Invalid parameter");
     };
 
-    bool add_header(std::string name, std::string value, bool overwrite) override
+    bool add_header(const std::string& name, std::string value, bool overwrite) override
     {
         if (overwrite)
             del_header(name);
@@ -1248,7 +1272,7 @@ public:
         return true;
     }
 
-    bool del_header(std::string name) override
+    bool del_header(const std::string& name) override
     {
         for (auto it = m_header.begin(); it != m_header.end();)
         {
@@ -1267,7 +1291,7 @@ public:
         return true;
     }
 
-    bool get_header(std::string name, std::list<std::string>& value) override
+    bool get_header(const std::string& name, std::list<std::string>& value) override
     {
         value.clear();
         for (auto it = m_header.begin(); it != m_header.end(); ++it)
@@ -1285,7 +1309,7 @@ public:
         return value.size() > 0;
     }
 
-    bool exists_header(std::string name) override
+    bool exists_header(const std::string& name) override
     {
         for (auto it = m_header.begin(); it != m_header.end(); ++it)
         {
@@ -1325,7 +1349,8 @@ public:
         return wos;
     }
 
-    std::unique_ptr<DocumentOutputStream> begin_document_transfer(std::string container_type, std::string content_type) override
+    std::unique_ptr<DocumentOutputStream> begin_document_transfer(
+        const std::string& container_type, const std::string& content_type) override
     {
         std::unique_ptr<DocumentOutputStream> p;
 
@@ -1738,6 +1763,7 @@ bool HTTPServer::waGet(const somi::access::Credential& credential, const HTTPReq
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1773,6 +1799,7 @@ bool HTTPServer::waPost(const somi::access::Credential& credential, const HTTPRe
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1819,6 +1846,7 @@ bool HTTPServer::waHead(const somi::access::Credential& credential, const HTTPRe
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1854,6 +1882,7 @@ bool HTTPServer::waPut(const somi::access::Credential& credential, const HTTPReq
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1900,6 +1929,7 @@ bool HTTPServer::waDelete(const somi::access::Credential& credential, const HTTP
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1946,6 +1976,7 @@ bool HTTPServer::waOptions(const somi::access::Credential& credential, const HTT
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }
@@ -1992,6 +2023,7 @@ bool HTTPServer::waPatch(const somi::access::Credential& credential, const HTTPR
                 }
                 else
                 {
+                    rsp.add_header("Clear-Site-Data", "cookies");
                     return h.second.get()->reportError(
                         rsp, 401, "Unauthorized", 0, req.remote_addr() + "/" + credential.status_description());
                 }

@@ -52,7 +52,7 @@ namespace net
 class Component
 {
 public:
-    Component(){};
+    Component() {};
 
     Component(std::string_view s) : m_component(s)
     {
@@ -391,6 +391,24 @@ private:
     static const std::unordered_map<std::string_view, Type> m_types;
 };
 
+constexpr bool has_ipv4_mapped_prefix(std::string_view ip) noexcept
+{
+    constexpr std::string_view prefix = "::ffff:";
+
+    if (ip.length() < prefix.length())
+        return false;
+
+    auto start_part = ip.substr(0, prefix.length());
+
+    return std::equal(start_part.begin(),
+        start_part.end(),
+        prefix.begin(),
+        [](char input, char target) noexcept
+        {
+            return input == target || (input | 0x20) == target;
+        });
+}
+
 class Host : public Component
 {
 public:
@@ -428,6 +446,8 @@ public:
     {
         using namespace std::string_view_literals;
 
+        std::string_view component{ m_component };
+
         if (host.length())
         {
             if (host == "*"sv)
@@ -447,7 +467,7 @@ public:
                 int digits = 0, hex = 0, dots = 0, brs = 0, colons = 0, slash = 0, other = 0;
 
                 // very rough detection
-                for (const auto& ch : m_component)
+                for (const auto& ch : component)
                 {
                     if (isdigit(ch))
                     {
@@ -479,6 +499,21 @@ public:
                     }
                 }
 
+                if (brs >= 2 && component.length() > 8)
+                {
+                    // обрабатываем случай с гибридным IPv4/IPv6 адресом имеющим префикс ::ffff:
+                    std::string_view hyb_ipv4 = component.substr(1, component.length() - 2);
+                    if (has_ipv4_mapped_prefix(hyb_ipv4))
+                    {
+                        // да, это гибридный адрес конвертируем в обычный IPv4
+                        component = hyb_ipv4.substr(7);
+                        // корректируем статистику состава
+                        brs -= 2;
+                        hex -= 4;
+                        colons -= 3;
+                    }
+                }
+
                 if (brs)
                 {
                     // [xxxxxxx{/yy}]
@@ -487,10 +522,9 @@ public:
                     if (slash)
                     {
                         // cidr ?
-                        if ((!other || (m_component.length() > 2 && m_component[1] == '!')) && !hex && digits && dots
-                            && !colons)
+                        if ((!other || (component.length() > 2 && component[1] == '!')) && !hex && digits && dots && !colons)
                         {
-                            if (m_mask.parse(m_component.substr(1, m_component.length() - 2)))
+                            if (m_mask.parse(component.substr(1, component.length() - 2)))
                             {
                                 // ipv4 cidr
                                 m_type = Type::cidr;
@@ -498,10 +532,10 @@ public:
                             else
                                 m_type = Type::unknown;
                         }
-                        else if ((!other || (m_component.length() > 2 && m_component[1] == '!')) && (hex || digits) && !dots
+                        else if ((!other || (component.length() > 2 && component[1] == '!')) && (hex || digits) && !dots
                             && colons)
                         {
-                            if (m_mask.parse(m_component.substr(1, m_component.length() - 2)))
+                            if (m_mask.parse(component.substr(1, component.length() - 2)))
                             {
                                 // ipv6 cidr
                                 m_type = Type::cidr;
@@ -517,7 +551,7 @@ public:
                         if (!other && (hex || digits || dots) && colons)
                         {
                             // ipv6
-                            if (m_mask.parse(m_component.substr(1, m_component.length() - 2)))
+                            if (m_mask.parse(component.substr(1, component.length() - 2)))
                             {
                                 m_type = Type::ipv6;
                             }
@@ -534,7 +568,7 @@ public:
 
                     if (!other && !hex && !colons && !slash && digits && dots)
                     {
-                        if (m_mask.parse(m_component))
+                        if (m_mask.parse(component))
                         {
                             m_type = Type::ipv4;
                         }
@@ -1242,13 +1276,16 @@ public:
             }
             if (hostport.length())
             {
-                std::string_view::size_type pos4 = hostport.rfind(':');
-                if (pos4 == std::string_view::npos)
+                // пытаемся найти последний символ ':', который не является частью ipv6 адреса
+                std::string_view::size_type pos4 = hostport.find_last_of(":]");
+                if (pos4 == std::string_view::npos || hostport[pos4] == ']')
                 {
+                    // есть только имя хоста
                     host = hostport;
                 }
                 else
                 {
+                    // есть и имя хоста и порт
                     host = hostport.substr(0, pos4);
                     port = hostport.substr(pos4 + 1);
                 }

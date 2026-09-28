@@ -23,6 +23,8 @@
 #include <stdint.h>
 #include <string.h>
 #include <string>
+#include <string_view>
+#include <charconv>
 #include <vector>
 #include <algorithm>
 
@@ -40,14 +42,14 @@ public:
     {
         clear();
     }
-    CIDR(const std::string& addr)
+    CIDR(std::string_view addr)
     {
         parse(addr);
     }
 
-    bool parse(const std::string& addr)
+    bool parse(std::string_view addr)
     {
-        return (addr.find_first_of(':') == std::string::npos) ? parse4(addr) : parse6(addr);
+        return (addr.find_first_of(':') == std::string_view::npos) ? parse4(addr) : parse6(addr);
     }
 
     void clear()
@@ -82,7 +84,7 @@ public:
         return !m_inversion;
     }
 
-    bool contains(const std::string& addr) const
+    bool contains(std::string_view addr) const
     {
         CIDR c;
 
@@ -90,36 +92,6 @@ public:
             return false;
 
         return contains(c);
-    }
-
-    // method provided only for compatibility with router < 5.x
-    // do not use it in 5+!
-    static bool match(const std::string& addr, const std::string& pattern)
-    {
-        if (!pattern.length() || pattern == "*")
-            return true;
-
-        if (pattern.find_first_of('/') != std::string::npos)
-        {
-            // ipv4/ipv6 mask ?
-
-            CIDR pattern_cidr;
-
-            if (!pattern_cidr.parse(pattern))
-                return false;
-
-            return pattern_cidr.contains(addr);
-        }
-
-        if (pattern[0] == '!')
-        {
-            if (addr.length() != (addr.length() - 1))
-                return true;
-
-            return strcmp(addr.c_str(), pattern.c_str() + 1) != 0;
-        }
-
-        return addr == pattern;
     }
 
     bool isSingle() const
@@ -138,7 +110,7 @@ public:
     }
 
 protected:
-    bool parse4(const std::string& addr)
+    bool parse4(std::string_view addr)
     {
         clear();
 
@@ -146,13 +118,13 @@ protected:
         m_size = 32;
         size_t mask_pos = addr.find_first_of('/');
 
-        std::string laddr;
+        std::string_view laddr;
 
-        if (mask_pos != std::string::npos)
+        if (mask_pos != std::string_view::npos)
         {
-            errno = 0;
-            m_mask = static_cast<int>(strtol(addr.substr(mask_pos + 1).c_str(), NULL, 10));
-            if (errno)
+            std::string_view sv = addr.substr(mask_pos + 1);
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), m_mask, 10);
+            if (ec != std::errc())
                 return false;
 
             if (m_mask < 0 || m_mask > 32)
@@ -177,21 +149,20 @@ protected:
             int d = -1;
             size_t pos = laddr.find_first_of('.');
 
-            if (pos == std::string::npos)
+            if (pos == std::string_view::npos)
             {
-                errno = 0;
-                d = static_cast<int>(strtol(laddr.c_str(), NULL, 10));
-                if (errno)
+                auto [ptr, ec] = std::from_chars(laddr.data(), laddr.data() + laddr.size(), d, 10);
+                if (ec != std::errc())
                     return false;
-                laddr.erase();
+                laddr = "";
             }
             else
             {
-                errno = 0;
-                d = static_cast<int>(strtol(laddr.substr(0, pos).c_str(), NULL, 10));
-                if (errno)
+                std::string_view sv = laddr.substr(0, pos);
+                auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), d, 10);
+                if (ec != std::errc())
                     return false;
-                laddr.erase(0, pos + 1);
+                laddr = laddr.substr(pos + 1);
             }
             if (d < 0 || d > 255)
                 return false;
@@ -217,7 +188,7 @@ protected:
         return true;
     }
 
-    bool parse6(const std::string& addr)
+    bool parse6(std::string_view addr)
     {
         clear();
 
@@ -225,13 +196,13 @@ protected:
         m_size = 128;
         size_t mask_pos = addr.find_first_of('/');
 
-        std::string laddr;
+        std::string_view laddr;
 
-        if (mask_pos != std::string::npos)
+        if (mask_pos != std::string_view::npos)
         {
-            errno = 0;
-            m_mask = static_cast<int>(strtol(addr.substr(mask_pos + 1).c_str(), NULL, 10));
-            if (errno)
+            std::string_view sv = addr.substr(mask_pos + 1);
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), m_mask, 10);
+            if (ec != std::errc())
                 return false;
 
             if (m_mask < 0 || m_mask > 128)
@@ -254,7 +225,7 @@ protected:
 
         if (laddr.substr(0, 2) == "::")
         {
-            laddr.erase(0, 2);
+            laddr = laddr.substr(2);
             row.push_back(0xbedabeda);
             beda = true;
         }
@@ -264,18 +235,17 @@ protected:
             uint32_t d = 0;
             size_t pos = laddr.find_first_of(':');
 
-            if (pos == std::string::npos)
+            if (pos == std::string_view::npos)
             {
-                errno = 0;
-                d = static_cast<uint32_t>(strtol(laddr.c_str(), NULL, 16));
-                if (errno)
+                auto [ptr, ec] = std::from_chars(laddr.data(), laddr.data() + laddr.size(), d, 10);
+                if (ec != std::errc())
                     return false;
-                laddr.erase();
+                laddr = "";
             }
             else
             {
                 errno = 0;
-                std::string next = laddr.substr(0, pos);
+                std::string_view next = laddr.substr(0, pos);
                 if (next.length() == 0)
                 {
                     if (beda)
@@ -285,11 +255,11 @@ protected:
                 }
                 else
                 {
-                    d = static_cast<uint32_t>(strtol(next.c_str(), NULL, 16));
-                    if (errno)
+                    auto [ptr, ec] = std::from_chars(next.data(), next.data() + next.size(), d, 16);
+                    if (ec != std::errc())
                         return false;
                 }
-                laddr.erase(0, pos + 1);
+                laddr = laddr.substr(pos + 1);
             }
             if (d != 0xbedabeda && (/*d < 0x0000 ||*/ d > 0xffff))
                 return false;

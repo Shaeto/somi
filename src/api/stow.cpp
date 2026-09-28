@@ -1327,7 +1327,7 @@ bool SomiWebSTOWhandler::handleDICOM(somi::net::DicomSession session,
         fileSize = dataset->getDff()->calcElementLength(xfer, encodingType);
         imgParams.Add64("s1", fileSize, true);
 
-        bRet = storage.newObject(session, "", std::move(dataset), &imgParams, -1, nullptr, nullptr, &objStudyUID).good();
+        bRet = storage.newObject(session, "", std::move(dataset), imgParams, -1, nullptr, nullptr, &objStudyUID).good();
     }
     else
     {
@@ -1336,7 +1336,7 @@ bool SomiWebSTOWhandler::handleDICOM(somi::net::DicomSession session,
             imgParams.Add64("s1", fileSize, true);
         }
 
-        bRet = storage.newObject(session, item.pathData, nullptr, &imgParams, -1, nullptr, nullptr, &objStudyUID).good();
+        bRet = storage.newObject(session, item.pathData, nullptr, imgParams, -1, nullptr, nullptr, &objStudyUID).good();
     }
 
     if (getDataProcessor() && objStudyUID.length())
@@ -1695,7 +1695,7 @@ void SomiWebSTOWhandler::prepareResponseXML(
         if (pValue != nullptr)
         {
             pValue->setAttribute("number", "1");
-            pValue->setString(studyURL.c_str());  // processing error
+            pValue->setString(studyURL);  // processing error
         }
     }
 

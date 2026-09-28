@@ -39,11 +39,27 @@ public:
     };
 
 protected:
-    struct alist_entry *m_Where, *m_First;
+    mutable struct alist_entry *m_Where;
+    struct alist_entry *m_First;
 
 public:
-    list();
-    list(const list& that);
+    list() noexcept
+    {
+        m_Where = m_First = NULL;
+    }
+
+    list(const list& that) noexcept
+    {
+        m_Where = m_First = NULL;
+        *this = that;
+    }
+
+    list(list&& that) noexcept : m_Where(that.m_Where), m_First(that.m_First)
+    {
+        that.m_Where = nullptr;
+        that.m_First = nullptr;
+    }
+
     ~list();
 
     bool Add(
@@ -56,7 +72,7 @@ public:
     bool Add64(std::string_view name, uint64_t value, bool onetoone = false);
 
     bool Remove(std::string_view name);
-    bool Remove(list& that);
+    bool Remove(const list& that);
 
     /// move entries from old_list to ourselves/clear old_list
     void Slurp(list& old_list);
@@ -69,11 +85,11 @@ public:
     // search for double in list
     double Findd(std::string_view name, double def = 0.0) const;
 
-    void Start(void);
+    void Start() const;
 
-    bool Next(std::string_view& name, std::string_view& value);
+    bool Next(std::string_view& name, std::string_view& value) const;
 
-    bool Next(std::string& name, std::string& value)
+    bool Next(std::string& name, std::string& value) const
     {
         std::string_view n, v;
         if (!Next(n, v) || n.data() == nullptr || v.data() == nullptr)
@@ -109,6 +125,12 @@ public:
 
     // try multiple comma seperated values before default
     std::string_view MFind(std::string_view names, std::string_view def = std::string_view{}) const;
+
+    // is list empty ?
+    bool IsEmpty() const
+    {
+        return m_First == nullptr;
+    }
 
     // how many elements are in list
     int GetCount(void) const;

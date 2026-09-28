@@ -965,6 +965,8 @@ PPCODE:
         mXPUSHp(str.c_str(), str.size());
         mXPUSHi(1);
     }
+    PUTBACK;
+    return;
 
 OFString
 deDsiTagElementW::getName()

@@ -43,17 +43,6 @@ namespace somi
 // Construction/Destruction
 //////////////////////////////////////////////////////////////////////
 
-list::list()
-{
-    m_Where = m_First = NULL;
-}
-
-list::list(const list& that)
-{
-    m_Where = m_First = NULL;
-    *this = that;
-}
-
 list::~list()
 {
     Clear();
@@ -162,7 +151,7 @@ bool list::Remove(std::string_view name)
     return true;
 }
 
-bool list::Remove(list& that)
+bool list::Remove(const list& that)
 {
     std::string_view name, value;
 
@@ -238,12 +227,12 @@ std::string_view list::Find(std::string_view name, std::string_view def) const
     return std::string_view(V(tmp) + tmp->name_len + 1, tmp->value_len);
 }
 
-void list::Start(void)
+void list::Start() const
 {
     m_Where = m_First;
 }
 
-bool list::Next(std::string_view& name, std::string_view& value)
+bool list::Next(std::string_view& name, std::string_view& value) const
 {
     char* s;
 

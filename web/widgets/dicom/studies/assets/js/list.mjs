@@ -78,16 +78,8 @@ class SomiStudyTable extends SomiUIDataTable {
                 StudyInstanceUID = data["0020000D"].Value[0];
               }
               if (StudyInstanceUID !== undefined && StudyInstanceUID.length) {
-                const storage_rs_path = new URL(somi.url.dicomrs(this.storage), somi.url.base_url);
-                let weasis_cmd =
-                  '$dicom:rs --url="' + storage_rs_path + '" --request="studyUID=' + StudyInstanceUID + '"';
-
-                const token = somi.auth.token;
-                if (token.length) weasis_cmd += ' -H "Authorization: Bearer ' + token + '"';
-
-                const view_url = "weasis://?" + encodeURI(weasis_cmd);
-
-                window.open(view_url);
+                const weasis_cmd_url = somi.url.weasis(this.storage, StudyInstanceUID, somi.auth.token);
+                window.open(weasis_cmd_url);
               }
             },
           },

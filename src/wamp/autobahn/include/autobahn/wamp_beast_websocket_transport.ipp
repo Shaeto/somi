@@ -191,7 +191,7 @@ inline void wamp_beast_websocket_transport<Stream>::async_read()
                 }
 
                 // Обрабатываем полученное сообщение
-                receive_message(std::string(boost::asio::buffer_cast<const char*>(m_ws_buffer.data()), bytes_read));
+                receive_message(boost::beast::buffers_to_string(m_ws_buffer.data()));
 
                 // Очищаем буфер для следующего чтения
                 m_ws_buffer.consume(bytes_read);

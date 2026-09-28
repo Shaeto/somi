@@ -32,7 +32,7 @@ class SomiDatabasePgSQL : public SomiDatabase
 {
 public:
     SomiDatabasePgSQL(const std::string& storageName, SomiPgSQLConnectionPool& pool);
-    ~SomiDatabasePgSQL(void);
+    ~SomiDatabasePgSQL(void) override;
 
     bool open(bool can_create) override;
     bool remove() override;
@@ -55,7 +55,7 @@ protected:
         const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size) override;
 
     unsigned long getNumberOfStudiesHandler() override;
-    unsigned long getNumberOfImagesHandler(int64_t* other_size, int64_t* other_) override;
+    unsigned long getNumberOfImagesHandler(int64_t* dicom_size, int64_t* other_size) override;
 
     bool updateStudyRouteHandler(
         const somi::dsi::node& obj, unsigned int study_routed_status, const std::list<SomiStorageRouteParams>& routes) override;
