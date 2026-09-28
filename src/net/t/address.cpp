@@ -123,6 +123,11 @@ NSTEST(ADDRESS)
         NSCHECK(a1.matches(a3));
     }
     {
+        somi::net::Address a1("dicom://172.16.13.12/GEN1");
+        somi::net::Address a2("dicom://[::ffff:172.16.13.12]/GEN1");
+        NSCHECK(a1.matches(a2));
+    }
+    {
         somi::net::Address a1("unix://%2Fvar%2Frun%2Fsomi%2Fwebapi.sock/hello/world");
         NSCHECK(a1.defined());
         NSCHECK(a1.host().toString() == "/var/run/somi/webapi.sock");
