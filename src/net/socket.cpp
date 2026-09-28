@@ -388,7 +388,8 @@ OFCondition Socket::connect(const somi::net::Address& calling,
         sockarg.l_onoff = 0;
         sockarg.l_linger = 0;
 
-        if (setsockopt(connectSock, SOL_SOCKET, SO_LINGER, reinterpret_cast<char*>(&sockarg), static_cast<int>(sizeof(sockarg))) < 0)
+        if (setsockopt(connectSock, SOL_SOCKET, SO_LINGER, reinterpret_cast<char*>(&sockarg), static_cast<int>(sizeof(sockarg)))
+            < 0)
         {
             std::string msg = "TCP Initialization Error: ";
             msg += OFStandard::getLastNetworkErrorCode().message();
@@ -739,10 +740,21 @@ OFCondition Socket::accept(int listenSocketDomain,
                 NI_NUMERICHOST | NI_NUMERICSERV)
             == 0)
         {
-            client_addr = somi::net::Address(somi::net::Scheme(somi::net::Scheme::Type::tcp),
-                somi::net::Host(host),
-                somi::net::Port(serv),
-                somi::net::Path());
+            if (strncmp(host, "::ffff:", 7) == 0)
+            {
+                // гибридный адрес IPv4/IPv6,
+                client_addr = somi::net::Address(somi::net::Scheme(somi::net::Scheme::Type::tcp),
+                    somi::net::Host("[" + std::string{ host } + "]"),
+                    somi::net::Port(serv),
+                    somi::net::Path());
+            }
+            else
+            {
+                client_addr = somi::net::Address(somi::net::Scheme(somi::net::Scheme::Type::tcp),
+                    somi::net::Host(host),
+                    somi::net::Port(serv),
+                    somi::net::Path());
+            }
         }
     }
     else
