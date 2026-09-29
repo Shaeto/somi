@@ -1435,10 +1435,10 @@ class DataDicomAddr : public Data
 public:
     DataDicomAddr(std::string path) : m_path(path)
     {
-        if (!somi::dicom::Path::separatePathNodes(m_path, false, m_path_int).good())
+        if (m_path_int.parse(m_path, false).bad())
             throw std::invalid_argument("Invalid dicom path " + m_path);
 
-        auto n = m_path_int.back();
+        auto n = m_path_int.nodes().back();
         DcmTag tag(n.getGroup(), n.getElement());
         tag.lookupVRinDictionary();
         m_evr = tag.getEVR();
@@ -2263,7 +2263,7 @@ private:
     }
     mutable DcmEVR m_evr;
     std::string m_path;
-    somi::dicom::PathNodes m_path_int;
+    somi::dicom::Path m_path_int;
 };
 
 class DataHL7Addr : public Data

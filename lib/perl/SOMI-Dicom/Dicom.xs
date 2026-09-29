@@ -815,9 +815,9 @@ CODE:
       XSRETURN_NO;
     }
 
-    somi::dicom::PathNodes dcm_path;
+    somi::dicom::Path dcm_path;
 
-    OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, dcm_path);
+    OFCondition cond = dcm_path.parse(path, false);
 
     if (cond.bad()) {
       fprintf(stderr, "failed to convert path %s: %s", path.c_str(), cond.text());
@@ -843,8 +843,8 @@ CODE:
       XSRETURN_UNDEF;
     }
 
-    somi::dicom::PathNodes dcm_path;
-    if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+    somi::dicom::Path dcm_path;
+    if (dcm_path.parse(path, false).good())
     {
         somi::data::object mo(THIS->dff());
 
@@ -1171,7 +1171,7 @@ CODE:
       XSRETURN_NO;
     }
 
-    somi::dicom::PathNodes dcm_path;
+    somi::dicom::Path dcm_path;
 
     switch ( items ) {
       case 3:
@@ -1181,7 +1181,7 @@ CODE:
         OFString path;
 
 	if (s) path = s;
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).bad())
+        if (dcm_path.parse(path, false).bad())
         {
           XSRETURN_NO;
         }
@@ -1195,7 +1195,7 @@ CODE:
         unsigned int g = SvIV(ST(1));
         unsigned int e = SvIV(ST(2));
 
-	dcm_path.emplace_back((g & 0xffff) << 16 | (e & 0xffff), -1);
+	dcm_path.nodes().emplace_back((g & 0xffff) << 16 | (e & 0xffff), -1);
 
 	const char *s = (const char *)SvPV_nolen(ST(3));
         if (s) value = s;
@@ -1258,7 +1258,7 @@ CODE:
       XSRETURN_NO;
     }
 
-    somi::dicom::PathNodes dcm_path;
+    somi::dicom::Path dcm_path;
 
     switch ( items ) {
       case 5:
@@ -1445,11 +1445,11 @@ CODE:
           const char *name = (const char *)SvPV_nolen(ST(1));
           if (name) {
             if (strstr(name, "[")) {
-                somi::dicom::PathNodes dcm_path;
+                somi::dicom::Path dcm_path;
                 OFString path;
 
                 path = name;
-                if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+                if (dcm_path.parse(path, false).good())
                 {
                     somi::data::object mo((DcmDataset *) THIS->obj());
 

@@ -529,9 +529,9 @@ CODE:
         } else {
           const char *name = (const char *)SvPV_nolen(ST(1));
           if (name) {
-              somi::dicom::PathNodes pathInt;
+              somi::dicom::Path pathInt;
 
-              if (somi::dicom::Path::separatePathNodes(name, false, pathInt).bad()) {
+              if (pathInt.parse(name, false).bad()) {
                   XSRETURN_UNDEF;
               }
 
@@ -597,9 +597,9 @@ CODE:
 
 	OFString value(value_str, value_len);
 
-	somi::dicom::PathNodes dcm_path;
+	somi::dicom::Path dcm_path;
 
-	OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, dcm_path);
+	OFCondition cond = dcm_path.parse(path, false);
 
 	if (cond.bad()) {
     	    fprintf(stderr, "failed to convert path %s: %s\n", path, cond.text());
@@ -646,9 +646,9 @@ CODE:
       XSRETURN_UNDEF;
     }
 
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path pathInt;
 
-    if (somi::dicom::Path::separatePathNodes(path, false, pathInt).bad()) {
+    if (pathInt.parse(path, false).bad()) {
       XSRETURN_UNDEF;
     }
 

@@ -212,9 +212,9 @@ OFCondition QRListProvider::fixupDataset(DcmDataset& dset)
     {
         somi::data::object mo(&dset);
 
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes("(0040,0100)[0].(0040,0001)", false, dcm_path).good())
+        if (dcm_path.parse("(0040,0100)[0].(0040,0001)", false).good())
         {
             std::string strRes;
             long int intRes;

@@ -111,19 +111,19 @@ public:
 
     virtual ~object();
 
-    bool checkExists(const somi::dicom::PathNodes& path) const;
+    bool checkExists(const somi::dicom::Path& path) const;
     bool checkExists(const DcmTag& tag) const;
 
-    unsigned int getNumElements(const somi::dicom::PathNodes& path) const;
+    unsigned int getNumElements(const somi::dicom::Path& path) const;
 
     std::unique_ptr<element> getElement(unsigned int num) const;
-    std::unique_ptr<element> getElement(const somi::dicom::PathNodes& path) const;
+    std::unique_ptr<element> getElement(const somi::dicom::Path& path) const;
     std::unique_ptr<element> getElement(const std::string& path) const;
 
-    OFCondition getElementAsString(std::string& r, const somi::dicom::PathNodes& path) const;
+    OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path) const;
     OFCondition getElementAsString(std::string& r, const DcmTag& tag, long pos = -1) const;
 
-    OFCondition getElementAsStrings(std::vector<std::string>& r, const somi::dicom::PathNodes& path) const;
+    OFCondition getElementAsStrings(std::vector<std::string>& r, const somi::dicom::Path& path) const;
     OFCondition getElementAsStrings(std::vector<std::string>& r, const DcmTag& tag) const;
     OFCondition getElementAsStrings(std::vector<std::string>& r, const std::string& path) const;
 
@@ -140,7 +140,7 @@ public:
         double& dblRes,
         bool asString = false,
         DcmEVR* evr = NULL) const;
-    match_result getElement(const somi::dicom::PathNodes& path,
+    match_result getElement(const somi::dicom::Path& path,
         std::string& strRes,
         long int& intRes,
         double& dblRes,
@@ -158,11 +158,11 @@ public:
 #endif
 
     static OFCondition setElement(DcmItem& item,
-        const somi::dicom::PathNodes& path,
+        const somi::dicom::Path& path,
         bool checkPrivateReservations,
         const std::string& strRes,
         DcmEVR evr = EVR_UNKNOWN);
-    OFCondition setElement(const somi::dicom::PathNodes& path,
+    OFCondition setElement(const somi::dicom::Path& path,
         const std::string& strRes,
         DcmEVR evr = EVR_UNKNOWN,
         bool checkPrivateReservations = false);
@@ -174,12 +174,12 @@ public:
     // cppcheck-suppress functionConst
     OFCondition removeElement(long unsigned int, DcmObject** removedElement = NULL);
     // cppcheck-suppress functionConst
-    OFCondition removeElement(const somi::dicom::PathNodes& path, DcmObject** removedElement = NULL) const;
+    OFCondition removeElement(const somi::dicom::Path& path, DcmObject** removedElement = NULL) const;
     // cppcheck-suppress functionConst
     OFCondition removeElement(const std::string& path, DcmObject** removedElement = NULL) const;
 
     OFCondition setPixelData(
-        const somi::dicom::PathNodes& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+        const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
     OFCondition setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
@@ -203,7 +203,7 @@ public:
 
     const std::string& getStorageName() const;
 
-    static void convertPath(const DcmTag& tag, long pos, somi::dicom::PathNodes& pathInt);
+    static void convertPath(const DcmTag& tag, long pos, somi::dicom::Path& pathInt);
 
     bool writeXML(std::string fileName) const;
     OFCondition writeDicom(std::string fileName, bool skipPixels) const;

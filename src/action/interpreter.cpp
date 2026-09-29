@@ -808,12 +808,12 @@ public:
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + cond.text());
 
-            if (!somi::dicom::Path::separatePathNodes(str, false, m_path_nodes).good())
+            if (!m_path_nodes.parse(str, false).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
             if (m_evr == EVR_UNKNOWN)
             {
-                m_evr = m_path_nodes.back().getEVR();
+                m_evr = m_path_nodes.nodes().back().getEVR();
             }
             m_path_cached = true;
         }
@@ -850,7 +850,7 @@ public:
         return true;
     }
 
-    OFCondition get_path(const Context& ctx, somi::dicom::PathNodes& path_nodes, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path_nodes, DcmEVR& evr) const
     {
         if (m_path_cached)
         {
@@ -865,10 +865,10 @@ public:
         if (cond.bad())
             return cond;
 
-        if (!somi::dicom::Path::separatePathNodes(path, false, path_nodes).good())
+        if (!path_nodes.parse(path, false).good())
             return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path).c_str());
 
-        evr = path_nodes.back().getEVR();
+        evr = path_nodes.nodes().back().getEVR();
 
         return EC_Normal;
     }
@@ -896,7 +896,7 @@ public:
         double dblRes;
         DcmEVR evr;
 
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -929,7 +929,7 @@ public:
         double dblRes;
         DcmEVR evr = m_evr;
 
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -981,7 +981,7 @@ public:
         double dblRes;
         DcmEVR evr = m_evr;
 
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -1022,7 +1022,7 @@ public:
 private:
     std::string m_doc_name;
     std::unique_ptr<Expression> m_path;
-    somi::dicom::PathNodes m_path_nodes;
+    somi::dicom::Path m_path_nodes;
     DcmEVR m_evr;
     std::unique_ptr<Expression> m_def_value;
     bool m_path_cached;
@@ -1757,12 +1757,12 @@ public:
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + cond.text());
 
-            if (!somi::dicom::Path::separatePathNodes(str, m_allow_ranges, m_path_nodes).good())
+            if (!m_path_nodes.parse(str, m_allow_ranges).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
             if (m_evr == EVR_UNKNOWN)
             {
-                m_evr = m_path_nodes.back().getEVR();
+                m_evr = m_path_nodes.nodes().back().getEVR();
             }
             m_path_cached = true;
         }
@@ -1783,7 +1783,7 @@ public:
 
     ActionDicom(ActionDicom&& that) = default;
 
-    OFCondition get_path(const Context& ctx, somi::dicom::PathNodes& path_nodes, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path_nodes, DcmEVR& evr) const
     {
         if (m_path_cached)
         {
@@ -1798,11 +1798,11 @@ public:
         if (cond.bad())
             return cond;
 
-        if (!somi::dicom::Path::separatePathNodes(path, m_allow_ranges, path_nodes).good())
+        if (!path_nodes.parse(path, m_allow_ranges).good())
             return makeOFCondition(
                 OFM_somitran, EAction_IllegalParameter, OF_error, (std::string("Invalid DICOM path: ") + path).c_str());
 
-        evr = path_nodes.back().getEVR();
+        evr = path_nodes.nodes().back().getEVR();
 
         return EC_Normal;
     }
@@ -1822,7 +1822,7 @@ private:
     PathType m_path_type;
 #endif
 
-    somi::dicom::PathNodes m_path_nodes;
+    somi::dicom::Path m_path_nodes;
     bool m_allow_ranges;
     DcmEVR m_evr;
     bool m_path_cached;
@@ -1863,7 +1863,7 @@ public:
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -1926,7 +1926,7 @@ public:
             return cond;
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -1980,13 +1980,13 @@ public:
             return cond;
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.back().getItemNo();
+        long pos = path_nodes.nodes().back().getItemNo();
         if (pos >= 0)
         {
             std::vector<std::string> vals;
@@ -2047,7 +2047,7 @@ public:
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
@@ -2062,7 +2062,7 @@ public:
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.back().getItemNo();
+        long pos = path_nodes.nodes().back().getItemNo();
         if (pos >= 0)
         {
             std::vector<std::string> vals;
@@ -2124,13 +2124,13 @@ public:
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::PathNodes path_nodes;
+        somi::dicom::Path path_nodes;
 
         OFCondition cond = get_path(ctx, path_nodes, evr);
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.back().getItemNo();
+        long pos = path_nodes.nodes().back().getItemNo();
         if (pos >= 0)
         {
             // нужна сначала выяснить что там за поле
@@ -2162,16 +2162,16 @@ public:
         }
 
         // временная реализация позволяющая удалять диапазоны полей на первом уровне пути
-        if (path_nodes.size() == 1 && !path_nodes.front().isSingleTag())
+        if (path_nodes.nodes().size() == 1 && !path_nodes.nodes().front().isSingleTag())
         {
-            somi::dicom::PathNodes empty_path;
+            somi::dicom::Path empty_path;
             auto num_elements = mo->getNumElements(empty_path);
 
             // удалять, по понятной причине, будем с конца
             for (auto i = num_elements; i > 0; i--)
             {
                 auto e = mo->getElement(i - 1);
-                if (e && path_nodes.front().matches(e->getGTag(), e->getETag()))
+                if (e && path_nodes.nodes().front().matches(e->getGTag(), e->getETag()))
                 {
                     mo->removeElement(i - 1);
                 }

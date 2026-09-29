@@ -285,33 +285,33 @@ NSTEST(PathSeparatePathNodes)
 {
     // один узел без точки
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("PatientName", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("PatientName", false);
         NSCHECK(cond.good());
-        NSCHECK(nodes.size() == 1);
-        NSCHECK(nodes.front().getGroup() == 0x0010);
-        NSCHECK(nodes.front().getElement() == 0x0010);
-        NSCHECK(nodes.front().getItemNo() == -1);
+        NSCHECK(path.nodes().size() == 1);
+        NSCHECK(path.nodes().front().getGroup() == 0x0010);
+        NSCHECK(path.nodes().front().getElement() == 0x0010);
+        NSCHECK(path.nodes().front().getItemNo() == -1);
     }
 
     // один узел с индексом
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("(0040,0100)[0]", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("(0040,0100)[0]", false);
         NSCHECK(cond.good());
-        NSCHECK(nodes.size() == 1);
-        NSCHECK(nodes.front().getGroup() == 0x0040);
-        NSCHECK(nodes.front().getElement() == 0x0100);
-        NSCHECK(nodes.front().getItemNo() == 0);
+        NSCHECK(path.nodes().size() == 1);
+        NSCHECK(path.nodes().front().getGroup() == 0x0040);
+        NSCHECK(path.nodes().front().getElement() == 0x0100);
+        NSCHECK(path.nodes().front().getItemNo() == 0);
     }
 
     // составной путь
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("(0040,0100)[0].(0040,0001)", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("(0040,0100)[0].(0040,0001)", false);
         NSCHECK(cond.good());
-        NSCHECK(nodes.size() == 2);
-        auto it = nodes.begin();
+        NSCHECK(path.nodes().size() == 2);
+        auto it = path.nodes().begin();
         NSCHECK(it->getGroup() == 0x0040);
         NSCHECK(it->getElement() == 0x0100);
         NSCHECK(it->getItemNo() == 0);
@@ -323,11 +323,11 @@ NSTEST(PathSeparatePathNodes)
 
     // составной путь из имен
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("PatientName.StudyDate", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("PatientName.StudyDate", false);
         NSCHECK(cond.good());
-        NSCHECK(nodes.size() == 2);
-        auto it = nodes.begin();
+        NSCHECK(path.nodes().size() == 2);
+        auto it = path.nodes().begin();
         NSCHECK(it->getGroup() == 0x0010);
         NSCHECK(it->getElement() == 0x0010);
         ++it;
@@ -337,11 +337,11 @@ NSTEST(PathSeparatePathNodes)
 
     // диапазоны разрешены
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("(0010-o-7fff,0000-ffff).(0020,000d)", true, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("(0010-o-7fff,0000-ffff).(0020,000d)", true);
         NSCHECK(cond.good());
-        NSCHECK(nodes.size() == 2);
-        auto it = nodes.begin();
+        NSCHECK(path.nodes().size() == 2);
+        auto it = path.nodes().begin();
         NSCHECK(!it->isSingleTag());
         NSCHECK(it->matches(0x0011, 0x0000));
         ++it;
@@ -352,43 +352,43 @@ NSTEST(PathSeparatePathNodes)
 
     // диапазон запрещен -> ошибка с кодом ESomiDicomCond_PathNodeParseError
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("(0010-o-7fff,0000-ffff)", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("(0010-o-7fff,0000-ffff)", false);
         NSCHECK(cond.bad());
         NSCHECK(cond.code() == ESomiDicomCond_PathNodeParseError);
     }
 
     // некорректные пути
     {
-        somi::dicom::PathNodes nodes;
-        OFCondition cond = somi::dicom::Path::separatePathNodes("", false, nodes);
+        somi::dicom::Path path;
+        OFCondition cond = path.parse("", false);
         NSCHECK(cond.bad());
         NSCHECK(cond.code() == ESomiDicomCond_PathNodeParseError);
     }
 
     {
-        somi::dicom::PathNodes nodes;
-        NSCHECK(somi::dicom::Path::separatePathNodes(".PatientName", false, nodes).bad());
+        somi::dicom::Path path;
+        NSCHECK(path.parse(".PatientName", false).bad());
     }
 
     {
-        somi::dicom::PathNodes nodes;
-        NSCHECK(somi::dicom::Path::separatePathNodes("PatientName.", false, nodes).bad());
+        somi::dicom::Path path;
+        NSCHECK(path.parse("PatientName.", false).bad());
     }
 
     {
-        somi::dicom::PathNodes nodes;
-        NSCHECK(somi::dicom::Path::separatePathNodes(".", false, nodes).bad());
+        somi::dicom::Path path;
+        NSCHECK(path.parse(".", false).bad());
     }
 
     {
-        somi::dicom::PathNodes nodes;
-        NSCHECK(somi::dicom::Path::separatePathNodes("PatientName[-2]", false, nodes).bad());
+        somi::dicom::Path path;
+        NSCHECK(path.parse("PatientName[-2]", false).bad());
     }
 
     {
-        somi::dicom::PathNodes nodes;
-        NSCHECK(somi::dicom::Path::separatePathNodes("(0010,0010", false, nodes).bad());
+        somi::dicom::Path path;
+        NSCHECK(path.parse("(0010,0010", false).bad());
     }
 
     return 0;
