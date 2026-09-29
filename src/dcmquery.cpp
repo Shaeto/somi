@@ -69,9 +69,9 @@ std::string SomiDicomQuerySorti::toString() const
         {
             char buf[64];
 
-            for (auto it = m_path.begin(); it != m_path.end(); it++)
+            for (auto it = m_path.nodes().begin(); it != m_path.nodes().end(); it++)
             {
-                if (it != m_path.begin())
+                if (it != m_path.nodes().begin())
                     s += ".";
 
                 sprintf(buf, "(%04X,%04X)", (unsigned int) it->getGroup(), (unsigned int) it->getElement());
@@ -109,7 +109,7 @@ bool SomiDicomQuerySorti::match(unsigned int group, unsigned int element, const 
         return toString() == name;
     }
 
-    return m_path.front().matches(group, element);
+    return m_path.nodes().front().matches(group, element);
 }
 
 void SomiDicomQuerySorti::compile()
@@ -125,7 +125,7 @@ void SomiDicomQuerySorti::compile()
     }
     else
     {
-        if (somi::dicom::Path::separatePathNodes(m_field_name, false, m_path).good())
+        if (m_path.parse(m_field_name, false).good())
         {
             m_valid = true;
             m_dicom_path = true;

@@ -4772,9 +4772,9 @@ OFCondition SomiStorageStudyDisk::updateObject(
 
         OFCondition eraseDicomTag(std::string path) override
         {
-            somi::dicom::PathNodes dcm_path;
+            somi::dicom::Path dcm_path;
 
-            if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+            if (dcm_path.parse(path, false).good())
             {
                 if (!valid(dcm_path))
                     return EC_InvalidValue;
@@ -4798,9 +4798,9 @@ OFCondition SomiStorageStudyDisk::updateObject(
 
         OFCondition modifyDicomTag(std::string path, const std::string& value) override
         {
-            somi::dicom::PathNodes dcm_path;
+            somi::dicom::Path dcm_path;
 
-            if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+            if (dcm_path.parse(path, false).good())
             {
                 if (!valid(dcm_path))
                     return EC_InvalidValue;
@@ -4854,18 +4854,19 @@ OFCondition SomiStorageStudyDisk::updateObject(
 
         OFCondition insertDicomTag(std::string path, const std::string& value) override
         {
-            somi::dicom::PathNodes dcm_path;
+            somi::dicom::Path dcm_path;
 
-            if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+            if (dcm_path.parse(path, false).good())
             {
                 if (!valid(dcm_path))
                     return EC_InvalidValue;
 
                 DcmEVR evr = EVR_UNKNOWN;
 
-                if (dcm_path.size())
+                if (dcm_path.nodes().size())
                 {
-                    DcmTag tag(dcm_path.back().getGroup(), dcm_path.back().getElement(), dcm_path.back().getEVR());
+                    const auto& node_ = dcm_path.nodes().back();
+                    DcmTag tag(node_.getGroup(), node_.getElement(), node_.getEVR());
                     if (tag.isUnknownVR())
                         tag.lookupVRinDictionary();
                     evr = tag.getEVR();
@@ -4917,11 +4918,11 @@ OFCondition SomiStorageStudyDisk::updateObject(
         std::vector<bool> m_changed;
         std::unique_ptr<DcmSpecificCharacterSet> m_charset;
 
-        bool valid(const somi::dicom::PathNodes& list)
+        bool valid(const somi::dicom::Path& path)
         {
-            if (list.size() == 1)
+            if (path.nodes().size() == 1)
             {
-                Uint32 tag = (((Uint32) list.front().getGroup()) << 16) | list.front().getElement();
+                Uint32 tag = (((Uint32) path.nodes().front().getGroup()) << 16) | path.nodes().front().getElement();
                 if (tag == 0x00080018 || tag == 0x0020000d || tag == 0x0020000e)
                     return false;
             }

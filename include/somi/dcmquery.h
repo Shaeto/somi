@@ -63,7 +63,7 @@ private:
     std::string m_field_name;
     std::string m_field_options;
 
-    somi::dicom::PathNodes m_path;
+    somi::dicom::Path m_path;
     bool m_asc_order;
 };
 

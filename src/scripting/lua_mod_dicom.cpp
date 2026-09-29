@@ -412,9 +412,9 @@ static int Dicom_get(lua_State* L)
 
     if (path.length())
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             std::string strRes;
             long int intRes;
@@ -589,9 +589,9 @@ static int Dicom_geti(lua_State* L)
 
     if (path.length())
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             auto me = mo->cobject()->getElement(dcm_path);
 
@@ -687,9 +687,9 @@ static int Dicom_put(lua_State* L)
 
     if (path.length() && value)
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             std::string strRes = std::string(value, value_len);
 
@@ -707,9 +707,9 @@ static int Dicom_remove(lua_State* L)
 
     if (path.length())
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             mo->cobject()->removeElement(dcm_path);
         }
@@ -726,9 +726,9 @@ static int Dicom_check_exists(lua_State* L)
 
     if (path.length())
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             bExists = mo->cobject()->checkExists(dcm_path);
         }
@@ -753,9 +753,9 @@ static int Dicom_get_num(lua_State* L)
 
     if (path)
     {
-        somi::dicom::PathNodes dcm_path;
+        somi::dicom::Path dcm_path;
 
-        if (somi::dicom::Path::separatePathNodes(path, false, dcm_path).good())
+        if (dcm_path.parse(path, false).good())
         {
             num = mo->cobject()->getNumElements(dcm_path);
         }

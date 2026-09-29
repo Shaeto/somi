@@ -121,13 +121,13 @@ public:
         return m_messenger;
     }
 
-    somi::data::object* getDicom(std::string name) const;
+    somi::data::object* getDicom(const std::string& name) const;
 
-    somi::data::object* getDicom(std::string name, bool can_create);
+    somi::data::object* getDicom(const std::string& name, bool can_create);
 
-    somi::hl7::Message* getHL7(std::string name) const;
+    somi::hl7::Message* getHL7(const std::string& name) const;
 
-    somi::hl7::Message* getHL7(std::string name, bool can_create);
+    somi::hl7::Message* getHL7(const std::string& name, bool can_create);
 
     const std::string& defDicomDocumentName() const
     {

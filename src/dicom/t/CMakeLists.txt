@@ -2,6 +2,7 @@
 add_executable(dicom_tests
   echo.cpp
   json.cpp
+  path.cpp
   tests.cpp
 )
 

@@ -300,7 +300,7 @@ object* object::attach(const object& that)
     return this;
 }
 
-bool object::checkExists(const somi::dicom::PathNodes& path) const
+bool object::checkExists(const somi::dicom::Path& path) const
 {
     DcmTag tag;
     OFCondition result;
@@ -321,8 +321,8 @@ bool object::checkExists(const somi::dicom::PathNodes& path) const
     else
         return false;
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
     while (it != endOfPath)
     {
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
@@ -422,14 +422,14 @@ bool object::checkExists(const somi::dicom::PathNodes& path) const
 
 bool object::checkExists(const DcmTag& tag) const
 {
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path path;
 
-    convertPath(tag, -1, pathInt);
+    convertPath(tag, -1, path);
 
-    return checkExists(pathInt);
+    return checkExists(path);
 }
 
-unsigned int object::getNumElements(const somi::dicom::PathNodes& path) const
+unsigned int object::getNumElements(const somi::dicom::Path& path) const
 {
     DcmTag tag;
     OFCondition result;
@@ -449,8 +449,8 @@ unsigned int object::getNumElements(const somi::dicom::PathNodes& path) const
     else
         return 0;
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
 
     if (it == endOfPath)
     {
@@ -718,7 +718,7 @@ std::unique_ptr<element> object::getElement(unsigned int num) const
     return nullptr;
 }
 
-std::unique_ptr<element> object::getElement(const somi::dicom::PathNodes& path) const
+std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
 {
     DcmTag tag;
     OFCondition result;
@@ -741,8 +741,8 @@ std::unique_ptr<element> object::getElement(const somi::dicom::PathNodes& path) 
     else
         return NULL;
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
 
     if (it == endOfPath)
         return nullptr;
@@ -857,16 +857,16 @@ std::unique_ptr<element> object::getElement(const somi::dicom::PathNodes& path) 
 // caller is responsible for freeing
 std::unique_ptr<element> object::getElement(const std::string& path) const
 {
-    somi::dicom::PathNodes int_path;
+    somi::dicom::Path int_path;
 
-    if (!somi::dicom::Path::separatePathNodes(path, false, int_path).good())
+    if (int_path.parse(path, false).bad())
         return nullptr;
 
     return getElement(int_path);
 }
 
 object::match_result object::getElement(
-    const somi::dicom::PathNodes& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+    const somi::dicom::Path& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
 {
     DcmTag tag;
     OFCondition result;
@@ -893,8 +893,8 @@ object::match_result object::getElement(
     else
         return morNotFound;
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
     while (it != endOfPath)
     {
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
@@ -1032,7 +1032,7 @@ object::match_result object::getElement(
 
         if (asString)
         {
-            long pos = path.back().getItemNo();
+            long pos = path.nodes().back().getItemNo();
 
             if (!curIndex->getString(item, strRes, static_cast<int>(pos)))
                 return morNotFound;
@@ -1069,7 +1069,7 @@ object::match_result object::getElement(
 
         if (asString)
         {
-            long pos = path.back().getItemNo();
+            long pos = path.nodes().back().getItemNo();
             if (pos >= 0)
             {
                 status = element->getOFString(strRes, static_cast<unsigned long>(pos));
@@ -1083,7 +1083,7 @@ object::match_result object::getElement(
             return morString;
         }
 
-        long pos = path.back().getItemNo();
+        long pos = path.nodes().back().getItemNo();
         switch (element->ident())
         {
             case EVR_UL:
@@ -1143,15 +1143,15 @@ object::match_result object::getElement(
 object::match_result object::getElement(
     const std::string& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
 {
-    somi::dicom::PathNodes int_path;
+    somi::dicom::Path int_path;
 
-    if (!somi::dicom::Path::separatePathNodes(path, false, int_path).good())
+    if (int_path.parse(path, false).bad())
         return morNotFound;
 
     return getElement(int_path, strRes, intRes, dblRes, asString, evr);
 }
 
-OFCondition object::getElementAsString(std::string& r, const somi::dicom::PathNodes& path) const
+OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& path) const
 {
     if (path.empty())
         return EC_IllegalParameter;
@@ -1160,19 +1160,19 @@ OFCondition object::getElementAsString(std::string& r, const somi::dicom::PathNo
     if (!e)
         return EC_IllegalParameter;
 
-    return e->getAsString(r, path.back().getItemNo());
+    return e->getAsString(r, path.nodes().back().getItemNo());
 }
 
 OFCondition object::getElementAsString(std::string& r, const DcmTag& tag, long pos) const
 {
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path path;
 
-    convertPath(tag, pos, pathInt);
+    convertPath(tag, pos, path);
 
-    return getElementAsString(r, pathInt);
+    return getElementAsString(r, path);
 }
 
-OFCondition object::getElementAsStrings(std::vector<std::string>& r, const somi::dicom::PathNodes& path) const
+OFCondition object::getElementAsStrings(std::vector<std::string>& r, const somi::dicom::Path& path) const
 {
     r.clear();
 
@@ -1198,18 +1198,18 @@ OFCondition object::getElementAsStrings(std::vector<std::string>& r, const somi:
 
 OFCondition object::getElementAsStrings(std::vector<std::string>& r, const DcmTag& tag) const
 {
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path path;
 
-    convertPath(tag, -1, pathInt);
+    convertPath(tag, -1, path);
 
-    return getElementAsStrings(r, pathInt);
+    return getElementAsStrings(r, path);
 }
 
 OFCondition object::getElementAsStrings(std::vector<std::string>& r, const std::string& path) const
 {
-    somi::dicom::PathNodes int_path;
+    somi::dicom::Path int_path;
 
-    OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, int_path);
+    OFCondition cond = int_path.parse(path, false);
     if (cond.bad())
         return cond;
 
@@ -1442,7 +1442,7 @@ object::match_result object::getDsiNamedElement(
 
 // static method/helper
 OFCondition object::setElement(
-    DcmItem& item, const somi::dicom::PathNodes& path, bool checkPrivateReservations, const std::string& strRes, DcmEVR evr)
+    DcmItem& item, const somi::dicom::Path& path, bool checkPrivateReservations, const std::string& strRes, DcmEVR evr)
 {
     OFCondition result;
     DcmItem* dataSet = NULL;
@@ -1450,8 +1450,8 @@ OFCondition object::setElement(
 
     dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
     while (it != endOfPath)
     {
         element = NULL;
@@ -1630,7 +1630,7 @@ OFCondition object::setElement(
 }
 
 OFCondition object::setElement(
-    const somi::dicom::PathNodes& path, const std::string& strRes, DcmEVR evr, bool checkPrivateReservations)
+    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, bool checkPrivateReservations)
 {
     OFCondition result;
     DcmItem* dataSet = NULL;
@@ -1651,8 +1651,8 @@ OFCondition object::setElement(
     {
         index = m_index;
 
-        auto it = path.begin();
-        auto endOfPath = path.end();
+        auto it = path.nodes().begin();
+        auto endOfPath = path.nodes().end();
         while (it != endOfPath)
         {
             if (!index)
@@ -1728,9 +1728,9 @@ OFCondition object::setElement(
     else
 #endif
     {
-        auto it = path.begin();
+        auto it = path.nodes().begin();
 
-        if (it == path.end())
+        if (it == path.nodes().end())
             return EC_IllegalParameter;
 
         if (m_dmeta && (it->getGroup() == 2))
@@ -1754,9 +1754,9 @@ OFCondition object::setElement(
 
 OFCondition object::setElement(const std::string& path, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
 {
-    somi::dicom::PathNodes int_path;
+    somi::dicom::Path int_path;
 
-    OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, int_path);
+    OFCondition cond = int_path.parse(path, false);
     if (cond.bad())
         return cond;
 
@@ -1765,7 +1765,7 @@ OFCondition object::setElement(const std::string& path, const std::string& value
 
 OFCondition object::setElement(const DcmTag& tag, long pos, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
 {
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path pathInt;
 
     convertPath(tag, pos, pathInt);
 
@@ -1773,7 +1773,7 @@ OFCondition object::setElement(const DcmTag& tag, long pos, const std::string& v
 }
 
 OFCondition object::setPixelData(
-    const somi::dicom::PathNodes& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
+    const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
 {
     OFCondition result;
     DcmItem* dataSet = NULL;
@@ -1789,10 +1789,10 @@ OFCondition object::setPixelData(
         return EC_IllegalCall;
     }
 #endif
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
 
-    if (it == path.end())
+    if (it == path.nodes().end())
         return EC_IllegalParameter;
 
     DcmXfer xfer(trsyn);
@@ -2009,9 +2009,9 @@ OFCondition object::setPixelData(
 
 OFCondition object::setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
 {
-    somi::dicom::PathNodes pathInt;
+    somi::dicom::Path pathInt;
 
-    OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, pathInt);
+    OFCondition cond = pathInt.parse(path, false);
     if (cond.bad())
         return cond;
 
@@ -2039,7 +2039,7 @@ OFCondition object::removeElement(unsigned long num, DcmObject** removedElement)
     return EC_Normal;
 }
 
-OFCondition object::removeElement(const somi::dicom::PathNodes& path, DcmObject** removedElement) const
+OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** removedElement) const
 {
     DcmTag tag;
     OFCondition result;
@@ -2052,8 +2052,8 @@ OFCondition object::removeElement(const somi::dicom::PathNodes& path, DcmObject*
 
     dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
 
-    auto it = path.begin();
-    auto endOfPath = path.end();
+    auto it = path.nodes().begin();
+    auto endOfPath = path.nodes().end();
     while (it != endOfPath)
     {
         element = NULL;
@@ -2170,9 +2170,9 @@ OFCondition object::removeElement(const somi::dicom::PathNodes& path, DcmObject*
 
 OFCondition object::removeElement(const std::string& path, DcmObject** removedElement) const
 {
-    somi::dicom::PathNodes int_path;
+    somi::dicom::Path int_path;
 
-    OFCondition cond = somi::dicom::Path::separatePathNodes(path, false, int_path);
+    OFCondition cond = int_path.parse(path, false);
 
     if (cond.bad())
         return cond;
@@ -2180,9 +2180,9 @@ OFCondition object::removeElement(const std::string& path, DcmObject** removedEl
     return removeElement(int_path, removedElement);
 }
 
-void object::convertPath(const DcmTag& tag, long pos, somi::dicom::PathNodes& pathInt)
+void object::convertPath(const DcmTag& tag, long pos, somi::dicom::Path& pathInt)
 {
-    pathInt.emplace_back(tag.getGroup(), tag.getElement(), tag.getEVR(), pos);
+    pathInt.nodes().emplace_back(tag.getGroup(), tag.getElement(), tag.getEVR(), pos);
 }
 
 bool object::writeXML(std::string fileName) const

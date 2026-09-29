@@ -40,6 +40,28 @@ typedef std::list<PathNode> PathNodes;
 class Path
 {
 public:
+    Path()
+    {
+    }
+
+    OFCondition parse(const std::string& path, bool allow_ranges);
+
+    const PathNodes& nodes() const
+    {
+        return m_nodes;
+    }
+
+    PathNodes& nodes()
+    {
+        return m_nodes;
+    }
+
+    bool empty() const
+    {
+        return m_nodes.empty();
+    }
+
+protected:
     /** Parses a DICOM path to list of nodes
      *  Supported path format is: NODE1.NODE2.NODE3
      *  NODE is Name[itemNo] or (gggg,eeee)[itemNo] or
@@ -49,7 +71,10 @@ public:
      *  @param result [out] List containing the resulting nodes
      *  @return none
      */
-    static OFCondition separatePathNodes(const std::string& path, bool allow_ranges, std::list<PathNode>& result);
+    static OFCondition separatePathNodes(const std::string& path, bool allow_ranges, PathNodes& result);
+
+private:
+    PathNodes m_nodes;
 };
 
 // класс для работы с элементом пути в иерархической структуре DICOM

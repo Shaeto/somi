@@ -39,7 +39,20 @@ namespace somi
 namespace dicom
 {
 
-OFCondition Path::separatePathNodes(const std::string& path, bool allow_ranges, std::list<PathNode>& result)
+OFCondition Path::parse(const std::string& path, bool allow_ranges)
+{
+    PathNodes nodes;
+
+    OFCondition cond = separatePathNodes(path, allow_ranges, nodes);
+    if (cond.bad())
+        return cond;
+
+    m_nodes = std::move(nodes);
+
+    return EC_Normal;
+}
+
+OFCondition Path::separatePathNodes(const std::string& path, bool allow_ranges, PathNodes& result)
 {
     if (path.find('.') == std::string::npos)
     {
