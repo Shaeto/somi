@@ -18,6 +18,7 @@
  */
 
 #include <somi/tests/test.h>
+#include <somi/dicom/dictionary.h>
 #include <somi/dicom/scudcm.h>
 #include <dcmtk/oflog/oflog.h>
 #include <dcmtk/dcmtls/tlslayer.h>
@@ -40,6 +41,12 @@ void begin_()
 
     DcmTLSTransportLayer::initializeOpenSSL();
     somi::dicom::scudcm::initFSM();
+
+    // загружаем словарь DICOM, необходимый для разбора именованных тегов
+    // в тестах класса somi::dicom::Path
+    OFCondition cond = SomiLoadDictionaries();
+    if (cond.bad())
+        NSDIAG("SomiLoadDictionaries failed: " << cond.text());
 }
 
 void end_()
