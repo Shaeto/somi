@@ -589,19 +589,42 @@ public:
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-Host", s))
         {
-            m_host = s;
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
+            {
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                    m_host = _first_value;
+            }
         }
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-For", s))
         {
-            m_remote_addr = s;
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
+            {
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                    m_remote_addr = _first_value;
+            }
         }
 
         if (HTTPRequestCivetWeb::header("X-Forwarded-Proto", s))
         {
-            if (!mg_strncasecmp(s.c_str(), "https", 5))
+            auto _x_values = somi::strutil::split(s, ",");
+            if (!_x_values.empty())
             {
-                m_SSL = true;
+                const std::string& _first_value = _x_values.front();
+                std::string _x_value = somi::strutil::trim(_first_value);
+                if (!_first_value.empty())
+                {
+                    if (!mg_strncasecmp(_first_value.c_str(), "https", 5))
+                    {
+                        m_SSL = true;
+                    }
+                }
             }
         }
 

@@ -156,6 +156,19 @@ class SomiUrl {
   study_tracking(storage_uid, study_uid) {
     return this.dicomrs(storage_uid) + "/studies/" + encodeURIComponent(study_uid) + "/tracking";
   }
+
+  weasis(storage_uid, study_uid, token, authType = "Bearer") {
+    // формируем базовый DICOM-RS путь до хранилища
+    const dicom_rs_path = new URL(this.dicomrs(storage_uid), this.base_url);
+
+    // Собираем полную команду Weasis с флагом -H для заголовка
+    const commandArgs = `$dicom:rs -u "${dicom_rs_path}" -r "studyUID=${study_uid}" -H "Authorization: ${authType} ${token}"`;
+
+    // Экранируем спецсимволы (\$, :, пробелы, кавычки) для безопасности URL
+    const encodedCommand = encodeURIComponent(commandArgs);
+
+    return `weasis://?${encodedCommand}`;
+  }
 }
 
 export { SomiUrl };
