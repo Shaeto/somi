@@ -37,9 +37,9 @@ namespace somi
 namespace action
 {
 
-somi::data::object* Context::getDicom(std::string name) const
+somi::data::object* Context::getDicom(const std::string& name) const
 {
-    std::string fname = name.length() ? name : m_defDicomDocumentName;
+    const std::string& fname = name.length() ? name : m_defDicomDocumentName;
     somi::data::object* ptr = nullptr;
     data().get(fname,
         0,
@@ -50,9 +50,9 @@ somi::data::object* Context::getDicom(std::string name) const
     return ptr;
 }
 
-somi::data::object* Context::getDicom(std::string name, bool can_create)
+somi::data::object* Context::getDicom(const std::string& name, bool can_create)
 {
-    std::string fname = name.length() ? name : m_defDicomDocumentName;
+    const std::string& fname = name.length() ? name : m_defDicomDocumentName;
     auto dset = getDicom(fname);
 
     if (dset == nullptr && can_create)
@@ -68,9 +68,9 @@ somi::data::object* Context::getDicom(std::string name, bool can_create)
     return dset;
 }
 
-somi::hl7::Message* Context::getHL7(std::string name) const
+somi::hl7::Message* Context::getHL7(const std::string& name) const
 {
-    std::string fname = name.length() ? name : m_defHL7DocumentName;
+    const std::string& fname = name.length() ? name : m_defHL7DocumentName;
     somi::hl7::Message* ptr = nullptr;
     data().get(fname,
         0,
@@ -81,9 +81,9 @@ somi::hl7::Message* Context::getHL7(std::string name) const
     return ptr;
 }
 
-somi::hl7::Message* Context::getHL7(std::string name, bool can_create)
+somi::hl7::Message* Context::getHL7(const std::string& name, bool can_create)
 {
-    std::string fname = name.length() ? name : m_defHL7DocumentName;
+    const std::string& fname = name.length() ? name : m_defHL7DocumentName;
     auto msg = getHL7(fname);
 
     if (!msg && can_create)

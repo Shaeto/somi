@@ -70,6 +70,8 @@ static bool opt_output_context = false;
 static bool opt_output_compact_context = false;
 static std::vector<std::pair<std::string, std::string>> opt_input_dicom_files;
 static std::vector<std::pair<std::string, std::string>> opt_input_hl7_files;
+static std::vector<std::pair<std::string, std::string>> opt_output_dicom_files;
+static std::vector<std::pair<std::string, std::string>> opt_output_hl7_files;
 
 #define SHORTCOL 4
 #define LONGCOL 19
@@ -117,6 +119,20 @@ int main(int argc, char* argv[])
     cmd.addSubGroup("format:");
     cmd.addOption("--output-indent", "+oi", "use human readable formatting for context storage (default)");
     cmd.addOption("--output-compact", "+oc", "use compact formatting (no indentations)");
+
+    cmd.addSubGroup("documents:");
+    cmd.addOption("--output-dicom",
+        "-do",
+        1,
+        "\"[d]ocument name=[f]ile-path\"",
+        "write context DICOM document named [name] to file [file-path]",
+        OFCommandLine::AF_NoWarning);
+    cmd.addOption("--output-hl7",
+        "-ho",
+        1,
+        "\"[d]ocument name=[f]ile-path\"",
+        "write context HL7 document named [name] to file [file-path]",
+        OFCommandLine::AF_NoWarning);
 
     /* evaluate command line */
     prepareCmdLineArgs(argc, argv, NSSOMI_CONSOLE_APPLICATION);
@@ -203,6 +219,30 @@ int main(int argc, char* argv[])
                         return -1;
                     }
                     opt_input_hl7_files.emplace_back(v[0], v[1]);
+                }
+                else if (option_string == "--output-dicom")
+                {
+                    OFString option_value;
+                    cmd.getValue(option_value);
+                    auto v = somi::strutil::split(option_value, "=");
+                    if (v.size() != 2)
+                    {
+                        OFLOG_ERROR(appLogger, "Invalid option of parameter " << option_string << ": " << option_value);
+                        return -1;
+                    }
+                    opt_output_dicom_files.emplace_back(v[0], v[1]);
+                }
+                else if (option_string == "--output-hl7")
+                {
+                    OFString option_value;
+                    cmd.getValue(option_value);
+                    auto v = somi::strutil::split(option_value, "=");
+                    if (v.size() != 2)
+                    {
+                        OFLOG_ERROR(appLogger, "Invalid option of parameter " << option_string << ": " << option_value);
+                        return -1;
+                    }
+                    opt_output_hl7_files.emplace_back(v[0], v[1]);
                 }
             }
         } while (cmd.gotoNextOption());
@@ -359,16 +399,16 @@ int main(int argc, char* argv[])
         return -1;
     }
 
-    std::string output;
-    cond = ctx.store(output, opt_output_compact_context);
-    if (cond.bad())
-    {
-        OFLOG_ERROR(appLogger, "Failed to store resulting context for " << *scn_text << " : " << cond.text());
-        return -1;
-    }
-
     if (opt_output_context)
     {
+        std::string output;
+        cond = ctx.store(output, opt_output_compact_context);
+        if (cond.bad())
+        {
+            OFLOG_ERROR(appLogger, "Failed to store resulting context for " << *scn_text << " : " << cond.text());
+            return -1;
+        }
+
         if (opt_filepath_output_context.length())
         {
             std::ofstream outfile(opt_filepath_output_context, std::ios::out | std::ios::binary);
@@ -380,6 +420,32 @@ int main(int argc, char* argv[])
         }
         else
             std::cout << output << std::endl;
+    }
+
+    for (const auto& [name, file_path] : opt_output_dicom_files)
+    {
+        auto doc = ctx.getDicom(name);
+        if (doc)
+        {
+            cond = doc->writeDicom(file_path, false);
+            if (cond.bad())
+            {
+                OFLOG_ERROR(
+                    appLogger, "Failed to write DICOM document " << name << " to " << file_path << " : " << cond.text());
+            }
+        }
+    }
+
+    for (const auto& [name, file_path] : opt_output_hl7_files)
+    {
+        auto doc = ctx.getHL7(name);
+        if (doc)
+        {
+            if (!doc->toFile(file_path))
+            {
+                OFLOG_ERROR(appLogger, "Failed to write HL7 document " << name << " to " << file_path);
+            }
+        }
     }
 
     int exitCode = 0;
