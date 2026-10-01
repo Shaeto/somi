@@ -219,8 +219,8 @@ NSTEST(PathNodeRanges)
 
         NSCHECK(n.matches(0x0010, 0x0000));
         NSCHECK(n.matches(0x007f, 0xffff));
-        NSCHECK(!n.matches(0x000f, 0x0000)); // группа ниже диапазона
-        NSCHECK(!n.matches(0x0080, 0x0000)); // группа выше диапазона
+        NSCHECK(!n.matches(0x000f, 0x0000));  // группа ниже диапазона
+        NSCHECK(!n.matches(0x0080, 0x0000));  // группа выше диапазона
         // элемент: диапазон 0000-ffff покрывает все значения Uint16,
         // поэтому любой элемент подходит, если группа в диапазоне
         NSCHECK(n.matches(0x0030, 0x1234));
@@ -231,9 +231,9 @@ NSTEST(PathNodeRanges)
         somi::dicom::PathNode n("(0010-o-7fff,0010-0010)", true);
         NSCHECK(n.matches(0x0011, 0x0010));
         NSCHECK(n.matches(0x7fff, 0x0010));
-        NSCHECK(!n.matches(0x0010, 0x0010)); // четная группа не входит
+        NSCHECK(!n.matches(0x0010, 0x0010));  // четная группа не входит
         NSCHECK(!n.matches(0x0012, 0x0010));
-        NSCHECK(!n.matches(0x8000, 0x0010)); // выше диапазона
+        NSCHECK(!n.matches(0x8000, 0x0010));  // выше диапазона
     }
 
     // четные группы (gggg-e-gggg,...)
@@ -241,8 +241,8 @@ NSTEST(PathNodeRanges)
         somi::dicom::PathNode n("(0010-e-7fff,0000-ffff)", true);
         NSCHECK(n.matches(0x0010, 0xffff));
         NSCHECK(n.matches(0x7ffe, 0x0000));
-        NSCHECK(!n.matches(0x0011, 0x0000)); // нечетная группа не входит
-        NSCHECK(!n.matches(0x0000, 0x0000)); // ниже диапазона
+        NSCHECK(!n.matches(0x0011, 0x0000));  // нечетная группа не входит
+        NSCHECK(!n.matches(0x0000, 0x0000));  // ниже диапазона
     }
 
     // только диапазон элементов
@@ -254,7 +254,7 @@ NSTEST(PathNodeRanges)
         NSCHECK(n.matches(0x0010, 0x0000));
         NSCHECK(n.matches(0x0010, 0x00ff));
         NSCHECK(!n.matches(0x0010, 0x0100));
-        NSCHECK(!n.matches(0x0011, 0x0000)); // группа одиночная
+        NSCHECK(!n.matches(0x0011, 0x0000));  // группа одиночная
     }
 
     // только диапазон групп
@@ -264,8 +264,8 @@ NSTEST(PathNodeRanges)
         NSCHECK(n.isSingleElement());
         NSCHECK(!n.isSingleTag());
         NSCHECK(n.matches(0x0030, 0x0010));
-        NSCHECK(!n.matches(0x0009, 0x0010)); // ниже диапазона
-        NSCHECK(!n.matches(0x0010, 0x0020)); // элемент одиночный
+        NSCHECK(!n.matches(0x0009, 0x0010));  // ниже диапазона
+        NSCHECK(!n.matches(0x0010, 0x0020));  // элемент одиночный
     }
 
     // диапазоны запрещены при allow_ranges = false
@@ -275,8 +275,8 @@ NSTEST(PathNodeRanges)
 
     // некорректный синтаксис диапазона
     CHECK_THROW(somi::dicom::PathNode("(0010-o-,0010)", true));
-    CHECK_THROW(somi::dicom::PathNode("(0010-7fff)", true)); // нет запятой
-    CHECK_THROW(somi::dicom::PathNode("(0010-7fff,)", true)); // пустой элемент
+    CHECK_THROW(somi::dicom::PathNode("(0010-7fff)", true));   // нет запятой
+    CHECK_THROW(somi::dicom::PathNode("(0010-7fff,)", true));  // пустой элемент
 
     return 0;
 }
@@ -358,6 +358,13 @@ NSTEST(PathSeparatePathNodes)
         NSCHECK(cond.code() == ESomiDicomCond_PathNodeParseError);
     }
 
+    // относительные пути
+    {
+        somi::dicom::Path path;
+        NSCHECK(path.parse(".PatientName", false).good());
+        NSCHECK(path.is_relative());
+    }
+
     // некорректные пути
     {
         somi::dicom::Path path;
@@ -368,7 +375,7 @@ NSTEST(PathSeparatePathNodes)
 
     {
         somi::dicom::Path path;
-        NSCHECK(path.parse(".PatientName", false).bad());
+        NSCHECK(path.parse("..PatientName", false).bad());
     }
 
     {

@@ -41,6 +41,12 @@ namespace dicom
 
 OFCondition Path::parse(std::string_view path, bool allow_ranges)
 {
+    if (!path.empty() && path[0] == '.') {
+         // в начале пути указан признак его относительности
+         m_is_relative = true;
+         path = path.substr(1);
+    }
+
     PathNodes nodes;
 
     OFCondition cond = separatePathNodes(path, allow_ranges, nodes);
