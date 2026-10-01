@@ -32,6 +32,7 @@
 #include <somi/dsi.h>
 #include <somi/utils/list.h>
 #include <somi/utils/strutil.h>
+#include <somi/utils/fmt.h>
 #include <ctype.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
@@ -174,10 +175,10 @@ OFCondition SomiDcmDb::makeNewStoreFileName(
     std::string filename;
     char prefix[12];
 
-    const char* m = dcmSOPClassUIDToModality(SOPClassUID.c_str());
-    if (m == NULL)
+    OFStringView m = dcmSOPClassUIDToModality(SOPClassUID);
+    if (m.empty())
         m = "XX";
-    snprintf(prefix, sizeof(prefix) - 1, "%s_", m);
+    snprintf(prefix, sizeof(prefix) - 1, "%.*s_", SOMI_FMT_SV(m));
     // unsigned int seed = fnamecreator.hashString(SOPInstanceUID);
     //      unsigned int seed = (unsigned int)time(NULL);
     unsigned int seed = rand();
@@ -2124,7 +2125,8 @@ std::string SomiDcmDb::getAllowedMWLFields()
                 break;
         }
 
-        s += (std::string) " " + t.getTagName();
+        s += (std::string) " ";
+        s.append(t.getTagName());
 
         return s;
     };

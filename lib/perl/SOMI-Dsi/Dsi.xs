@@ -396,9 +396,7 @@ OFString uid
 CODE:
     DcmXfer xferSyn(uid.c_str());
 
-    OFString str = xferSyn.getXferName();
-
-    RETVAL = str;
+    RETVAL = OFString(xferSyn.getXferName());
 OUTPUT:
     RETVAL
 
@@ -406,12 +404,7 @@ OFString
 getUidName(uid)
 OFString uid
 CODE:
-    const char *name = dcmFindNameOfUID(uid.c_str());
-
-    if (!name)
-        name = uid.c_str();
-
-    RETVAL = name;
+    RETVAL = OFString(dcmFindNameOfUID(uid));
 OUTPUT:
     RETVAL
 

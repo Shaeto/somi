@@ -141,8 +141,7 @@ std::string TransferSyntax::to_string(bool use_code) const
 
 TransferSyntaxArray::TransferSyntaxArray(const std::vector<std::string>& syntaxes)
 {
-    m_syntaxes.reserve(syntaxes.size());
-    std::copy(syntaxes.cbegin(), syntaxes.cend(), std::back_inserter(m_syntaxes));
+    m_syntaxes.assign(syntaxes.cbegin(), syntaxes.cend());
 }
 
 std::list<E_TransferSyntax> TransferSyntaxArray::getEnabledXfers() const

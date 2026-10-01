@@ -31,6 +31,7 @@
 #include <somi/queues.h>
 #include <somi/aes.h>
 #include <somi/utils/list.h>
+#include <somi/utils/fmt.h>
 #include <somi/dataobj.h>
 #include <somi/automan.h>
 #include <somi/action/trigger.h>
@@ -1381,11 +1382,13 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         dset->findAndGetString(DCM_SOPClassUID, _sopClassUID);
         E_TransferSyntax _xfer = dset->getOriginalXfer();
         DcmXfer _xf(_xfer);
-        const char* _xfer_name = _xf.getXferName();
+        OFStringView _xfer_name = _xf.getXferName();
+        if (_xfer_name.empty())
+            _xfer_name = "U";
         _somiVLLOG_WARN(cid_log,
-            "Incoming image %s:%s study %s, uid %s, sop %s, from %s to %s",
+            "Incoming image %s:%.*s study %s, uid %s, sop %s, from %s to %s",
             (path.empty() ? "DATASET" : path.c_str()),
-            _xfer_name ? _xfer_name : "U",
+            SOMI_FMT_SV(_xfer_name),
             _studyUID ? _studyUID : "U",
             _instanceUID ? _instanceUID : "U",
             _sopClassUID ? _sopClassUID : "U",
@@ -1522,7 +1525,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     if (objDescription)
     {
         DcmXfer xfer(dset->getOriginalXfer());
-        *objDescription = study->getStudyDetails() + ", [" + xfer.getXferName() + "]";
+        *objDescription = study->getStudyDetails() + ", [" + std::string(xfer.getXferName()) + "]";
     }
 
     if (!study->hasObject(instanceUID))
@@ -1630,7 +1633,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         if (mo_id && instanceUID.length())
         {
             getProxyRequestManager()->notifyMoveRequest(
-                mo_id, session, sopClassUID, xfer.getXferID(), instanceUID, study->pathObject(instanceUID), false);
+                mo_id, session, sopClassUID, std::string(xfer.getXferID()), instanceUID, study->pathObject(instanceUID), false);
         }
 
         getStatKeyManager()->analyze(

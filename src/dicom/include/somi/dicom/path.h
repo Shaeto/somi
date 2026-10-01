@@ -22,6 +22,7 @@
 
 #include <list>
 #include <string>
+#include <string_view>
 
 #include <dcmtk/ofstd/oftypes.h>
 #include <dcmtk/ofstd/ofcond.h>
@@ -40,11 +41,11 @@ typedef std::list<PathNode> PathNodes;
 class Path
 {
 public:
-    Path()
+    Path() : m_nodes{}, m_is_relative(false)
     {
     }
 
-    OFCondition parse(const std::string& path, bool allow_ranges);
+    OFCondition parse(std::string_view path, bool allow_ranges);
 
     const PathNodes& nodes() const
     {
@@ -61,6 +62,16 @@ public:
         return m_nodes.empty();
     }
 
+    bool is_absolute() const
+    {
+        return !m_is_relative;
+    }
+
+    bool is_relative() const
+    {
+        return m_is_relative;
+    }
+
 protected:
     /** Parses a DICOM path to list of nodes
      *  Supported path format is: NODE1.NODE2.NODE3
@@ -71,10 +82,14 @@ protected:
      *  @param result [out] List containing the resulting nodes
      *  @return none
      */
-    static OFCondition separatePathNodes(const std::string& path, bool allow_ranges, PathNodes& result);
+    static OFCondition separatePathNodes(std::string_view path, bool allow_ranges, PathNodes& result);
 
 private:
+    /// список узлов пути
     PathNodes m_nodes;
+
+    /// путь был указан как относительный ? (точка "." в начале пути)
+    bool m_is_relative;
 };
 
 // класс для работы с элементом пути в иерархической структуре DICOM
@@ -128,7 +143,7 @@ public:
      *  @param ranges allow ranges for groups and elements
      *  @throws std::invalid_argument if the name is invalid DICOM node
      */
-    PathNode(const std::string& node, bool allow_ranges);
+    PathNode(std::string_view node, bool allow_ranges);
 
     /** returns group number
      *  @return returns the group number of the tag key

@@ -1446,7 +1446,7 @@ public:
                     // add all supported sop classes
                     for (int classIndex = 0; classIndex < numberOfDcmLongSCUStorageSOPClassUIDs; classIndex++)
                     {
-                        sops[dcmLongSCUStorageSOPClassUIDs[classIndex]] = {};
+                        sops[std::string(dcmLongSCUStorageSOPClassUIDs[classIndex])] = {};
                     }
                     scu->createPresentationContexts(session, sops, ASC_SC_ROLE_SCP);
                 }

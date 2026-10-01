@@ -30,7 +30,7 @@
 #include <exception>
 #include <list>
 #include <stdexcept>
-#include <string>
+#include <charconv>
 #include <vector>
 
 namespace somi
@@ -39,7 +39,7 @@ namespace somi
 namespace dicom
 {
 
-OFCondition Path::parse(const std::string& path, bool allow_ranges)
+OFCondition Path::parse(std::string_view path, bool allow_ranges)
 {
     PathNodes nodes;
 
@@ -52,9 +52,9 @@ OFCondition Path::parse(const std::string& path, bool allow_ranges)
     return EC_Normal;
 }
 
-OFCondition Path::separatePathNodes(const std::string& path, bool allow_ranges, PathNodes& result)
+OFCondition Path::separatePathNodes(std::string_view path, bool allow_ranges, PathNodes& result)
 {
-    if (path.find('.') == std::string::npos)
+    if (path.find('.') == std::string_view::npos)
     {
         try
         {
@@ -66,7 +66,7 @@ OFCondition Path::separatePathNodes(const std::string& path, bool allow_ranges, 
             return makeOFCondition(OFM_somidicom,
                 ESomiDicomCond_PathNodeParseError,
                 OF_error,
-                ((std::string) "Can't parse '" + path + "': " + e.what()).c_str());
+                (std::string("Can't parse '").append(path) + "': " + e.what()).c_str());
         }
     }
     else
@@ -94,7 +94,7 @@ OFCondition Path::separatePathNodes(const std::string& path, bool allow_ranges, 
     return EC_Normal;
 }
 
-PathNode::PathNode(const std::string& node, bool allow_ranges)
+PathNode::PathNode(std::string_view node, bool allow_ranges)
 {
     if (node.empty())
         throw std::invalid_argument("empty path");
@@ -119,13 +119,13 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
     if (node[pos] == '(')
     {
         auto pos2 = node.find(')', pos);
-        if (pos2 == std::string::npos)
-            throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+        if (pos2 == std::string_view::npos)
+            throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
 
-        if (node.find('-', pos + 1) != std::string::npos)
+        if (node.find('-', pos + 1) != std::string_view::npos)
         {
             if (!allow_ranges)
-                throw std::invalid_argument("DICOM path node '" + node + "': ranges are not allowed");
+                throw std::invalid_argument(std::string("DICOM path node '").append(node) + "': ranges are not allowed");
 
             // диапазоны значений для g и e
             auto parts = somi::strutil::split(node.substr(pos + 1, pos2 - pos - 1), ",");
@@ -145,7 +145,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_group2 = grp2;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
                 else if (parts[0].find("-e-") != std::string::npos)
                 {
@@ -157,7 +157,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_group2 = grp2;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
                 else if (parts[0].find("-") != std::string::npos)
                 {
@@ -168,7 +168,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_group2 = grp2;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
                 else
                 {
@@ -177,7 +177,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_group = grp1;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
 
                 if (parts[1].find("-") != std::string::npos)
@@ -189,7 +189,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_element2 = elm2;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
                 else
                 {
@@ -198,7 +198,7 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                         m_element = elm1;
                     }
                     else
-                        throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
                 }
 
                 if (m_group_type == Type::single && m_element_type == Type::single)
@@ -210,46 +210,60 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
                 }
             }
             else
-                throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+                throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
         }
         else
         {
             DcmTag tag;
-            OFCondition cond = DcmTag::findTagFromName(node.substr(pos + 1, pos2 - pos - 1).c_str(), tag);
+            OFCondition cond = DcmTag::findTagFromName(std::string(node.substr(pos + 1, pos2 - pos - 1)).c_str(), tag);
             if (cond.bad())
-                throw std::invalid_argument("invalid DICOM path node '" + node + "': " + cond.text());
+                throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "': " + cond.text());
 
             m_group = tag.getGroup();
             m_element = tag.getElement();
             m_evr = tag.getEVR();
         }
-        pos = (pos2 + 1) >= node.length() ? std::string::npos : (pos2 + 1);
+        pos = (pos2 + 1) >= node.length() ? std::string_view::npos : (pos2 + 1);
     }
     else
     {
         auto pos2 = node.find('[', pos);
-        if (pos2 == std::string::npos)
+        if (pos2 == std::string_view::npos)
         {
             DcmTag tag;
 
             // проверяем вариант с ggggeeee
             if (node.length() == 8 && std::isdigit(node[0]))
             {
-                tag = DcmTag(static_cast<Uint16>(std::stoul(node.substr(pos, 4), nullptr, 16)),
-                    static_cast<Uint16>(std::stoul(node.substr(pos + 4, 4), nullptr, 16)));
+                Uint16 tag_group_, tag_element_;
+                {
+                    std::string_view sv(node.substr(pos, 4));
+                    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), tag_group_, 16);
+                    if (ec != std::errc())
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
+                }
+
+                {
+                    std::string_view sv(node.substr(pos + 4, 4));
+                    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), tag_element_, 16);
+                    if (ec != std::errc())
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
+                }
+
+                tag = DcmTag(tag_group_, tag_element_);
             }
             else
             {
-                OFCondition cond = DcmTag::findTagFromName(node.c_str(), tag);
+                OFCondition cond = DcmTag::findTagFromName(node, tag);
                 if (cond.bad())
-                    throw std::invalid_argument("invalid DICOM path node '" + node + "': " + cond.text());
+                    throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "': " + cond.text());
             }
 
             m_group = tag.getGroup();
             m_element = tag.getElement();
             m_evr = tag.getEVR();
 
-            pos = std::string::npos;
+            pos = std::string_view::npos;
         }
         else
         {
@@ -257,14 +271,28 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
             // проверяем вариант с ggggeeee
             if ((pos2 - pos) == 8 && std::isdigit(node[pos]))
             {
-                tag = DcmTag(static_cast<Uint16>(std::stoul(node.substr(pos, 4), nullptr, 16)),
-                    static_cast<Uint16>(std::stoul(node.substr(pos + 4, 4), nullptr, 16)));
+                Uint16 tag_group_, tag_element_;
+                {
+                    std::string_view sv(node.substr(pos, 4));
+                    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), tag_group_, 16);
+                    if (ec != std::errc())
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
+                }
+
+                {
+                    std::string_view sv(node.substr(pos + 4, 4));
+                    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), tag_element_, 16);
+                    if (ec != std::errc())
+                        throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
+                }
+
+                tag = DcmTag(tag_group_, tag_element_);
             }
             else
             {
-                OFCondition cond = DcmTag::findTagFromName(node.substr(pos, pos2 - pos).c_str(), tag);
+                OFCondition cond = DcmTag::findTagFromName(node.substr(pos, pos2 - pos), tag);
                 if (cond.bad())
-                    throw std::invalid_argument("invalid DICOM path node '" + node + "': " + cond.text());
+                    throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "': " + cond.text());
             }
 
             m_group = tag.getGroup();
@@ -276,18 +304,23 @@ PathNode::PathNode(const std::string& node, bool allow_ranges)
     }
 
     // настоящий момент tag уже распознан, pos либо == npos либо указывает на начало [i]
-    if (pos != std::string::npos)
+    if (pos != std::string_view::npos)
     {
         if (node[pos] != '[')
-            throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+            throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
 
         if (node[node.length() - 1] != ']')
-            throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+            throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
 
-        itemNo = std::stol(node.substr(pos + 1, node.length() - pos - 1));
+        {
+            std::string_view sv(node.substr(pos + 1, node.length() - pos - 1));
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), itemNo);
+            if (ec != std::errc())
+                throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
+        }
 
         if (itemNo < -1)
-            throw std::invalid_argument("invalid DICOM path node '" + node + "'");
+            throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
     }
 
     m_itemNo = itemNo;

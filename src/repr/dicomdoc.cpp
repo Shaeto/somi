@@ -199,7 +199,7 @@ std::pair<std::string, std::unique_ptr<Writer>> DicomDocument::writer(size_t par
         return r;
 
     r.first
-        = (std::string) "application/dicom; transfer-syntax=" + DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID();
+        = ((std::string) "application/dicom; transfer-syntax=").append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
     r.second = m_writer->clone();
 
     return r;
@@ -219,7 +219,7 @@ std::vector<std::pair<std::string, somi::repr::Parameters>> DicomDocument::mimeT
     }
 
     DcmXfer xfer(dataSet->getOriginalXfer());
-    std::string xferid = xfer.getXferID();
+    std::string xferid(xfer.getXferID());
 
     r.emplace_back("application/dicom", somi::repr::Parameters({ { "transfer-syntax", xferid } }));
     r.emplace_back("application/dicom+json", somi::repr::Parameters({ { "transfer-syntax", xferid }, { "charset", "utf-8" } }));

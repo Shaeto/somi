@@ -27,6 +27,7 @@
 #include <somi/compress.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/sysutils.h>
+#include <somi/utils/fmt.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <dcmtk/dcmdata/dcerror.h>
@@ -205,9 +206,9 @@ protected:
             DcmXfer original_xfer(dataset->getOriginalXfer());
             if (original_xfer.isPixelDataCompressed())
             {
-                _somiVLOG_INFO("DICOM file %s is already compressed (%s), skip it",
+                _somiVLOG_INFO("DICOM file %s is already compressed (%.*s), skip it",
                     fromFileName.c_str(),
-                    dcmFindNameOfUID(original_xfer.getXferID()));
+                    SOMI_FMT_SV(dcmFindNameOfUID(original_xfer.getXferID())));
                 return false;
             }
 

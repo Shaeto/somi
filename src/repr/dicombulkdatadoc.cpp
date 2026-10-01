@@ -216,7 +216,7 @@ std::pair<std::string, std::unique_ptr<Writer>> DicomBulkDataDocument::writer(si
     p->frame(m_frames[part] - 1);
 
     r.first
-        = to_string(m_current_doc_type) + "; transfer-syntax=" + DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID();
+        = (to_string(m_current_doc_type) + "; transfer-syntax=").append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
     r.second = m_writer->clone();
 
     return r;

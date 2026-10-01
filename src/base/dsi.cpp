@@ -4485,13 +4485,13 @@ static OFCondition addPrivateTagReservation(DcmItem* item /* in */, DcmTag& tag 
         }
         if (!item->tagExists(reservationKey))
         {
-            if (!tag.getPrivateCreator())
+            if (tag.getPrivateCreator().empty())
             {
                 std::string msg("Path evaluation error: Unable to get private creator name of reservation for tag: ");
                 msg += tag.toString();
                 return makeOFCondition(OFM_dcmdata, 25, OF_error, msg.c_str());
             }
-            return item->putAndInsertString(reservationKey, tag.getPrivateCreator());
+            return item->putAndInsertOFStringArray(reservationKey, OFString(tag.getPrivateCreator()));
         }
         else
         {

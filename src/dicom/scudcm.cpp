@@ -71,6 +71,7 @@
 #include <somi/net/session.h>
 #include <somi/net/tcp/connection.h>
 #include <somi/utils/list.h>
+#include <somi/utils/fmt.h>
 #include <algorithm>
 #include <functional>
 #include <iterator>
@@ -678,7 +679,7 @@ OFCondition scudcm::findSCU(DcmDataset& dset,
     }
 
     /* figure out which of the accepted presentation contexts should be used */
-    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax.c_str());
+    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax);
 
     if (presId == 0)
     {
@@ -688,7 +689,7 @@ OFCondition scudcm::findSCU(DcmDataset& dset,
 
     /* prepare C-FIND-RQ message */
     memset(reinterpret_cast<char*>(&req), 0, sizeof(req));
-    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax.c_str(), sizeof(req.AffectedSOPClassUID));
+    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax, sizeof(req.AffectedSOPClassUID));
     req.DataSetType = DIMSE_DATASET_PRESENT;
     req.Priority = priority;  // DIMSE_PRIORITY_LOW;
 
@@ -795,20 +796,20 @@ OFCondition scudcm::moveSCU(DIC_US moveMsgID,
     callback->setPresentationContextID(presId);
 
     req.MessageID = msgId;
-    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax.c_str(), sizeof(req.AffectedSOPClassUID));
+    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax, sizeof(req.AffectedSOPClassUID));
     req.Priority = priority;
     req.DataSetType = DIMSE_DATASET_PRESENT;
     if (moveDestination.empty())
     {
         /* set the destination to be me */
-        OFStandard::strlcpy(req.MoveDestination, m_callingAddress.aetitle().c_str(), sizeof(req.MoveDestination));
+        OFStandard::strlcpy(req.MoveDestination, m_callingAddress.aetitle(), sizeof(req.MoveDestination));
     }
     else
     {
-        OFStandard::strlcpy(req.MoveDestination, moveDestination.c_str(), sizeof(req.MoveDestination));
+        OFStandard::strlcpy(req.MoveDestination, moveDestination, sizeof(req.MoveDestination));
     }
 
-    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax.c_str());
+    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax);
     if (presId == 0)
         return DIMSE_NOVALIDPRESENTATIONCONTEXTID;
 
@@ -905,11 +906,11 @@ OFCondition scudcm::getSCU(
     callback->setTimeout(static_cast<int>(m_acse_timeout));
 
     req.MessageID = msgId;
-    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax.c_str(), sizeof(req.AffectedSOPClassUID));
+    OFStandard::strlcpy(req.AffectedSOPClassUID, abstractSyntax, sizeof(req.AffectedSOPClassUID));
     req.Priority = priority;
     req.DataSetType = DIMSE_DATASET_PRESENT;
 
-    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax.c_str());
+    presId = ASC_findAcceptedPresentationContextID(m_assoc, abstractSyntax);
     if (presId == 0)
         return DIMSE_NOVALIDPRESENTATIONCONTEXTID;
 
@@ -1414,8 +1415,8 @@ OFCondition scudcm::nactionSCU(const std::string& SOPClassUID,
     actionReq.DataSetType = DIMSE_DATASET_PRESENT;
     actionReq.ActionTypeID = actionTypeID;
 
-    strncpy(actionReq.RequestedSOPClassUID, SOPClassUID.c_str(), sizeof(actionReq.RequestedSOPClassUID) - 1);
-    strncpy(actionReq.RequestedSOPInstanceUID, SOPInstanceUID.c_str(), sizeof(actionReq.RequestedSOPInstanceUID) - 1);
+    OFStandard::strlcpy(actionReq.RequestedSOPClassUID, SOPClassUID, sizeof(actionReq.RequestedSOPClassUID));
+    OFStandard::strlcpy(actionReq.RequestedSOPInstanceUID, SOPInstanceUID, sizeof(actionReq.RequestedSOPInstanceUID));
 
     // Send request
     if (infoLevelVerbosity())
@@ -1542,12 +1543,12 @@ OFCondition scudcm::nreportSCU(const std::string& SOPClassUID,
     T_DIMSE_Message eventRQ, eventRSP;
 
     eventRQ.CommandField = DIMSE_N_EVENT_REPORT_RQ;
-    strncpy(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID,
-        SOPClassUID.c_str(),
-        sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID) - 1);
-    strncpy(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID,
-        SOPInstanceUID.c_str(),
-        sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID) - 1);
+    OFStandard::strlcpy(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID,
+        SOPClassUID,
+        sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID));
+    OFStandard::strlcpy(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID,
+        SOPInstanceUID,
+        sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID));
 
     eventRQ.msg.NEventReportRQ.DataSetType = rqDataset ? DIMSE_DATASET_PRESENT : DIMSE_DATASET_NULL;
     eventRQ.msg.NEventReportRQ.EventTypeID = EventTypeID;
@@ -1658,7 +1659,7 @@ OFCondition scudcm::createUPS(std::string& uid, DcmDataset& workitem)
     if (uid.length())
     {
         OFStandard::strlcpy(
-            request.msg.NCreateRQ.AffectedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NCreateRQ.AffectedSOPInstanceUID));
+            request.msg.NCreateRQ.AffectedSOPInstanceUID, uid, sizeof(request.msg.NCreateRQ.AffectedSOPInstanceUID));
         request.msg.NCreateRQ.opts |= O_NCREATE_AFFECTEDSOPINSTANCEUID;
     }
 
@@ -1708,7 +1709,7 @@ OFCondition scudcm::updateUPS(const std::string& uid, DcmDataset& items)
         UID_UnifiedProcedureStepPushSOPClass,
         sizeof(request.msg.NSetRQ.RequestedSOPClassUID));
     OFStandard::strlcpy(
-        request.msg.NSetRQ.RequestedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
+        request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
 
     if (EC_Normal == cond)
     {
@@ -1748,7 +1749,7 @@ OFCondition scudcm::getUPS(const std::string& uid, DcmDataset& result)
         UID_UnifiedProcedureStepPushSOPClass,
         sizeof(request.msg.NGetRQ.RequestedSOPClassUID));
     OFStandard::strlcpy(
-        request.msg.NGetRQ.RequestedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NGetRQ.RequestedSOPInstanceUID));
+        request.msg.NGetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NGetRQ.RequestedSOPInstanceUID));
     request.msg.NGetRQ.AttributeIdentifierList = NULL;
     request.msg.NGetRQ.ListCount = 0;
 
@@ -1793,7 +1794,7 @@ OFCondition scudcm::deleteUPS(const std::string& uid)
         UID_UnifiedProcedureStepPushSOPClass,
         sizeof(request.msg.NDeleteRQ.RequestedSOPClassUID));
     OFStandard::strlcpy(
-        request.msg.NDeleteRQ.RequestedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NDeleteRQ.RequestedSOPInstanceUID));
+        request.msg.NDeleteRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NDeleteRQ.RequestedSOPInstanceUID));
 
     if (EC_Normal == cond)
     {
@@ -2002,18 +2003,19 @@ static OFCondition addPresentationContextSyntaxes(T_ASC_Parameters* params,
     }
 
     // create an array of supported/possible transfer syntaxes
-    std::vector<const char*> transferSyntaxes;
-    std::transform(transferSyntaxList.cbegin(),
-        transferSyntaxList.cend(),
-        std::back_inserter(transferSyntaxes),
-        [](const auto& u)
+    std::vector<OFStringView> transferSyntaxes;
+    transferSyntaxes.resize(transferSyntaxList.size());
+    std::transform(transferSyntaxList.begin(),
+        transferSyntaxList.end(),
+        transferSyntaxes.begin(),
+        [](const std::string& str)
         {
-            return u.c_str();
+            return OFStringView(str);
         });
 
     OFCondition cond = ASC_addPresentationContext(params,
         T_ASC_PresentationContextID(presentationContextId),
-        abstractSyntax.c_str(),
+        abstractSyntax,
         transferSyntaxes.data(),
         static_cast<int>(transferSyntaxes.size()),
         proposedRole);
@@ -2068,7 +2070,7 @@ OFCondition scudcm::addPresentationContext(T_ASC_Parameters* params)
             return cond;
 
         unsigned int m = pc.transferSyntaxCount;
-        const char** pts = reinterpret_cast<const char**>(malloc(sizeof(char*) * m));
+        OFStringView* pts = new OFStringView[m]{};
         if (!pts)
             return EC_MemoryExhausted;
 
@@ -2078,7 +2080,7 @@ OFCondition scudcm::addPresentationContext(T_ASC_Parameters* params)
         }
         cond = ASC_addPresentationContext(
             params, pc.presentationContextID, pc.abstractSyntax, pts, static_cast<int>(m), pc.proposedRole);
-        free(pts);
+        delete[] pts;
 
         if (cond.bad())
             return cond;
@@ -2181,14 +2183,14 @@ OFCondition scudcm::createPresentationContexts(const somi::net::DicomSession& se
 
     return proposedRole == ASC_SC_ROLE_SCP
         ? m_ctx.syntaxConfig->createSCPContexts(session,
-            m_local_device_idx,
-            m_remote_device_idx,
-            *m_params,
-            m_context_pid,
-            pSOPClassesAndTransferSyntaxes,
-            skipUnknownSOPClasses)
+              m_local_device_idx,
+              m_remote_device_idx,
+              *m_params,
+              m_context_pid,
+              pSOPClassesAndTransferSyntaxes,
+              skipUnknownSOPClasses)
         : m_ctx.syntaxConfig->createSCUContexts(
-            session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
+              session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
 }
 
 bool scudcm::areSOPClassesAccepted(const std::unordered_map<std::string, int>& pSOPClasses) const
@@ -2596,7 +2598,7 @@ OFCondition scudcm::createMPPS(
     if (uid.size() > 0)
     {
         OFStandard::strlcpy(
-            request.msg.NCreateRQ.AffectedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NCreateRQ.AffectedSOPInstanceUID));
+            request.msg.NCreateRQ.AffectedSOPInstanceUID, uid, sizeof(request.msg.NCreateRQ.AffectedSOPInstanceUID));
         request.msg.NCreateRQ.opts = O_NCREATE_AFFECTEDSOPINSTANCEUID;
     }
     else
@@ -2845,7 +2847,7 @@ OFCondition scudcm::updateMPPS(const std::string& uid, const std::string& ppsSta
         UID_ModalityPerformedProcedureStepSOPClass,
         sizeof(request.msg.NSetRQ.RequestedSOPClassUID));
     OFStandard::strlcpy(
-        request.msg.NSetRQ.RequestedSOPInstanceUID, uid.c_str(), sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
+        request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
 
     std::string str;
 
@@ -3225,7 +3227,7 @@ OFCondition scudcm::store(
     }
     */
 
-    std::string fileTransferSyntax = filexfer.getXferID(), acceptedTransferSyntax;
+    std::string fileTransferSyntax(filexfer.getXferID()), acceptedTransferSyntax;
 
     std::vector<std::pair<T_ASC_PresentationContextID, std::string>> presCtxs;
 
@@ -3281,27 +3283,27 @@ OFCondition scudcm::store(
 
     if (acceptedTransferSyntax.length() == 0)
     {
-        const char* modalityName = dcmSOPClassUIDToModality(sopClass);
-        if (!modalityName)
+        OFStringView modalityName = dcmSOPClassUIDToModality(sopClass);
+        if (modalityName.empty())
             modalityName = "??";
-        const char* sopClassName = dcmFindNameOfUID(sopClass, "????");
-        _somiVLOG_ERR("No presentation context for: SOPClass=%s (%s) (%s) trSyntax=%s (%s)",
+        OFStringView sopClassName = dcmFindNameOfUID(sopClass, "????");
+        _somiVLOG_ERR("No presentation context for: SOPClass=%s (%.*s) (%.*s) trSyntax=%s (%.*s)",
             sopClass,
-            sopClassName,
-            modalityName,
+            SOMI_FMT_SV(sopClassName),
+            SOMI_FMT_SV(modalityName),
             fileTransferSyntax.c_str(),
-            filexfer.getXferName());
+            SOMI_FMT_SV(filexfer.getXferName()));
         return DIMSE_NOVALIDPRESENTATIONCONTEXTID;
     }
 
-    DcmXfer netTransfer(acceptedTransferSyntax.c_str());
+    DcmXfer netTransfer(acceptedTransferSyntax);
 
     /* if required, dump general information concerning transfer syntaxes */
     if (infoLevelVerbosity())
     {
-        _somiVLOG_INFO("Transfer Syntax: %s -> %s",
-            dcmFindNameOfUID(fileTransferSyntax.c_str()),
-            dcmFindNameOfUID(netTransfer.getXferID()));
+        _somiVLOG_INFO("Transfer Syntax: %.*s -> %.*s",
+            SOMI_FMT_SV(dcmFindNameOfUID(fileTransferSyntax)),
+            SOMI_FMT_SV(dcmFindNameOfUID(netTransfer.getXferID())));
     }
 
     if (filexfer.getXfer() != netTransfer.getXfer())
@@ -3341,12 +3343,12 @@ OFCondition scudcm::store(
 
         if (error.bad())
         {
-            _somiVLOG_ERR("Unable to change object representation (%s) SOP(%s) UID (%s) %s -> %s",
+            _somiVLOG_ERR("Unable to change object representation (%s) SOP(%s) UID (%s) %.*s -> %.*s",
                 error.text(),
                 sopClass,
                 sopInstance,
-                filexfer.getXferName(),
-                netTransfer.getXferName());
+                SOMI_FMT_SV(filexfer.getXferName()),
+                SOMI_FMT_SV(netTransfer.getXferName()));
             //			if (error == EC_CannotChangeRepresentation)
             //				_somiVLOG_ERR("Input transfer syntax %s not supported", << original_xfer.getXferName());
             had_change_rep_failed = true;
@@ -3364,7 +3366,7 @@ OFCondition scudcm::store(
     if (m_bHasMoveOriginatorAE)
     {
         OFStandard::strlcpy(req.MoveOriginatorApplicationEntityTitle,
-            m_strMoveOriginatorAE.c_str(),
+            m_strMoveOriginatorAE,
             sizeof(req.MoveOriginatorApplicationEntityTitle));
         req.opts |= O_STORE_MOVEORIGINATORAETITLE;
     }
@@ -3377,7 +3379,7 @@ OFCondition scudcm::store(
     /* if required, dump some more general information */
     if (infoLevelVerbosity())
     {
-        _somiVLOG_INFO("Store SCU RQ: MsgID %d, (%s)", msgId, dcmSOPClassUIDToModality(sopClass));
+        _somiVLOG_INFO("Store SCU RQ: MsgID %d, (%.*s)", msgId, SOMI_FMT_SV(dcmSOPClassUIDToModality(sopClass)));
 
         std::string temp_str;
         _somiLOG_INFO(DIMSE_dumpMessage(temp_str, req, DIMSE_OUTGOING, mo->getDset(), presId).c_str());

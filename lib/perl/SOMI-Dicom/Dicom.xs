@@ -599,9 +599,7 @@ OFString uid
 CODE:
     DcmXfer xferSyn(uid.c_str());
 
-    OFString str = xferSyn.getXferName();
-
-    RETVAL = str;
+    RETVAL = OFString(xferSyn.getXferName());
 OUTPUT:
     RETVAL
 
@@ -609,12 +607,7 @@ OFString
 getUidName(uid)
 OFString uid
 CODE:
-    const char *name = dcmFindNameOfUID(uid.c_str());
-
-    if (!name)
-        name = uid.c_str();
-
-    RETVAL = name;
+    RETVAL = OFString(dcmFindNameOfUID(uid));
 OUTPUT:
     RETVAL
 
@@ -984,19 +977,13 @@ RETVAL
 
 OFString
 SomiDcmDatasetW::currentXfer()
-PREINIT:
-    OFString xferID;
 CODE:
-    if (THIS->is_ok()) {
-	E_TransferSyntax exs = ((DcmDataset *) THIS->obj())->getCurrentXfer();
+    if (!THIS->is_ok())
+        XSRETURN_UNDEF;
 
-	DcmXfer xfer(exs);
-	const char *xfer_str = xfer.getXferID();
-
-	if (xfer_str)
-	    xferID = xfer_str;
-    }
-    RETVAL = xferID;
+    E_TransferSyntax exs = ((DcmDataset *) THIS->obj())->getCurrentXfer();
+    DcmXfer xfer(exs);
+    RETVAL = OFString(xfer.getXferID());
 OUTPUT:
     RETVAL
 

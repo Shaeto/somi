@@ -412,13 +412,13 @@ bool SomiWebSendowHandler::getCheckSCU(const deWebSendowParams& params, somi::we
             // first iterate all known storage sop classes
             for (int i = 0; i < numberOfDcmAllStorageSOPClassUIDs; i++, countSOPClasses++)
             {
-                checkSOP(params, dcmAllStorageSOPClassUIDs[i], rsp_json);
+                checkSOP(params, std::string(dcmAllStorageSOPClassUIDs[i]), rsp_json);
             }
 
             // now we must iterate non storage service classes
             for (int i = 0; i < numberOfDeAllKnownSCPSOPClasses; i++, countSOPClasses++)
             {
-                checkSOP(params, deAllKnownSCPSOPClasses[i], rsp_json);
+                checkSOP(params, std::string(deAllKnownSCPSOPClasses[i]), rsp_json);
             }
             rsp.status_code(200);
         }

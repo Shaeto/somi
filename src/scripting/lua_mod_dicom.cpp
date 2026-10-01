@@ -1623,12 +1623,12 @@ static int Dicom_getRepresentation(lua_State* L)
     {
         return luaL_error(L, "create xfer error");
     }
-    std::string name = pxfer->getXferName();
-    std::string uid = pxfer->getXferID();
+    std::string_view name = pxfer->getXferName();
+    std::string_view uid = pxfer->getXferID();
     delete pxfer;
 
-    lua_pushstring(L, name.c_str());
-    lua_pushstring(L, uid.c_str());
+    lua_pushlstring(L, name.data(), name.length());
+    lua_pushlstring(L, uid.data(), uid.length());
     return 2;
 }
 

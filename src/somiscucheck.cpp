@@ -454,7 +454,7 @@ OFCondition SomiScuCheckEngine::Run()
         // first iterate all known storage sop classes
         for (int i = 0; i < numberOfDcmAllStorageSOPClassUIDs; i++, countSOPClasses++)
         {
-            OFCondition cond = _checkSOP(dcmAllStorageSOPClassUIDs[i]);
+            OFCondition cond = _checkSOP(std::string(dcmAllStorageSOPClassUIDs[i]));
             if (cond.bad())
             {
                 OFLOG_WARN(somiLogger, "check SOP [" << std::string(dcmAllStorageSOPClassUIDs[i]) << "] err " << cond.text());

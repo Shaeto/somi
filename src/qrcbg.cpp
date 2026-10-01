@@ -47,6 +47,7 @@
 #include <somi/net/address.h>
 #include <somi/net/session.h>
 #include <somi/properties/index.h>
+#include <somi/utils/fmt.h>
 #include <cstdint>
 #include <memory>
 #include <optional>
@@ -498,9 +499,9 @@ OFCondition QRData::performGetSubOp(const std::string& sopClass,
     {
         nFailed++;
         addFailedUIDInstance(sopInstance);
-        _somiVLOG_ERR("Get SCP: storeSCU: [file: %s] Failed to open get sub-association: (%s) %s, %s",
+        _somiVLOG_ERR("Get SCP: storeSCU: [file: %s] Failed to open get sub-association: (%.*s) %s, %s",
             fname.c_str(),
-            dcmSOPClassUIDToModality(sopClass.c_str()),
+            SOMI_FMT_SV(dcmSOPClassUIDToModality(sopClass)),
             sopClass.c_str(),
             cond.text());
         return DIMSE_ILLEGALASSOCIATION;
@@ -515,9 +516,9 @@ OFCondition QRData::performGetSubOp(const std::string& sopClass,
     {
         nFailed++;
         addFailedUIDInstance(sopInstance);
-        _somiVLOG_ERR("Get SCP: storeSCU: [file: %s] No presentation context for: (%s) %s, %s",
+        _somiVLOG_ERR("Get SCP: storeSCU: [file: %s] No presentation context for: (%.*s) %s, %s",
             fname.c_str(),
-            dcmSOPClassUIDToModality(sopClass.c_str()),
+            SOMI_FMT_SV(dcmSOPClassUIDToModality(sopClass)),
             sopClass.c_str(),
             cond.text());
         return DIMSE_NOVALIDPRESENTATIONCONTEXTID;
