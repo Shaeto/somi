@@ -81,8 +81,12 @@ find_package(LibXml2 REQUIRED)
 
 find_package(ImageMagick REQUIRED COMPONENTS Magick++ MagickWand MagickCore)
 # Извлекаем первую цифру (мажорную версию) из строки версии
-if(ImageMagick_VERSION_STRING MATCHES "^([0-9]+)")
-    set(IMAGEMAGICK_MAJOR_VERSION "${CMAKE_MATCH_1}")
+if(ImageMagick_VERSION_STRING MATCHES "^([0-9]+:)?([0-9]+)")
+    if(CMAKE_MATCH_2)
+        set(IMAGEMAGICK_MAJOR_VERSION "${CMAKE_MATCH_2}")
+    else()
+        set(IMAGEMAGICK_MAJOR_VERSION "${CMAKE_MATCH_1}")
+    endif()
 else()
     # Запасной вариант, если что-то пошло не так
     set(IMAGEMAGICK_MAJOR_VERSION 6) 
