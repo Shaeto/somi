@@ -41,10 +41,11 @@ namespace dicom
 
 OFCondition Path::parse(std::string_view path, bool allow_ranges)
 {
-    if (!path.empty() && path[0] == '.') {
-         // в начале пути указан признак его относительности
-         m_is_relative = true;
-         path = path.substr(1);
+    if (!path.empty() && path[0] == '.')
+    {
+        // в начале пути указан признак его относительности
+        m_is_relative = true;
+        path = path.substr(1);
     }
 
     PathNodes nodes;
@@ -318,8 +319,15 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
         if (node[node.length() - 1] != ']')
             throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "'");
 
+        std::string_view sv(node.substr(pos + 1, node.length() - pos - 1));
+
+        if (sv == "*")
         {
-            std::string_view sv(node.substr(pos + 1, node.length() - pos - 1));
+            // указывает на все элементы (wildcard)
+            itemNo = -1;
+        }
+        else
+        {
             auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), itemNo);
             if (ec != std::errc())
                 throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));

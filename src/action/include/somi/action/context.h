@@ -51,7 +51,8 @@ class Factory;
 
 namespace somi
 {
-namespace hl7 {
+namespace hl7
+{
 class Message;
 }  // namespace hl7
 
@@ -141,6 +142,16 @@ public:
         m_defDicomDocumentName = name;
     }
 
+    const somi::dicom::Path& currentDicomPath() const
+    {
+        return m_cur_dicom_path;
+    }
+
+    somi::dicom::Path& currentDicomPath()
+    {
+        return m_cur_dicom_path;
+    }
+
     const std::string& defHL7DocumentName() const
     {
         return m_defHL7DocumentName;
@@ -213,6 +224,8 @@ private:
     somi::data::KeyValues* m_keyValues;
     somi::data::AutoSequences* m_seqs;
     SomiIPCMessengerInterface* m_messenger;
+
+    somi::dicom::Path m_cur_dicom_path;
 
     uint64_t m_cid = 0;
 

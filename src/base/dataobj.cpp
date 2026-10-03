@@ -71,79 +71,82 @@ namespace data
 static OFCondition checkPrivateTagReservation(DcmItem* item /* in */, DcmTag& tag /* in/out */);
 static OFCondition addPrivateTagReservation(DcmItem* item /* in */, DcmTag& tag /* in */);
 
-object::object()
-{
-    m_dff = NULL;
-    m_dset = NULL;
-    m_dmeta = NULL;
+object::object() noexcept
+: m_dff(nullptr)
+, m_dset(nullptr)
+, m_dmeta(nullptr)
+, m_item(nullptr)
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    m_index = NULL;
+, m_index(nullptr)
 #endif
-    m_checkPrivateReservations = false;
-    m_freeDataAtExit = true;
-    m_rejected = 0;
+, m_rejected(0)
+, m_freeDataAtExit(true)
+, m_checkPrivateReservations(false)
+{
 }
 
-object::object(DcmFileFormat* dff, const char* storageName, bool free_at_exit)
-{
-    m_dff = dff;
-    m_dset = dff->getDataset();
-    m_dmeta = dff->getMetaInfo();
+object::object(DcmFileFormat* dff, const char* storageName, bool free_at_exit) noexcept
+: m_dff(dff)
+, m_dset(dff->getDataset())
+, m_dmeta(dff->getMetaInfo())
+, m_item(nullptr)
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    m_index = NULL;
+, m_index(nullptr)
 #endif
-    m_checkPrivateReservations = false;
+, m_rejected(0)
+, m_freeDataAtExit(free_at_exit)
+, m_checkPrivateReservations(false)
+{
     if (storageName)
         m_storageName = storageName;
-
-    m_freeDataAtExit = free_at_exit;
-    m_rejected = 0;
 }
 
-object::object(DcmDataset* dset, DcmMetaInfo* dmeta, const char* storageName, bool free_at_exit)
-{
-    m_dset = dset;
-    m_dmeta = dmeta;
-    m_dff = NULL;
+object::object(DcmDataset* dset, DcmMetaInfo* dmeta, const char* storageName, bool free_at_exit) noexcept
+: m_dff(nullptr)
+, m_dset(dset)
+, m_dmeta(dmeta)
+, m_item(nullptr)
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    m_index = NULL;
+, m_index(nullptr)
 #endif
-    m_checkPrivateReservations = false;
+, m_rejected(0)
+, m_freeDataAtExit(free_at_exit)
+, m_checkPrivateReservations(false)
+{
     if (storageName)
         m_storageName = storageName;
-
-    m_freeDataAtExit = free_at_exit;
-    m_rejected = 0;
 }
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-object::object(somi::dsi::node* dsi, const char* storageName, bool free_at_exit)
+object::object(somi::dsi::node* dsi, const char* storageName, bool free_at_exit) noexcept
+: m_dff(nullptr)
+, m_dset(nullptr)
+, m_dmeta(nullptr)
+, m_item(nullptr)
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+, m_index(dsi)
+#endif
+, m_rejected(0)
+, m_freeDataAtExit(free_at_exit)
+, m_checkPrivateReservations(false)
 {
-    m_index = dsi;
-    m_dff = NULL;
-    m_dset = NULL;
-    m_dmeta = NULL;
-    m_checkPrivateReservations = false;
     if (storageName)
         m_storageName = storageName;
-
-    m_freeDataAtExit = free_at_exit;
-    m_rejected = 0;
 }
 #endif
 
-object::object(const object& that)
-{
+object::object(const object& that) noexcept
+: m_dff(nullptr)
+, m_dset(nullptr)
+, m_dmeta(nullptr)
+, m_item(nullptr)
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    m_index = NULL;
+, m_index(nullptr)
 #endif
-    m_dff = NULL;
-    m_dset = NULL;
-    m_dmeta = NULL;
-    m_checkPrivateReservations = false;
-    m_freeDataAtExit = true;
-    m_rejected = 0;
-
+, m_rejected(0)
+, m_freeDataAtExit(true)
+, m_checkPrivateReservations(false)
+{
     *this = that;
 }
 
@@ -153,12 +156,14 @@ object::object(object&& that) noexcept
 , m_session(std::move(that.m_session))
 #endif
 {
+    m_dff = that.m_dff;
+    that.m_dff = nullptr;
     m_dset = that.m_dset;
     that.m_dset = nullptr;
     m_dmeta = that.m_dmeta;
     that.m_dmeta = nullptr;
-    m_dff = that.m_dff;
-    that.m_dff = nullptr;
+    m_item = that.m_item;
+    that.m_item = nullptr;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     m_index = that.m_index;
     that.m_index = nullptr;
@@ -207,7 +212,7 @@ object& object::operator=(const object& that)
                     m_freeDataAtExit = true;
                 }
             }
-            else
+            else if (that.m_dset || that.m_dmeta)
             {
                 if (that.m_dset != m_dset || that.m_dmeta != m_dmeta)
                 {
@@ -218,6 +223,20 @@ object& object::operator=(const object& that)
                         m_dset = new DcmDataset(*that.m_dset);
                     if (that.m_dmeta)
                         m_dmeta = new DcmMetaInfo(*that.m_dmeta);
+
+                    m_freeDataAtExit = true;
+                }
+            }
+            else if (that.m_item)
+            {
+                if (that.m_item != m_item)
+                {
+                    freeDSet();
+
+                    m_dff = nullptr;
+                    m_dset = nullptr;
+                    m_dmeta = nullptr;
+                    m_item = new DcmItem(*that.m_item);
 
                     m_freeDataAtExit = true;
                 }
@@ -264,10 +283,13 @@ void object::freeDSet()
                 delete m_dset;
             if (m_dmeta)
                 delete m_dmeta;
+            if (m_item)
+                delete m_item;
         }
-        m_dff = NULL;
-        m_dset = NULL;
-        m_dmeta = NULL;
+        m_dff = nullptr;
+        m_dset = nullptr;
+        m_dmeta = nullptr;
+        m_item = nullptr;
     }
 }
 
@@ -285,9 +307,10 @@ void object::free()
 
 object* object::attach(const object& that)
 {
+    m_dff = that.m_dff;
     m_dset = that.m_dset;
     m_dmeta = that.m_dmeta;
-    m_dff = that.m_dff;
+    m_item = that.m_item;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     m_index = that.m_index;
     m_session = that.m_session;
@@ -298,6 +321,12 @@ object* object::attach(const object& that)
     m_freeDataAtExit = false;
 
     return this;
+}
+
+OFCondition object::iterate(
+    const somi::dicom::Path&, const std::function<void(object&, const somi::dicom::PathNode&)>&)
+{
+    return EC_Normal;
 }
 
 bool object::checkExists(const somi::dicom::Path& path) const
@@ -314,7 +343,7 @@ bool object::checkExists(const somi::dicom::Path& path) const
     }
     else
 #endif
-        if (m_dset)
+        if (m_dset || m_item)
     {
         dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
     }
@@ -381,7 +410,7 @@ bool object::checkExists(const somi::dicom::Path& path) const
                 }
                 else
                 {
-                    dataSet = m_dset;
+                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
                 }
                 if (!dataSet)
                     return false;
@@ -442,7 +471,7 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
     }
     else
 #endif
-        if (m_dset)
+        if (m_dset || m_item)
     {
         dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
     }
@@ -455,7 +484,7 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
     if (it == endOfPath)
     {
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (m_index)
+        if (index)
         {
             return m_index->get_num_tags();
         }
@@ -464,6 +493,9 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
             if (m_dset)
         {
             return static_cast<unsigned int>(m_dset->card());
+        } else if (m_item)
+        {
+            return static_cast<unsigned int>(m_item->card());
         }
     }
     else
@@ -534,7 +566,7 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
                     }
                     else
                     {
-                        dataSet = m_dset;
+                        dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
                     }
                     if (!dataSet)
                         return 0;
@@ -629,6 +661,18 @@ std::string object::getInstanceUid() const
             uid = "";
         }
     }
+    else if (m_item)
+    {
+        const char* instanceUID = nullptr;
+        if (m_item->findAndGetString(DCM_SOPInstanceUID, instanceUID).good() && instanceUID != nullptr)
+        {
+            uid = instanceUID;
+        }
+        else
+        {
+            uid = "";
+        }
+    }
 
     return uid;
 }
@@ -647,6 +691,18 @@ std::string object::getSeriesInstanceUid() const
     {
         const char* instanceUID = NULL;
         if (m_dset->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != NULL)
+        {
+            uid = instanceUID;
+        }
+        else
+        {
+            uid = "";
+        }
+    }
+    else if (m_item)
+    {
+        const char* instanceUID = NULL;
+        if (m_item->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != NULL)
         {
             uid = instanceUID;
         }
@@ -681,6 +737,18 @@ std::string object::getStudyInstanceUid() const
             uid = "";
         }
     }
+    else if (m_item)
+    {
+        const char* instanceUID = NULL;
+        if (m_item->findAndGetString(DCM_StudyInstanceUID, instanceUID).good() && instanceUID != NULL)
+        {
+            uid = instanceUID;
+        }
+        else
+        {
+            uid = "";
+        }
+    }
 
     return uid;
 }
@@ -705,9 +773,9 @@ std::unique_ptr<element> object::getElement(unsigned int num) const
 
         return std::make_unique<element>(_items, subitem);
     }
+    else
 #endif
-
-    if (m_dset)
+        if (m_dset)
     {
         DcmElement* element = m_dset->getElement(num);
         if (!element)
@@ -715,6 +783,15 @@ std::unique_ptr<element> object::getElement(unsigned int num) const
 
         return std::make_unique<somi::data::element>(element);
     }
+    else if (m_item)
+    {
+        DcmElement* element = m_item->getElement(num);
+        if (!element)
+            return nullptr;
+
+        return std::make_unique<somi::data::element>(element);
+    };
+
     return nullptr;
 }
 
@@ -734,12 +811,12 @@ std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
     }
     else
 #endif
-        if (m_dset)
+        if (m_dset || m_item)
     {
         dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
     }
     else
-        return NULL;
+        return nullptr;
 
     auto it = path.nodes().begin();
     auto endOfPath = path.nodes().end();
@@ -806,11 +883,14 @@ std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
                 // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
                 if (tag.getGroup() == 0002)
                 {
-                    dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+                    dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
+                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
+                                                   : m_item;
                 }
                 else
                 {
-                    dataSet = m_dset;
+                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
+                    ;
                 }
                 if (!dataSet)
                     return NULL;
@@ -886,7 +966,7 @@ object::match_result object::getElement(
     }
     else
 #endif
-        if (m_dset)
+        if (m_dset || m_item)
     {
         dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
     }
@@ -974,11 +1054,13 @@ object::match_result object::getElement(
                 // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
                 if (tag.getGroup() == 0002)
                 {
-                    dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+                    dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
+                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
+                                                   : m_item;
                 }
                 else
                 {
-                    dataSet = m_dset;
+                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
                 }
                 if (!dataSet)
                     return morNotFound;
@@ -1226,10 +1308,10 @@ object::match_result object::getElement(
     DcmElement* element = NULL;
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (!m_index && !m_dset && !m_dmeta)
+    if (!m_index && !m_dset && !m_dmeta && !m_item)
         return morNotFound;
 #else
-    if (!m_dset && !m_dmeta)
+    if (!m_dset && !m_dmeta && !m_item)
         return morNotFound;
 #endif
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
@@ -1257,7 +1339,8 @@ object::match_result object::getElement(
         }
         else
         {
-            dataSet = m_dset;
+            dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
+            ;
         }
         if (!dataSet)
             return morNotFound;
@@ -1638,11 +1721,11 @@ OFCondition object::setElement(
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     somi::dsi::node* index = NULL;
 
-    if (!m_dset && !m_dmeta && !m_index)
+    if (!m_dset && !m_dmeta && !m_index && !m_item)
         // now it supports only dicom data sets
         return EC_IllegalParameter;
 #else
-    if (!m_dset && !m_dmeta)
+    if (!m_dset && !m_dmeta && !m_item)
         // now it supports only dicom data sets
         return EC_IllegalParameter;
 #endif
@@ -1739,7 +1822,7 @@ OFCondition object::setElement(
         }
         else
         {
-            dataSet = m_dset;
+            dataSet = m_dset ? m_dset : m_item;
         }
 
         if (!dataSet)
@@ -2020,11 +2103,12 @@ OFCondition object::setPixelData(const std::string& path, void* pixData, Uint32 
 
 OFCondition object::removeElement(unsigned long num, DcmObject** removedElement)
 {
-    if (!m_dset)
+    DcmItem* dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
+    if (!dataSet)
         // now it supports only dicom data sets
         return EC_IllegalCall;
 
-    DcmElement* e = m_dset->remove(num);
+    DcmElement* e = dataSet->remove(num);
     if (!e)
         return EC_IllegalParameter;
 
@@ -2046,7 +2130,7 @@ OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** rem
     DcmItem* dataSet = NULL;
     DcmElement* element = NULL;
 
-    if (!m_dset && !m_dmeta)
+    if (!m_dset && !m_dmeta && !m_item)
         // now it supports only dicom data sets
         return EC_IllegalCall;
 
@@ -2080,11 +2164,13 @@ OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** rem
             // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
             if (tag.getGroup() == 0002)
             {
-                dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+                dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
+                    : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
+                                               : m_item;
             }
             else
             {
-                dataSet = m_dset;
+                dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
             }
             if (!dataSet)
                 return EC_IllegalParameter;
@@ -2187,7 +2273,7 @@ void object::convertPath(const DcmTag& tag, long pos, somi::dicom::Path& pathInt
 
 bool object::writeXML(std::string fileName) const
 {
-    if (!m_dset && !m_dmeta)
+    if (!m_dset && !m_dmeta && !m_item)
         return false;
 
     if (!fileName.length())
@@ -2206,14 +2292,24 @@ bool object::writeXML(std::string fileName) const
 
         stream << "<file-format>" << OFendl;
 
-        if (m_dmeta && m_dmeta->writeXML(stream).bad())
+        if (m_item)
         {
-            return false;
+            if (m_item->writeXML(stream).bad())
+            {
+                return false;
+            }
         }
-
-        if (m_dset && m_dset->writeXML(stream).bad())
+        else
         {
-            return false;
+            if (m_dmeta && m_dmeta->writeXML(stream).bad())
+            {
+                return false;
+            }
+
+            if (m_dset && m_dset->writeXML(stream).bad())
+            {
+                return false;
+            }
         }
         stream << "</file-format>" << OFendl;
     }
@@ -2370,12 +2466,12 @@ somi::dsi::node* object::getDSI(bool create) const
     if (m_index)
         return new somi::dsi::node(*m_index);
 
-    if (!m_dset)
-        return NULL;
+    if (!m_dset && !m_item)
+        return nullptr;
 
     somi::dsi::node* dsi = new somi::dsi::node();
 
-    dsi->createFromDataset(m_dset);
+    dsi->createFromDataset(m_dset ? m_dset : m_item);
     if (m_dmeta)
     {
         dsi->addFromDataset(m_dmeta);
@@ -2403,6 +2499,14 @@ std::string object::toString() const
 
         if (m_dset)
             m_dset->print(stream, DCMTypes::PF_shortenLongTagValues);
+
+        r.append(stream.str().c_str());
+    }
+    else if (m_item)
+    {
+        std::ostringstream stream;
+
+        m_item->print(stream, DCMTypes::PF_shortenLongTagValues);
 
         r.append(stream.str().c_str());
     }
