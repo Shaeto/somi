@@ -59,10 +59,20 @@ NSTEST(strings_join)
 NSTEST(strings_trim)
 {
     {
+        NSCHECK(somi::strutil::trim("") == "");
+        NSCHECK(somi::strutil::trim("    ") == "");
         NSCHECK(somi::strutil::trim("ABC") == "ABC");
         NSCHECK(somi::strutil::trim("   ABC") == "ABC");
         NSCHECK(somi::strutil::trim("ABC   ") == "ABC");
         NSCHECK(somi::strutil::trim("   ABC   ") == "ABC");
+    }
+    {
+        NSCHECK(somi::strutil::trim_sv("") == "");
+        NSCHECK(somi::strutil::trim_sv("    ") == "");
+        NSCHECK(somi::strutil::trim_sv("ABC") == "ABC");
+        NSCHECK(somi::strutil::trim_sv("   ABC") == "ABC");
+        NSCHECK(somi::strutil::trim_sv("ABC   ") == "ABC");
+        NSCHECK(somi::strutil::trim_sv("   ABC   ") == "ABC");
     }
     {
         NSCHECK(somi::strutil::trimLeft("ABC") == "ABC");
