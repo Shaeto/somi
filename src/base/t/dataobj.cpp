@@ -539,9 +539,12 @@ NSTEST(ObjectCopyMove)
         somi::data::object copy(new DcmDataset(), nullptr, nullptr, true);
         copy.setElement(DCM_PatientName, 0, "Bender");
 
+        // cppcheck-suppress accessMoved
         somi::data::object moved(std::move(copy));
+        // cppcheck-suppress accessMoved
         NSCHECK(moved.getElementAsString(DCM_PatientName, 0) == "Bender");
         // обращение к перемещённому объекту намеренно проверяется в тесте
+        // cppcheck-suppress accessMoved
         NSCHECK(copy.getDset() == nullptr);  // NOLINT(clang-analyzer-cplusplus.Move)
     }
 
