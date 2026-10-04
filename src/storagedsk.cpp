@@ -25,6 +25,7 @@
 #include <somi/utils/utils.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/sysutils.h>
+#include <somi/utils/fmt.h>
 #include <somi/dicom/utils.h>
 #include <somi/intldsi.h>
 #include <somi/crypto/hashes.h>
@@ -2153,9 +2154,9 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
 
         if (xfer != dset->getOriginalXfer())
         {
-            _somiVLOG_DEBUG("Original transfer syntax was changed from [%s] to [%s]",
-                DcmXfer(dset->getOriginalXfer()).getXferName(),
-                DcmXfer(xfer).getXferName());
+            _somiVLOG_DEBUG("Original transfer syntax was changed from [%.*s] to [%.*s]",
+                SOMI_FMT_SV(DcmXfer(dset->getOriginalXfer()).getXferName()),
+                SOMI_FMT_SV(DcmXfer(xfer).getXferName()));
         }
 
         // image came as memory dataset

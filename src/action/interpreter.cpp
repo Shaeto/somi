@@ -795,25 +795,25 @@ public:
         size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, DcmEVR evr, std::unique_ptr<Expression> defvalue)
     : Expression(lineno)
     , m_doc_name(doc_name)
-    , m_path(std::move(path))
+    , m_path_expr(std::move(path))
     , m_evr(evr)
     , m_def_value(std::move(defvalue))
     {
-        if (!m_path->requireContext())
+        if (!m_path_expr->requireContext())
         {
             Context ctx;
 
             std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            OFCondition cond = m_path_expr->asString(str, ctx);
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + cond.text());
 
-            if (!m_path_nodes.parse(str, false).good())
+            if (!m_path.parse(str, false).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
             if (m_evr == EVR_UNKNOWN)
             {
-                m_evr = m_path_nodes.nodes().back().getEVR();
+                m_evr = m_path.nodes().back().getEVR();
             }
             m_path_cached = true;
         }
@@ -824,8 +824,8 @@ public:
     ExpressionDicomField(const ExpressionDicomField& that)
     : Expression(that)
     , m_doc_name(that.m_doc_name)
-    , m_path(that.m_path->clone())
-    , m_path_nodes(that.m_path_nodes)
+    , m_path_expr(that.m_path_expr->clone())
+    , m_path(that.m_path)
     , m_evr(that.m_evr)
     , m_path_cached(that.m_path_cached)
     {
@@ -850,25 +850,25 @@ public:
         return true;
     }
 
-    OFCondition get_path(const Context& ctx, somi::dicom::Path& path_nodes, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path, DcmEVR& evr) const
     {
         if (m_path_cached)
         {
-            path_nodes = m_path_nodes;
+            path = m_path;
             evr = m_evr;
             return EC_Normal;
         }
 
-        std::string path;
+        std::string path_str;
 
-        OFCondition cond = m_path->asString(path, ctx);
+        OFCondition cond = m_path_expr->asString(path_str, ctx);
         if (cond.bad())
             return cond;
 
-        if (!path_nodes.parse(path, false).good())
-            return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path).c_str());
+        if (!path.parse(path_str, false).good())
+            return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path_str).c_str());
 
-        evr = path_nodes.nodes().back().getEVR();
+        evr = path.nodes().back().getEVR();
 
         return EC_Normal;
     }
@@ -896,13 +896,13 @@ public:
         double dblRes;
         DcmEVR evr;
 
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(m_path_nodes, strRes, intRes, dblRes, true, &evr);
+        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
 
         if (res == somi::data::object::morNotFound)
         {
@@ -929,13 +929,13 @@ public:
         double dblRes;
         DcmEVR evr = m_evr;
 
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(path_nodes, strRes, intRes, dblRes, false, &evr);
+        somi::data::object::match_result res = mo->getElement(path, strRes, intRes, dblRes, false, &evr);
 
         switch (res)
         {
@@ -981,13 +981,13 @@ public:
         double dblRes;
         DcmEVR evr = m_evr;
 
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(path_nodes, strRes, intRes, dblRes, false, &evr);
+        somi::data::object::match_result res = mo->getElement(path, strRes, intRes, dblRes, false, &evr);
 
         switch (res)
         {
@@ -1021,8 +1021,8 @@ public:
 
 private:
     std::string m_doc_name;
-    std::unique_ptr<Expression> m_path;
-    somi::dicom::Path m_path_nodes;
+    std::unique_ptr<Expression> m_path_expr;
+    somi::dicom::Path m_path;
     DcmEVR m_evr;
     std::unique_ptr<Expression> m_def_value;
     bool m_path_cached;
@@ -1032,18 +1032,18 @@ class ExpressionHL7Field : public Expression
 {
 public:
     ExpressionHL7Field(
-        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, std::unique_ptr<Expression> def_value)
+        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, std::unique_ptr<Expression> def_value)
     : Expression(lineno)
     , m_doc_name(doc_name)
-    , m_path(std::move(path))
+    , m_path_expr(std::move(path_expr))
     , m_def_value(std::move(def_value))
     {
-        if (!m_path->requireContext())
+        if (!m_path_expr->requireContext())
         {
             Context ctx;
 
             std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            OFCondition cond = m_path_expr->asString(str, ctx);
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid HL7 path: ") + cond.text());
 
@@ -1059,7 +1059,7 @@ public:
     ExpressionHL7Field(const ExpressionHL7Field& that)
     : Expression(that)
     , m_doc_name(that.m_doc_name)
-    , m_path(that.m_path->clone())
+    , m_path_expr(that.m_path_expr->clone())
     , m_hl7_path(that.m_hl7_path)
     , m_path_cached(that.m_path_cached)
     {
@@ -1093,7 +1093,7 @@ public:
         try
         {
             std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            OFCondition cond = m_path_expr->asString(str, ctx);
             if (cond.bad())
                 return cond;
 
@@ -1138,7 +1138,7 @@ public:
 
 private:
     std::string m_doc_name;
-    std::unique_ptr<Expression> m_path;
+    std::unique_ptr<Expression> m_path_expr;
     somi::hl7::Path m_hl7_path;
     bool m_path_cached;
     std::unique_ptr<Expression> m_def_value;
@@ -1741,28 +1741,28 @@ private:
 class ActionDicom : public Action
 {
 public:
-    ActionDicom(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, bool allow_ranges, DcmEVR evr)
+    ActionDicom(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, bool allow_ranges, DcmEVR evr)
     : Action(lineno)
     , m_doc_name(doc_name)
-    , m_path(std::move(path))
+    , m_path_expr(std::move(path_expr))
     , m_allow_ranges(allow_ranges)
     , m_evr(evr)
     {
-        if (!m_path->requireContext())
+        if (!m_path_expr->requireContext())
         {
             Context ctx;
 
             std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            OFCondition cond = m_path_expr->asString(str, ctx);
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + cond.text());
 
-            if (!m_path_nodes.parse(str, m_allow_ranges).good())
+            if (!m_path.parse(str, m_allow_ranges).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
             if (m_evr == EVR_UNKNOWN)
             {
-                m_evr = m_path_nodes.nodes().back().getEVR();
+                m_evr = m_path.nodes().back().getEVR();
             }
             m_path_cached = true;
         }
@@ -1773,8 +1773,8 @@ public:
     ActionDicom(const ActionDicom& that)
     : Action(that)
     , m_doc_name(that.m_doc_name)
-    , m_path(that.m_path->clone())
-    , m_path_nodes(that.m_path_nodes)
+    , m_path_expr(that.m_path_expr->clone())
+    , m_path(that.m_path)
     , m_evr(that.m_evr)
     , m_path_cached(that.m_path_cached)
     {
@@ -1783,46 +1783,48 @@ public:
 
     ActionDicom(ActionDicom&& that) = default;
 
-    OFCondition get_path(const Context& ctx, somi::dicom::Path& path_nodes, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path, DcmEVR& evr) const
     {
         if (m_path_cached)
         {
-            path_nodes = m_path_nodes;
+            path = m_path;
             evr = m_evr;
             return EC_Normal;
         }
 
-        std::string path;
+        std::string path_str;
 
-        OFCondition cond = m_path->asString(path, ctx);
+        OFCondition cond = m_path_expr->asString(path_str, ctx);
         if (cond.bad())
             return cond;
 
-        if (!path_nodes.parse(path, m_allow_ranges).good())
+        if (!path.parse(path_str, m_allow_ranges).good())
             return makeOFCondition(
-                OFM_somitran, EAction_IllegalParameter, OF_error, (std::string("Invalid DICOM path: ") + path).c_str());
+                OFM_somitran, EAction_IllegalParameter, OF_error, (std::string("Invalid DICOM path: ") + path_str).c_str());
 
-        evr = path_nodes.nodes().back().getEVR();
+        evr = path.nodes().back().getEVR();
 
         return EC_Normal;
+    }
+
+    OFCondition iterate(Context& ctx,
+        somi::data::object& obj,
+        const std::function<void(somi::data::object&, const somi::dicom::PathNode&)>& func)
+    {
+        somi::dicom::Path path;
+        DcmEVR evr;
+        OFCondition cond = get_path(ctx, path, evr);
+
+        return obj.iterate(path, func);
     }
 
 protected:
     std::string m_doc_name;
 
 private:
-    std::unique_ptr<Expression> m_path;
+    std::unique_ptr<Expression> m_path_expr;
 
-#if 0
-    enum class PathType
-    {
-        tag,
-        range
-    };
-    PathType m_path_type;
-#endif
-
-    somi::dicom::Path m_path_nodes;
+    somi::dicom::Path m_path;
     bool m_allow_ranges;
     DcmEVR m_evr;
     bool m_path_cached;
@@ -1833,10 +1835,10 @@ class ActionDicomCreate : public ActionDicom
 public:
     ActionDicomCreate(size_t lineno,
         std::string doc_name,
-        std::unique_ptr<Expression> path,
+        std::unique_ptr<Expression> path_expr,
         DcmEVR evr,
         std::unique_ptr<Expression> expression)
-    : ActionDicom(lineno, doc_name, std::move(path), false, evr)
+    : ActionDicom(lineno, doc_name, std::move(path_expr), false, evr)
     , m_expression(std::move(expression))
     {
     }
@@ -1858,18 +1860,18 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defDicomDocumentName())
                     + "' in the context");
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        if (mo->checkExists(path_nodes))
+        if (mo->checkExists(path))
             return EC_Normal;
 
         std::string str;
@@ -1878,7 +1880,7 @@ public:
         if (cond.bad())
             return cond;
 
-        return mo->setElement(path_nodes, str, evr, false);
+        return mo->setElement(path, str, evr, false);
     }
 
 private:
@@ -1890,10 +1892,10 @@ class ActionDicomSet : public ActionDicom
 public:
     ActionDicomSet(size_t lineno,
         std::string doc_name,
-        std::unique_ptr<Expression> path,
+        std::unique_ptr<Expression> path_expr,
         DcmEVR evr,
         std::unique_ptr<Expression> expression)
-    : ActionDicom(lineno, doc_name, std::move(path), false, evr)
+    : ActionDicom(lineno, doc_name, std::move(path_expr), false, evr)
     , m_expression(std::move(expression))
     {
     }
@@ -1915,7 +1917,7 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defDicomDocumentName())
                     + "' in the context");
         }
 
@@ -1926,13 +1928,13 @@ public:
             return cond;
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        cond = get_path(ctx, path_nodes, evr);
+        cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        return mo->setElement(path_nodes, str, evr, false);
+        return mo->setElement(path, str, evr, false);
     }
 
 private:
@@ -1944,10 +1946,10 @@ class ActionDicomInsert : public ActionDicom
 public:
     ActionDicomInsert(size_t lineno,
         std::string doc_name,
-        std::unique_ptr<Expression> path,
+        std::unique_ptr<Expression> path_expr,
         DcmEVR evr,
         std::unique_ptr<Expression> expression)
-    : ActionDicom(lineno, doc_name, std::move(path), false, evr)
+    : ActionDicom(lineno, doc_name, std::move(path_expr), false, evr)
     , m_expression(std::move(expression))
     {
     }
@@ -1969,7 +1971,7 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defDicomDocumentName())
                     + "' in the context");
         }
 
@@ -1980,17 +1982,17 @@ public:
             return cond;
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        cond = get_path(ctx, path_nodes, evr);
+        cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.nodes().back().getItemNo();
+        long pos = path.nodes().back().getItemNo();
         if (pos >= 0)
         {
             std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path_nodes);
+            cond = mo->getElementAsStrings(vals, path);
             if (cond.bad())
                 return cond;
 
@@ -2005,7 +2007,7 @@ public:
             vals.emplace(vals.begin() + pos, std::move(str));
             str = somi::strutil::join("\\", vals);
         }
-        return mo->setElement(path_nodes, str, evr, false);
+        return mo->setElement(path, str, evr, false);
     }
 
 private:
@@ -2017,10 +2019,10 @@ class ActionDicomModify : public ActionDicom
 public:
     ActionDicomModify(size_t lineno,
         std::string doc_name,
-        std::unique_ptr<Expression> path,
+        std::unique_ptr<Expression> path_expr,
         DcmEVR evr,
         std::unique_ptr<Expression> expression)
-    : ActionDicom(lineno, doc_name, std::move(path), false, evr)
+    : ActionDicom(lineno, doc_name, std::move(path_expr), false, evr)
     , m_expression(std::move(expression))
     {
     }
@@ -2042,18 +2044,18 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defDicomDocumentName())
                     + "' in the context");
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        if (!mo->checkExists(path_nodes))
+        if (!mo->checkExists(path))
             return EC_Normal;
 
         std::string str;
@@ -2062,11 +2064,11 @@ public:
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.nodes().back().getItemNo();
+        long pos = path.nodes().back().getItemNo();
         if (pos >= 0)
         {
             std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path_nodes);
+            cond = mo->getElementAsStrings(vals, path);
             if (cond.bad())
                 return cond;
 
@@ -2084,12 +2086,12 @@ public:
         if (evr == EVR_SQ && str.empty())
         {
             // специальная ветка MODIFY предварительно очищающая секвенцию
-            cond = mo->removeElement(path_nodes);
+            cond = mo->removeElement(path);
 
             if (cond.bad() && cond != EC_TagNotFound)
                 return cond;
         }
-        return mo->setElement(path_nodes, str, evr, false);
+        return mo->setElement(path, str, evr, false);
     }
 
 private:
@@ -2099,8 +2101,8 @@ private:
 class ActionDicomRemove : public ActionDicom
 {
 public:
-    ActionDicomRemove(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, DcmEVR evr)
-    : ActionDicom(lineno, doc_name, std::move(path), true, evr)
+    ActionDicomRemove(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, DcmEVR evr)
+    : ActionDicom(lineno, doc_name, std::move(path_expr), true, evr)
     {
     }
 
@@ -2119,22 +2121,22 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defDicomDocumentName())
                     + "' in the context");
         }
 
         DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path_nodes;
+        somi::dicom::Path path;
 
-        OFCondition cond = get_path(ctx, path_nodes, evr);
+        OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        long pos = path_nodes.nodes().back().getItemNo();
+        long pos = path.nodes().back().getItemNo();
         if (pos >= 0)
         {
             // нужна сначала выяснить что там за поле
-            std::unique_ptr<somi::data::element> lf(mo->getElement(path_nodes));
+            std::unique_ptr<somi::data::element> lf(mo->getElement(path));
             if (lf)
                 evr = lf->getEVR();
         }
@@ -2143,7 +2145,7 @@ public:
         {
             // если поле не SQ и установлен itemNo то удаляем под-элемент данного поля
             std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path_nodes);
+            cond = mo->getElementAsStrings(vals, path);
             if (cond.bad())
                 return cond;
 
@@ -2158,11 +2160,11 @@ public:
             vals.erase(vals.begin() + pos);
             std::string str = somi::strutil::join("\\", vals);
 
-            return mo->setElement(path_nodes, str, evr, false);
+            return mo->setElement(path, str, evr, false);
         }
 
         // временная реализация позволяющая удалять диапазоны полей на первом уровне пути
-        if (path_nodes.nodes().size() == 1 && !path_nodes.nodes().front().isSingleTag())
+        if (path.nodes().size() == 1 && !path.nodes().front().isSingleTag())
         {
             somi::dicom::Path empty_path;
             auto num_elements = mo->getNumElements(empty_path);
@@ -2171,7 +2173,7 @@ public:
             for (auto i = num_elements; i > 0; i--)
             {
                 auto e = mo->getElement(i - 1);
-                if (e && path_nodes.nodes().front().matches(e->getGTag(), e->getETag()))
+                if (e && path.nodes().front().matches(e->getGTag(), e->getETag()))
                 {
                     mo->removeElement(i - 1);
                 }
@@ -2179,7 +2181,7 @@ public:
         }
         else
         {
-            cond = mo->removeElement(path_nodes);
+            cond = mo->removeElement(path);
 
             if (cond.bad() && cond != EC_TagNotFound)
                 return cond;
@@ -2192,21 +2194,21 @@ public:
 class ActionHL7 : public Action
 {
 public:
-    ActionHL7(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path)
+    ActionHL7(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr)
     : Action(lineno)
     , m_doc_name(doc_name)
-    , m_path(std::move(path))
+    , m_path_expr(std::move(path_expr))
     {
-        if (!m_path->requireContext())
+        if (!m_path_expr->requireContext())
         {
             Context ctx;
 
-            std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            std::string path_str;
+            OFCondition cond = m_path_expr->asString(path_str, ctx);
             if (cond.bad())
                 throw std::invalid_argument(std::string("Invalid HL7 path: ") + cond.text());
 
-            m_hl7_path = somi::hl7::Path(str);
+            m_hl7_path = somi::hl7::Path(path_str);
             m_path_cached = true;
         }
         else
@@ -2216,7 +2218,7 @@ public:
     ActionHL7(const ActionHL7& that)
     : Action(that)
     , m_doc_name(that.m_doc_name)
-    , m_path(that.m_path->clone())
+    , m_path_expr(that.m_path_expr->clone())
     , m_hl7_path(that.m_hl7_path)
     , m_path_cached(that.m_path_cached)
     {
@@ -2235,7 +2237,7 @@ public:
         try
         {
             std::string str;
-            OFCondition cond = m_path->asString(str, ctx);
+            OFCondition cond = m_path_expr->asString(str, ctx);
             if (cond.bad())
                 return cond;
 
@@ -2253,7 +2255,7 @@ protected:
     std::string m_doc_name;
 
 private:
-    std::unique_ptr<Expression> m_path;
+    std::unique_ptr<Expression> m_path_expr;
     somi::hl7::Path m_hl7_path;
     bool m_path_cached;
 };
@@ -2262,8 +2264,8 @@ class ActionHL7Create : public ActionHL7
 {
 public:
     ActionHL7Create(
-        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, std::unique_ptr<Expression> expression)
-    : ActionHL7(lineno, doc_name, std::move(path))
+        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, std::unique_ptr<Expression> expression)
+    : ActionHL7(lineno, doc_name, std::move(path_expr))
     , m_expression(std::move(expression))
     {
     }
@@ -2316,8 +2318,9 @@ private:
 class ActionHL7Set : public ActionHL7
 {
 public:
-    ActionHL7Set(size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, std::unique_ptr<Expression> expression)
-    : ActionHL7(lineno, doc_name, std::move(path))
+    ActionHL7Set(
+        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, std::unique_ptr<Expression> expression)
+    : ActionHL7(lineno, doc_name, std::move(path_expr))
     , m_expression(std::move(expression))
     {
     }
@@ -2368,8 +2371,8 @@ class ActionHL7Modify : public ActionHL7
 {
 public:
     ActionHL7Modify(
-        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, std::unique_ptr<Expression> expression)
-    : ActionHL7(lineno, doc_name, std::move(path))
+        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, std::unique_ptr<Expression> expression)
+    : ActionHL7(lineno, doc_name, std::move(path_expr))
     , m_expression(std::move(expression))
     {
     }
@@ -2423,8 +2426,8 @@ class ActionHL7Insert : public ActionHL7
 {
 public:
     ActionHL7Insert(
-        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path, std::unique_ptr<Expression> expression)
-    : ActionHL7(lineno, doc_name, std::move(path))
+        size_t lineno, std::string doc_name, std::unique_ptr<Expression> path_expr, std::unique_ptr<Expression> expression)
+    : ActionHL7(lineno, doc_name, std::move(path_expr))
     , m_expression(std::move(expression))
     {
     }

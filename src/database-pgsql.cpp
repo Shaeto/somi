@@ -4677,7 +4677,9 @@ void SomiDatabasePgSQL::dumpCFindFields()
         char buf[32];
         snprintf(buf, sizeof(buf) - 1, "(%04X,%04X)", t.getGroup(), t.getElement());
 
-        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t" + t.getTagName() + "\n";
+        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t";
+        text.append(t.getTagName());
+        text += "\n";
     }
 
     text += "Study:\n";
@@ -4690,7 +4692,9 @@ void SomiDatabasePgSQL::dumpCFindFields()
         char buf[32];
         snprintf(buf, sizeof(buf) - 1, "(%04X,%04X)", t.getGroup(), t.getElement());
 
-        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t" + t.getTagName() + "\n";
+        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t";
+        text.append(t.getTagName());
+        text += "\n";
     }
 
     text += "Series:\n";
@@ -4703,7 +4707,9 @@ void SomiDatabasePgSQL::dumpCFindFields()
         char buf[32];
         snprintf(buf, sizeof(buf) - 1, "(%04X,%04X)", t.getGroup(), t.getElement());
 
-        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t" + t.getTagName() + "\n";
+        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t";
+        text.append(t.getTagName());
+        text += "\n";
     }
 
     text += "Instance:\n";
@@ -4716,7 +4722,9 @@ void SomiDatabasePgSQL::dumpCFindFields()
         char buf[32];
         snprintf(buf, sizeof(buf) - 1, "(%04X,%04X)", t.getGroup(), t.getElement());
 
-        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t" + t.getTagName() + "\n";
+        text += std::string("\t") + buf + "\t" + t.getVRName() + "\t";
+        text.append(t.getTagName());
+        text += "\n";
     }
 
     _somiVLOG_WARN("Supported fields:\n%s\n", text.c_str());

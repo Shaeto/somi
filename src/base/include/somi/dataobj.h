@@ -97,19 +97,24 @@ public:
         morInt64
     };
 
-    object();
-    object(DcmFileFormat* dff, const char* storageName = NULL, bool free_at_exit = false);
-    object(DcmDataset* dset, DcmMetaInfo* dmeta = NULL, const char* storageName = NULL, bool free_at_exit = false);
+    object() noexcept;
+    object(DcmFileFormat* dff, const char* storageName = NULL, bool free_at_exit = false) noexcept;
+    object(DcmDataset* dset, DcmMetaInfo* dmeta = NULL, const char* storageName = NULL, bool free_at_exit = false) noexcept;
+    object(DcmItem* item, bool free_at_exit = false) noexcept;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    object(somi::dsi::node* dsi, const char* storageName = NULL, bool free_at_exit = false);
+    object(somi::dsi::node* dsi, const char* storageName = NULL, bool free_at_exit = false) noexcept;
 #endif
-    object(const object& that);
+    object(const object& that) noexcept;
     object(object&& that) noexcept;
-    object(const DcmDataset& data) : object(new DcmDataset(data), NULL, NULL, true){};
+    object(const DcmDataset& data) noexcept : object(new DcmDataset(data), NULL, NULL, true){};
 
     object& operator=(const object& that);
 
     virtual ~object();
+
+    // обход всех конечных узлов пути
+    OFCondition iterate(
+        const somi::dicom::Path& path, const std::function<void(object& obj, const somi::dicom::PathNode& node)>& func);
 
     bool checkExists(const somi::dicom::Path& path) const;
     bool checkExists(const DcmTag& tag) const;
@@ -120,7 +125,7 @@ public:
     std::unique_ptr<element> getElement(const somi::dicom::Path& path) const;
     std::unique_ptr<element> getElement(const std::string& path) const;
 
-    OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path) const;
+    OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path, long pos = -1) const;
     OFCondition getElementAsString(std::string& r, const DcmTag& tag, long pos = -1) const;
 
     OFCondition getElementAsStrings(std::vector<std::string>& r, const somi::dicom::Path& path) const;
@@ -178,8 +183,7 @@ public:
     // cppcheck-suppress functionConst
     OFCondition removeElement(const std::string& path, DcmObject** removedElement = NULL) const;
 
-    OFCondition setPixelData(
-        const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+    OFCondition setPixelData(const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
     OFCondition setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
@@ -270,6 +274,7 @@ private:
     DcmFileFormat* m_dff;
     DcmDataset* m_dset;
     DcmMetaInfo* m_dmeta;
+    DcmItem* m_item;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     somi::dsi::node* m_index;
 #endif

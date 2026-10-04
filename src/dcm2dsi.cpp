@@ -25,6 +25,7 @@
 #include <dcmtk/dcmdata/dcuid.h>    /* for dcmtk version name */
 #include <somi/dsi.h>
 #include <somi/utils/fsutils.h>
+#include <somi/utils/fmt.h>
 #include <time.h>
 #include <ctype.h>
 #include <dcmtk/dcmdata/dcdatset.h>
@@ -227,13 +228,13 @@ int main(int argc, char* argv[])
         {
             for (int i = 0; i < numberOfDcmAllStorageSOPClassUIDs; i++)
             {
-                const char* sopName = dcmFindNameOfUID(dcmAllStorageSOPClassUIDs[i]);
+                OFStringView sopName = dcmFindNameOfUID(dcmAllStorageSOPClassUIDs[i]);
                 std::string prettySOPName;
 
                 bool needSpace = false;
-                while (sopName && *sopName)
+                for (char c : sopName)
                 {
-                    if (isupper(*sopName) || isdigit(*sopName))
+                    if (isupper(c) || isdigit(c))
                     {
                         if (needSpace)
                         {
@@ -245,10 +246,9 @@ int main(int argc, char* argv[])
                     {
                         needSpace = true;
                     }
-                    prettySOPName += *sopName;
-                    sopName++;
+                    prettySOPName += c;
                 }
-                printf("%s, %s\n", dcmAllStorageSOPClassUIDs[i], prettySOPName.c_str());
+                printf("%.*s, %s\n", SOMI_FMT_SV(dcmAllStorageSOPClassUIDs[i]), prettySOPName.c_str());
             }
         }
     }

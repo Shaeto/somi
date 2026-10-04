@@ -51,6 +51,8 @@
 #include <list>
 #include <string>
 
+#define FMT_SV(sv) static_cast<int>((sv).size()), (sv).data()
+
 static const char* rr2s(DcmDictRangeRestriction rr)
 {
     const char* s;
@@ -74,7 +76,7 @@ static const char* rr2s(DcmDictRangeRestriction rr)
 
 static void printSimpleEntry(FILE* fout, const DcmDictEntry* e, bool& isFirst)
 {
-    const char* c = e->getPrivateCreator();
+    OFStringView c = e->getPrivateCreator();
 
     if (isFirst)
     {
@@ -86,17 +88,18 @@ static void printSimpleEntry(FILE* fout, const DcmDictEntry* e, bool& isFirst)
 
     fprintf(
         fout, "{ 0x%04x, 0x%04x, 0x%04x, 0x%04x,\n", e->getGroup(), e->getElement(), e->getUpperGroup(), e->getUpperElement());
+
     fprintf(fout,
-        "      EVR_%s, \"%s\", %d, %d, \"%s\",\n",
+        "      EVR_%s, \"%.*s\", %d, %d, \"%.*s\",\n",
         e->getVR().getVRName(),
-        e->getTagName(),
+        FMT_SV(e->getTagName()),
         e->getVMMin(),
         e->getVMMax(),
-        OFSTRING_GUARD(e->getStandardVersion()));
+        FMT_SV(e->getStandardVersion()));
     fprintf(fout, "      %s, %s,\n", rr2s(e->getGroupRangeRestriction()), rr2s(e->getElementRangeRestriction()));
 
-    if (c)
-        fprintf(fout, "      \"%s\" }\n", c);
+    if (!c.empty())
+        fprintf(fout, "      \"%.*s\" }\n", FMT_SV(c));
     else
         fprintf(fout, "      NULL }\n");
 }

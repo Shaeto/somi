@@ -27,6 +27,7 @@
 #include <somi/compress.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/sysutils.h>
+#include <somi/utils/fmt.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <dcmtk/dcmdata/dcerror.h>
@@ -205,9 +206,9 @@ protected:
             DcmXfer original_xfer(dataset->getOriginalXfer());
             if (original_xfer.isPixelDataCompressed())
             {
-                _somiVLOG_INFO("DICOM file %s is already compressed (%s), skip it",
+                _somiVLOG_INFO("DICOM file %s is already compressed (%.*s), skip it",
                     fromFileName.c_str(),
-                    dcmFindNameOfUID(original_xfer.getXferID()));
+                    SOMI_FMT_SV(dcmFindNameOfUID(original_xfer.getXferID())));
                 return false;
             }
 
@@ -245,13 +246,13 @@ protected:
             }
             if (dataset->canWriteXfer(opt_oxfer))
             {
-                _somiVLOG_DEBUG("Output transfer syntax %s can be written", opt_oxferSyn.getXferName());
+                _somiVLOG_DEBUG("Output transfer syntax %.*s can be written", SOMI_FMT_SV(opt_oxferSyn.getXferName()));
             }
             else
             {
-                _somiVLOG_ERR("No conversion for file %s to transfer syntax %s possible!",
+                _somiVLOG_ERR("No conversion for file %s to transfer syntax %.*s possible!",
                     fromFileName.c_str(),
-                    opt_oxferSyn.getXferName());
+                    SOMI_FMT_SV(opt_oxferSyn.getXferName()));
                 return false;
             }
 
@@ -399,9 +400,9 @@ private:
                 DcmXfer original_xfer(xferName.c_str());
                 if (original_xfer.isPixelDataCompressed())
                 {
-                    _somiVLOG_INFO("DICOM file %s is already compressed (%s), skip it",
+                    _somiVLOG_INFO("DICOM file %s is already compressed (%.*s), skip it",
                         dcmPath.c_str(),
-                        dcmFindNameOfUID(original_xfer.getXferID()));
+                        SOMI_FMT_SV(dcmFindNameOfUID(original_xfer.getXferID())));
                     num_skipped++;
                     continue;
                 }

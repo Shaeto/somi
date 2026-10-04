@@ -185,7 +185,7 @@ std::pair<std::string, std::unique_ptr<Writer>> DicomMetadataDocument::writer(si
     else
         r.first = "application/dicom+xml";
 
-    r.first += (std::string) "; transfer-syntax=" + DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID();
+    r.first += std::string("; transfer-syntax=").append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
     r.second = m_writer->clone();
 
     return r;

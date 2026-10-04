@@ -594,7 +594,7 @@ public:
             {
                 const std::string& _first_value = _x_values.front();
                 std::string _x_value = somi::strutil::trim(_first_value);
-                if (!_first_value.empty())
+                if (!_x_value.empty())
                     m_host = _first_value;
             }
         }
@@ -606,7 +606,7 @@ public:
             {
                 const std::string& _first_value = _x_values.front();
                 std::string _x_value = somi::strutil::trim(_first_value);
-                if (!_first_value.empty())
+                if (!_x_value.empty())
                     m_remote_addr = _first_value;
             }
         }
@@ -618,7 +618,7 @@ public:
             {
                 const std::string& _first_value = _x_values.front();
                 std::string _x_value = somi::strutil::trim(_first_value);
-                if (!_first_value.empty())
+                if (!_x_value.empty())
                 {
                     if (!mg_strncasecmp(_first_value.c_str(), "https", 5))
                     {

@@ -243,15 +243,15 @@ static OFCondition acceptAssociation(T_ASC_Network* net, int timeout, int maxPDU
     if (cond.good())
     {
         OFLOG_INFO(testLogger, "association received");
-        const char* knownAbstractSyntaxes[] = { UID_VerificationSOPClass };
+        OFStringView knownAbstractSyntaxes[] = { UID_VerificationSOPClass };
 
-        const char* transferSyntaxes[] = {
+        OFStringView transferSyntaxes[] = {
             UID_LittleEndianExplicitTransferSyntax, UID_LittleEndianImplicitTransferSyntax, UID_BigEndianExplicitTransferSyntax
         };
 
         /* accept the Verification SOP Class if presented */
         cond = ASC_acceptContextsWithPreferredTransferSyntaxes(
-            assoc->params, knownAbstractSyntaxes, DIM_OF(knownAbstractSyntaxes), transferSyntaxes, DIM_OF(transferSyntaxes));
+            assoc->params, knownAbstractSyntaxes, std::size(knownAbstractSyntaxes), transferSyntaxes, std::size(transferSyntaxes));
 
         if (cond.good())
             cond = ASC_acknowledgeAssociation(assoc);

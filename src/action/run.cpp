@@ -424,7 +424,7 @@ int main(int argc, char* argv[])
 
     for (const auto& [name, file_path] : opt_output_dicom_files)
     {
-        auto doc = ctx.getDicom(name);
+        const auto doc = ctx.getDicom(name);
         if (doc)
         {
             cond = doc->writeDicom(file_path, false);
@@ -438,7 +438,7 @@ int main(int argc, char* argv[])
 
     for (const auto& [name, file_path] : opt_output_hl7_files)
     {
-        auto doc = ctx.getHL7(name);
+        const auto doc = ctx.getHL7(name);
         if (doc)
         {
             if (!doc->toFile(file_path))

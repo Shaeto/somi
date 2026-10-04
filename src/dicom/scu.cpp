@@ -46,6 +46,7 @@
 #include <somi/dicom/scuweb.h>
 #include <somi/dicom/scufile.h>
 #endif
+#include <somi/utils/fmt.h>
 #include <somi/dataobj.h>
 #include <somi/action/trigger.h>
 #include <dcmtk/dcmjpls/djrparam.h>
@@ -261,8 +262,9 @@ bool scu::chooseSuitableRepresentation(DcmDataset* dataSet, const std::list<E_Tr
             {
                 // if the conversion was successful, we are done
                 DcmXfer xfer(transferSyntax);
-                _somiVLOG_DEBUG(
-                    "scu::changeTransferSyntax: selected transfer syntax: %s (%s)", xfer.getXferID(), xfer.getXferName());
+                _somiVLOG_DEBUG("scu::changeTransferSyntax: selected transfer syntax: %.*s (%.*s)",
+                    SOMI_FMT_SV(xfer.getXferID()),
+                    SOMI_FMT_SV(xfer.getXferName()));
                 return dataSet->chooseRepresentation(transferSyntax, params.get()).good();
             }))
     {

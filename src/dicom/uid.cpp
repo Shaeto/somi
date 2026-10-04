@@ -45,10 +45,10 @@ public:
             tUIDMap unm;
 
             unm.uid = uid;
-            unm.name = dcmFindNameOfUID(uid.c_str(), "");
+            unm.name = dcmFindNameOfUID(uid, "");
             // временное исправления из за ошибки с uidNameMap_size
-            const char* s = dcmFindKeywordOfUID(uid.c_str(), "");
-            if (s != nullptr)
+            OFStringView s = dcmFindKeywordOfUID(uid, "");
+            if (!s.empty())
                 unm.keyword = s;
 
             if (!dcmGetPropertiesOfUID(uid.c_str(), unm.properties))
@@ -57,13 +57,13 @@ public:
 
             unm.storageType = 0;
 
-            if (dcmIsaStorageSOPClassUID(uid.c_str(), ESSC_Patient))
+            if (dcmIsaStorageSOPClassUID(uid, ESSC_Patient))
                 unm.storageType |= ESSC_Patient;
 
-            if (dcmIsaStorageSOPClassUID(uid.c_str(), ESSC_NonPatient))
+            if (dcmIsaStorageSOPClassUID(uid, ESSC_NonPatient))
                 unm.storageType |= ESSC_NonPatient;
 
-            if (dcmIsaStorageSOPClassUID(uid.c_str(), ESSC_Image))
+            if (dcmIsaStorageSOPClassUID(uid, ESSC_Image))
                 unm.storageType |= ESSC_Image;
 
             map.emplace(uid, unm);

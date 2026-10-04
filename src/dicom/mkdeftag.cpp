@@ -95,7 +95,7 @@ static void printDefined(FILE* fout, const DcmDictEntry* e)
     char buf[DCM_MAXDICTLINESIZE + 1];
     const char* tagPrefix;
 
-    if (e == NULL || e->getTagName() == NULL)
+    if (e == NULL || e->getTagName().empty())
         return;
 
     OFStandard::strlcpy(buf, e->getTagName(), sizeof(buf));
