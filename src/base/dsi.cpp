@@ -60,12 +60,14 @@
 #include <somi/dsi.h>
 #include <somi/utils/sysutils.h>
 #include <somi/utils/strutil.h>
+#include <somi/utils/fmt.h>
 #include <bit>
 #include <cstring>
 #include <functional>
 #include <iosfwd>
 #include <string>
 #include <string_view>
+#include <charconv>
 #include <vector>
 
 #ifndef _DSI_NO_DCMTK_
@@ -1502,40 +1504,29 @@ bool node::getString(const somi::dsi::tag_item* item, std::string& value, int po
 
     if (item->flags & DSI_FLAG_STRING)
     {
-        value.clear();
-
         if (item->len)
         {
-            size_t len = item->len;
-            const char* s0 = reinterpret_cast<const char*>(m_values + item->offset);
-            while (len && s0[len - 1] == 0)
-                len--;
-
-            char* posStart = const_cast<char*>(s0);
-            size_t valLen = len;
-
+            std::string_view value_str(reinterpret_cast<const char*>(m_values + item->offset), item->len);
             if (pos >= 0)
             {
+                size_t posStart = 0;
                 /* iterate over all value components */
-                while (posStart != NULL)
+                while (posStart < value_str.size())
                 {
                     /* search for next component separator */
-                    char* posEnd = strchr(posStart, delim);
-                    const size_t length = (posEnd == NULL) ? valLen - static_cast<size_t>(posStart - s0)
-                                                           : static_cast<size_t>(posEnd - posStart);
+                    size_t pos2 = value_str.find(delim, posStart);
                     if (pos == 0)
                     {
-                        if (length)
-                        {
-                            value.assign(posStart, length);
-                        }
+                        if (pos2 == std::string_view::npos)
+                            value.assign(value_str.substr(posStart));
                         else
-                        {
-                            value.clear();
-                        }
+                            value.assign(value_str.substr(posStart, pos2 - posStart));
                         break;
                     }
-                    posStart = (posEnd == NULL) ? NULL : posEnd + 1;
+                    if (pos2 == std::string_view::npos)
+                        break;
+
+                    posStart = pos2 + 1;
                     pos--;
                 }
                 if (pos < 0)
@@ -1543,16 +1534,11 @@ bool node::getString(const somi::dsi::tag_item* item, std::string& value, int po
             }
             else
             {
-                if (valLen)
-                {
-                    value.assign(posStart, valLen);
-                }
-                else
-                {
-                    value.clear();
-                }
+                value.assign(value_str);
             }
         }
+        else
+            value.clear();
         return true;
     }
     else if (item->flags & DSI_FLAG_INTEGER)
@@ -1681,35 +1667,35 @@ bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>&
     {
         if (item->len)
         {
-            size_t len = item->len;
-            const char* s0 = reinterpret_cast<const char*>(m_values + item->offset);
-            while (len && s0[len - 1] == 0)
-                len--;
-
-            std::string value(s0, len);
-
+            std::string_view value_str(reinterpret_cast<const char*>(m_values + item->offset), item->len);
             size_t posStart = 0;
-            size_t valLen = value.length();
-
             /* iterate over all value components */
-            while (posStart != std::string::npos)
+            while (posStart < value_str.size())
             {
                 /* search for next component separator */
-                const size_t posEnd = value.find(delim, posStart);
-                const size_t length = (posEnd == std::string::npos) ? valLen - posStart : posEnd - posStart;
-                std::string subs = value.substr(posStart, length);
-
+                size_t pos2 = value_str.find(delim, posStart);
+                std::string_view sv;
+                if (pos2 == std::string_view::npos)
+                    sv = value_str.substr(posStart);
+                else
+                    sv = value_str.substr(posStart, pos2 - posStart);
                 if (trimSpaces)
                 {
-                    values.push_back(somi::strutil::trim(subs));
+                    values.emplace_back(somi::strutil::trim_sv(sv));
                 }
                 else
                 {
-                    values.push_back(subs);
+                    values.emplace_back(sv);
                 }
-                posStart = (posEnd == std::string::npos) ? posEnd : posEnd + 1;
+
+                if (pos2 == std::string_view::npos)
+                    break;
+
+                posStart = pos2 + 1;
             }
         }
+        else
+            values.clear();
         return true;
     }
     else if (item->flags & DSI_FLAG_INTEGER)
@@ -1778,40 +1764,29 @@ bool node::getString(const somi::dsi::str_item* item, std::string& value, int po
 
     if (item->flags & DSI_FLAG_STRING)
     {
-        value.clear();
-
         if (item->len)
         {
-            size_t len = item->len;
-            const char* s0 = reinterpret_cast<const char*>(m_values + item->offset);
-            while (len && s0[len - 1] == 0)
-                len--;
-
-            char* posStart = const_cast<char*>(s0);
-            size_t valLen = len;
-
+            std::string_view value_str(reinterpret_cast<const char*>(m_values + item->offset), item->len);
             if (pos >= 0)
             {
+                size_t posStart = 0;
                 /* iterate over all value components */
-                while (posStart != NULL)
+                while (posStart < value_str.size())
                 {
                     /* search for next component separator */
-                    char* posEnd = strchr(posStart, delim);
-                    const size_t length = (posEnd == NULL) ? valLen - static_cast<size_t>(posStart - s0)
-                                                           : static_cast<size_t>(posEnd - posStart);
+                    size_t pos2 = value_str.find(delim, posStart);
                     if (pos == 0)
                     {
-                        if (length)
-                        {
-                            value.assign(posStart, length);
-                        }
+                        if (pos2 == std::string_view::npos)
+                            value.assign(value_str.substr(posStart));
                         else
-                        {
-                            value.clear();
-                        }
+                            value.assign(value_str.substr(posStart, pos2 - posStart));
                         break;
                     }
-                    posStart = (posEnd == NULL) ? NULL : posEnd + 1;
+                    if (pos2 == std::string_view::npos)
+                        break;
+
+                    posStart = pos2 + 1;
                     pos--;
                 }
                 if (pos < 0)
@@ -1819,16 +1794,11 @@ bool node::getString(const somi::dsi::str_item* item, std::string& value, int po
             }
             else
             {
-                if (valLen)
-                {
-                    value.assign(posStart, valLen);
-                }
-                else
-                {
-                    value.clear();
-                }
+                value.assign(value_str);
             }
         }
+        else
+            value.clear();
         return true;
     }
     else if (item->flags & DSI_FLAG_INTEGER)
@@ -1964,7 +1934,10 @@ bool node::findis(std::string_view name, int& value, int def) const
 
     if (m_strs[iStr].flags & DSI_FLAG_STRING)
     {
-        value = atoi(reinterpret_cast<char*>(m_values + m_strs[iStr].offset));
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[iStr].offset), m_strs[iStr].len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return false;
     }
     else if (m_strs[iStr].flags & DSI_FLAG_INTEGER)
     {
@@ -2004,7 +1977,10 @@ bool node::findis(unsigned int name, int& value, int def) const
 
     if (m_tags[pos].flags & DSI_FLAG_STRING)
     {
-        value = atoi(reinterpret_cast<char*>(m_values + m_tags[pos].offset));
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[pos].offset), m_strs[pos].len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return false;
     }
     else if (m_tags[pos].flags & DSI_FLAG_INTEGER)
     {
@@ -2039,7 +2015,12 @@ double node::findd(std::string_view name, double def) const
 
     if (m_strs[iStr].flags & DSI_FLAG_STRING)
     {
-        return atof(reinterpret_cast<char*>(m_values + m_strs[iStr].offset));
+        double value;
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[iStr].offset), m_strs[iStr].len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return def;
+        return value;
     }
     else if (m_strs[iStr].flags & DSI_FLAG_INTEGER)
     {
@@ -2064,7 +2045,12 @@ double node::findd(unsigned int name, double def) const
 
     if (m_tags[pos].flags & DSI_FLAG_STRING)
     {
-        return atof(reinterpret_cast<char*>(m_values + m_tags[pos].offset));
+        double value;
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[pos].offset), m_strs[pos].len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return def;
+        return value;
     }
     else if (m_tags[pos].flags & DSI_FLAG_INTEGER)
     {
@@ -2081,11 +2067,12 @@ int64_t node::getInt64(const somi::dsi::str_item* item, int64_t def) const
 {
     if (item->flags & DSI_FLAG_STRING)
     {
-#ifdef _MSC_VER
-        return _atoi64(reinterpret_cast<char*>(m_values + item->offset));
-#else
-        return strtoll(reinterpret_cast<char*>(m_values + item->offset), NULL, 10);
-#endif
+        int64_t value;
+        std::string_view sv(reinterpret_cast<const char*>(m_values + item->offset), item->len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return def;
+        return value;
     }
     else if (item->flags & DSI_FLAG_INT64)
     {
@@ -2106,11 +2093,12 @@ int64_t node::getInt64(const somi::dsi::tag_item* item, int64_t def) const
 {
     if (item->flags & DSI_FLAG_STRING)
     {
-#ifdef _MSC_VER
-        return _atoi64(reinterpret_cast<char*>(m_values + item->offset));
-#else
-        return strtoll(reinterpret_cast<char*>(m_values + item->offset), NULL, 10);
-#endif
+        int64_t value;
+        std::string_view sv(reinterpret_cast<const char*>(m_values + item->offset), item->len);
+        auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+        if (ec != std::errc())
+            return def;
+        return value;
     }
     else if (item->flags & DSI_FLAG_INT64)
     {
@@ -3760,13 +3748,8 @@ std::string node::toString(unsigned int level) const
             {
                 std::string_view sv = get_str_name(item);
                 r.append(f,
-                    static_cast<size_t>(snprintf(f,
-                        sizeof(f),
-                        "%sSTR [%.*s], STR len(%u) '",
-                        indentStr.c_str(),
-                        static_cast<int>(sv.size()),
-                        sv.data(),
-                        item->len)));
+                    static_cast<size_t>(
+                        snprintf(f, sizeof(f), "%sSTR [%.*s], STR len(%u) '", indentStr.c_str(), SOMI_FMT_SV(sv), item->len)));
                 if (item->len)
                 {
                     const std::string_view p_str = get_str_string(item);
@@ -3781,13 +3764,8 @@ std::string node::toString(unsigned int level) const
             {
                 std::string_view sv = get_str_name(item);
                 r.append(f,
-                    static_cast<size_t>(snprintf(f,
-                        sizeof(f),
-                        "%sSTR [%.*s], INT(%d)\n",
-                        indentStr.c_str(),
-                        static_cast<int>(sv.size()),
-                        sv.data(),
-                        get_str_integer(item))));
+                    static_cast<size_t>(snprintf(
+                        f, sizeof(f), "%sSTR [%.*s], INT(%d)\n", indentStr.c_str(), SOMI_FMT_SV(sv), get_str_integer(item))));
             }
             else if (item->flags & DSI_FLAG_DOUBLE)
             {
@@ -4317,8 +4295,7 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.c_str(),
                     item->name,
                     item->len,
-                    static_cast<int>(sv.size()),
-                    sv.data()));
+                    SOMI_FMT_SV(sv)));
             }
             else if (item->flags & DSI_FLAG_INTEGER)
             {
@@ -4360,12 +4337,8 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
         if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
         {
             std::string_view sn = get_str_name(item);
-            logger(somi::strutil::format(buffer,
-                indentStr.length() + 65000,
-                "%sSUBITEM [%.*s]",
-                indentStr.c_str(),
-                static_cast<int>(sn.size()),
-                sn.data()));
+            logger(somi::strutil::format(
+                buffer, indentStr.length() + 65000, "%sSUBITEM [%.*s]", indentStr.c_str(), SOMI_FMT_SV(sn)));
             item->subitem->dump(logger, level + 1);
         }
         else
@@ -4378,11 +4351,9 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 65000,
                     "%sSTR [%.*s], STR len(%u) %.*s",
                     indentStr.c_str(),
-                    static_cast<int>(sn.size()),
-                    sn.data(),
+                    SOMI_FMT_SV(sn),
                     item->len,
-                    static_cast<int>(sv.size()),
-                    sv.data()));
+                    SOMI_FMT_SV(sv)));
             }
             else if (item->flags & DSI_FLAG_INTEGER)
             {
@@ -4391,8 +4362,7 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 65000,
                     "%sSTR [%.*s], INT(%d)",
                     indentStr.c_str(),
-                    static_cast<int>(sn.size()),
-                    sn.data(),
+                    SOMI_FMT_SV(sn),
                     get_str_integer(item)));
             }
             else if (item->flags & DSI_FLAG_DOUBLE)
@@ -4402,20 +4372,15 @@ void node::dump(std::string& buffer, std::function<void(std::string_view)> logge
                     indentStr.length() + 65000,
                     "%sSTR [%.*s], DBL(%f)",
                     indentStr.c_str(),
-                    static_cast<int>(sn.size()),
-                    sn.data(),
+                    SOMI_FMT_SV(sn),
                     get_str_double(item)));
             }
             else if (item->flags & DSI_FLAG_BINARY) {}
             else if (item->flags & DSI_FLAG_SUBITEM)
             {
                 std::string_view sn = get_str_name(item);
-                logger(somi::strutil::format(buffer,
-                    indentStr.length() + 65000,
-                    "%sBROKEN SUBITEM str [%.*s]",
-                    indentStr.c_str(),
-                    static_cast<int>(sn.size()),
-                    sn.data()));
+                logger(somi::strutil::format(
+                    buffer, indentStr.length() + 65000, "%sBROKEN SUBITEM str [%.*s]", indentStr.c_str(), SOMI_FMT_SV(sn)));
             }
         }
     }
@@ -4710,7 +4675,8 @@ void dsi_dump(somi::dsi::node* dsi, unsigned int level)
         {
             if (item->flags & DSI_FLAG_STRING)
             {
-                printf("TAG [%d], STR len(%d) '%s'\n", item->name, item->len, dsi->get_tag_string(item, ""));
+                std::string_view sv = dsi->get_tag_string(item, "");
+                printf("TAG [%d], STR len(%d) '%.*s'\n", item->name, item->len, SOMI_FMT_SV(sv));
             }
             else if (item->flags & DSI_FLAG_INTEGER)
             {
@@ -4741,27 +4707,32 @@ void dsi_dump(somi::dsi::node* dsi, unsigned int level)
         }
         if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
         {
-            printf("SUBITEM [%s]\n", dsi->get_str_name(item));
+            std::string_view sv = dsi->get_str_name(item);
+            printf("SUBITEM [%.*s]\n", SOMI_FMT_SV(sv));
             dsi_dump(item->subitem, level + 1);
         }
         else
         {
             if (item->flags & DSI_FLAG_STRING)
             {
-                printf("STR [%s], STR len(%d)\n", dsi->get_str_name(item), item->len);
+                std::string_view sv = dsi->get_str_name(item);
+                printf("STR [%.*s], STR len(%d)\n", SOMI_FMT_SV(sv), item->len);
             }
             else if (item->flags & DSI_FLAG_INTEGER)
             {
-                printf("STR [%s], INT(%d)\n", dsi->get_str_name(item), dsi->get_str_integer(item));
+                std::string_view sv = dsi->get_str_name(item);
+                printf("STR [%.*s], INT(%d)\n", SOMI_FMT_SV(sv), dsi->get_str_integer(item));
             }
             else if (item->flags & DSI_FLAG_DOUBLE)
             {
-                printf("STR [%s], DBL(%f)\n", dsi->get_str_name(item), dsi->get_str_double(item));
+                std::string_view sv = dsi->get_str_name(item);
+                printf("STR [%.*s], DBL(%f)\n", SOMI_FMT_SV(sv), dsi->get_str_double(item));
             }
             else if (item->flags & DSI_FLAG_BINARY) {}
             else if (item->flags & DSI_FLAG_SUBITEM)
             {
-                printf("BROKEN SUBITEM str [%s]\n", dsi->get_str_name(item));
+                std::string_view sv = dsi->get_str_name(item);
+                printf("BROKEN SUBITEM str [%.*s]\n", SOMI_FMT_SV(sv));
             }
         }
     }
