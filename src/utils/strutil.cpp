@@ -131,6 +131,28 @@ std::string& trim(std::string& str)
     return str;
 }
 
+std::string_view trim_sv(std::string_view sv)
+{
+    auto i = sv.begin();
+    for (; i != sv.end(); ++i)
+    {
+        if (!isspace(*i))
+            break;
+    }
+
+    if (i == sv.end())
+        return std::string_view();
+
+    auto j = std::prev(sv.end());
+    for (; j != i; --j)
+    {
+        if (!isspace(*j))
+            break;
+    }
+
+    return std::string_view(i, j + 1);
+}
+
 string toLower(const string& str)
 {
     string t = str;
@@ -496,7 +518,7 @@ std::string json_quoted_string(std::string_view str, bool add_quote)
     std::string s;
 
     size_t len = str.length();
-    const char *str_ = str.data();
+    const char* str_ = str.data();
 
     s.reserve(len + 32);
     if (add_quote)

@@ -42,6 +42,7 @@ std::string trimLeft(const std::string& str);
 std::string trimRight(const std::string& str);
 std::string trim(const std::string& str);
 std::string& trim(std::string& str);
+std::string_view trim_sv(std::string_view sv);
 
 std::string toLower(const std::string& str);
 std::string toUpper(const std::string& str);
