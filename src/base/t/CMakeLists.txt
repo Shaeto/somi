@@ -2,12 +2,13 @@
 add_executable(base_tests
   tests.cpp
   crc.cpp
-  lru.cpp
-  list.cpp
-  workers.cpp
+  dataobj.cpp
   deque.cpp
   dsi.cpp
   invocable.cpp
+  list.cpp
+  lru.cpp
+  workers.cpp
 )
 
 target_link_libraries(base_tests

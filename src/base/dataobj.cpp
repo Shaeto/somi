@@ -117,6 +117,20 @@ object::object(DcmDataset* dset, DcmMetaInfo* dmeta, const char* storageName, bo
         m_storageName = storageName;
 }
 
+object::object(DcmItem* item, bool free_at_exit) noexcept
+: m_dff(nullptr)
+, m_dset(nullptr)
+, m_dmeta(nullptr)
+, m_item(item)
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+, m_index(nullptr)
+#endif
+, m_rejected(0)
+, m_freeDataAtExit(free_at_exit)
+, m_checkPrivateReservations(false)
+{
+}
+
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
 object::object(somi::dsi::node* dsi, const char* storageName, bool free_at_exit) noexcept
 : m_dff(nullptr)
@@ -1233,7 +1247,7 @@ object::match_result object::getElement(
     return getElement(int_path, strRes, intRes, dblRes, asString, evr);
 }
 
-OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& path) const
+OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& path, long pos) const
 {
     if (path.empty())
         return EC_IllegalParameter;
@@ -1242,16 +1256,16 @@ OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& 
     if (!e)
         return EC_IllegalParameter;
 
-    return e->getAsString(r, path.nodes().back().getItemNo());
+    return e->getAsString(r, pos);
 }
 
 OFCondition object::getElementAsString(std::string& r, const DcmTag& tag, long pos) const
 {
     somi::dicom::Path path;
 
-    convertPath(tag, pos, path);
+    convertPath(tag, -1, path);
 
-    return getElementAsString(r, path);
+    return getElementAsString(r, path, pos);
 }
 
 OFCondition object::getElementAsStrings(std::vector<std::string>& r, const somi::dicom::Path& path) const
@@ -2758,6 +2772,9 @@ OFCondition element::getAsString(std::string& str, long pos) const
 {
     if (m_elem)
     {
+        if (pos < 0) {
+            return m_elem->getOFStringArray(str);
+        }
         return m_elem->getOFString(str, static_cast<unsigned long>(pos));
     }
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI

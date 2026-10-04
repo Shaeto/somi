@@ -125,7 +125,7 @@ public:
     std::unique_ptr<element> getElement(const somi::dicom::Path& path) const;
     std::unique_ptr<element> getElement(const std::string& path) const;
 
-    OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path) const;
+    OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path, long pos = -1) const;
     OFCondition getElementAsString(std::string& r, const DcmTag& tag, long pos = -1) const;
 
     OFCondition getElementAsStrings(std::vector<std::string>& r, const somi::dicom::Path& path) const;
