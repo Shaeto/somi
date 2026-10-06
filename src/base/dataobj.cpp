@@ -338,8 +338,145 @@ object* object::attach(const object& that)
 }
 
 OFCondition object::iterate(
-    const somi::dicom::Path&, const std::function<void(object&, const somi::dicom::PathNode&)>&)
+    somi::dicom::Path& path, size_t cur_pos, const std::function<void(const somi::dicom::Path& path, object& dataset)>& func)
 {
+    if (!func)
+        return EC_IllegalParameter;
+
+    size_t path_size = path.nodes().size();
+    if (cur_pos >= path_size)
+        return EC_Normal;
+
+    // последний элемент пути
+    if (cur_pos == (path.nodes().size() - 1))
+    {
+        func(path, *this);
+        return EC_Normal;
+    }
+
+    // берём параметры текущего элемента пути
+    somi::dicom::PathNode& cur_node = path.nodes()[cur_pos];
+
+    // не последовательность, ошибка шаблона пути
+    if (cur_node.getEVR() != EVR_SQ)
+        return EC_IllegalParameter;
+
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        somi::dsi::node* index
+            = m_index->findSubTag(static_cast<unsigned int>(cur_node.getGroup() << 16) | cur_node.getElement());
+        if (!index)
+        {
+            // путь прервался, данных в этой точке нет
+            // пока считаем что это нормально
+            return EC_Normal;
+        }
+        // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+        unsigned int num_items = index->get_num_tags();
+        long itemNo = cur_node.getItemNo();
+        if (itemNo >= 0)
+        {
+            // указан номер элемента
+            unsigned int itemNo_ = static_cast<unsigned int>(itemNo);
+            // если элемента нет - не проблема
+            if (itemNo_ >= num_items)
+                return EC_Normal;
+            somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(itemNo_));
+            // если элемента нет - не проблема
+            if (!sub_item)
+                return EC_Normal;
+            // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+            return somi::data::object(sub_item, nullptr, false).iterate(path, cur_pos + 1, func);
+        }
+
+        // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+        for (unsigned int i = 0; i < num_items; ++i)
+        {
+            somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(i));
+            if (!sub_item)
+                return EC_IllegalCall;
+            cur_node.setItemNo(i);
+            // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+            OFCondition cond = somi::data::object(sub_item, nullptr, false).iterate(path, cur_pos + 1, func);
+            if (cond.bad())
+                return cond;
+        }
+        return EC_Normal;
+    }
+#endif
+
+    DcmItem* dataSet = NULL;
+
+    if (cur_node.getGroup() == 0002)
+    {
+        dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta)
+                                     : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
+    }
+    else
+    {
+        dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
+    }
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    DcmElement* element = nullptr;
+    DcmTagKey tag(cur_node.getGroup(), cur_node.getElement());
+
+    OFCondition cond = dataSet->findAndGetElement(tag, element);
+
+    // если элемента нет - не проблема
+    if (cond.bad())
+        return EC_Normal;
+
+    if (element->ident() != EVR_SQ)
+    {
+        // путь прервался, это не последовательность
+        // пока считаем что это нормально
+        return EC_Normal;
+    }
+
+    DcmSequenceOfItems* seq = reinterpret_cast<DcmSequenceOfItems*>(element);
+
+    unsigned long num_items = seq->card();
+    long itemNo = cur_node.getItemNo();
+    if (itemNo >= 0)
+    {
+        // указан номер элемента
+        unsigned long itemNo_ = static_cast<unsigned long>(itemNo);
+        // если элемента нет - не проблема
+        if (itemNo_ >= num_items)
+            return EC_Normal;
+
+        DcmItem* sub_item = seq->getItem(itemNo_);
+        // если элемента нет - не проблема
+        if (!sub_item)
+            return EC_Normal;
+        // если не последовательность, выходим
+        if (sub_item->ident() != EVR_SQ)
+            return EC_Normal;
+
+        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+        return somi::data::object(sub_item, false).iterate(path, cur_pos + 1, func);
+    }
+
+    // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+    for (unsigned long i = 0; i < num_items; ++i)
+    {
+        DcmItem* sub_item = seq->getItem(i);
+        // если элемента нет - не проблема
+        if (!sub_item)
+            return EC_Normal;
+        // если не последовательность, выходим
+        if (sub_item->ident() != EVR_SQ)
+            return EC_Normal;
+        cur_node.setItemNo(i);
+        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+        cond = somi::data::object(sub_item, false).iterate(path, cur_pos + 1, func);
+        if (cond.bad())
+            return cond;
+    }
     return EC_Normal;
 }
 
@@ -420,7 +557,8 @@ bool object::checkExists(const somi::dicom::Path& path) const
                 // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
                 if (tag.getGroup() == 0002)
                 {
-                    dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+                    dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta)
+                                                 : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
                 }
                 else
                 {
@@ -472,7 +610,26 @@ bool object::checkExists(const DcmTag& tag) const
     return checkExists(path);
 }
 
-unsigned int object::getNumElements(const somi::dicom::Path& path) const
+unsigned long object::getNumElements() const
+{
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        return m_index->get_num_tags();
+    }
+#endif
+    if (m_dset)
+    {
+        return m_dset->card();
+    }
+    if (m_item)
+    {
+        return m_item->card();
+    }
+    return 0;
+}
+
+unsigned long object::getNumElements(const somi::dicom::Path& path) const
 {
     DcmTag tag;
     OFCondition result;
@@ -507,7 +664,8 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
             if (m_dset)
         {
             return static_cast<unsigned int>(m_dset->card());
-        } else if (m_item)
+        }
+        else if (m_item)
         {
             return static_cast<unsigned int>(m_item->card());
         }
@@ -576,7 +734,8 @@ unsigned int object::getNumElements(const somi::dicom::Path& path) const
                     // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
                     if (tag.getGroup() == 0002)
                     {
-                        dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+                        dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta)
+                                                     : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
                     }
                     else
                     {
@@ -767,12 +926,12 @@ std::string object::getStudyInstanceUid() const
     return uid;
 }
 
-std::unique_ptr<element> object::getElement(unsigned int num) const
+std::unique_ptr<element> object::getElement(unsigned long num) const
 {
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
-        somi::dsi::tag_item* item = m_index->get_tag(num);
+        somi::dsi::tag_item* item = m_index->get_tag(static_cast<unsigned int>(num));
 
         if (!dsiTagIsSubitem(item))
             return nullptr;
@@ -781,7 +940,7 @@ std::unique_ptr<element> object::getElement(unsigned int num) const
         if (!_items)
             return nullptr;
 
-        somi::dsi::tag_item* subitem = _items->get_tag(num);
+        somi::dsi::tag_item* subitem = _items->get_tag(static_cast<unsigned int>(num));
         if (!subitem)
             return nullptr;
 
@@ -898,8 +1057,7 @@ std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
                 if (tag.getGroup() == 0002)
                 {
                     dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                                   : m_item;
+                                                   : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
                 }
                 else
                 {
@@ -1069,8 +1227,7 @@ object::match_result object::getElement(
                 if (tag.getGroup() == 0002)
                 {
                     dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                                   : m_item;
+                                                   : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
                 }
                 else
                 {
@@ -1349,7 +1506,8 @@ object::match_result object::getElement(
         // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
         if (tag.getGroup() == 0002)
         {
-            dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+            dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta)
+                                         : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
         }
         else
         {
@@ -1849,7 +2007,7 @@ OFCondition object::setElement(
     return EC_IllegalCall;
 }
 
-OFCondition object::setElement(const std::string& path, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
+OFCondition object::setElement(std::string_view path, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
 {
     somi::dicom::Path int_path;
 
@@ -2179,8 +2337,7 @@ OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** rem
             if (tag.getGroup() == 0002)
             {
                 dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                    : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                               : m_item;
+                                               : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
             }
             else
             {
@@ -2772,7 +2929,8 @@ OFCondition element::getAsString(std::string& str, long pos) const
 {
     if (m_elem)
     {
-        if (pos < 0) {
+        if (pos < 0)
+        {
             return m_elem->getOFStringArray(str);
         }
         return m_elem->getOFString(str, static_cast<unsigned long>(pos));

@@ -643,3 +643,26 @@ NSTEST(ObjectDsi)
 
     return 0;
 }
+
+NSTEST(ObjectDsiIterate)
+{
+    somi::dsi::node dsi;
+    NSCHECK(dsi.create());
+
+    // объект поверх dsi-дерева (без владения)
+    somi::data::object obj(&dsi);
+    NSCHECK(obj.getDSI(false) == &dsi);
+
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[0].ReferencedSOPClassUID", "1.2.1").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[0].ReferencedSOPInstanceUID", "1.2.1.1").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[1].ReferencedSOPClassUID", "1.2.2").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[1].ReferencedSOPInstanceUID", "1.2.2.1").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[2].ReferencedSOPClassUID", "1.2.3").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[2].ReferencedSOPInstanceUID", "1.2.3.1").good());
+
+    NSDIAG(obj.toString());
+    NSCHECK(obj.getNumElements() == 1);
+    NSCHECK(obj.getNumElements("ReferencedImageSequence[0]") == 2);
+
+    return 0;
+}

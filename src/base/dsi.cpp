@@ -2289,7 +2289,7 @@ OFCondition node::addDcmElement(DcmElement& elem, std::function<bool(const DcmTa
     // skip only group lengths ?
     if (elem.getETag() != 0)
     {
-        unsigned int name = static_cast<unsigned int>((elem.getGTag() << 16) | elem.getETag());
+        unsigned int name = (static_cast<unsigned int>(elem.getGTag() << 16)) | elem.getETag();
         size_t elem_len = elem.getLength();
         DcmEVR ident = elem.ident();
 
@@ -3117,7 +3117,7 @@ const char* node::checkPrivateReservationTag(const DcmTagKey& name)
             static const char* _dsi_somi_creator = "NS SOMI";
             if (element >= 0x1000)
             {
-                unsigned int ptag = static_cast<unsigned int>((group << 16) | (element >> 8));
+                unsigned int ptag = static_cast<unsigned int>(group << 16) | (element >> 8);
                 if (!findTag(ptag))
                 {
                     add(ptag, _dsi_somi_creator);
@@ -3149,7 +3149,7 @@ bool node::add(const DcmTagKey& name, std::string_view value, unsigned int multi
     }
 
     return add(
-        static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()), value, multiplicy, replace, DcmEVRToDsi(evr));
+        static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(), value, multiplicy, replace, DcmEVRToDsi(evr));
 }
 
 bool node::add(const DcmTagKey& name, int value, bool replace, DcmEVR evr)
@@ -3170,7 +3170,7 @@ bool node::add(const DcmTagKey& name, int value, bool replace, DcmEVR evr)
             break;
     }
 
-    return add(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()), value, replace, DcmEVRToDsi(evr));
+    return add(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
 }
 
 bool node::add(const DcmTagKey& name, double value, bool replace, DcmEVR evr)
@@ -3191,7 +3191,7 @@ bool node::add(const DcmTagKey& name, double value, bool replace, DcmEVR evr)
             break;
     }
 
-    return node::add(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()), value, replace, DcmEVRToDsi(evr));
+    return node::add(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
 }
 
 bool node::add64(const DcmTagKey& name, int64_t value, bool replace, DcmEVR evr)
@@ -3213,7 +3213,7 @@ bool node::add64(const DcmTagKey& name, int64_t value, bool replace, DcmEVR evr)
     }
 
     return node::add64(
-        static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()), value, replace, DcmEVRToDsi(evr));
+        static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
 }
 
 node* node::addSubItem(const DcmTagKey& name,
@@ -3225,7 +3225,7 @@ node* node::addSubItem(const DcmTagKey& name,
 {
     checkPrivateReservationTag(name);
 
-    return addSubItem(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()),
+    return addSubItem(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(),
         createItem,
         replace,
         tag_buf_size,
@@ -3235,17 +3235,17 @@ node* node::addSubItem(const DcmTagKey& name,
 
 std::string node::findString(const DcmTagKey& name, std::string_view def) const
 {
-    return findString(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()), def);
+    return findString(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement(), def);
 }
 
 somi::dsi::tag_item* node::findTag(const DcmTagKey& name) const
 {
-    return findTag(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()));
+    return findTag(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement());
 }
 
 bool node::remove(const DcmTagKey& name)
 {
-    return remove(static_cast<unsigned int>((name.getGroup() << 16) | name.getElement()));
+    return remove(static_cast<unsigned int>(name.getGroup() << 16) | name.getElement());
 }
 #endif
 

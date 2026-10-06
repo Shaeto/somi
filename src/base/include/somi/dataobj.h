@@ -113,15 +113,23 @@ public:
     virtual ~object();
 
     // обход всех конечных узлов пути
-    OFCondition iterate(
-        const somi::dicom::Path& path, const std::function<void(object& obj, const somi::dicom::PathNode& node)>& func);
+    // @param path    - шаблон полного пути до конечного элемента
+    // @param cur_pos - текущее положение курсора корня пути
+    OFCondition iterate(somi::dicom::Path& path,
+        size_t cur_pos,
+        const std::function<void(const somi::dicom::Path& path, object& dataset)>& func);
 
     bool checkExists(const somi::dicom::Path& path) const;
     bool checkExists(const DcmTag& tag) const;
 
-    unsigned int getNumElements(const somi::dicom::Path& path) const;
+    unsigned long getNumElements() const;
+    unsigned long getNumElements(const somi::dicom::Path& path) const;
+    unsigned long getNumElements(std::string_view path) const
+    {
+        return getNumElements(somi::dicom::Path(path));
+    }
 
-    std::unique_ptr<element> getElement(unsigned int num) const;
+    std::unique_ptr<element> getElement(unsigned long num) const;
     std::unique_ptr<element> getElement(const somi::dicom::Path& path) const;
     std::unique_ptr<element> getElement(const std::string& path) const;
 
@@ -172,7 +180,7 @@ public:
         DcmEVR evr = EVR_UNKNOWN,
         bool checkPrivateReservations = false);
     OFCondition setElement(
-        const std::string& path, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
+        std::string_view path, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
     OFCondition setElement(
         const DcmTag& tag, long pos, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
 

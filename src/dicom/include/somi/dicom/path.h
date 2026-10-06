@@ -20,7 +20,7 @@
 #ifndef NSSOMI_DICOM_PATH_H
 #define NSSOMI_DICOM_PATH_H
 
-#include <list>
+#include <vector>
 #include <string>
 #include <string_view>
 
@@ -33,64 +33,6 @@ namespace somi
 
 namespace dicom
 {
-
-class PathNode;
-
-typedef std::list<PathNode> PathNodes;
-
-class Path
-{
-public:
-    Path() : m_nodes{}, m_is_relative(false)
-    {
-    }
-
-    OFCondition parse(std::string_view path, bool allow_ranges);
-
-    const PathNodes& nodes() const
-    {
-        return m_nodes;
-    }
-
-    PathNodes& nodes()
-    {
-        return m_nodes;
-    }
-
-    bool empty() const
-    {
-        return m_nodes.empty();
-    }
-
-    bool is_absolute() const
-    {
-        return !m_is_relative;
-    }
-
-    bool is_relative() const
-    {
-        return m_is_relative;
-    }
-
-protected:
-    /** Parses a DICOM path to list of nodes
-     *  Supported path format is: NODE1.NODE2.NODE3
-     *  NODE is Name[itemNo] or (gggg,eeee)[itemNo] or
-     *    (gggg-</e/o>-gggg,eeee-eeee)[itemNo]
-     *    for ex: PatientName[0], (0010-o-7fff,0000-ffff)
-     *  @param path The path to parse into different nodes
-     *  @param result [out] List containing the resulting nodes
-     *  @return none
-     */
-    static OFCondition separatePathNodes(std::string_view path, bool allow_ranges, PathNodes& result);
-
-private:
-    /// список узлов пути
-    PathNodes m_nodes;
-
-    /// путь был указан как относительный ? (точка "." в начале пути)
-    bool m_is_relative;
-};
 
 // класс для работы с элементом пути в иерархической структуре DICOM
 class PathNode
@@ -160,6 +102,11 @@ public:
      */
     inline long getItemNo() const;
 
+    /** sets item number
+     *  @return ref to object
+     */
+    inline PathNode& setItemNo(unsigned long value);
+
     /** returns tag EVR
      *  @return returns the tag EVR
      */
@@ -206,6 +153,7 @@ private:
     /// tag EVR
     DcmEVR m_evr;
 };
+
 
 inline PathNode::PathNode(Uint16 g, Uint16 e)
 : m_group_type(Type::single)
@@ -274,6 +222,12 @@ inline long PathNode::getItemNo() const
     return m_itemNo;
 }
 
+inline PathNode& PathNode::setItemNo(unsigned long value)
+{
+    m_itemNo = static_cast<long>(value);
+    return *this;
+}
+
 inline DcmEVR PathNode::getEVR() const
 {
     return m_evr;
@@ -293,6 +247,69 @@ inline bool PathNode::isSingleElement() const
 {
     return m_element_type == Type::single;
 }
+
+typedef std::vector<PathNode> PathNodes;
+
+class Path
+{
+public:
+    Path() noexcept : m_nodes{}, m_is_relative(false)
+    {
+    }
+
+    Path(std::string_view path) : m_nodes{}, m_is_relative(false)
+    {
+        OFCondition cond = parse(path, false);
+        if (cond.bad())
+            throw std::invalid_argument(cond.text());
+    }
+
+    OFCondition parse(std::string_view path, bool allow_ranges);
+
+    const PathNodes& nodes() const
+    {
+        return m_nodes;
+    }
+
+    PathNodes& nodes()
+    {
+        return m_nodes;
+    }
+
+    bool empty() const
+    {
+        return m_nodes.empty();
+    }
+
+    bool is_absolute() const
+    {
+        return !m_is_relative;
+    }
+
+    bool is_relative() const
+    {
+        return m_is_relative;
+    }
+
+protected:
+    /** Parses a DICOM path to list of nodes
+     *  Supported path format is: NODE1.NODE2.NODE3
+     *  NODE is Name[itemNo] or (gggg,eeee)[itemNo] or
+     *    (gggg-</e/o>-gggg,eeee-eeee)[itemNo]
+     *    for ex: PatientName[0], (0010-o-7fff,0000-ffff)
+     *  @param path The path to parse into different nodes
+     *  @param result [out] List containing the resulting nodes
+     *  @return none
+     */
+    static OFCondition separatePathNodes(std::string_view path, bool allow_ranges, PathNodes& result);
+
+private:
+    /// список узлов пути
+    PathNodes m_nodes;
+
+    /// путь был указан как относительный ? (точка "." в начале пути)
+    bool m_is_relative;
+};
 
 }
 }

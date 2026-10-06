@@ -145,6 +145,22 @@ private:
         NSCHECK(thrown);              \
     } while (0)
 
+// проверяет истинность выражения и отсутствие исключения
+#define CHECK_NOTHROW_COND(expr)      \
+    do                                \
+    {                                 \
+        bool cond = false;            \
+        try                           \
+        {                             \
+            cond = (expr);            \
+        }                             \
+        catch (const std::exception&) \
+        {                             \
+            cond = false;             \
+        }                             \
+        NSCHECK(cond);                \
+    } while (0)
+
 // ожидает наступления условия в течении timeout миллисекунд
 #define NSCHECK_WAIT(condition, timeout)                                                       \
     {                                                                                          \

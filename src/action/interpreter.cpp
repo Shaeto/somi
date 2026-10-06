@@ -1809,13 +1809,13 @@ public:
 
     OFCondition iterate(Context& ctx,
         somi::data::object& obj,
-        const std::function<void(somi::data::object&, const somi::dicom::PathNode&)>& func)
+        const std::function<void(const somi::dicom::Path&, somi::data::object&)>& func)
     {
         somi::dicom::Path path;
         DcmEVR evr;
         OFCondition cond = get_path(ctx, path, evr);
 
-        return obj.iterate(path, func);
+        return obj.iterate(path, 0, func);
     }
 
 protected:
