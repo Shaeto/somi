@@ -10,20 +10,8 @@ while getopts "d:" arg; do
   esac
 done
 
-if [[ $(uname) =~ "CYGWIN" ]]; then
-  echo "Running under Cygwin"
-  SOMI_CYGWIN=1
-  export SOMI_CYGWIN
-fi
-
 # check psql running status
-if su -s /bin/bash somi -c "pg_isready" >/dev/null 2>&1 ; then
-  systemctl enable postgresql.service
-  systemctl start postgresql.service
-  sleep 10
-fi
-
-if ! su -s /bin/bash somi -c "pg_isready" >/dev/null 2>&1 ; then
+if ! pg_isready >/dev/null 2>&1 ; then
   echo "PostgreSQL server is down !!!"
   exit 255
 fi
@@ -32,12 +20,7 @@ BASEDIR=$(/usr/bin/dirname $(/usr/bin/realpath $0))
 cd $BASEDIR
 SCHEMA_VER_000="0.01"
 
-# get current schema version
-if [ -z "$SOMI_CYGWIN" ]; then
-  VERSION=$(su -s /bin/sh somi -c "psql $DATABASE -A -t -c \"select value from config where name='version' limit 1\"" 2> /dev/null)
-else
-  VERSION=$(psql -U somi -d $DATABASE -A -t -c "select value from config where name='version' limit 1" 2> /dev/null)
-fi
+VERSION=$(psql $DATABASE -A -t -c "select value from config where name='version' limit 1" 2> /dev/null)
 
 if [ ! "$VERSION" ] ; then
  VERSION="000"
