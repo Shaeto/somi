@@ -7,8 +7,7 @@ CREATE TABLE somi.document (
     meta jsonb,
     content_type text NOT NULL,
     url text NOT NULL
-)
-WITH (MACS=FALSE);
+);
 
 
 CREATE SEQUENCE somi.document_id_seq
