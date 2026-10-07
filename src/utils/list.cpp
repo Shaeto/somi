@@ -259,7 +259,7 @@ bool list::Parse(std::string_view str, const char* delim, char delim2, int oneto
 
     while (tkz.nextToken())
     {
-        std::string token = tkz.getToken(), name, value;
+        std::string_view token(tkz.getToken()), name, value;
 
         int vi = static_cast<int>(token.find(delim2));
 

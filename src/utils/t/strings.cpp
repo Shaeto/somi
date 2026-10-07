@@ -34,6 +34,22 @@ NSTEST(strings_format)
     return 0;
 }
 
+NSTEST(strings_split)
+{
+    {
+        std::vector<std::string> v = somi::strutil::split("1,2,3,4,5", ",");
+        NSCHECK(v.size() == 5);
+        NSCHECK(v[0] == "1" && v[1] == "2" && v[2] == "3" && v[3] == "4" && v[4] == "5");
+    }
+
+    {
+        std::vector<std::string_view> v = somi::strutil::split_sv("1,2,3,4,5", ",");
+        NSCHECK(v.size() == 5);
+        NSCHECK(v[0] == "1" && v[1] == "2" && v[2] == "3" && v[3] == "4" && v[4] == "5");
+    }
+    return 0;
+}
+
 NSTEST(strings_join)
 {
     {

@@ -102,7 +102,7 @@ void SchedulePart::from_cron(const std::string& s)
 
         while (tkz.nextToken())
         {
-            std::string str = tkz.getToken();
+            std::string str(tkz.getToken());
 
             std::regex_match(str, sm, e);
 
@@ -212,31 +212,31 @@ ScheduleCron::ScheduleCron(const std::string& s) : Schedule(), m_expression(s)
     {
         throw std::invalid_argument("failed to parse minutes part of the schedule: " + s);
     }
-    m_schedule_minute.from_cron(tkz.getToken());
+    m_schedule_minute.from_cron(std::string(tkz.getToken()));
 
     if (!tkz.nextToken())
     {
         throw std::invalid_argument("failed to parse hours part of the schedule: " + s);
     }
-    m_schedule_hour.from_cron(tkz.getToken());
+    m_schedule_hour.from_cron(std::string(tkz.getToken()));
 
     if (!tkz.nextToken())
     {
         throw std::invalid_argument("failed to parse day of month part of the schedule: " + s);
     }
-    m_schedule_day.from_cron(tkz.getToken());
+    m_schedule_day.from_cron(std::string(tkz.getToken()));
 
     if (!tkz.nextToken())
     {
         throw std::invalid_argument("failed to parse month part of the schedule: " + s);
     }
-    m_schedule_month.from_cron(tkz.getToken());
+    m_schedule_month.from_cron(std::string(tkz.getToken()));
 
     if (!tkz.nextToken())
     {
         throw std::invalid_argument("failed to parse day of week part of the schedule: " + s);
     }
-    std::string dow = tkz.getToken();
+    std::string dow(tkz.getToken());
     if (dow == "7")
         dow = "0";
 

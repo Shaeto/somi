@@ -234,6 +234,19 @@ vector<string> split(std::string_view str, std::string_view delimiters)
     Tokenizer tokenizer(str, delimiters);
     while (tokenizer.nextToken())
     {
+        ss.emplace_back(tokenizer.getToken());
+    }
+
+    return ss;
+}
+
+vector<string_view> split_sv(std::string_view str, std::string_view delimiters)
+{
+    vector<string_view> ss;
+
+    Tokenizer tokenizer(str, delimiters);
+    while (tokenizer.nextToken())
+    {
         ss.push_back(tokenizer.getToken());
     }
 
@@ -351,7 +364,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
 
     if (m_Offset == len)
     {
-        m_Token.clear();
+        m_Token = std::string_view();
         m_Offset++;
         return m_bLastDelimiter;
     }
@@ -366,7 +379,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
             continue;
         }
 
-        if (delimiters.find_first_of(c) != string::npos)
+        if (delimiters.find_first_of(c) != string_view::npos)
         {
             m_bLastDelimiter = true;
             break;
@@ -384,7 +397,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
     return true;
 }
 
-const string& Tokenizer::getToken() const
+std::string_view Tokenizer::getToken() const
 {
     return m_Token;
 }
