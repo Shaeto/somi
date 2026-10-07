@@ -327,7 +327,7 @@ void dumpdsi_search(const somi::dsi::node* dsi, const somi::list& tags, const so
             unsigned int group, element;
             if (sscanf(name.data(), "%x:%x", &group, &element) == 2)
             {
-                const somi::dsi::tag_item* item = dsi->findTag(group << 16 | element);
+                const somi::dsi::tag_item* item = dsi->findTag((static_cast<unsigned int>(group) << 16) | element);
                 if (!item)
                     continue;
                 if (level)

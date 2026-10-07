@@ -4923,7 +4923,7 @@ OFCondition SomiStorageStudyDisk::updateObject(
         {
             if (path.nodes().size() == 1)
             {
-                Uint32 tag = (((Uint32) path.nodes().front().getGroup()) << 16) | path.nodes().front().getElement();
+                Uint32 tag = (static_cast<Uint32>(path.nodes().front().getGroup()) << 16) | path.nodes().front().getElement();
                 if (tag == 0x00080018 || tag == 0x0020000d || tag == 0x0020000e)
                     return false;
             }

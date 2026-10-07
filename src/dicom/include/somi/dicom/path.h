@@ -28,6 +28,9 @@
 #include <dcmtk/ofstd/ofcond.h>
 #include <dcmtk/dcmdata/dcvr.h>
 
+// forward declarations
+class DcmTag;
+
 namespace somi
 {
 
@@ -112,6 +115,11 @@ public:
      */
     inline DcmEVR getEVR() const;
 
+    /** returns DICOM private creator name
+     *  @return DICOM private creator name
+     */
+    inline const std::string& getPrivCreator() const;
+
     /** does the node point to a single tag?
      *  @return true if single node
      */
@@ -131,6 +139,12 @@ public:
      *  @return true if matches criteries
      */
     bool matches(Uint16 group, Uint16 element) const;
+
+    /** makes DcmTag (group, element, ...)
+     *  @param tag - out, tag
+     *  @return status, EC_Normal if successful, an error code otherwise
+     */
+    OFCondition makeTag(DcmTag& tag) const;
 
 protected:
 private:
@@ -152,6 +166,8 @@ private:
     long m_itemNo;
     /// tag EVR
     DcmEVR m_evr;
+    /// dicom private creator
+    std::string m_priv_creator;
 };
 
 
@@ -231,6 +247,11 @@ inline PathNode& PathNode::setItemNo(unsigned long value)
 inline DcmEVR PathNode::getEVR() const
 {
     return m_evr;
+}
+
+inline const std::string& PathNode::getPrivCreator() const
+{
+    return m_priv_creator;
 }
 
 inline bool PathNode::isSingleTag() const

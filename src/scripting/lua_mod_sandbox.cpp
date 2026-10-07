@@ -93,7 +93,7 @@ static std::string sandboxFilePath(lua_State* L, const std::string& filepath)
     somi::strutil::Tokenizer tkz(filepath, "/\\");
     while (tkz.nextToken())
     {
-        std::string token = tkz.getToken();
+        auto token = tkz.getToken();
 
         if (token == ".") {}
         else if (token == "..")
@@ -104,7 +104,7 @@ static std::string sandboxFilePath(lua_State* L, const std::string& filepath)
         }
         else
         {
-            r_filepath.push_back(token);
+            r_filepath.emplace_back(token);
         }
     }
 

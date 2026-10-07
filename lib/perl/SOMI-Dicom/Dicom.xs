@@ -1182,7 +1182,7 @@ CODE:
         unsigned int g = SvIV(ST(1));
         unsigned int e = SvIV(ST(2));
 
-	dcm_path.nodes().emplace_back((g & 0xffff) << 16 | (e & 0xffff), -1);
+	dcm_path.nodes().emplace_back((static_cast<unsigned int>(g & 0xffff) << 16) | (e & 0xffff), -1);
 
 	const char *s = (const char *)SvPV_nolen(ST(3));
         if (s) value = s;

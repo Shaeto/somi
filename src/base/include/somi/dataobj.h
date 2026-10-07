@@ -106,24 +106,32 @@ public:
 #endif
     object(const object& that) noexcept;
     object(object&& that) noexcept;
-    object(const DcmDataset& data) noexcept : object(new DcmDataset(data), NULL, NULL, true){};
+    object(const DcmDataset& data) noexcept : object(new DcmDataset(data), NULL, NULL, true) {};
 
     object& operator=(const object& that);
 
     virtual ~object();
 
-    // обход всех конечных узлов пути
+    // обход всех конечных узлов пути с целью чтения
     // @param path    - шаблон полного пути до конечного элемента
     // @param cur_pos - текущее положение курсора корня пути
-    OFCondition iterate(somi::dicom::Path& path,
-        size_t cur_pos,
-        const std::function<void(const somi::dicom::Path& path, object& dataset)>& func);
+    // @param create  - флаг разрешающий создавать цепочку при её отсутствии
+    // @param func    - функтор принимающий набор данных и полный путь до элемента
+    OFCondition iterate_ro(somi::dicom::Path& path, size_t cur_pos, const std::function<void(const somi::dicom::Path& path, const object& dataset)>& func) const;
+
+    // обход всех конечных узлов пути с целью модификации
+    // @param path    - шаблон полного пути до конечного элемента
+    // @param cur_pos - текущее положение курсора корня пути
+    // @param create  - флаг разрешающий создавать цепочку при её отсутствии
+    // @param func    - функтор принимающий набор данных и полный путь до элемента
+    OFCondition iterate_rw(somi::dicom::Path& path, size_t cur_pos, const std::function<void(const somi::dicom::Path& path, object& dataset)>& func);
 
     bool checkExists(const somi::dicom::Path& path) const;
-    bool checkExists(const DcmTag& tag) const;
+    bool checkExists(const somi::dicom::PathNode& node) const;
 
     unsigned long getNumElements() const;
     unsigned long getNumElements(const somi::dicom::Path& path) const;
+    unsigned long getNumElements(const somi::dicom::PathNode& node) const;
     unsigned long getNumElements(std::string_view path) const
     {
         return getNumElements(somi::dicom::Path(path));

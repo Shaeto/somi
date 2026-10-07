@@ -950,7 +950,7 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
 
         /** Find Element with this XTag in Identifier list
          */
-        const somi::dsi::tag_item* reqItem = findRequestList.findTag(XTag.getGroup() << 16 | XTag.getElement());
+        const somi::dsi::tag_item* reqItem = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
 
         /** Element not found
          */
@@ -1142,7 +1142,7 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
 
         /** Find Element with this XTag in Identifier list
          */
-        const somi::dsi::tag_item* reqItem = findRequestList.findTag(XTag.getGroup() << 16 | XTag.getElement());
+        const somi::dsi::tag_item* reqItem = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
 
         /** Element not found
          */
@@ -1884,7 +1884,7 @@ OFCondition SomiDcmDb::nextFindResponse(DcmDataset** findResponseIdentifiers, Dc
         const char* queryLevelString = "";
 
         // std::string studyUID = r->findString(0x0020000d);
-        unsigned int dfnm_tag = DCM_SomiFindNumMatched.getGroup() << 16 | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {
@@ -2239,7 +2239,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
                 case MATCHING_KEY:
                 {
                     // add subelement
-                    unsigned int name = (unsigned int) ((elementKey.getGroup() << 16) | elementKey.getElement());
+                    unsigned int name = (static_cast<unsigned int>(elementKey.getGroup()) << 16) | elementKey.getElement();
                     somi::dsi::node* dsi = req.addSubItem(name, false);
                     if (dsi && dsi->create())
                     {
@@ -2725,7 +2725,7 @@ OFCondition SomiDcmDb::nextWorklistResponse(DcmDataset** findResponseIdentifiers
     *findResponseIdentifiers = new DcmDataset;
     if (*findResponseIdentifiers != NULL)
     {
-        unsigned int dfnm_tag = DCM_SomiFindNumMatched.getGroup() << 16 | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {
@@ -2979,7 +2979,7 @@ OFCondition SomiDcmDb::nextUPSWorklistResponse(DcmDataset** findResponseIdentifi
     *findResponseIdentifiers = new DcmDataset;
     if (*findResponseIdentifiers != NULL)
     {
-        unsigned int dfnm_tag = DCM_SomiFindNumMatched.getGroup() << 16 | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {

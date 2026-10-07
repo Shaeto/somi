@@ -723,7 +723,7 @@ CODE:
             DcmTag tag;
 
             if (DcmTag::findTagFromName(name, tag).good()) {
-              el = THIS->obj()->findTag(tag.getGTag() << 16 | tag.getETag());
+              el = THIS->obj()->findTag((static_cast<unsigned int>(tag.getGTag()) << 16) | tag.getETag());
             }
           }
         }
@@ -792,7 +792,7 @@ CODE:
           DcmTag tag;
 
           if (DcmTag::findTagFromName(name, tag).good()) {
-            flag = THIS->obj()->remove(tag.getGTag() << 16 | tag.getETag());
+            flag = THIS->obj()->remove((static_cast<unsigned int>(tag.getGTag()) << 16) | tag.getETag());
           }
         }
       }
@@ -805,7 +805,7 @@ CODE:
 
         DcmTag tag(g, e);
 
-        flag = THIS->obj()->remove(tag.getGTag() << 16 | tag.getETag());
+        flag = THIS->obj()->remove((static_cast<unsigned int>(tag.getGTag()) << 16) | tag.getETag());
       }
       break;
     }

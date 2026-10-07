@@ -1815,7 +1815,7 @@ public:
         DcmEVR evr;
         OFCondition cond = get_path(ctx, path, evr);
 
-        return obj.iterate(path, 0, func);
+        return obj.iterate_rw(path, 0, func);
     }
 
 protected:

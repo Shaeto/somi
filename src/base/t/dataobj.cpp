@@ -659,10 +659,15 @@ NSTEST(ObjectDsiIterate)
     CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[1].ReferencedSOPInstanceUID", "1.2.2.1").good());
     CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[2].ReferencedSOPClassUID", "1.2.3").good());
     CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[2].ReferencedSOPInstanceUID", "1.2.3.1").good());
+    CHECK_NOTHROW_COND(obj.setElement("ReferencedImageSequence[2].ReferencedFileID", "FILE-123").good());
 
     NSDIAG(obj.toString());
     NSCHECK(obj.getNumElements() == 1);
+    NSCHECK(obj.getNumElements("ReferencedImageSequence") == 3);
+    NSCHECK(obj.getNumElements("ReferencedImageSequence[*]") == 3);
     NSCHECK(obj.getNumElements("ReferencedImageSequence[0]") == 2);
+    NSCHECK(obj.getNumElements("ReferencedImageSequence[1]") == 2);
+    NSCHECK(obj.getNumElements("ReferencedImageSequence[2]") == 3);
 
     return 0;
 }
