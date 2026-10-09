@@ -59,21 +59,21 @@ public:
      *  @param g group
      *  @param e element
      */
-    inline PathNode(Uint16 g, Uint16 e);
+    inline PathNode(Uint16 g, Uint16 e) noexcept;
 
     /** constructor
      *  @param g group
      *  @param e element
      *  @param evr tag VR
      */
-    inline PathNode(Uint16 g, Uint16 e, DcmEVR evr);
+    inline PathNode(Uint16 g, Uint16 e, DcmEVR evr) noexcept;
 
     /** constructor
      *  @param g group
      *  @param e element
      *  @param itemNo intem number
      */
-    inline PathNode(Uint16 g, Uint16 e, long itemNo);
+    inline PathNode(Uint16 g, Uint16 e, long itemNo) noexcept;
 
     /** constructor
      *  @param g group
@@ -81,7 +81,7 @@ public:
      *  @param evr tag VR
      *  @param itemNo intem number
      */
-    inline PathNode(Uint16 g, Uint16 e, DcmEVR evr, long itemNo);
+    inline PathNode(Uint16 g, Uint16 e, DcmEVR evr, long itemNo) noexcept;
 
     /** constructor
      *  @param name   string representation of the node
@@ -89,6 +89,11 @@ public:
      *  @throws std::invalid_argument if the name is invalid DICOM node
      */
     PathNode(std::string_view node, bool allow_ranges);
+
+    /** constructor
+     *  @param tag   reference to DcmTag class
+     */
+    PathNode(const DcmTag& tag) noexcept;
 
     /** returns group number
      *  @return returns the group number of the tag key
@@ -118,7 +123,7 @@ public:
     /** returns DICOM private creator name
      *  @return DICOM private creator name
      */
-    inline const std::string& getPrivCreator() const;
+    const std::string& getPrivCreator() const;
 
     /** does the node point to a single tag?
      *  @return true if single node
@@ -171,7 +176,7 @@ private:
 };
 
 
-inline PathNode::PathNode(Uint16 g, Uint16 e)
+inline PathNode::PathNode(Uint16 g, Uint16 e) noexcept
 : m_group_type(Type::single)
 , m_group_range(Range::every)
 , m_group(g)
@@ -184,7 +189,7 @@ inline PathNode::PathNode(Uint16 g, Uint16 e)
 {
 }
 
-inline PathNode::PathNode(Uint16 g, Uint16 e, DcmEVR evr)
+inline PathNode::PathNode(Uint16 g, Uint16 e, DcmEVR evr) noexcept
 : m_group_type(Type::single)
 , m_group_range(Range::every)
 , m_group(g)
@@ -197,7 +202,7 @@ inline PathNode::PathNode(Uint16 g, Uint16 e, DcmEVR evr)
 {
 }
 
-inline PathNode::PathNode(Uint16 g, Uint16 e, long itemNo)
+inline PathNode::PathNode(Uint16 g, Uint16 e, long itemNo) noexcept
 : m_group_type(Type::single)
 , m_group_range(Range::every)
 , m_group(g)
@@ -210,7 +215,7 @@ inline PathNode::PathNode(Uint16 g, Uint16 e, long itemNo)
 {
 }
 
-inline PathNode::PathNode(Uint16 g, Uint16 e, DcmEVR evr, long itemNo)
+inline PathNode::PathNode(Uint16 g, Uint16 e, DcmEVR evr, long itemNo) noexcept
 : m_group_type(Type::single)
 , m_group_range(Range::every)
 , m_group(g)
@@ -247,11 +252,6 @@ inline PathNode& PathNode::setItemNo(unsigned long value)
 inline DcmEVR PathNode::getEVR() const
 {
     return m_evr;
-}
-
-inline const std::string& PathNode::getPrivCreator() const
-{
-    return m_priv_creator;
 }
 
 inline bool PathNode::isSingleTag() const

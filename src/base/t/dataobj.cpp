@@ -95,7 +95,7 @@ NSTEST(ObjectCreate)
     // создание по const-ссылке на DcmDataset (глубокое копирование)
     {
         somi::data::object src(new DcmDataset(), nullptr, nullptr, true);
-        src.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
+        src.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
         somi::data::object obj(*src.getDset());
         NSCHECK(obj.getDset() != nullptr);
         NSCHECK(obj.getDset() != src.getDset());
@@ -125,7 +125,7 @@ NSTEST(ObjectItem)
         NSCHECK(obj.getDff() == nullptr);
         NSCHECK(obj.getMeta() == nullptr);
 
-        NSCHECK(obj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez").good());
+        NSCHECK(obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez").good());
         NSCHECK(obj.checkExists(DcmTag(0x0010, 0x0010)));
         NSCHECK(obj.getElementAsString(DCM_PatientName) == "Bender^Bending^Rodriguez");
         std::string s;
@@ -145,7 +145,7 @@ NSTEST(ObjectItem)
         DcmItem* item = new DcmItem();
         {
             somi::data::object obj(item, false);
-            obj.setElement(DCM_PatientID, 0, "ID1");
+            obj.setElement(DCM_PatientID, "ID1");
             NSCHECK(obj.getElementAsString(DCM_PatientID) == "ID1");
         }
         NSCHECK(item->tagExists(DcmTag(0x0010, 0x0020)));
@@ -160,7 +160,7 @@ NSTEST(ObjectSetGetElement)
     somi::data::object obj(new DcmDataset(), nullptr, nullptr, true);
 
     // установка по DcmTag и чтение по DcmTag (позиция по умолчанию -1 = всё значение)
-    NSCHECK(obj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez").good());
+    NSCHECK(obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez").good());
     NSCHECK(obj.getElementAsString(DCM_PatientName) == "Bender^Bending^Rodriguez");
     {
         std::string s;
@@ -183,7 +183,7 @@ NSTEST(ObjectSetGetElement)
     NSCHECK(date == "19800101");
 
     // перезапись существующего элемента
-    NSCHECK(obj.setElement(DCM_PatientName, 0, "Smith^Jane").good());
+    NSCHECK(obj.setElement(DCM_PatientName, "Smith^Jane").good());
     NSCHECK(obj.getElementAsString(DCM_PatientName) == "Smith^Jane");
 
     // отсутствующий тег -> ошибка
@@ -194,7 +194,7 @@ NSTEST(ObjectSetGetElement)
     }
 
     // чтение конкретной позиции многозначного элемента
-    NSCHECK(obj.setElement(DCM_ImageType, 0, "ORIGINAL\\SECONDARY").good());
+    NSCHECK(obj.setElement(DCM_ImageType, "ORIGINAL\\SECONDARY").good());
     std::string one;
     NSCHECK(obj.getElementAsString(one, DCM_ImageType, 0).good());
     NSCHECK(one == "ORIGINAL");
@@ -213,11 +213,11 @@ NSTEST(ObjectMatchResult)
 {
     somi::data::object obj(new DcmDataset(), nullptr, nullptr, true);
 
-    obj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
-    obj.setElement(DCM_Rows, 0, "512");          // US - целочисленный
+    obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
+    obj.setElement(DCM_Rows, "512");               // US - целочисленный
     obj.setElement("(5555,0011)", "1.5", EVR_FD);  // вещественный
     obj.setElement("(5555,0012)", "42", EVR_UL);   // целочисленный
-    obj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
+    obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
 
     std::string strRes;
     long int intRes = 0;
@@ -257,7 +257,7 @@ NSTEST(ObjectMatchResult)
     // пустой элемент -> morEmpty
     {
         somi::data::object empty(new DcmDataset(), nullptr, nullptr, true);
-        NSCHECK(empty.setElement(DCM_PatientName, 0, "").good());
+        NSCHECK(empty.setElement(DCM_PatientName, "").good());
         strRes.clear();
         NSCHECK(empty.getElement(DCM_PatientName, 0, strRes, intRes, dblRes) == somi::data::object::morEmpty);
     }
@@ -361,9 +361,9 @@ NSTEST(ObjectSequence)
 NSTEST(ObjectRemove)
 {
     somi::data::object obj(new DcmDataset(), nullptr, nullptr, true);
-    obj.setElement(DCM_PatientName, 0, "Bender");
-    obj.setElement(DCM_PatientID, 0, "ID1");
-    obj.setElement(DCM_AccessionNumber, 0, "ACC1");
+    obj.setElement(DCM_PatientName, "Bender");
+    obj.setElement(DCM_PatientID, "ID1");
+    obj.setElement(DCM_AccessionNumber, "ACC1");
 
     NSCHECK(obj.getNumElements(somi::dicom::Path()) == 3);
 
@@ -402,9 +402,9 @@ NSTEST(ObjectRemove)
 NSTEST(ObjectUids)
 {
     somi::data::object obj(new DcmDataset(), nullptr, nullptr, true);
-    obj.setElement(DCM_SOPInstanceUID, 0, "1.2.3.4.5.6.7");
-    obj.setElement(DCM_SeriesInstanceUID, 0, "1.2.3.4.5.6.8");
-    obj.setElement(DCM_StudyInstanceUID, 0, "1.2.3.4.5.6.9");
+    obj.setElement(DCM_SOPInstanceUID, "1.2.3.4.5.6.7");
+    obj.setElement(DCM_SeriesInstanceUID, "1.2.3.4.5.6.8");
+    obj.setElement(DCM_StudyInstanceUID, "1.2.3.4.5.6.9");
 
     NSCHECK(obj.getInstanceUid() == "1.2.3.4.5.6.7");
     NSCHECK(obj.getSeriesInstanceUid() == "1.2.3.4.5.6.8");
@@ -461,8 +461,8 @@ NSTEST(ObjectBinary)
 NSTEST(ObjectSerialize)
 {
     somi::data::object obj(new DcmDataset(), nullptr, nullptr, true);
-    obj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
-    obj.setElement(DCM_PatientID, 0, "ID42");
+    obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
+    obj.setElement(DCM_PatientID, "ID42");
 
     // текстовое представление
     std::string ts = obj.toString();
@@ -512,7 +512,7 @@ NSTEST(ObjectMetaInfo)
     NSCHECK(ts == "1.2.840.10008.1.2.1");
 
     // элементы набора данных продолжают работать
-    NSCHECK(obj.setElement(DCM_PatientName, 0, "Bender").good());
+    NSCHECK(obj.setElement(DCM_PatientName, "Bender").good());
     NSCHECK(obj.getElementAsString(DCM_PatientName, 0) == "Bender");
 
     return 0;
@@ -523,13 +523,13 @@ NSTEST(ObjectCopyMove)
     // глубокое копирование при копирующем конструкторе
     {
         somi::data::object src(new DcmDataset(), nullptr, nullptr, true);
-        src.setElement(DCM_PatientName, 0, "Bender");
+        src.setElement(DCM_PatientName, "Bender");
 
         somi::data::object copy(src);
         NSCHECK(copy.getDset() != nullptr);
         NSCHECK(copy.getDset() != src.getDset());
 
-        copy.setElement(DCM_PatientName, 0, "Changed");
+        copy.setElement(DCM_PatientName, "Changed");
         NSCHECK(copy.getElementAsString(DCM_PatientName, 0) == "Changed");
         NSCHECK(src.getElementAsString(DCM_PatientName, 0) == "Bender");
     }
@@ -537,7 +537,7 @@ NSTEST(ObjectCopyMove)
     // перемещение передаёт владение
     {
         somi::data::object copy(new DcmDataset(), nullptr, nullptr, true);
-        copy.setElement(DCM_PatientName, 0, "Bender");
+        copy.setElement(DCM_PatientName, "Bender");
 
         // cppcheck-suppress accessMoved
         somi::data::object moved(std::move(copy));
@@ -551,7 +551,7 @@ NSTEST(ObjectCopyMove)
     // оператор присваивания - глубокая копия
     {
         somi::data::object src(new DcmDataset(), nullptr, nullptr, true);
-        src.setElement(DCM_PatientName, 0, "Bender");
+        src.setElement(DCM_PatientName, "Bender");
 
         somi::data::object assigned;
         assigned = src;
@@ -565,7 +565,7 @@ NSTEST(ObjectCopyMove)
 NSTEST(ObjectAttach)
 {
     somi::data::object src(new DcmDataset(), nullptr, nullptr, true);
-    src.setElement(DCM_PatientName, 0, "Bender");
+    src.setElement(DCM_PatientName, "Bender");
 
     somi::data::object dst;
     somi::data::object* ret = dst.attach(src);
@@ -576,7 +576,7 @@ NSTEST(ObjectAttach)
     NSCHECK(dst.getElementAsString(DCM_PatientName, 0) == "Bender");
 
     // изменение через прикреплённый объект видно в источнике
-    dst.setElement(DCM_PatientName, 0, "Changed");
+    dst.setElement(DCM_PatientName, "Changed");
     NSCHECK(src.getElementAsString(DCM_PatientName, 0) == "Changed");
 
     return 0;
@@ -635,7 +635,7 @@ NSTEST(ObjectDsi)
 
     // getDSI(true) из DcmDataset-объекта
     somi::data::object dobj(new DcmDataset(), nullptr, nullptr, true);
-    dobj.setElement(DCM_PatientName, 0, "Bender");
+    dobj.setElement(DCM_PatientName, "Bender");
     somi::dsi::node* d2 = dobj.getDSI(true);
     NSCHECK(d2 != nullptr);
     NSCHECK(d2->findString(0x00100010) == "Bender");

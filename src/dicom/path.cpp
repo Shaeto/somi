@@ -102,6 +102,19 @@ OFCondition Path::separatePathNodes(std::string_view path, bool allow_ranges, Pa
     return EC_Normal;
 }
 
+PathNode::PathNode(const DcmTag& tag) noexcept
+: m_group_type(Type::single)
+, m_group_range(Range::every)
+, m_group(tag.getGroup())
+, m_group2(0)
+, m_element_type(Type::single)
+, m_element(tag.getElement())
+, m_element2(0)
+, m_itemNo(-1)
+, m_evr(tag.getEVR())
+{
+}
+
 PathNode::PathNode(std::string_view node, bool allow_ranges)
 {
     if (node.empty())
@@ -144,6 +157,7 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
                     throw std::invalid_argument(std::string("invalid DICOM path node '").append(node) + "': " + cond.text());
                 m_group = tag.getGroup();
                 m_element = tag.getElement();
+                m_priv_creator = tag.getPrivateCreator();
                 m_evr = tag.getEVR();
                 parse_done = true;
             }
@@ -260,10 +274,9 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
         }
 
         m_priv_creator = creator_sv;
-        if (m_group_type == Type::single && m_element_type == Type::single)
+        if (m_evr == EVR_UNKNOWN && m_group_type == Type::single && m_element_type == Type::single)
         {
-            DcmTag tag(m_group, m_element, m_priv_creator);
-            tag.lookupVRinDictionary();
+            DcmTag tag(m_group, m_element, getPrivCreator());
             m_evr = tag.getEVR();
         }
 
@@ -294,7 +307,7 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
                         throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
                 }
 
-                tag = DcmTag(tag_group_, tag_element_);
+                tag = DcmTag(tag_group_, tag_element_, getPrivCreator());
             }
             else
             {
@@ -305,6 +318,7 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
 
             m_group = tag.getGroup();
             m_element = tag.getElement();
+            m_priv_creator = tag.getPrivateCreator();
             m_evr = tag.getEVR();
 
             pos = std::string_view::npos;
@@ -330,7 +344,7 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
                         throw std::invalid_argument(std::string("invalid DICOM path node '").append(node));
                 }
 
-                tag = DcmTag(tag_group_, tag_element_);
+                tag = DcmTag(tag_group_, tag_element_, getPrivCreator());
             }
             else
             {
@@ -340,6 +354,7 @@ PathNode::PathNode(std::string_view node, bool allow_ranges)
             }
             m_group = tag.getGroup();
             m_element = tag.getElement();
+            m_priv_creator = tag.getPrivateCreator();
             m_evr = tag.getEVR();
 
             pos = pos2;
@@ -418,14 +433,29 @@ bool PathNode::matches(Uint16 group, Uint16 element) const
     return true;
 }
 
+
+const std::string& PathNode::getPrivCreator() const
+{
+    if (!m_priv_creator.empty())
+        return m_priv_creator;
+
+    static std::string somi_priv_creator = "NS SOMI";
+
+    if (isSingleGroup() && getGroup() == 0x7D73)
+        return somi_priv_creator;
+
+    return m_priv_creator;
+}
+
 OFCondition PathNode::makeTag(DcmTag& tag) const
 {
     if (!isSingleTag())
         return EC_IllegalCall;
 
-    if (!m_priv_creator.empty())
+    const std::string& priv_creator = getPrivCreator();
+    if (!priv_creator.empty())
     {
-        tag = DcmTag(m_group, m_element, m_priv_creator);
+        tag = DcmTag(m_group, m_element, priv_creator);
         if (m_evr != EVR_UNKNOWN)
             tag.setVR(m_evr);
     }

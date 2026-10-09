@@ -176,15 +176,15 @@ public:
     bool create(unsigned int tag_buf_size = 2048, unsigned int str_buf_size = 2048, unsigned int val_buf_size = 2048);
 
 #ifndef _DSI_NO_DCMTK_
-    virtual OFCondition createFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter = nullptr);
-    virtual OFCondition updateFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter = nullptr);
-    virtual OFCondition addFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter = nullptr);
-    virtual OFCondition createFromSeq(DcmSequenceOfItems* seq, std::function<bool(const DcmTag&)> filter = nullptr);
+    virtual OFCondition createFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter = nullptr);
+    virtual OFCondition updateFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter = nullptr);
+    virtual OFCondition addFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter = nullptr);
+    virtual OFCondition createFromSeq(DcmSequenceOfItems* seq, const std::function<bool(const DcmTag&)>& filter = nullptr);
     virtual OFCondition createFromDicom(const std::string& fileName,
         const E_FileReadMode readMode = ERM_autoDetect,
         const E_TransferSyntax xfer = EXS_Unknown,
         bool addMeta = false,
-        std::function<bool(const DcmTag&)> filter = nullptr);
+        const std::function<bool(const DcmTag&)>& filter = nullptr);
 #endif
 
     virtual OFCondition write(const std::string& fileName, bool write_header = true, bool lock_file = false) const;
@@ -245,10 +245,14 @@ public:
         unsigned int val_buf_size = 2048);
 
 #ifndef _DSI_NO_DCMTK_
-    OFCondition addDcmElement(DcmElement& elem, std::function<bool(const DcmTag&)> filter = nullptr);
+    OFCondition addDcmElement(DcmElement& elem, const std::function<bool(const DcmTag&)>& filter = nullptr);
 #endif
 
+    // remove by name
     bool remove(unsigned int name);
+    // remove by index
+    bool remove_tag(unsigned int pos);
+    // remove by name
     bool remove(std::string_view name);
 
     bool move(unsigned int src_name, unsigned int dst_name);
@@ -440,8 +444,8 @@ public:
     OFCondition copyToDcmFile(DcmFileFormat* dfile) const;
 #endif
 
-    void dump(std::function<void(std::string_view)> logger, unsigned int level = 0) const;
-    void dump(std::string& buffer, std::function<void(std::string_view)> logger, unsigned int level = 0) const;
+    void dump(const std::function<void(std::string_view)>& logger, unsigned int level = 0) const;
+    void dump(std::string& buffer, const std::function<void(std::string_view)>& logger, unsigned int level = 0) const;
 
     std::string toString(unsigned int level = 0) const;
 

@@ -608,7 +608,7 @@ bool node::create(unsigned int tag_buf_size, unsigned int str_buf_size, unsigned
 
 #ifndef _DSI_NO_DCMTK_
 
-OFCondition node::createFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter)
+OFCondition node::createFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
     if (!create())
         return EC_InternalError;
@@ -630,7 +630,7 @@ OFCondition node::createFromDataset(DcmItem* object, std::function<bool(const Dc
     return EC_Normal;
 }
 
-OFCondition node::updateFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter)
+OFCondition node::updateFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
@@ -659,7 +659,7 @@ OFCondition node::updateFromDataset(DcmItem* object, std::function<bool(const Dc
     return EC_Normal;
 }
 
-OFCondition node::addFromDataset(DcmItem* object, std::function<bool(const DcmTag&)> filter)
+OFCondition node::addFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
     if (m_is_attached)
         return EC_InternalError;
@@ -684,7 +684,7 @@ OFCondition node::addFromDataset(DcmItem* object, std::function<bool(const DcmTa
     return EC_Normal;
 }
 
-OFCondition node::createFromSeq(DcmSequenceOfItems* seq, std::function<bool(const DcmTag&)> filter)
+OFCondition node::createFromSeq(DcmSequenceOfItems* seq, const std::function<bool(const DcmTag&)>& filter)
 {
     if (!create())
         return EC_MemoryExhausted;
@@ -723,7 +723,7 @@ OFCondition node::createFromDicom(const std::string& fileName,
     const E_FileReadMode readMode,
     const E_TransferSyntax xfer,
     bool addMeta,
-    std::function<bool(const DcmTag&)> filter)
+    const std::function<bool(const DcmTag&)>& filter)
 {
     DcmFileFormat dfile;
 
@@ -2282,7 +2282,7 @@ bool node::want_add_str()
 }
 
 #ifndef _DSI_NO_DCMTK_
-OFCondition node::addDcmElement(DcmElement& elem, std::function<bool(const DcmTag&)> filter)
+OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const DcmTag&)>& filter)
 {
     char* c;
 
@@ -2737,6 +2737,33 @@ bool node::remove(unsigned int name)
     int pos = fast_find(name);
 
     if (pos < 0)
+        return false;
+
+    if ((m_tags[pos].flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM)
+    {
+        if (m_tags[pos].subitem)
+        {
+            //			somiVLOG_DEBUG("REMOVE SUBOBJ %08x", m_tags[pos].subitem);
+            delete m_tags[pos].subitem;
+        }
+    }
+
+    for (unsigned int i = static_cast<unsigned int>(pos) + 1; i < m_num_tags; i++)
+    {
+        m_tags[i - 1] = m_tags[i];
+    }
+    m_num_tags--;
+
+    return true;
+}
+
+bool node::remove_tag(unsigned int pos)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return false;
+
+    if (pos >= m_num_tags)
         return false;
 
     if ((m_tags[pos].flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM)
@@ -4245,7 +4272,7 @@ std::string node::toJSONint(
 }
 #endif
 
-void node::dump(std::function<void(std::string_view)> logger, unsigned int level) const
+void node::dump(const std::function<void(std::string_view)>& logger, unsigned int level) const
 {
     std::string buffer;
 
@@ -4255,7 +4282,7 @@ void node::dump(std::function<void(std::string_view)> logger, unsigned int level
     dump(buffer, logger, level);
 }
 
-void node::dump(std::string& buffer, std::function<void(std::string_view)> logger, unsigned int level) const
+void node::dump(std::string& buffer, const std::function<void(std::string_view)>& logger, unsigned int level) const
 {
     std::string indentStr;
 
