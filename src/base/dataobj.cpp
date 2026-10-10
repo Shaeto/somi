@@ -81,7 +81,7 @@ object::object() noexcept
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(true)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
 }
 
@@ -95,7 +95,7 @@ object::object(DcmFileFormat* dff, const char* storageName, bool free_at_exit) n
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(free_at_exit)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
     if (storageName)
         m_storageName = storageName;
@@ -111,7 +111,7 @@ object::object(DcmDataset* dset, DcmMetaInfo* dmeta, const char* storageName, bo
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(free_at_exit)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
     if (storageName)
         m_storageName = storageName;
@@ -127,7 +127,7 @@ object::object(DcmItem* item, bool free_at_exit) noexcept
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(free_at_exit)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
 }
 
@@ -142,7 +142,7 @@ object::object(somi::dsi::node* dsi, const char* storageName, bool free_at_exit)
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(free_at_exit)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
     if (storageName)
         m_storageName = storageName;
@@ -159,7 +159,7 @@ object::object(const object& that) noexcept
 #endif
 , m_rejected(0)
 , m_freeDataAtExit(true)
-, m_checkPrivateReservations(true)
+, m_checkPrivateReservations(false)
 {
     *this = that;
 }
@@ -412,6 +412,7 @@ OFCondition object::iterate_rw(
 
         // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
         unsigned int num_items = index->get_num_tags();
+        bool next_step_last = (cur_pos + 1) == (path_size - 1);
         if (num_items > 0)
         {
             for (unsigned int i = num_items; i != 0; --i)
@@ -420,10 +421,22 @@ OFCondition object::iterate_rw(
                 if (!sub_item)
                     return EC_IllegalCall;
                 cur_node.setItemNo(i - 1);
-                // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
-                OFCondition cond = somi::data::object(sub_item, nullptr, false).iterate_rw(path, cur_pos + 1, func);
-                if (cond.bad())
-                    return cond;
+                // создаём экземпляр посредника к данным связанного с элементом
+                somi::data::object loop_node(sub_item, nullptr, false);
+                if (next_step_last)
+                {
+                    // будет последний элемент пути
+                    if (!func(path, loop_node))
+                        // функтор прервал итерацию
+                        return EC_Normal;
+                }
+                else
+                {
+                    // уходим на следующий уровень итерации пути
+                    OFCondition cond = loop_node.iterate_rw(path, cur_pos + 1, func);
+                    if (cond.bad())
+                        return cond;
+                }
             }
         }
         return EC_Normal;
@@ -438,6 +451,8 @@ OFCondition object::iterate_rw(
     DcmTag tag(cur_node.getGroup(), cur_node.getElement(), cur_node.getPrivCreator());
 
     OFCondition cond = dataSet->findAndGetElement(tag, element);
+    if (!element)
+        return EC_MemoryExhausted;
 
     // узла нет
     if (cond.bad())
@@ -453,7 +468,6 @@ OFCondition object::iterate_rw(
             return cond;
         }
     }
-
     if (element->ident() != EVR_SQ)
     {
         // путь прервался, в дереве данных расположена не последовательность
@@ -494,6 +508,7 @@ OFCondition object::iterate_rw(
 
     // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
     unsigned long num_items = seq->card();
+    bool next_step_last = (cur_pos + 1) == (path_size - 1);
     for (unsigned long i = num_items; i != 0; --i)
     {
         DcmItem* sub_item = seq->getItem(i - 1);
@@ -504,10 +519,22 @@ OFCondition object::iterate_rw(
         if (sub_item->ident() != EVR_SQ)
             return EC_Normal;
         cur_node.setItemNo(i - 1);
-        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
-        cond = somi::data::object(sub_item, false).iterate_rw(path, cur_pos + 1, func);
-        if (cond.bad())
-            return cond;
+        // создаём экземпляр посредника к данным связанного с элементом
+        somi::data::object loop_node(sub_item, false);
+        if (next_step_last)
+        {
+            // будет последний элемент пути
+            if (!func(path, loop_node))
+                // функтор прервал итерацию
+                return EC_Normal;
+        }
+        else
+        {
+            // уходим на следующий уровень итерации пути
+            cond = loop_node.iterate_rw(path, cur_pos + 1, func);
+            if (cond.bad())
+                return cond;
+        }
     }
     return EC_Normal;
 }
@@ -565,22 +592,35 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
             // если элемента нет - не проблема
             if (!sub_item)
                 return EC_Normal;
-            // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+            // создаём экземпляр посредника к данным связанного с элементом и уходим на следующий уровень итерации пути
             return somi::data::object(sub_item, nullptr, false).iterate_ro(path, cur_pos + 1, func);
         }
 
         // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
         unsigned int num_items = index->get_num_tags();
+        bool next_step_last = (cur_pos + 1) == (path_size - 1);
         for (unsigned int i = 0; i < num_items; ++i)
         {
             somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(i));
             if (!sub_item)
                 return EC_IllegalCall;
             cur_node.setItemNo(i);
-            // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
-            OFCondition cond = somi::data::object(sub_item, nullptr, false).iterate_ro(path, cur_pos + 1, func);
-            if (cond.bad())
-                return cond;
+            // создаём экземпляр посредника к данным связанного с элементом
+            somi::data::object loop_node(sub_item, nullptr, false);
+            if (next_step_last)
+            {
+                // будет последний элемент пути
+                if (!func(path, loop_node))
+                    // функтор прервал итерацию
+                    return EC_Normal;
+            }
+            else
+            {
+                // уходим на следующий уровень итерации пути
+                OFCondition cond = loop_node.iterate_ro(path, cur_pos + 1, func);
+                if (cond.bad())
+                    return cond;
+            }
         }
         return EC_Normal;
     }
@@ -596,7 +636,7 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
     OFCondition cond = dataSet->findAndGetElement(tag, element);
 
     // узла нет
-    if (cond.bad())
+    if (cond.bad() || !element)
     {
         return EC_Normal;
     }
@@ -620,16 +660,13 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
         {
             return EC_Normal;
         }
-        // если не набор данных, выходим
-        if (sub_item->ident() != EVR_item)
-            return EC_Normal;
-
         // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
         return somi::data::object(sub_item, false).iterate_ro(path, cur_pos + 1, func);
     }
 
     // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
     unsigned long num_items = seq->card();
+    bool next_step_last = (cur_pos + 1) == (path_size - 1);
     for (unsigned long i = 0; i < num_items; ++i)
     {
         DcmItem* sub_item = seq->getItem(i);
@@ -640,10 +677,23 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
         if (sub_item->ident() != EVR_SQ)
             return EC_Normal;
         cur_node.setItemNo(i);
-        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
-        cond = somi::data::object(sub_item, false).iterate_ro(path, cur_pos + 1, func);
-        if (cond.bad())
-            return cond;
+
+        // создаём экземпляр посредника к данным связанного с элементом
+        somi::data::object loop_node(sub_item, false);
+        if (next_step_last)
+        {
+            // будет последний элемент пути
+            if (!func(path, loop_node))
+                // функтор прервал итерацию
+                return EC_Normal;
+        }
+        else
+        {
+            // уходим на следующий уровень итерации пути
+            cond = loop_node.iterate_ro(path, cur_pos + 1, func);
+            if (cond.bad())
+                return cond;
+        }
     }
     return EC_Normal;
 }
@@ -670,6 +720,11 @@ bool object::checkExists(const somi::dicom::Path& path) const
             return false;
         });
     return r;
+}
+
+bool object::checkExists(const DcmTag& tag) const
+{
+    return checkExists(somi::dicom::PathNode(tag));
 }
 
 bool object::checkExists(const somi::dicom::PathNode& node) const
@@ -1403,31 +1458,33 @@ object::match_result object::getDsiNamedElement(
 }
 #endif
 
-OFCondition object::setElement(const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr)
+OFCondition object::setElement(
+    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, const bool* checkPrivateReservations)
 {
     if (path.nodes().empty())
         return EC_IllegalParameter;
 
     if (path.nodes().size() == 1)
-        return setElement(path.nodes().front(), strRes, evr);
+        return setElement(path.nodes().front(), strRes, evr, checkPrivateReservations);
 
     OFCondition r = EC_IllegalCall;
     somi::dicom::Path path_(path);
 
     iterate_rw(path_,
         0,
-        [&r, &strRes, evr](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        [&r, &strRes, evr, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
         {
             if (!dpath.nodes().empty())
             {
-                r = dataset.setElement(dpath.nodes().back(), strRes, evr);
+                r = dataset.setElement(dpath.nodes().back(), strRes, evr, checkPrivateReservations);
             }
             return false;
         });
     return r;
 }
 
-OFCondition object::setElement(std::string_view path, const std::string& value, DcmEVR evr)
+OFCondition object::setElement(
+    std::string_view path, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
 {
     somi::dicom::Path int_path;
 
@@ -1435,15 +1492,16 @@ OFCondition object::setElement(std::string_view path, const std::string& value, 
     if (cond.bad())
         return cond;
 
-    return setElement(int_path, value, evr);
+    return setElement(int_path, value, evr, checkPrivateReservations);
 }
 
-OFCondition object::setElement(const DcmTag& tag, const std::string& value, DcmEVR evr)
+OFCondition object::setElement(const DcmTag& tag, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
 {
-    return setElement(somi::dicom::PathNode(tag), value, evr);
+    return setElement(somi::dicom::PathNode(tag), value, evr, checkPrivateReservations);
 }
 
-OFCondition object::setElement(const somi::dicom::PathNode& node, const std::string& value, DcmEVR evr)
+OFCondition object::setElement(
+    const somi::dicom::PathNode& node, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
 {
     if (!node.isSingleTag())
         return EC_IllegalParameter;
@@ -1457,6 +1515,8 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
     // если был передан VR устанавливаем его вместо библиотечного
     if (evr != EVR_UNKNOWN)
         tag.setVR(evr);
+
+    bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
@@ -1498,6 +1558,8 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
         cond = DcmItem::newDicomElementWithVR(element, tag);
         if (cond.bad())
             return cond;
+        if (!element)
+            return EC_MemoryExhausted;
 
         cond = element->putOFStringArray(value);
         if (cond.bad())
@@ -1517,26 +1579,45 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
     if (!dataSet)
         return EC_IllegalCall;
 
-    if (node.getEVR() == EVR_SQ)
+    // получаем искомый элемент
+    DcmElement* element = nullptr;
+    cond = dataSet->findAndGetElement(tag, element);
+
+    if (cond.bad() || !element)
+    {
+        // нет его, создаём согласно спецификации тэга
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        // добавляем в датасет
+        cond = dataSet->insert(element, OFTrue);
+        if (cond.bad())
+        {
+            delete element;
+            return cond;
+        }
+    }
+
+    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
+    {
+        // проверяем наличие полей резервирования областей приватных тэгов
+        // DICOM PS3.5, 7.8.1 Private Data Element Tags
+        cond = checkPrivateTagReservation(dataSet, tag);
+        if (cond.bad())
+        {
+            // исправляем их отсутствие
+            cond = addPrivateTagReservation(dataSet, tag);
+            if (cond.bad())
+                return cond;
+        }
+    }
+
+    if (element->ident() == EVR_SQ)
     {
         // установка последовательности
-        DcmElement* element = nullptr;
-        cond = dataSet->findAndGetElement(tag, element);
-        // если отсутствует или неверный тип - замещаем
-        if (cond.bad() || element->ident() != EVR_SQ)
-        {
-            cond = DcmItem::newDicomElementWithVR(element, tag);
-            if (cond.bad())
-                return cond;
-            cond = dataSet->insert(element, OFTrue);
-            if (cond.bad())
-            {
-                delete element;
-                return cond;
-            }
-        }
         DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
 
+        // если указан номер под-элемента последовательности - создаём его
         unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
         DcmItem* sub_item = seq->getItem(itemNo);
         if (!sub_item)
@@ -1556,20 +1637,6 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
                 }
             }
         }
-
-        if (m_checkPrivateReservations && tag.isPrivate() && !tag.getPrivateCreator().empty())
-        {
-            // проверяем наличие полей резервирования областей приватных тэгов
-            // DICOM PS3.5, 7.8.1 Private Data Element Tags
-            cond = checkPrivateTagReservation(dataSet, tag);
-            if (cond.bad())
-            {
-                // исправляем их отсутствие
-                cond = addPrivateTagReservation(dataSet, tag);
-                if (cond.bad())
-                    return cond;
-            }
-        }
         return EC_Normal;
     }
 
@@ -1577,6 +1644,8 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
     cond = DcmItem::newDicomElementWithVR(element, tag);
     if (cond.bad())
         return cond;
+    if (!element)
+        return EC_MemoryExhausted;
 
     switch (element->ident())
     {
@@ -1603,7 +1672,7 @@ OFCondition object::setElement(const somi::dicom::PathNode& node, const std::str
     if (cond.bad())
         return cond;
 
-    if (m_checkPrivateReservations && tag.isPrivate() && !tag.getPrivateCreator().empty())
+    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
     {
         // проверяем наличие полей резервирования областей приватных тэгов
         // DICOM PS3.5, 7.8.1 Private Data Element Tags
@@ -1832,7 +1901,7 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
             // SQ элемента нет
             if (!item)
-                return EC_Normal;
+                return EC_TagNotFound;
 
             if (node.getItemNo() >= 0)
             {
@@ -1840,17 +1909,19 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
 
                 somi::dsi::node* seq = dsiTagItem2Object(item);
-                if (!item)
+                if (!seq)
                     // в дереве данных не последовательность, нарушение логической структуры
                     return EC_IllegalCall;
                 // удаляем элемент SQ
                 // TODO: нужно проверить количество на 0 и вернуть обратно одну пустую?
-                seq->remove_tag(itemNo);
+                if (!seq->remove_tag(itemNo))
+                    return EC_TagNotFound;
                 return EC_Normal;
             }
         }
         // удаление элемента целиком
-        m_index->remove((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+        if (!m_index->remove((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement()))
+            return EC_TagNotFound;
         return EC_Normal;
     }
 #endif
@@ -1860,8 +1931,8 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
 
     DcmElement* element;
     cond = dataSet->findAndGetElement(tag, element);
-    if (cond.bad() || !element)
-        return EC_Normal;
+    if (cond.bad())
+        return cond;
 
     // удаление связано с последовательностью ?
     if (tag.getEVR() == EVR_SQ)
@@ -1877,32 +1948,31 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
             unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
 
             DcmItem* item = seq->remove(itemNo);
+            if (!item)
+                return EC_TagNotFound;
             // TODO: нужно проверить количество на 0 и вернуть обратно одну пустую?
-            if (item)
+            if (removedElement)
             {
-                if (removedElement)
-                {
-                    // now caller is responsible for *removedElement freeing
-                    *removedElement = item;
-                }
-                else
-                    delete item;
+                // now caller is responsible for *removedElement freeing
+                *removedElement = item;
             }
+            else
+                delete item;
             return EC_Normal;
         }
     }
 
     element = dataSet->remove(tag);
-    if (element)
+    if (!element)
+        return EC_TagNotFound;
+    if (removedElement)
     {
-        if (removedElement)
-        {
-            // now caller is responsible for *removedElement freeing
-            *removedElement = element;
-        }
-        else
-            delete element;
+        // now caller is responsible for *removedElement freeing
+        *removedElement = element;
     }
+    else
+        delete element;
+
     return EC_Normal;
 }
 

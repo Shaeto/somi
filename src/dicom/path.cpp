@@ -436,10 +436,14 @@ bool PathNode::matches(Uint16 group, Uint16 element) const
 
 const std::string& PathNode::getPrivCreator() const
 {
+    static std::string somi_priv_creator = "NS SOMI";
+    static std::string empty_priv_creator = "";
+
+    if (!isPrivate() || isPrivateReservation())
+        return empty_priv_creator;
+
     if (!m_priv_creator.empty())
         return m_priv_creator;
-
-    static std::string somi_priv_creator = "NS SOMI";
 
     if (isSingleGroup() && getGroup() == 0x7D73)
         return somi_priv_creator;

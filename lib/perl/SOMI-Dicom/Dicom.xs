@@ -1226,7 +1226,7 @@ CODE:
         croak_xs_usage(cv,  "(group, element, value) or (group, element, VR, value) or (tagname/path, value)");
     }
 
-    RETVAL = somi::data::object::setElement(*THIS->obj(), dcm_path, OFTrue, value).good();
+    RETVAL = somi::data::object(THIS->obj(), false).setElement(dcm_path, value).good();
 OUTPUT:
     RETVAL
 

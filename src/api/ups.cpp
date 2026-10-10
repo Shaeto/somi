@@ -132,21 +132,21 @@ bool SomiWebUPShandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatase
     if (!req.param("limit", str) || str.length() == 0)
     {
         // no limit
-        mo.setElement("SomiLimitFindResults", "0", EVR_UNKNOWN, true);
+        mo.setElement("SomiLimitFindResults", "0");
     }
     else
     {
-        mo.setElement("SomiLimitFindResults", str, EVR_UNKNOWN, true);
+        mo.setElement("SomiLimitFindResults", str);
     }
 
     if (!req.param("offset", str) || str.length() == 0)
     {
         // search from beginning
-        mo.setElement("SomiFindOffsetPosition", "0", EVR_UNKNOWN, true);
+        mo.setElement("SomiFindOffsetPosition", "0");
     }
     else
     {
-        mo.setElement("SomiFindOffsetPosition", str, EVR_UNKNOWN, true);
+        mo.setElement("SomiFindOffsetPosition", str);
     }
 
     if (req.param("sorting", str) && str.length() != 0)
@@ -179,7 +179,7 @@ bool SomiWebUPShandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatase
             }
         }
 
-        mo.setElement("SomiFindSortFields", sort_fields, EVR_UNKNOWN, true);
+        mo.setElement("SomiFindSortFields", sort_fields);
     }
 
     auto ifit = req.param().find("includefield");
@@ -194,7 +194,7 @@ bool SomiWebUPShandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatase
                 std::string _dicom_path;
                 if (_ups_path_to_dicom(_path, _dicom_path))
                 {
-                    mo.setElement(_dicom_path, "", EVR_UNKNOWN, true);
+                    mo.setElement(_dicom_path, "");
                 }
             }
         }
@@ -207,7 +207,7 @@ bool SomiWebUPShandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatase
         {
             for (const auto& jit : it.second)
             {
-                mo.setElement(_dicom_path, jit, EVR_UNKNOWN, true);
+                mo.setElement(_dicom_path, jit);
                 // add support for pseudo VM ?
                 break;
             }

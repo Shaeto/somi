@@ -1809,7 +1809,7 @@ public:
 
     OFCondition iterate(Context& ctx,
         somi::data::object& obj,
-        const std::function<void(const somi::dicom::Path&, somi::data::object&)>& func)
+        const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func)
     {
         somi::dicom::Path path;
         DcmEVR evr;
@@ -1880,7 +1880,7 @@ public:
         if (cond.bad())
             return cond;
 
-        return mo->setElement(path, str, evr, false);
+        return mo->setElement(path, str, evr);
     }
 
 private:
@@ -1934,7 +1934,7 @@ public:
         if (cond.bad())
             return cond;
 
-        return mo->setElement(path, str, evr, false);
+        return mo->setElement(path, str, evr);
     }
 
 private:
@@ -2007,7 +2007,7 @@ public:
             vals.emplace(vals.begin() + pos, std::move(str));
             str = somi::strutil::join("\\", vals);
         }
-        return mo->setElement(path, str, evr, false);
+        return mo->setElement(path, str, evr);
     }
 
 private:
@@ -2091,7 +2091,7 @@ public:
             if (cond.bad() && cond != EC_TagNotFound)
                 return cond;
         }
-        return mo->setElement(path, str, evr, false);
+        return mo->setElement(path, str, evr);
     }
 
 private:
@@ -2160,7 +2160,7 @@ public:
             vals.erase(vals.begin() + pos);
             std::string str = somi::strutil::join("\\", vals);
 
-            return mo->setElement(path, str, evr, false);
+            return mo->setElement(path, str, evr);
         }
 
         // временная реализация позволяющая удалять диапазоны полей на первом уровне пути

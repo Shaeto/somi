@@ -234,21 +234,21 @@ bool SomiWebQIDOhandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatas
     if (!req.param("limit", str) || str.length() == 0)
     {
         // no limit
-        mo.setElement("SomiLimitFindResults", "0", EVR_UNKNOWN, true);
+        mo.setElement("SomiLimitFindResults", "0");
     }
     else
     {
-        mo.setElement("SomiLimitFindResults", str, EVR_UNKNOWN, true);
+        mo.setElement("SomiLimitFindResults", str);
     }
 
     if (!req.param("offset", str) || str.length() == 0)
     {
         // search from beginning
-        mo.setElement("SomiFindOffsetPosition", "0", EVR_UNKNOWN, true);
+        mo.setElement("SomiFindOffsetPosition", "0");
     }
     else
     {
-        mo.setElement("SomiFindOffsetPosition", str, EVR_UNKNOWN, true);
+        mo.setElement("SomiFindOffsetPosition", str);
     }
 
     if (req.param("sorting", str) && str.length() != 0)
@@ -281,7 +281,7 @@ bool SomiWebQIDOhandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatas
             }
         }
 
-        mo.setElement("SomiFindSortFields", sort_fields, EVR_UNKNOWN, true);
+        mo.setElement("SomiFindSortFields", sort_fields);
     }
 
     auto ifit = req.param().find("includefield");
@@ -296,7 +296,7 @@ bool SomiWebQIDOhandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatas
                 std::string _dicom_path;
                 if (_qido_path_to_dicom(_path, _dicom_path))
                 {
-                    mo.setElement(_dicom_path, "", EVR_UNKNOWN, true);
+                    mo.setElement(_dicom_path, "");
                 }
             }
         }
@@ -309,7 +309,7 @@ bool SomiWebQIDOhandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatas
         {
             for (const auto& jit : it.second)
             {
-                mo.setElement(_dicom_path, jit, EVR_UNKNOWN, true);
+                mo.setElement(_dicom_path, jit);
                 // add support for pseudo VM ?
                 break;
             }

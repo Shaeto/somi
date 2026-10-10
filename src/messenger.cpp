@@ -753,7 +753,7 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
                 somi::strutil::Tokenizer tkz(value, arrayDelim);
                 while (tkz.nextToken())
                 {
-                    std::string token = tkz.getToken();
+                    std::string token(tkz.getToken());
                     if (idx == 0)
                     {
                         result = token;

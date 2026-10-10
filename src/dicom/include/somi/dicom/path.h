@@ -120,6 +120,18 @@ public:
      */
     inline DcmEVR getEVR() const;
 
+    /** returns true if the tag key is private, i.e. whether it has an odd group
+     *  number. Also hasValidGroup() is called.
+     *  @return returns OFTrue if group is private and valid.
+     */
+    inline bool isPrivate() const;
+
+    /** returns true, if tag is a private reservation tag of the form (gggg,00xx)
+     *  with "gggg" being odd and "xx" in the range of 10 and FF.
+     *  @return returns OFTrue if tag key is a private reservation key
+     */
+    inline bool isPrivateReservation() const;
+
     /** returns DICOM private creator name
      *  @return DICOM private creator name
      */
@@ -252,6 +264,18 @@ inline PathNode& PathNode::setItemNo(unsigned long value)
 inline DcmEVR PathNode::getEVR() const
 {
     return m_evr;
+}
+
+inline OFBool PathNode::isPrivate() const
+{
+    return ((m_group & 1) != 0) && isSingleGroup();
+}
+
+inline OFBool PathNode::isPrivateReservation() const
+{
+    // private reservation has element number ranging from 0x0010 to 0x00FF
+    return isPrivate() && (m_element >= 0x10) && (m_element <= 0xFF)
+        && (isSingleElement() || ((m_element2 >= 0x10) && (m_element2 <= 0xFF)));
 }
 
 inline bool PathNode::isSingleTag() const

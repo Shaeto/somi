@@ -657,7 +657,6 @@ static int Dicom_put(lua_State* L)
                     if (lua_type(L, -2) == LUA_TSTRING)
                     {
                         const char* key = lua_tostring(L, -2);
-
                         if (key)
                         {
                             if (strcmp(key, "checkPrivateReservations") == 0)
@@ -691,9 +690,9 @@ static int Dicom_put(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            std::string strRes = std::string(value, value_len);
+            std::string strRes(value, value_len);
 
-            mo->object()->setElement(dcm_path, strRes, evr, checkPrivateReservations);
+            mo->object()->setElement(dcm_path, strRes, evr, &checkPrivateReservations);
         }
     }
 
@@ -703,6 +702,9 @@ static int Dicom_put(lua_State* L)
 static int Dicom_remove(lua_State* L)
 {
     const somi::lua::DicomContainer* mo = checkDicom(L, 1);
+    if (mo->object() == nullptr)
+        return luaL_error(L, "read only dicom object");
+
     std::string path = luaL_checkstdstring(L, 2);
 
     if (path.length())
@@ -711,7 +713,7 @@ static int Dicom_remove(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            mo->cobject()->removeElement(dcm_path);
+            mo->object()->removeElement(dcm_path);
         }
     }
 

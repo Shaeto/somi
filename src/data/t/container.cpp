@@ -39,7 +39,7 @@ NSTEST(CONTAINER)
     {
         std::unique_ptr<somi::data::object> dobj
             = std::make_unique<somi::data::object>(new DcmDataset(), nullptr, nullptr, true);
-        dobj->setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
+        dobj->setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
         somi::data::AutomationContainer data;
         NSCHECK(data.insert(std::move(dobj), "dicom", 0).good());
         NSCHECK(data.toString(true) == TESTMAN.readDataFile("001_exp.dat"));
@@ -48,7 +48,7 @@ NSTEST(CONTAINER)
     // DICOM по указателю
     {
         somi::data::object dobj(new DcmDataset(), nullptr, nullptr, true);
-        dobj.setElement(DCM_PatientName, 0, "Bender^Bending^Rodriguez");
+        dobj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
         somi::data::AutomationContainer data;
         NSCHECK(data.insert(&dobj, "dicom", 0).good());
         NSCHECK(data.toString(true) == TESTMAN.readDataFile("001_exp.dat"));
