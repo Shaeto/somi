@@ -38,29 +38,6 @@
 #include <dcmtk/dcmdata/dcfilefo.h>
 #endif
 
-#define DSI_FLAG_FREE (static_cast<uint32_t>(1) << 0)
-#define DSI_FLAG_SUBITEM (static_cast<uint32_t>(1) << 1)
-#define DSI_FLAG_KEYITEM (static_cast<uint32_t>(1) << 2)
-#define DSI_FLAG_BIG_ENDIAN (static_cast<uint32_t>(1) << 3)
-#define DSI_FLAG_STRING (static_cast<uint32_t>(1) << 4)
-#define DSI_FLAG_INTEGER (static_cast<uint32_t>(1) << 5)
-#define DSI_FLAG_DOUBLE (static_cast<uint32_t>(1) << 6)
-#define DSI_FLAG_BINARY (static_cast<uint32_t>(1) << 7)
-
-#define DSI_FLAG_DSI_OBJ (static_cast<uint32_t>(1) << 8)
-
-#define DSI_FLAG_INT64 (static_cast<uint32_t>(1) << 9)
-
-#define DSI_FLAG_VR_START_BIT 10
-#define DSI_FLAG_VR_NUM_BITS 6
-#define DSI_FLAG_VR_MASK (((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1) << DSI_FLAG_VR_NUM_BITS)
-
-#define DSI_VALID_SUBITEM (DSI_FLAG_DSI_OBJ | DSI_FLAG_SUBITEM)
-
-#define DSI_MAGIC 0xD51585EB
-// version 3, added VR id to tag flag field
-#define DSI_CURRENT_VERSION 2
-#define DSI_MAX_RECORDS 500000
 
 // DICOM Fast Indexed Tree
 // IMPORTANT! DSI files are not compatible for LE<->BE platforms
@@ -116,20 +93,217 @@ namespace dsi
 
 class node;
 
+#define DSI_MAGIC 0xD51585EB
+// version 3, added VR id to tag flag field
+#define DSI_CURRENT_VERSION 3
+#define DSI_MAX_RECORDS 500000
+
+enum class item_flags_t : uint8_t
+{
+    NONE = 0,
+    NODE = 1 << 0,   // признак узлового элемента
+    OBJECT = 1 << 1  // признак объектности узлового элемента
+};
+
+constexpr std::underlying_type_t<item_flags_t> VALID_NODE
+    = std::underlying_type_t<item_flags_t>(somi::dsi::item_flags_t::OBJECT)
+    | std::underlying_type_t<item_flags_t>(somi::dsi::item_flags_t::NODE);
+
+
+enum class data_type_t : uint8_t
+{
+    NONE = 0,
+    STRING = 1,
+    INTEGER = 2,
+    DOUBLE = 3,
+    BINARY = 4,
+    INT64 = 5
+};
+
+enum DsiEVR : uint8_t
+{
+    /// Internal type
+    DSI_EVR_UNKNOWN = 0,
+
+    /// application entity title
+    DSI_EVR_AE = 1,
+
+    /// age string
+    DSI_EVR_AS = 2,
+
+    /// attribute tag
+    DSI_EVR_AT = 3,
+
+    /// code string
+    DSI_EVR_CS = 4,
+
+    /// date string
+    DSI_EVR_DA = 5,
+
+    /// decimal string
+    DSI_EVR_DS = 6,
+
+    /// date time string
+    DSI_EVR_DT = 7,
+
+    /// float single-precision
+    DSI_EVR_FL = 8,
+
+    /// float double-precision
+    DSI_EVR_FD = 9,
+
+    /// integer string
+    DSI_EVR_IS = 10,
+
+    /// long string
+    DSI_EVR_LO = 11,
+
+    /// long text
+    DSI_EVR_LT = 12,
+
+    /// other byte string
+    DSI_EVR_OB = 13,
+
+    /// other double string
+    DSI_EVR_OD = 14,
+
+    /// other float string
+    DSI_EVR_OF = 15,
+
+    /// other word string
+    DSI_EVR_OW = 16,
+
+    /// person name
+    DSI_EVR_PN = 17,
+
+    /// short string
+    DSI_EVR_SH = 18,
+
+    /// signed long
+    DSI_EVR_SL = 19,
+
+    /// sequence of items
+    DSI_EVR_SQ = 20,
+
+    /// signed short
+    DSI_EVR_SS = 21,
+
+    /// short text
+    DSI_EVR_ST = 22,
+
+    /// time string
+    DSI_EVR_TM = 23,
+
+    /// unlimited characters
+    DSI_EVR_UC = 24,
+
+    /// unique identifier
+    DSI_EVR_UI = 25,
+
+    /// unsigned long
+    DSI_EVR_UL = 26,
+
+    /// universal resource identifier or universal resource locator (URI/URL)
+    DSI_EVR_UR = 27,
+
+    /// unsigned short
+    DSI_EVR_US = 28,
+
+    /// unlimited text
+    DSI_EVR_UT = 29,
+
+    /// unknown value representation
+    DSI_EVR_UN = 30,
+
+    /// signed 64-bit very long
+    DSI_EVR_SV = 31,
+
+    /// unsigned 64-bit very long
+    DSI_EVR_UV = 32,
+
+    /// other 64-bit very long
+    DSI_EVR_OV = 33,
+
+    /// other long
+    DSI_EVR_OL = 34,
+};
+
+union tag_item_flags_t
+{
+    uint32_t raw = 0;
+    struct
+    {
+        uint8_t flags : 4;          // тип узла
+        data_type_t data_type : 4;  // тип данных
+        DsiEVR vr : 6;              // DICOM VR
+        uint32_t reserved : 18;     // резервированные биты
+    } bits;
+
+    tag_item_flags_t() = default;
+
+    explicit tag_item_flags_t(uint32_t config) : raw(config)
+    {
+    }
+
+    tag_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0 }
+    {
+    }
+
+    tag_item_flags_t(data_type_t dt, DsiEVR evr) : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0 }
+    {
+    }
+
+    tag_item_flags_t(item_flags_t flag, data_type_t dt, DsiEVR evr)
+    : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0 }
+    {
+        bits.flags = static_cast<decltype(tag_item_flags_t::bits.flags)>(flag) & 0x0F;
+    }
+};
+
 struct tag_item
 {
-    uint32_t flags;
+    tag_item_flags_t config;
     uint32_t name;
     uint32_t offset;
     uint32_t len;
     uint32_t multiplicy;
 
     node* subitem;
+
+    tag_item() : config(), name(0), offset(0), len(0), multiplicy(0), subitem(nullptr)
+    {
+    }
+};
+
+union str_item_flags_t
+{
+    uint32_t raw = 0;
+    struct
+    {
+        uint8_t flags : 4;          // тип узла
+        data_type_t data_type : 4;  // тип данных
+        uint32_t reserved : 24;     // резервированные биты
+    } bits;
+
+    str_item_flags_t() = default;
+
+    explicit str_item_flags_t(uint32_t config) : raw(config)
+    {
+    }
+
+    str_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0 }
+    {
+    }
+
+    str_item_flags_t(item_flags_t flag, data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0 }
+    {
+        bits.flags = static_cast<decltype(tag_item_flags_t::bits.flags)>(flag) & 0x0F;
+    }
 };
 
 struct str_item
 {
-    uint32_t flags;
+    str_item_flags_t config;
     uint32_t name_off;
     uint32_t name_len;
     uint32_t offset;
@@ -137,22 +311,114 @@ struct str_item
     uint32_t multiplicy;
 
     node* subitem;
+
+    str_item() : config(), name_off(0), name_len(0), offset(0), len(0), multiplicy(0), subitem(nullptr)
+    {
+    }
 };
+
+constexpr bool hasObject(const tag_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT)) != 0;
+}
+
+constexpr void hasObject(tag_item& t, bool flag) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    constexpr FlagType BITFIELD_MASK = 0x0F;
+    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT);
+    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+}
+
+constexpr bool isNode(const tag_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::NODE)) != 0;
+}
+
+constexpr void isNode(tag_item& t, bool flag) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    constexpr FlagType BITFIELD_MASK = 0x0F;
+    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::NODE);
+    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+}
+
+constexpr bool isNodeObject(const tag_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return ((t.config.bits.flags & static_cast<FlagType>(somi::dsi::VALID_NODE)) == somi::dsi::VALID_NODE) && t.subitem;
+}
+
+constexpr bool isNodeObject(const tag_item* t) noexcept
+{
+    return t && isNodeObject(*t);
+}
+
+constexpr somi::dsi::node* itemToNode(tag_item& t) noexcept
+{
+    return isNodeObject(t) ? t.subitem : nullptr;
+}
+
+constexpr somi::dsi::node* itemToNode(tag_item* t) noexcept
+{
+    return (t && isNodeObject(*t)) ? t->subitem : nullptr;
+}
+
+constexpr bool hasObject(const str_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT)) != 0;
+}
+
+constexpr void hasObject(str_item& t, bool flag) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    constexpr FlagType BITFIELD_MASK = 0x0F;
+    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT);
+    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+}
+
+constexpr bool isNode(const str_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::NODE)) != 0;
+}
+
+constexpr void isNode(str_item& t, bool flag) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    constexpr FlagType BITFIELD_MASK = 0x0F;
+    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::NODE);
+    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+}
+
+constexpr bool isNodeObject(const str_item& t) noexcept
+{
+    using FlagType = decltype(t.config.bits.flags);
+    return ((t.config.bits.flags & static_cast<FlagType>(somi::dsi::VALID_NODE)) == somi::dsi::VALID_NODE) && t.subitem;
+}
+
+constexpr bool isNodeObject(const str_item* t) noexcept
+{
+    return t && isNodeObject(*t);
+}
+
+constexpr somi::dsi::node* itemToNode(str_item& t) noexcept
+{
+    return isNodeObject(t) ? t.subitem : nullptr;
+}
+
+constexpr somi::dsi::node* itemToNode(str_item* t) noexcept
+{
+    return (t && isNodeObject(*t)) ? t->subitem : nullptr;
+}
+
+#define DSI_DATA_TYPE(item__) (item__ ? item__->config.bits.data_type : somi::dsi::data_type_t::NONE)
 
 #define TAG_DISK_SIZE (offsetof(tag_item, multiplicy) + sizeof(uint32_t))
 #define STR_DISK_SIZE (offsetof(str_item, multiplicy) + sizeof(uint32_t))
-
-#define dsiStrIsSubitem(__item) (__item && ((__item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM) && __item->subitem)
-#define dsiStrItem2Object(__item) \
-    ((__item && (__item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM) ? __item->subitem : NULL)
-#define dsiTagIsSubitem(__item) (__item && ((__item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM) && __item->subitem)
-#define dsiTagItem2Object(__item) \
-    ((__item && (__item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM) ? __item->subitem : NULL)
-
-#define dsiTagItemVR(__item) (__item ? ((__item->flags >> DSI_FLAG_VR_START_BIT) & ((2 << DSI_FLAG_VR_NUM_BITS) - 1)) : 0)
-#define dsiTagSetItemVR(flags, vr)                                                                  \
-    ((flags & ~(((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1) << DSI_FLAG_VR_START_BIT)) \
-        | ((static_cast<uint32_t>(vr) & ((static_cast<uint32_t>(2) << DSI_FLAG_VR_NUM_BITS) - 1)) << DSI_FLAG_VR_START_BIT))
 
 class node
 {
@@ -247,6 +513,9 @@ public:
 #ifndef _DSI_NO_DCMTK_
     OFCondition addDcmElement(DcmElement& elem, const std::function<bool(const DcmTag&)>& filter = nullptr);
 #endif
+
+    // set value by index for existing element, expand VM if necessary
+    bool set(unsigned int name, std::string_view value, unsigned int pos = 0);
 
     // remove by name
     bool remove(unsigned int name);
@@ -399,7 +668,7 @@ public:
     {
         if (!item)
             return def;
-        if ((item->flags & DSI_FLAG_STRING) == 0)
+        if ((DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING) == 0)
             return def;
         if (item->len == 0)
             return def;
@@ -410,7 +679,7 @@ public:
     {
         if (!item)
             return 0;
-        if ((item->flags & DSI_FLAG_STRING) == 0)
+        if ((DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING) == 0)
             return 0;
         return item->len;
     }
@@ -421,11 +690,10 @@ public:
                     : std::string_view{};
     }
 
-    virtual bool getString(const tag_item* item, std::string& value, int pos = -1, char delim = '\\') const;
-    virtual bool getStrings(
-        const tag_item* item, std::vector<std::string>& values, char delim = '\\', bool trimSpaces = false) const;
+    virtual bool getString(const tag_item* item, std::string& value, int pos = -1) const;
+    virtual bool getStrings(const tag_item* item, std::vector<std::string>& values, bool trimSpaces = false) const;
 
-    virtual bool getString(const str_item* item, std::string& value, int pos = -1, char delim = '\\') const;
+    virtual bool getString(const str_item* item, std::string& value, int pos = -1) const;
 
     int64_t getInt64(const str_item* item, int64_t def = 0) const;
     int64_t getInt64(const tag_item* item, int64_t def = 0) const;
@@ -494,10 +762,14 @@ private:
     bool want_add_str();
     bool want_add_value(unsigned int size, unsigned int& offset);
 
-    bool addTag(
-        unsigned int name, uint32_t flag, const void* value, unsigned int value_len, unsigned int multiplicy, bool replace);
+    bool addTag(unsigned int name,
+        tag_item_flags_t config,
+        const void* value,
+        unsigned int value_len,
+        unsigned int multiplicy,
+        bool replace);
 
-    bool addStr(std::string_view name, uint32_t flag, const void* value, unsigned int value_len, bool replace);
+    bool addStr(std::string_view name, str_item_flags_t config, const void* value, unsigned int value_len, bool replace);
 
 #ifndef _DSI_NO_DCMTK_
     std::string toJSONint(

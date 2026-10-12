@@ -402,7 +402,7 @@ OFCondition object::iterate_rw(
                         return EC_MemoryExhausted;
                 }
             }
-            somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(itemNo_));
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo_));
             // если элемента нет - не проблема
             if (!sub_item)
                 return EC_Normal;
@@ -417,7 +417,7 @@ OFCondition object::iterate_rw(
         {
             for (unsigned int i = num_items; i != 0; --i)
             {
-                somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(i - 1));
+                somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(i - 1));
                 if (!sub_item)
                     return EC_IllegalCall;
                 cur_node.setItemNo(i - 1);
@@ -588,7 +588,7 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
                 // путь прервался
                 return EC_Normal;
             }
-            somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(itemNo_));
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo_));
             // если элемента нет - не проблема
             if (!sub_item)
                 return EC_Normal;
@@ -601,7 +601,7 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
         bool next_step_last = (cur_pos + 1) == (path_size - 1);
         for (unsigned int i = 0; i < num_items; ++i)
         {
-            somi::dsi::node* sub_item = dsiTagItem2Object(index->get_tag(i));
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(i));
             if (!sub_item)
                 return EC_IllegalCall;
             cur_node.setItemNo(i);
@@ -738,13 +738,25 @@ bool object::checkExists(const somi::dicom::PathNode& node) const
         somi::dsi::tag_item* tag = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
         if (!tag)
             return false;
-        if (!dsiTagIsSubitem(tag))
+        if (isNodeObject(tag))
+        {
+            // искомый элемент есть последовательность
+            somi::dsi::node* item = somi::dsi::itemToNode(tag);
+            if (node.getItemNo() < 0)
+                // да, SQ существует
+                return true;
+            // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            return item->get_tag(itemNo) != nullptr;
+        }
+        if (node.getItemNo() < 0)
+            // да, элемент существует
             return true;
-        somi::dsi::node* item = dsiTagItem2Object(tag);
-        long itemNo = node.getItemNo();
-        if (itemNo < 0)
-            return true;
-        return item->get_tag(static_cast<unsigned int>(itemNo)) != nullptr;
+        // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
+        unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+        // если для обычного (не SQ) элемента задан itemNo
+        // проверяем VM > itemNo
+        return tag->multiplicy > itemNo;
     }
 #endif
 
@@ -763,14 +775,24 @@ bool object::checkExists(const somi::dicom::PathNode& node) const
 
     if (element->ident() == EVR_SQ)
     {
-        long itemNo = node.getItemNo();
-        if (itemNo < 0)
+        // искомый элемент есть последовательность
+        if (node.getItemNo() < 0)
+            // да, SQ существует
             return true;
+        // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
         DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-        return seq->getItem(static_cast<unsigned long>(itemNo)) != nullptr;
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        return seq->getItem(itemNo) != nullptr;
     }
-    return true;
+
+    if (node.getItemNo() < 0)
+        // да, элемент существует
+        return true;
+    // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
+    unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+    // если для обычного (не SQ) элемента задан itemNo
+    // проверяем VM > itemNo
+    return element->getNumberOfValues() > itemNo;
 }
 
 unsigned long object::getNumElements() const
@@ -828,15 +850,15 @@ unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
         if (!item)
             return 0;
 
-        if (dsiTagIsSubitem(item))
+        if (isNodeObject(item))
         {
-            long itemNo = node.getItemNo();
-            somi::dsi::node* sub_item = dsiTagItem2Object(item);
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(item);
             if (!sub_item)
                 return 0;
-            if (itemNo < 0)
+            if (node.getItemNo() < 0)
                 return sub_item->get_num_tags();
-            sub_item = dsiTagItem2Object(sub_item->get_tag(static_cast<unsigned int>(itemNo)));
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            sub_item = somi::dsi::itemToNode(sub_item->get_tag(itemNo));
             if (!sub_item)
                 return 0;
             return sub_item->get_num_tags();
@@ -861,11 +883,11 @@ unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
 
     if (element->ident() == EVR_SQ)
     {
-        long itemNo = node.getItemNo();
         DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
-        if (itemNo < 0)
+        if (node.getItemNo() < 0)
             return static_cast<unsigned int>(seq->card());
-        DcmItem* sub_item = seq->getItem(static_cast<unsigned long>(itemNo));
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        DcmItem* sub_item = seq->getItem(itemNo);
         if (!sub_item)
             return 0;
         return sub_item->card();
@@ -1051,17 +1073,17 @@ std::unique_ptr<element> object::getElement(const somi::dicom::PathNode& node) c
             return nullptr;
 
         // обычный тэг или последовательность ?
-        if (!dsiTagIsSubitem(item) || node.getItemNo() < 0)
+        if (!isNodeObject(item) || node.getItemNo() < 0)
             return std::make_unique<element>(m_index, item);
 
-        somi::dsi::node* item_ = dsiTagItem2Object(item);
+        somi::dsi::node* item_ = somi::dsi::itemToNode(item);
         if (!item_)
             return nullptr;
 
         // берём элемент последовательности
         unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
         somi::dsi::tag_item* subitem = item_->get_tag(itemNo);
-        somi::dsi::node* subnode = dsiTagItem2Object(subitem);
+        somi::dsi::node* subnode = somi::dsi::itemToNode(subitem);
         if (!subnode)
             return nullptr;
         return std::make_unique<somi::data::element>(item_, subitem);
@@ -1252,7 +1274,7 @@ object::match_result object::getElement(const somi::dicom::PathNode& node,
             return morNotFound;
 
         // обычный тэг или последовательность ?
-        if (dsiTagIsSubitem(item))
+        if (isNodeObject(item))
             return morNotFound;
 
         if (evr)
@@ -1279,19 +1301,19 @@ object::match_result object::getElement(const somi::dicom::PathNode& node,
 
             return morString;
         }
-        if (item->flags & DSI_FLAG_STRING)
+        if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING)
         {
             strRes = m_index->get_tag_string(item, "");
 
             return morString;
         }
-        else if (item->flags & DSI_FLAG_INTEGER)
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INTEGER)
         {
             intRes = m_index->get_tag_integer(item);
 
             return morInteger;
         }
-        else if (item->flags & DSI_FLAG_DOUBLE)
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
         {
             dblRes = m_index->get_tag_double(item);
 
@@ -1427,25 +1449,25 @@ object::match_result object::getDsiNamedElement(
 
                 return morString;
             }
-            if (node->flags & DSI_FLAG_STRING)
+            if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::STRING)
             {
                 strRes = dsi->get_str_string(node);
 
                 return morString;
             }
-            else if (node->flags & DSI_FLAG_INTEGER)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INTEGER)
             {
                 intRes = dsi->get_str_integer(node);
 
                 return morInteger;
             }
-            else if (node->flags & DSI_FLAG_DOUBLE)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::DOUBLE)
             {
                 dblRes = dsi->get_str_double(node);
 
                 return morDouble;
             }
-            else if (node->flags & DSI_FLAG_INT64)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INT64)
             {
                 llRes = dsi->getInt64(node, llRes);
 
@@ -1553,6 +1575,22 @@ OFCondition object::setElement(
             return EC_Normal;
         }
 
+	// работаем с обычным элементом данных
+#if 0
+	// клиент хочет установить одну из ячеек массива данных 0..VM-1 элемента ?
+	if (node.getItemNo() >= 0) {
+	    // проверяем наличие элемента
+    	    somi::dsi::tag_item* item = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+	    if (item) {
+		DcmEVR item_evr = get_tag_evr(item);
+		if (item_evr != EVR_UNKNOWN && item_evr == node.getEVR()) {
+		    // элемент существует и имеет тот же тип
+		}
+	    }
+	}
+#endif
+
+        // создаём с нуля или полностью заменяем
         // создаём DICOM элемент на базе которого будет обновлен DSI
         DcmElement* element = nullptr;
         cond = DcmItem::newDicomElementWithVR(element, tag);
@@ -1582,7 +1620,6 @@ OFCondition object::setElement(
     // получаем искомый элемент
     DcmElement* element = nullptr;
     cond = dataSet->findAndGetElement(tag, element);
-
     if (cond.bad() || !element)
     {
         // нет его, создаём согласно спецификации тэга
@@ -1639,13 +1676,6 @@ OFCondition object::setElement(
         }
         return EC_Normal;
     }
-
-    DcmElement* element = nullptr;
-    cond = DcmItem::newDicomElementWithVR(element, tag);
-    if (cond.bad())
-        return cond;
-    if (!element)
-        return EC_MemoryExhausted;
 
     switch (element->ident())
     {
@@ -1908,7 +1938,7 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 // заказано удаление конкретного item в последовательности
                 unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
 
-                somi::dsi::node* seq = dsiTagItem2Object(item);
+                somi::dsi::node* seq = somi::dsi::itemToNode(item);
                 if (!seq)
                     // в дереве данных не последовательность, нарушение логической структуры
                     return EC_IllegalCall;
@@ -2367,11 +2397,11 @@ bool element::isLeaf() const
     {
         if (m_str_item)
         {
-            return !dsiStrIsSubitem(m_str_item);
+            return !isNodeObject(m_str_item);
         }
         else if (m_tag_item)
         {
-            return !dsiTagIsSubitem(m_tag_item);
+            return !isNodeObject(m_tag_item);
         }
     }
 #endif
@@ -2648,9 +2678,9 @@ somi::dsi::node* element::getDsiSubTag() const
     if (!m_obj || !m_tag_item)
         return nullptr;
 
-    if (dsiTagIsSubitem(m_tag_item))
+    if (isNodeObject(m_tag_item))
     {
-        return dsiTagItem2Object(m_tag_item);
+        return somi::dsi::itemToNode(m_tag_item);
     }
 
     return nullptr;

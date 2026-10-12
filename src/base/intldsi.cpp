@@ -101,11 +101,11 @@ bool node::find(std::string_view name, std::string& value, std::string_view def)
     return r;
 }
 
-bool node::getString(const somi::dsi::tag_item* item, std::string& value, int pos, char delim) const
+bool node::getString(const somi::dsi::tag_item* item, std::string& value, int pos) const
 {
     bool r = false;
 
-    if ((item->flags & DSI_FLAG_STRING) && m_enc)
+    if ((item->config.bits.data_type == somi::dsi::data_type_t::STRING) && m_enc)
     {
         // retrieve array of strings without parsing
         r = somi::dsi::node::getString(item, value);
@@ -124,7 +124,7 @@ bool node::getString(const somi::dsi::tag_item* item, std::string& value, int po
                     while (posStart != NULL)
                     {
                         /* search for next component separator */
-                        char* posEnd = strchr(posStart, delim);
+                        char* posEnd = strchr(posStart, '\\');
                         const size_t length = (posEnd == NULL) ? valLen - static_cast<size_t>(posStart - s.data())
                                                                : static_cast<size_t>(posEnd - posStart);
                         if (pos == 0)
@@ -163,17 +163,17 @@ bool node::getString(const somi::dsi::tag_item* item, std::string& value, int po
     }
     else
     {
-        return somi::dsi::node::getString(item, value, pos, delim);
+        return somi::dsi::node::getString(item, value, pos);
     }
 
     return r;
 }
 
-bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>& values, char delim, bool trimSpaces) const
+bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>& values, bool trimSpaces) const
 {
     bool r = false;
 
-    if ((item->flags & DSI_FLAG_STRING) && m_enc)
+    if ((item->config.bits.data_type == somi::dsi::data_type_t::STRING) && m_enc)
     {
         values.clear();
 
@@ -194,7 +194,7 @@ bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>&
                 while (posStart != std::string::npos)
                 {
                     /* search for next component separator */
-                    const size_t posEnd = value.find(delim, posStart);
+                    const size_t posEnd = value.find('\\', posStart);
                     const size_t length = (posEnd == std::string::npos) ? valLen - posStart : posEnd - posStart;
                     std::string subs = value.substr(posStart, length);
 
@@ -215,7 +215,7 @@ bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>&
     }
     else
     {
-        return somi::dsi::node::getStrings(item, values, delim, trimSpaces);
+        return somi::dsi::node::getStrings(item, values, trimSpaces);
     }
 
     return r;

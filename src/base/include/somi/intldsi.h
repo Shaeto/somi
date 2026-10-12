@@ -49,10 +49,9 @@ public:
 
     using somi::dsi::node::getString;
 
-    bool getString(const somi::dsi::tag_item* item, std::string& value, int pos = -1, char delim = '\\') const override;
+    bool getString(const somi::dsi::tag_item* item, std::string& value, int pos = -1) const override;
     bool getStrings(const somi::dsi::tag_item* item,
         std::vector<std::string>& values,
-        char delim = '\\',
         bool trimSpaces = false) const override;
 
     /* recognize character set and initialize conversion engine
