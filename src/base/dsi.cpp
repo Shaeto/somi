@@ -857,19 +857,19 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     {
         if (!isNode(m_tags[i]))
         {
-            size += m_tags[i].len + ((m_tags[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+            size += m_tags[i].len;
         }
     }
     for (unsigned int i = 0; i < m_num_strs; i++)
     {
         if (!isNode(m_strs[i]))
         {
-            size += m_strs[i].len + ((m_strs[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
-            size += m_strs[i].name_len + 1;
+            size += m_strs[i].len;
+            size += m_strs[i].name_len;
         }
         else
         {
-            size += m_strs[i].name_len + 1;
+            size += m_strs[i].name_len;
         }
     }
 
@@ -898,7 +898,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
         {
             if (m_values)
             {
-                unsigned int s = m_tags[i].len + ((m_tags[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+                unsigned int s = m_tags[i].len;
                 memcpy(m_values + m_values_size, chunk_ptr + m_tags[i].offset, s);
                 m_tags[i].offset = m_values_size;
                 m_values_size += s;
@@ -929,8 +929,8 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
         {
             if (!isNode(m_strs[i]))
             {
-                unsigned int s1 = m_strs[i].len + ((m_strs[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
-                unsigned int s2 = m_strs[i].name_len + 1;
+                unsigned int s1 = m_strs[i].len;
+                unsigned int s2 = m_strs[i].name_len;
 
                 // copy str item value
                 memcpy(m_values + m_values_size, chunk_ptr + m_strs[i].offset, s1);
@@ -944,7 +944,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             }
             else
             {
-                unsigned int s = m_strs[i].name_len + 1;
+                unsigned int s = m_strs[i].name_len;
 
                 // copy str item name
                 memcpy(m_values + m_values_size, chunk_ptr + m_strs[i].name_off, s);
@@ -1081,7 +1081,7 @@ unsigned int node::getItemSize() const
         }
         else
         {
-            size += m_tags[i].len + ((m_tags[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+            size += m_tags[i].len;
         }
     }
 
@@ -1101,9 +1101,9 @@ unsigned int node::getItemSize() const
         }
         else
         {
-            size += m_strs[i].len + ((m_strs[i].config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+            size += m_strs[i].len;
         }
-        size += m_strs[i].name_len + 1;
+        size += m_strs[i].name_len;
     }
 
     return size;
@@ -1172,7 +1172,7 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
         }
         else
         {
-            unsigned int len = t->len + ((t->config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+            unsigned int len = t->len;
 
             memcpy(values + offset, m_values + t->offset, len);
             t->offset = offset;
@@ -1203,9 +1203,9 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
                     return false;
 
                 // copy name of str
-                memcpy(values + offset, m_values + s->name_off, s->name_len + 1);
+                memcpy(values + offset, m_values + s->name_off, s->name_len);
                 s->name_off = offset;
-                offset += s->name_len + 1;
+                offset += s->name_len;
 
                 // copy value
                 memcpy(values + offset, subBuf, subSize);
@@ -1218,9 +1218,9 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
             else
             {
                 // copy name of str
-                memcpy(values + offset, m_values + s->name_off, s->name_len + 1);
+                memcpy(values + offset, m_values + s->name_off, s->name_len);
                 s->name_off = offset;
-                offset += s->name_len + 1;
+                offset += s->name_len;
 
                 // copy value
                 memcpy(values + offset, m_values + s->offset, s->len);
@@ -1230,12 +1230,12 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
         }
         else
         {
-            unsigned int len = s->len + ((s->config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0);
+            unsigned int len = s->len;
 
             // copy name of str
-            memcpy(values + offset, m_values + s->name_off, s->name_len + 1);
+            memcpy(values + offset, m_values + s->name_off, s->name_len);
             s->name_off = offset;
-            offset += s->name_len + 1;
+            offset += s->name_len;
 
             // copy value
             memcpy(values + offset, m_values + s->offset, len);
@@ -1297,9 +1297,8 @@ int node::fast_find(std::string_view name, bool findInsPos, bool* gotit) const
     {
         middle = (top + bottom) / 2;
 
-        const char* n = reinterpret_cast<const char*>(m_values + m_strs[middle].name_off);
-        unsigned int n_len = m_strs[middle].name_len;
-        eq = (name.length() == n_len) ? strncmp(n, name.data(), static_cast<size_t>(n_len)) : (n_len < name.length() ? -1 : 1);
+        std::string_view n(reinterpret_cast<const char*>(m_values + m_strs[middle].name_off), m_strs[middle].name_len);
+        eq = n.compare(name);
 
         if (!eq)
         {
@@ -1676,6 +1675,42 @@ bool node::getStrings(const somi::dsi::tag_item* item, std::vector<std::string>&
         return true;
     }
     return false;
+}
+
+bool node::getStringsv(const somi::dsi::tag_item* item, std::vector<std::string_view>& values) const
+{
+    if (!item)
+        return false;
+
+    if (item->config.bits.data_type != somi::dsi::data_type_t::STRING)
+        return false;
+
+    if (item->len)
+    {
+        std::string_view value_str(reinterpret_cast<const char*>(m_values + item->offset), item->len);
+        size_t posStart = 0;
+        /* iterate over all value components */
+        while (posStart < value_str.size())
+        {
+            /* search for next component separator */
+            size_t pos2 = value_str.find('\\', posStart);
+            std::string_view sv;
+            if (pos2 == std::string_view::npos)
+                sv = value_str.substr(posStart);
+            else
+                sv = value_str.substr(posStart, pos2 - posStart);
+
+            values.emplace_back(sv);
+
+            if (pos2 == std::string_view::npos)
+                break;
+
+            posStart = pos2 + 1;
+        }
+    }
+    else
+        values.clear();
+    return true;
 }
 
 bool node::getString(const somi::dsi::str_item* item, std::string& value, int pos) const
@@ -2228,10 +2263,10 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
         {
             // data:
             case EVR_PixelData:
-                addb(name, nullptr, 0, true, DcmEVRToDsi(ident));
+                addb(name, nullptr, 0, DcmEVRToDsi(ident));
                 break;
             case EVR_OverlayData:
-                addb(name, nullptr, 0, true, DcmEVRToDsi(ident));
+                addb(name, nullptr, 0, DcmEVRToDsi(ident));
                 break;
             // strings
             case EVR_AE:
@@ -2248,11 +2283,11 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                 {
                     OFstatic_cast(DcmByteString*, &elem)->getString(c);
                     unsigned int len = OFstatic_cast(DcmByteString*, &elem)->getRealLength();
-                    add(name, std::string_view(c, len), static_cast<unsigned int>(elem.getVM()), true, DcmEVRToDsi(ident));
+                    add(name, std::string_view(c, len), static_cast<unsigned int>(elem.getVM()), DcmEVRToDsi(ident));
                 }
                 else
                 {
-                    add(name, std::string_view(), 1, true, DcmEVRToDsi(ident));
+                    add(name, std::string_view(), 1, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_LO:
@@ -2265,11 +2300,11 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                 {
                     OFstatic_cast(DcmCharString*, &elem)->getString(c);
                     unsigned int len = OFstatic_cast(DcmCharString*, &elem)->getRealLength();
-                    add(name, std::string_view(c, len), static_cast<unsigned int>(elem.getVM()), true, DcmEVRToDsi(ident));
+                    add(name, std::string_view(c, len), static_cast<unsigned int>(elem.getVM()), DcmEVRToDsi(ident));
                 }
                 else
                 {
-                    add(name, std::string_view(), 1, true, DcmEVRToDsi(ident));
+                    add(name, std::string_view(), 1, DcmEVRToDsi(ident));
                 }
                 break;
             // doubles
@@ -2287,12 +2322,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = static_cast<double>(ptr[i]);
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<double*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<double*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_FD:
@@ -2308,12 +2343,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<double*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<double*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             // integers
@@ -2330,12 +2365,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = static_cast<int>(ptr[i]);
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_SL:
@@ -2351,12 +2386,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_SS:
@@ -2372,12 +2407,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_US:
@@ -2393,12 +2428,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_SV:
@@ -2414,12 +2449,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name, values.data(), static_cast<unsigned int>(vm), true, DcmEVRToDsi(ident));
+                        add(name, values.data(), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int64_t*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int64_t*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             case EVR_UV:
@@ -2435,16 +2470,12 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                         {
                             values[i] = ptr[i];
                         }
-                        add(name,
-                            reinterpret_cast<int64_t*>(values.data()),
-                            static_cast<unsigned int>(vm),
-                            true,
-                            DcmEVRToDsi(ident));
+                        add(name, reinterpret_cast<int64_t*>(values.data()), static_cast<unsigned int>(vm), DcmEVRToDsi(ident));
                     }
                 }
                 else
                 {
-                    add(name, static_cast<int64_t*>(nullptr), 0, true, DcmEVRToDsi(ident));
+                    add(name, static_cast<int64_t*>(nullptr), 0, DcmEVRToDsi(ident));
                 }
                 break;
             // sequence
@@ -2484,12 +2515,8 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
 }
 #endif
 
-bool node::addTag(unsigned int name,
-    tag_item_flags_t config,
-    const void* value,
-    unsigned int value_len,
-    unsigned int multiplicy,
-    bool replace)
+bool node::addTag(
+    unsigned int name, tag_item_flags_t config, const void* value, unsigned int value_len, unsigned int multiplicy)
 {
     // modification of attached object is not allowed
     if (m_is_attached)
@@ -2505,7 +2532,7 @@ bool node::addTag(unsigned int name,
 
     item = &m_tags[pos];
 
-    if (replace && pos < m_num_tags && name == item->name)
+    if (pos < m_num_tags && name == item->name)
     {
         // reuse the tag item
         if (isNodeObject(item))
@@ -2515,9 +2542,7 @@ bool node::addTag(unsigned int name,
                 delete item->subitem;
         }
         // lets try to reuse value buffer
-        if (!isNode(*item)
-            && (value_len
-                <= (item->len + ((item->config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0) * item->multiplicy)))
+        if (!isNode(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
@@ -2566,7 +2591,7 @@ bool node::addTag(unsigned int name,
     return true;
 }
 
-bool node::addStr(std::string_view name, str_item_flags_t config, const void* value, unsigned int value_len, bool replace)
+bool node::addStr(std::string_view name, str_item_flags_t config, const void* value, unsigned int value_len)
 {
     // modification of attached object is not allowed
     if (m_is_attached)
@@ -2586,7 +2611,7 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
 
     item = &m_strs[pos];
 
-    if (replace && pos < m_num_strs && gotit)
+    if (pos < m_num_strs && gotit)
     {
         // reuse the str item
         if (isNodeObject(item))
@@ -2597,28 +2622,25 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
         }
 
         // lets try to reuse value buffer
-        if (!isNode(*item)
-            && (value_len
-                <= (item->len + ((item->config.bits.data_type == somi::dsi::data_type_t::STRING) ? 1 : 0)) * item->multiplicy))
+        if (!isNode(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
         }
         else
         {
-            if (!want_add_value(value_len + name_len_ + 1, offset))
+            if (!want_add_value(value_len + name_len_, offset))
                 return false;
             item->name_len = name_len_;
             item->name_off = offset;
             memcpy((m_values + offset), name.data(), name_len_);
-            m_values[offset + name_len_] = 0;
-            offset = offset + name_len_ + 1;
-            m_values_size += name_len_ + 1 + value_len;
+            offset = offset + name_len_;
+            m_values_size += name_len_ + value_len;
         }
     }
     else
     {
-        if (!want_add_value(value_len + name_len_ + 1, offset))
+        if (!want_add_value(value_len + name_len_, offset))
             return false;
 
         // shift strs items
@@ -2636,9 +2658,8 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
         item->name_len = name_len_;
         item->name_off = offset;
         memcpy((m_values + offset), name.data(), name_len_);
-        m_values[offset + name_len_] = 0;
-        offset = offset + name_len_ + 1;
-        m_values_size += name_len_ + 1 + value_len;
+        offset = offset + name_len_;
+        m_values_size += name_len_ + value_len;
     }
 
     item->config = config;
@@ -2736,10 +2757,63 @@ bool node::remove(std::string_view name)
     return true;
 }
 
-bool node::set(unsigned int name, std::string_view value, unsigned int pos)
+bool node::set(tag_item* item, unsigned int pos, std::string_view value)
 {
     // modification of attached object is not allowed
-    if (m_is_attached || value.empty() || !pos)
+    if (m_is_attached)
+        return false;
+
+    if (!item)
+        // можем менять только существующие
+        return false;
+
+    if (isNodeObject(item))
+        // с последовательностями не работаем
+        return false;
+
+    if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING)
+    {
+        std::vector<std::string_view> v;
+        if (!getStringsv(item, v))
+            return false;
+        while (v.size() < (pos + 1))
+        {
+            v.push_back(std::string_view{});
+        }
+        v[pos] = value;
+        return set_tag_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INTEGER)
+    {
+        int r;
+        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), r);
+        if (ec != std::errc())
+            return false;
+        return set_tag_integer(item, pos, r);
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INT64)
+    {
+        int64_t r;
+        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), r);
+        if (ec != std::errc())
+            return false;
+        return set_tag_integer64(item, pos, r);
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
+    {
+        double r;
+        auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), r);
+        if (ec != std::errc())
+            return false;
+        return set_tag_double(item, pos, r);
+    }
+    return false;
+}
+
+bool node::set(unsigned int name, unsigned int pos, std::string_view value)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
         return false;
 
     // ищем элемент
@@ -2747,12 +2821,8 @@ bool node::set(unsigned int name, std::string_view value, unsigned int pos)
     if (!item)
         // можем менять только существующие
         return false;
-    if (isNodeObject(item))
-        // с последовательностями не работаем
-        return false;
 
-    //    switch (item->config.bits.data_type == somi::dsi::data_type_t::STRING)
-    return false;
+    return set(item, pos, value);
 }
 
 bool node::move(unsigned int src_name, unsigned int dst_name)
@@ -2830,10 +2900,10 @@ bool node::move(std::string_view src_name, std::string_view dst_name)
     }
     else
     {
-        if (!want_add_value(name_len + 1, offset))
+        if (!want_add_value(name_len, offset))
             return false;
 
-        m_values_size += name_len + 1;
+        m_values_size += name_len;
     }
 
     // shift tags items
@@ -2854,112 +2924,97 @@ bool node::move(std::string_view src_name, std::string_view dst_name)
     return true;
 }
 
-bool node::add(unsigned int name, std::string_view value, unsigned int multiplicy, bool replace, int dsi_vr)
+bool node::add(unsigned int name, std::string_view value, unsigned int multiplicy, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::STRING, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         value.data(),
         static_cast<unsigned int>(value.length()),
-        multiplicy,
-        replace);
+        multiplicy);
 }
 
-bool node::add(std::string_view name, std::string_view value, bool replace)
+bool node::add(std::string_view name, std::string_view value)
 {
-    return addStr(name, somi::dsi::data_type_t::STRING, value.data(), static_cast<unsigned int>(value.length()), replace);
+    return addStr(name, somi::dsi::data_type_t::STRING, value.data(), static_cast<unsigned int>(value.length()));
 }
 
-bool node::add(unsigned int name, int value, bool replace, int dsi_vr)
+bool node::add(unsigned int name, int value, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::INTEGER, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         reinterpret_cast<void*>(&value),
         sizeof(value),
-        1,
-        replace);
+        1);
 }
 
-bool node::add(std::string_view name, int value, bool replace)
+bool node::add(std::string_view name, int value)
 {
-    return addStr(name, somi::dsi::data_type_t::INTEGER, reinterpret_cast<void*>(&value), sizeof(value), replace);
+    return addStr(name, somi::dsi::data_type_t::INTEGER, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add(unsigned int name, double value, bool replace, int dsi_vr)
+bool node::add(unsigned int name, double value, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::DOUBLE, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         reinterpret_cast<void*>(&value),
         sizeof(value),
-        1,
-        replace);
+        1);
 }
 
-bool node::addb(unsigned int name, const void* value, unsigned int len, bool replace, int dsi_vr)
+bool node::addb(unsigned int name, const void* value, unsigned int len, int dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::BINARY, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
-        const_cast<void*>(value),
-        len,
-        1,
-        replace);
+    return addTag(
+        name, { somi::dsi::data_type_t::BINARY, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) }, const_cast<void*>(value), len, 1);
 }
 
-bool node::add(std::string_view name, double value, bool replace)
+bool node::add(std::string_view name, double value)
 {
-    return addStr(name, somi::dsi::data_type_t::DOUBLE, reinterpret_cast<void*>(&value), sizeof(value), replace);
+    return addStr(name, somi::dsi::data_type_t::DOUBLE, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add(unsigned int name, const int* values, unsigned int multiplicy, bool replace, int dsi_vr)
+bool node::add(unsigned int name, const int* values, unsigned int multiplicy, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::INTEGER, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         values,
         sizeof(int) * multiplicy,
-        multiplicy,
-        replace);
+        multiplicy);
 }
 
-bool node::add(unsigned int name, const double* values, unsigned int multiplicy, bool replace, int dsi_vr)
+bool node::add(unsigned int name, const double* values, unsigned int multiplicy, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::DOUBLE, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         values,
         sizeof(double) * multiplicy,
-        multiplicy,
-        replace);
+        multiplicy);
 }
 
-bool node::add(unsigned int name, const int64_t* values, unsigned int multiplicy, bool replace, int dsi_vr)
+bool node::add(unsigned int name, const int64_t* values, unsigned int multiplicy, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::INT64, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         values,
         sizeof(double) * multiplicy,
-        multiplicy,
-        replace);
+        multiplicy);
 }
 
-bool node::add64(std::string_view name, int64_t value, bool replace)
+bool node::add64(std::string_view name, int64_t value)
 {
-    return addStr(name, somi::dsi::data_type_t::INT64, reinterpret_cast<void*>(&value), sizeof(value), replace);
+    return addStr(name, somi::dsi::data_type_t::INT64, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add64(unsigned int name, int64_t value, bool replace, int dsi_vr)
+bool node::add64(unsigned int name, int64_t value, int dsi_vr)
 {
     return addTag(name,
         { somi::dsi::data_type_t::INT64, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
         reinterpret_cast<void*>(&value),
         sizeof(value),
-        1,
-        replace);
+        1);
 }
 
-node* node::addSubItem(unsigned int name,
-    bool createItem,
-    bool replace,
-    unsigned int tag_buf_size,
-    unsigned int str_buf_size,
-    unsigned int val_buf_size)
+node* node::addSubItem(
+    unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
 {
     // modification of attached object is not allowed
     if (m_is_attached)
@@ -2976,20 +3031,10 @@ node* node::addSubItem(unsigned int name,
 
     if (pos < static_cast<int>(m_num_tags) && name == item->name)
     {
-        if (replace)
+        // reuse tag item
+        if (isNodeObject(item))
         {
-            // reuse tag item
-            if (isNodeObject(item))
-            {
-                delete item->subitem;
-            }
-        }
-        else
-        {
-            if (isNodeObject(item))
-            {
-                return item->subitem;
-            }
+            delete item->subitem;
         }
     }
     else
@@ -3033,12 +3078,8 @@ node* node::addSubItem(unsigned int name,
     return ptr;
 }
 
-node* node::addSubItem(std::string_view name,
-    bool createItem,
-    bool replace,
-    unsigned int tag_buf_size,
-    unsigned int str_buf_size,
-    unsigned int val_buf_size)
+node* node::addSubItem(
+    std::string_view name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
 {
     // modification of attached object is not allowed
     if (m_is_attached)
@@ -3056,7 +3097,7 @@ node* node::addSubItem(std::string_view name,
 
     item = &m_strs[pos];
 
-    if (replace && pos < static_cast<int>(m_num_strs) && gotit)
+    if (pos < static_cast<int>(m_num_strs) && gotit)
     {
         // reuse the str item
         if (isNodeObject(item))
@@ -3067,7 +3108,7 @@ node* node::addSubItem(std::string_view name,
     else
     {
         unsigned int offset;
-        if (!want_add_value(name_len + 1, offset))
+        if (!want_add_value(name_len, offset))
             return nullptr;
 
         // shift tags items
@@ -3087,7 +3128,7 @@ node* node::addSubItem(std::string_view name,
         memcpy((m_values + offset), name.data(), name_len);
         m_values[offset + name_len] = 0;
 
-        m_values_size += name_len + 1;
+        m_values_size += name_len;
     }
 
     node* ptr = new node();
@@ -3138,7 +3179,7 @@ const char* node::checkPrivateReservationTag(const DcmTagKey& name)
     return nullptr;
 }
 
-bool node::add(const DcmTagKey& name, std::string_view value, unsigned int multiplicy, bool replace, DcmEVR evr)
+bool node::add(const DcmTagKey& name, std::string_view value, unsigned int multiplicy, DcmEVR evr)
 {
     const char* privateCreator = checkPrivateReservationTag(name);
 
@@ -3156,11 +3197,10 @@ bool node::add(const DcmTagKey& name, std::string_view value, unsigned int multi
             break;
     }
 
-    return add(
-        (static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, multiplicy, replace, DcmEVRToDsi(evr));
+    return add((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, multiplicy, DcmEVRToDsi(evr));
 }
 
-bool node::add(const DcmTagKey& name, int value, bool replace, DcmEVR evr)
+bool node::add(const DcmTagKey& name, int value, DcmEVR evr)
 {
     const char* privateCreator = checkPrivateReservationTag(name);
 
@@ -3178,10 +3218,10 @@ bool node::add(const DcmTagKey& name, int value, bool replace, DcmEVR evr)
             break;
     }
 
-    return add((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
+    return add((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, DcmEVRToDsi(evr));
 }
 
-bool node::add(const DcmTagKey& name, double value, bool replace, DcmEVR evr)
+bool node::add(const DcmTagKey& name, double value, DcmEVR evr)
 {
     const char* privateCreator = checkPrivateReservationTag(name);
 
@@ -3199,10 +3239,10 @@ bool node::add(const DcmTagKey& name, double value, bool replace, DcmEVR evr)
             break;
     }
 
-    return node::add((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
+    return node::add((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, DcmEVRToDsi(evr));
 }
 
-bool node::add64(const DcmTagKey& name, int64_t value, bool replace, DcmEVR evr)
+bool node::add64(const DcmTagKey& name, int64_t value, DcmEVR evr)
 {
     const char* privateCreator = checkPrivateReservationTag(name);
 
@@ -3220,22 +3260,16 @@ bool node::add64(const DcmTagKey& name, int64_t value, bool replace, DcmEVR evr)
             break;
     }
 
-    return node::add64(
-        (static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, replace, DcmEVRToDsi(evr));
+    return node::add64((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, DcmEVRToDsi(evr));
 }
 
-node* node::addSubItem(const DcmTagKey& name,
-    bool createItem,
-    bool replace,
-    unsigned int tag_buf_size,
-    unsigned int str_buf_size,
-    unsigned int val_buf_size)
+node* node::addSubItem(
+    const DcmTagKey& name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
 {
     checkPrivateReservationTag(name);
 
     return addSubItem((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(),
         createItem,
-        replace,
         tag_buf_size,
         str_buf_size,
         val_buf_size);
@@ -3309,6 +3343,157 @@ somi::dsi::str_item* node::get_str(unsigned int pos) const
     return &m_strs[pos];
 }
 
+bool node::set_tag_string(tag_item* item, std::string_view value, unsigned int vm)
+{
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
+        return false;
+
+    unsigned int req_size = static_cast<unsigned int>(value.size());
+    // хватает уже распределённого буфера ?
+    if (item->len >= req_size)
+    {
+        // да, можно установить значение без выделения памяти
+        memcpy(m_values + item->offset, value.data(), req_size);
+        item->len = req_size;
+        item->multiplicy = vm;
+        return true;
+    }
+
+    // вычисляем размер памяти необходимый чтобы установить значение в позицию
+    unsigned int offset;
+
+    // нет, запрашиваем
+    if (!want_add_value(req_size, offset))
+        return false;
+
+    // копируем предыдущие данные
+    item->offset = offset;
+    item->len = req_size;
+    item->multiplicy = vm;
+    memcpy(m_values + item->offset, value.data(), req_size);
+    return true;
+}
+
+bool node::set_tag_integer(tag_item* item, const unsigned int pos, const int value)
+{
+    using data_type = int;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
+        return false;
+
+    // хватает уже распределённого буфера ?
+    if (item->multiplicy > pos)
+    {
+        // да, можно установить значение без выделения памяти
+        (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+        return true;
+    }
+
+    // вычисляем размер памяти необходимый чтобы установить значение в позицию
+    unsigned int req_size = (pos + 1) * sizeof(data_type);
+    unsigned int offset;
+
+    // нет, запрашиваем
+    if (!want_add_value(req_size, offset))
+        return false;
+
+    // копируем предыдущие данные
+    memcpy(m_values + offset, m_values + item->offset, item->len);
+    item->offset = offset;
+    item->len = req_size;
+
+    // заполняем значениями по умолчанию промежуток до pos если он есть
+    unsigned int vm = item->multiplicy;
+    for (unsigned int i = vm; i < pos; ++i)
+    {
+        (reinterpret_cast<data_type*>(m_values + item->offset))[i] = 0;
+    }
+
+    (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+    item->multiplicy = pos + 1;
+    return true;
+}
+
+bool node::set_tag_integer64(tag_item* item, const unsigned int pos, const int64_t value)
+{
+    using data_type = int64_t;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
+        return false;
+
+    // хватает уже распределённого буфера ?
+    if (item->multiplicy > pos)
+    {
+        // да, можно установить значение без выделения памяти
+        (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+        return true;
+    }
+
+    // вычисляем размер памяти необходимый чтобы установить значение в позицию
+    unsigned int req_size = (pos + 1) * sizeof(data_type);
+    unsigned int offset;
+
+    // нет, запрашиваем
+    if (!want_add_value(req_size, offset))
+        return false;
+
+    // копируем предыдущие данные
+    memcpy(m_values + offset, m_values + item->offset, item->len);
+    item->offset = offset;
+    item->len = req_size;
+
+    // заполняем значениями по умолчанию промежуток до pos если он есть
+    unsigned int vm = item->multiplicy;
+    for (unsigned int i = vm; i < pos; ++i)
+    {
+        (reinterpret_cast<data_type*>(m_values + item->offset))[i] = 0;
+    }
+
+    (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+    item->multiplicy = pos + 1;
+    return true;
+}
+
+bool node::set_tag_double(tag_item* item, const unsigned int pos, const double value)
+{
+    using data_type = double;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
+        return false;
+
+    // хватает уже распределённого буфера ?
+    if (item->multiplicy > pos)
+    {
+        // да, можно установить значение без выделения памяти
+        (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+        return true;
+    }
+
+    // вычисляем размер памяти необходимый чтобы установить значение в позицию
+    unsigned int req_size = (pos + 1) * sizeof(data_type);
+    unsigned int offset;
+
+    // нет, запрашиваем
+    if (!want_add_value(req_size, offset))
+        return false;
+
+    // копируем предыдущие данные
+    memcpy(m_values + offset, m_values + item->offset, item->len);
+    item->offset = offset;
+    item->len = req_size;
+
+    // заполняем значениями по умолчанию промежуток до pos если он есть
+    unsigned int vm = item->multiplicy;
+    for (unsigned int i = vm; i < pos; ++i)
+    {
+        (reinterpret_cast<data_type*>(m_values + item->offset))[i] = 0;
+    }
+
+    (reinterpret_cast<data_type*>(m_values + item->offset))[pos] = value;
+    item->multiplicy = pos + 1;
+    return true;
+}
+
 somi::dsi::tag_item* node::findTag(unsigned int name) const
 {
     int pos = fast_find(name);
@@ -3358,7 +3543,7 @@ node& node::operator+=(const node& value)
     return *this;
 }
 
-void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, bool cloneRefTree)
+void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTree)
 {
     unsigned int i;
 
@@ -3377,7 +3562,7 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                 if (!srcItem)
                 {
                     // follow ref subitem
-                    node* subItem = addSubItem(refItem->name, true, false, 256, 16, 16);
+                    node* subItem = addSubItem(refItem->name, true, 256, 16, 16);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add subitem %d", refItem->name);
@@ -3386,14 +3571,13 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                     node srcItemEmpty;
                     srcItemEmpty.create(8, 8, 8);
 
-                    subItem->copy(srcItemEmpty, refItem->subitem, onlyTags, replace, cloneRefTree);
+                    subItem->copy(srcItemEmpty, refItem->subitem, onlyTags, cloneRefTree);
                 }
                 else if (isNodeObject(srcItem))
                 {
                     // sequence
                     node* subItem = addSubItem(srcItem->name,
                         true,
-                        false,
                         srcItem->subitem->m_tags_size,
                         srcItem->subitem->m_strs_size,
                         srcItem->subitem->m_values_size);
@@ -3402,7 +3586,7 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                         // somiVLOG_ERR("Can't add subitem %d", srcItem->name);
                         return;
                     }
-                    subItem->copy(*srcItem->subitem, refItem->subitem, onlyTags, replace, cloneRefTree);
+                    subItem->copy(*srcItem->subitem, refItem->subitem, onlyTags, cloneRefTree);
                 }
                 else
                 {
@@ -3414,26 +3598,24 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                 if (!srcItem)
                 {
                     // create empty tag to follow ref structure
-                    addTag(refItem->name, refItem->config, 0, 0, 0, replace);
+                    addTag(refItem->name, refItem->config, 0, 0, 0);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                 {
-                    add(srcItem->name, src.get_tag_string(srcItem), srcItem->multiplicy, replace, srcItem->config.bits.vr);
+                    add(srcItem->name, src.get_tag_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                 {
                     add(srcItem->name,
-                        reinterpret_cast<int*>(src.get_tag_binary(srcItem)),
+                        reinterpret_cast<int*>(src.get_tag_binary(srcItem).data()),
                         srcItem->multiplicy,
-                        replace,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                 {
                     add(srcItem->name,
-                        reinterpret_cast<double*>(src.get_tag_binary(srcItem)),
+                        reinterpret_cast<double*>(src.get_tag_binary(srcItem).data()),
                         srcItem->multiplicy,
-                        replace,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::BINARY)
@@ -3465,7 +3647,6 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                         // sequence
                         node* subItem = addSubItem(itemName,
                             true,
-                            false,
                             srcItem->subitem->m_tags_size,
                             srcItem->subitem->m_strs_size,
                             srcItem->subitem->m_values_size);
@@ -3474,7 +3655,7 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                             // somiVLOG_ERR("Can't add subitem %s", itemName);
                             return;
                         }
-                        subItem->copy(*srcItem->subitem, nullptr, false, replace);
+                        subItem->copy(*srcItem->subitem, nullptr, false);
                     }
                     else
                     {
@@ -3485,19 +3666,19 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                 {
                     if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                     {
-                        add(itemName, src.get_str_string(srcItem), replace);
+                        add(itemName, src.get_str_string(srcItem));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                     {
-                        add(itemName, *(reinterpret_cast<int*>(src.get_str_binary(srcItem))), replace);
+                        add(itemName, *(reinterpret_cast<int*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INT64)
                     {
-                        add64(itemName, *(reinterpret_cast<int64_t*>(src.get_str_binary(srcItem))), replace);
+                        add64(itemName, *(reinterpret_cast<int64_t*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                     {
-                        add(itemName, *(reinterpret_cast<double*>(src.get_str_binary(srcItem))), replace);
+                        add(itemName, *(reinterpret_cast<double*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::BINARY)
                     {
@@ -3523,7 +3704,6 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                 // sequence
                 node* subItem = addSubItem(srcItem->name,
                     true,
-                    false,
                     srcItem->subitem->m_tags_size,
                     srcItem->subitem->m_strs_size,
                     srcItem->subitem->m_values_size);
@@ -3532,28 +3712,26 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                     // somiVLOG_ERR("Can't add subitem %d", srcItem->name);
                     return;
                 }
-                subItem->copy(*srcItem->subitem, nullptr, onlyTags, replace);
+                subItem->copy(*srcItem->subitem, nullptr, onlyTags);
             }
             else
             {
                 if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                 {
-                    add(srcItem->name, src.get_tag_string(srcItem), srcItem->multiplicy, replace, srcItem->config.bits.vr);
+                    add(srcItem->name, src.get_tag_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                 {
                     add(srcItem->name,
-                        reinterpret_cast<int*>(src.get_tag_binary(srcItem)),
+                        reinterpret_cast<int*>(src.get_tag_binary(srcItem).data()),
                         srcItem->multiplicy,
-                        replace,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                 {
                     add(srcItem->name,
-                        reinterpret_cast<double*>(src.get_tag_binary(srcItem)),
+                        reinterpret_cast<double*>(src.get_tag_binary(srcItem).data()),
                         srcItem->multiplicy,
-                        replace,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::BINARY)
@@ -3582,7 +3760,6 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                     // sequence
                     node* subItem = addSubItem(itemName,
                         true,
-                        false,
                         srcItem->subitem->m_tags_size,
                         srcItem->subitem->m_strs_size,
                         srcItem->subitem->m_values_size);
@@ -3591,25 +3768,25 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool replace, b
                         // somiVLOG_ERR("Can't add subitem %s", itemName);
                         return;
                     }
-                    subItem->copy(*srcItem->subitem, nullptr, false, replace);
+                    subItem->copy(*srcItem->subitem, nullptr, false);
                 }
                 else
                 {
                     if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                     {
-                        add(itemName, src.get_str_string(srcItem), replace);
+                        add(itemName, src.get_str_string(srcItem));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                     {
-                        add(itemName, *(reinterpret_cast<int*>(src.get_str_binary(srcItem))), replace);
+                        add(itemName, *(reinterpret_cast<int*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INT64)
                     {
-                        add64(itemName, *(reinterpret_cast<int64_t*>(src.get_str_binary(srcItem))), replace);
+                        add64(itemName, *(reinterpret_cast<int64_t*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                     {
-                        add(itemName, *(reinterpret_cast<double*>(src.get_str_binary(srcItem))), replace);
+                        add(itemName, *(reinterpret_cast<double*>(src.get_str_binary(srcItem).data())));
                     }
                     else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::BINARY)
                     {
@@ -4508,7 +4685,7 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
 
         if (dce->getVR() == EVR_SQ && isNodeObject(item))
         {
-            OFCondition ec = ((item_group == 2 && meta) ? meta : dset)->insert(dce, true /*replaceOld*/);
+            OFCondition ec = ((item_group == 2 && meta) ? meta : dset)->insert(dce);
             if (ec.bad())
             {
                 return ec;
@@ -4625,7 +4802,7 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
                     }
                 }
             }
-            OFCondition ec = ((item_group == 2 && meta) ? meta : dset)->insert(dce, true /*replaceOld*/);
+            OFCondition ec = ((item_group == 2 && meta) ? meta : dset)->insert(dce);
             if (ec.bad())
             {
                 return ec;

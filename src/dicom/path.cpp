@@ -102,7 +102,7 @@ OFCondition Path::separatePathNodes(std::string_view path, bool allow_ranges, Pa
     return EC_Normal;
 }
 
-PathNode::PathNode(const DcmTag& tag) noexcept
+PathNode::PathNode(const DcmTag& tag, long itemNo) noexcept
 : m_group_type(Type::single)
 , m_group_range(Range::every)
 , m_group(tag.getGroup())
@@ -110,7 +110,7 @@ PathNode::PathNode(const DcmTag& tag) noexcept
 , m_element_type(Type::single)
 , m_element(tag.getElement())
 , m_element2(0)
-, m_itemNo(-1)
+, m_itemNo(itemNo)
 , m_evr(tag.getEVR())
 {
 }

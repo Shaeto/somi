@@ -225,12 +225,12 @@ NSTEST(ObjectMatchResult)
 
     // строка
     strRes.clear();
-    NSCHECK(obj.getElement(DCM_PatientName, 0, strRes, intRes, dblRes) == somi::data::object::morString);
+    NSCHECK(obj.getElement(DCM_PatientName, strRes, intRes, dblRes) == somi::data::object::morString);
     NSCHECK(strRes == "Bender^Bending^Rodriguez");
 
     // целочисленный US-тег
     strRes.clear();
-    NSCHECK(obj.getElement(DCM_Rows, 0, strRes, intRes, dblRes) == somi::data::object::morInteger);
+    NSCHECK(obj.getElement(DCM_Rows, strRes, intRes, dblRes) == somi::data::object::morInteger);
     NSCHECK(intRes == 512);
 
     // целочисленный UL-тег через строковый путь
@@ -259,12 +259,12 @@ NSTEST(ObjectMatchResult)
         somi::data::object empty(new DcmDataset(), nullptr, nullptr, true);
         NSCHECK(empty.setElement(DCM_PatientName, "").good());
         strRes.clear();
-        NSCHECK(empty.getElement(DCM_PatientName, 0, strRes, intRes, dblRes) == somi::data::object::morEmpty);
+        NSCHECK(empty.getElement(DCM_PatientName, strRes, intRes, dblRes) == somi::data::object::morEmpty);
     }
 
     // отсутствующий тег -> morNotFound
     strRes.clear();
-    NSCHECK(obj.getElement(DCM_AccessionNumber, 0, strRes, intRes, dblRes) == somi::data::object::morNotFound);
+    NSCHECK(obj.getElement(DCM_AccessionNumber, strRes, intRes, dblRes) == somi::data::object::morNotFound);
 
     return 0;
 }
@@ -586,10 +586,10 @@ NSTEST(ObjectDsi)
 {
     somi::dsi::node dsi;
     NSCHECK(dsi.create());
-    NSCHECK(dsi.add("patient_name", "Doe^John", true));
-    NSCHECK(dsi.add("study_size", 1024, true));
-    NSCHECK(dsi.add64("big_value", int64_t(1234567890123LL), true));
-    NSCHECK(dsi.add(0x00100010, "Doe^John", true));
+    NSCHECK(dsi.add("patient_name", "Doe^John"));
+    NSCHECK(dsi.add("study_size", 1024));
+    NSCHECK(dsi.add64("big_value", int64_t(1234567890123LL)));
+    NSCHECK(dsi.add(0x00100010, "Doe^John"));
 
     // объект поверх dsi-дерева (без владения)
     somi::data::object obj(&dsi);

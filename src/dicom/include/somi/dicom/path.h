@@ -71,7 +71,7 @@ public:
     /** constructor
      *  @param g group
      *  @param e element
-     *  @param itemNo intem number
+     *  @param itemNo item number
      */
     inline PathNode(Uint16 g, Uint16 e, long itemNo) noexcept;
 
@@ -79,7 +79,7 @@ public:
      *  @param g group
      *  @param e element
      *  @param evr tag VR
-     *  @param itemNo intem number
+     *  @param itemNo item number
      */
     inline PathNode(Uint16 g, Uint16 e, DcmEVR evr, long itemNo) noexcept;
 
@@ -91,9 +91,10 @@ public:
     PathNode(std::string_view node, bool allow_ranges);
 
     /** constructor
-     *  @param tag   reference to DcmTag class
+     *  @param tag    reference to DcmTag class
+     *  @param itemNo item number
      */
-    PathNode(const DcmTag& tag) noexcept;
+    PathNode(const DcmTag& tag, long itemNo = -1) noexcept;
 
     /** returns group number
      *  @return returns the group number of the tag key

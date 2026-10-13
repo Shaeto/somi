@@ -23,6 +23,7 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <span>
 #include <vector>
 
 #ifdef HAVE_WINDOWS_H
@@ -39,45 +40,46 @@
 #endif
 
 
-// DICOM Fast Indexed Tree
-// IMPORTANT! DSI files are not compatible for LE<->BE platforms
-// 4 bytes [magic number] = 0xD51585EB
-// 4 bytes [DSI version] = 1
+/**
+  DICOM Fast Indexed Tree
+  IMPORTANT! DSI files are not compatible for LE<->BE platforms
+  4 bytes [magic number] = 0xD51585EB
+  4 bytes [DSI version] = 3
 
-// first tree item (root)
-// {
-// <sizeof(int)> bytes [item length] = 0..xxx
-// <sizeof(int)> bytes [number of dicom tags] = 0..<number of records>
-// <sizeof(int)> bytes [number of aux fields] = 0..<number of records>
-// <sizeof(int)> bytes [reserved field]
-// first dicom tag, all tags are sorted by unsigned integer value
-// [
-//	<sizeof(int)> bytes [flag]
-//	<sizeof(int)> bytes [name]
-//	(sizeof(void *) bytes) [item value offset] | [ptr to subitem object] depends on item flags
-//	<sizeof(int)> bytes [item length]
-//	<sizeof(int)> bytes [offset in original dicom file]
-// ]
-// ...
-// first aux field, all aux fields are sorted by char name
-// [
-//	<sizeof(int)> bytes [flag]
-//	<sizeof(int)> bytes [name offset]
-//	<sizeof(int)> bytes [name length]
-//	(sizeof(void *) bytes) [item value offset] | [ptr to subitem object] depends on item flags
-//	<sizeof(int)> bytes [item length]
-//	<sizeof(int)> bytes [offset in original dicom file]
-// ]
-// ...
-// <variable length> buffer of values
-// }
+  first tree item (root)
+  {
+  4 bytes [item length] = 0..xxx
+  4 bytes [number of dicom tags] = 0..<number of records>
+  4 bytes [number of aux fields] = 0..<number of records>
+  4 bytes [reserved field]
+  first dicom tag, all tags are sorted by unsigned integer value
+  [
+    4 bytes [configuration]
+    4 bytes [tag name]
+    4 bytes [item value offset] | [ptr to subitem object] depends on item flags
+    4 bytes [item length]
+    4 bytes [value multiplicy]
+  ]
+  ...
+  first aux field, all aux fields are sorted by char name
+  [
+    4 bytes [configuration]
+    4 bytes [name offset]
+    4 bytes [name length]
+    4 bytes [item value offset] | [ptr to subitem object] depends on item flags
+    4 bytes [item length]
+    4 bytes [value multiplicy]
+  ]
+  ...
+  <variable length> buffer of values
+  }
 
-// next tree item
-// {
-// ...
-// }
+  next tree item
+  {
+  ...
+  }
 
-// ...
+**/
 
 // forward declarations
 class DcmObject;
@@ -473,39 +475,37 @@ public:
 
     bool matches(bool case_sensitive, std::string_view name, std::string_view value) const;
 
-    bool add(unsigned int name, std::string_view value, unsigned int multiplicy = 1, bool replace = true, int dsi_vr = 0);
-    bool add(std::string_view name, std::string_view value, bool replace = true);
+    bool add(unsigned int name, std::string_view value, unsigned int multiplicy = 1, int dsi_vr = 0);
+    bool add(std::string_view name, std::string_view value);
 
-    bool add(unsigned int name, int value, bool replace = true, int dsi_vr = 0);
-    bool add(std::string_view name, int value, bool replace = true);
+    bool add(unsigned int name, int value, int dsi_vr = 0);
+    bool add(std::string_view name, int value);
 
-    bool add(unsigned int name, double value, bool replace = true, int dsi_vr = 0);
-    bool add(std::string_view name, double value, bool replace = true);
+    bool add(unsigned int name, double value, int dsi_vr = 0);
+    bool add(std::string_view name, double value);
 
-    bool add64(std::string_view name, int64_t value, bool replace = true);
+    bool add64(std::string_view name, int64_t value);
 
     int64_t findi64(std::string_view name, int64_t def = 0) const;
     uint64_t findu64(std::string_view name, uint64_t def = 0) const;
 
-    bool add64(unsigned int name, int64_t value, bool replace = true, int dsi_vr = 0);
+    bool add64(unsigned int name, int64_t value, int dsi_vr = 0);
     int64_t findi64(unsigned int name, int64_t def = 0) const;
 
-    bool add(unsigned int name, const int* values, unsigned int multiplicy, bool replace = true, int dsi_vr = 0);
-    bool add(unsigned int name, const double* values, unsigned int multiplicy, bool replace = true, int dsi_vr = 0);
-    bool add(unsigned int name, const int64_t* values, unsigned int multiplicy, bool replace = true, int dsi_vr = 0);
+    bool add(unsigned int name, const int* values, unsigned int multiplicy, int dsi_vr = 0);
+    bool add(unsigned int name, const double* values, unsigned int multiplicy, int dsi_vr = 0);
+    bool add(unsigned int name, const int64_t* values, unsigned int multiplicy, int dsi_vr = 0);
 
-    bool addb(unsigned int name, const void* value, unsigned int len, bool replace = true, int dsi_vr = 0);
+    bool addb(unsigned int name, const void* value, unsigned int len, int dsi_vr = 0);
 
     node* addSubItem(unsigned int name,
         bool createItem = true,
-        bool replace = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
         unsigned int val_buf_size = 2048);
 
     node* addSubItem(std::string_view name,
         bool createItem = true,
-        bool replace = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
         unsigned int val_buf_size = 2048);
@@ -515,7 +515,8 @@ public:
 #endif
 
     // set value by index for existing element, expand VM if necessary
-    bool set(unsigned int name, std::string_view value, unsigned int pos = 0);
+    bool set(tag_item* item, unsigned int pos, std::string_view value);
+    bool set(unsigned int name, unsigned int pos, std::string_view value);
 
     // remove by name
     bool remove(unsigned int name);
@@ -530,21 +531,16 @@ public:
 #ifndef _DSI_NO_DCMTK_
     const char* checkPrivateReservationTag(const DcmTagKey& name);
 
-    bool add(const DcmTagKey& name,
-        std::string_view value,
-        unsigned int multiplicy = 1,
-        bool replace = true,
-        DcmEVR evr = EVR_UNKNOWN);
+    bool add(const DcmTagKey& name, std::string_view value, unsigned int multiplicy = 1, DcmEVR evr = EVR_UNKNOWN);
 
-    bool add(const DcmTagKey& name, int value, bool replace = true, DcmEVR evr = EVR_UNKNOWN);
+    bool add(const DcmTagKey& name, int value, DcmEVR evr = EVR_UNKNOWN);
 
-    bool add(const DcmTagKey& name, double value, bool replace = true, DcmEVR evr = EVR_UNKNOWN);
+    bool add(const DcmTagKey& name, double value, DcmEVR evr = EVR_UNKNOWN);
 
-    bool add64(const DcmTagKey& name, int64_t value, bool replace = true, DcmEVR evr = EVR_UNKNOWN);
+    bool add64(const DcmTagKey& name, int64_t value, DcmEVR evr = EVR_UNKNOWN);
 
     node* addSubItem(const DcmTagKey& name,
         bool createItem = true,
-        bool replace = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
         unsigned int val_buf_size = 2048);
@@ -579,107 +575,105 @@ public:
     DcmEVR get_tag_evr(const tag_item* item) const;
 #endif
 
-    inline void* get_tag_binary(const tag_item* item) const
+    unsigned int get_tag_vm(const tag_item* item) const
     {
-        return item ? reinterpret_cast<void*>(m_values + item->offset) : NULL;
+        return item ? item->multiplicy : 0;
+    }
+
+    unsigned int get_tag_vm(const str_item* item) const
+    {
+        return item ? item->multiplicy : 0;
+    }
+
+    inline std::span<std::byte> get_tag_binary(const tag_item* item) const
+    {
+        return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len };
     }
 
     inline int get_tag_integer(const tag_item* item, unsigned int pos = 0, int def = 0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
             return def;
-        if (pos >= item->multiplicy)
-            return def;
-        if (item->len == 0)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int))))
             return def;
         return (reinterpret_cast<int*>(m_values + item->offset))[pos];
     }
 
+    bool set_tag_string(tag_item* item, std::string_view value, unsigned int vm);
+
+    bool set_tag_integer(tag_item* item, const unsigned int pos, const int value);
+
     inline int64_t get_tag_integer64(const tag_item* item, unsigned int pos = 0, int64_t def = 0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
             return def;
-        if (pos >= item->multiplicy)
-            return def;
-        if (item->len == 0)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int64_t))))
             return def;
         return (reinterpret_cast<int64_t*>(m_values + item->offset))[pos];
     }
 
+    bool set_tag_integer64(tag_item* item, const unsigned int pos, const int64_t value);
+
     inline double get_tag_double(const tag_item* item, unsigned int pos = 0, double def = 0.0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
             return def;
-        if (pos >= item->multiplicy)
-            return def;
-        if (item->len == 0)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(double))))
             return def;
         return (reinterpret_cast<const double*>(reinterpret_cast<const void*>(m_values + item->offset)))[pos];
     }
 
+    bool set_tag_double(tag_item* item, const unsigned int pos, const double value);
+
     inline std::string_view get_tag_string(const tag_item* item, std::string_view def = std::string_view{}) const
     {
-        if (!item)
-            return def;
-        if (item->len == 0)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
             return def;
         return std::string_view(reinterpret_cast<const char*>(m_values + item->offset), item->len);
     }
 
-    inline void* get_str_binary(const str_item* item) const
+    inline std::span<std::byte> get_str_binary(const str_item* item) const
     {
-        return item ? reinterpret_cast<void*>(m_values + item->offset) : NULL;
+        return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len };
     }
 
     inline int get_str_integer(const str_item* item, unsigned int pos = 0, int def = 0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
             return def;
-        if (pos >= item->multiplicy)
-            return def;
-        if (item->len == 0)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int))))
             return def;
         return (reinterpret_cast<int*>(m_values + item->offset))[pos];
     }
 
     inline int64_t get_str_integer64(const str_item* item, unsigned int pos = 0, int64_t def = 0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
             return def;
-        if (pos >= item->multiplicy)
-            return def;
-        if (item->len == 0)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int64_t))))
             return def;
         return (reinterpret_cast<int64_t*>(m_values + item->offset))[pos];
     }
 
     inline double get_str_double(const str_item* item, unsigned int pos = 0, double def = 0.0) const
     {
-        if (!item)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
             return def;
-        if (pos >= item->multiplicy)
+        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(double))))
             return def;
-        if (item->len == 0)
-            return def;
-        return (reinterpret_cast<const double*>(reinterpret_cast<const void*>(m_values + item->offset)))[pos];
+        return (reinterpret_cast<double*>(m_values + item->offset))[pos];
     }
 
     inline std::string_view get_str_string(const str_item* item, std::string_view def = std::string_view{}) const
     {
-        if (!item)
-            return def;
-        if ((DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING) == 0)
-            return def;
-        if (item->len == 0)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
             return def;
         return std::string_view(reinterpret_cast<const char*>(m_values + item->offset), item->len);
     }
 
     inline unsigned int get_str_string_len(const str_item* item) const
     {
-        if (!item)
-            return 0;
-        if ((DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING) == 0)
+        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
             return 0;
         return item->len;
     }
@@ -692,6 +686,8 @@ public:
 
     virtual bool getString(const tag_item* item, std::string& value, int pos = -1) const;
     virtual bool getStrings(const tag_item* item, std::vector<std::string>& values, bool trimSpaces = false) const;
+    // работает только для элементов со значениями строкового типа
+    virtual bool getStringsv(const tag_item* item, std::vector<std::string_view>& values) const;
 
     virtual bool getString(const str_item* item, std::string& value, int pos = -1) const;
 
@@ -704,7 +700,7 @@ public:
     // add operator
     node& operator+=(const node& value);
 
-    void copy(const node& src, const node* ref, bool onlyTags, bool replace = true, bool cloneRefTree = false);
+    void copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTree = false);
 
 #ifndef _DSI_NO_DCMTK_
     std::string getPrivateCreator(const DcmTag& tag) const;
@@ -762,14 +758,9 @@ private:
     bool want_add_str();
     bool want_add_value(unsigned int size, unsigned int& offset);
 
-    bool addTag(unsigned int name,
-        tag_item_flags_t config,
-        const void* value,
-        unsigned int value_len,
-        unsigned int multiplicy,
-        bool replace);
+    bool addTag(unsigned int name, tag_item_flags_t config, const void* value, unsigned int value_len, unsigned int multiplicy);
 
-    bool addStr(std::string_view name, str_item_flags_t config, const void* value, unsigned int value_len, bool replace);
+    bool addStr(std::string_view name, str_item_flags_t config, const void* value, unsigned int value_len);
 
 #ifndef _DSI_NO_DCMTK_
     std::string toJSONint(

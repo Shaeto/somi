@@ -175,14 +175,12 @@ public:
         bool asString = false,
         DcmEVR* evr = nullptr) const;
     match_result getElement(const somi::dicom::PathNode& node,
-        long pos,
         std::string& strRes,
         long int& intRes,
         double& dblRes,
         bool asString = false,
         DcmEVR* evr = nullptr) const;
     match_result getElement(const DcmTag& tag,
-        long pos,
         std::string& strRes,
         long int& intRes,
         double& dblRes,
