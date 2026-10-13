@@ -70,11 +70,12 @@ std::string toString(const bool& value);
 std::vector<std::string> split(std::string_view str, std::string_view delimiters);
 std::vector<std::string_view> split_sv(std::string_view str, std::string_view delimiters);
 
-std::string join(std::string delim, const std::list<std::string>& list);
-std::string join(std::string delim, const std::vector<std::string>& list);
+std::string join(std::string_view delim, const std::list<std::string>& list);
+std::string join(std::string_view delim, const std::vector<std::string>& list);
+std::string join(std::string_view delim, const std::vector<std::string_view>& list);
 
 template<typename T>
-std::string joinT(std::string delim, const std::vector<T>& list, std::function<std::string(const T&)> formatter)
+std::string joinT(std::string_view delim, const std::vector<T>& list, const std::function<std::string(const T&)>& formatter)
 {
     std::string res;
 

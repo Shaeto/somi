@@ -57,6 +57,10 @@ NSTEST(strings_join)
         NSCHECK(s == "1,2,3,4,5");
     }
     {
+        std::string s = somi::strutil::join(",", std::vector<std::string_view>{ "1", "2", "3", "4", "5" });
+        NSCHECK(s == "1,2,3,4,5");
+    }
+    {
         std::string s = somi::strutil::join(",", std::list<std::string>{ "1", "2", "3", "4", "5" });
         NSCHECK(s == "1,2,3,4,5");
     }
