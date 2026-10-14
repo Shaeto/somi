@@ -375,9 +375,6 @@ OFCondition object::iterate_rw(
         somi::dsi::node* index
             = m_index->findSubTag((static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement());
 
-        // запоминаем номер требуемого элемента SQ
-        long itemNo = cur_node.getItemNo();
-
         if (!index)
         {
             // создаём
@@ -387,22 +384,22 @@ OFCondition object::iterate_rw(
         }
 
         // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
-        if (itemNo >= 0)
+        if (cur_node.getItemNo() >= 0)
         {
             // указан номер элемента
-            unsigned int itemNo_ = static_cast<unsigned int>(itemNo);
+            unsigned int itemNo = static_cast<unsigned int>(cur_node.getItemNo());
             // если элемента нет
-            if (itemNo_ >= index->get_num_tags())
+            if (itemNo >= index->get_num_tags())
             {
                 // дополняем SQ новым(и) Item
                 unsigned int last_tag = index->get_num_tags() ? (index->get_tag(index->get_num_tags() - 1)->name + 1) : 0;
-                while (itemNo_ >= index->get_num_tags())
+                while (itemNo >= index->get_num_tags())
                 {
                     if (!index->addSubItem(last_tag++))
                         return EC_MemoryExhausted;
                 }
             }
-            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo_));
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo));
             // если элемента нет - не проблема
             if (!sub_item)
                 return EC_Normal;
@@ -451,9 +448,6 @@ OFCondition object::iterate_rw(
     DcmTag tag(cur_node.getGroup(), cur_node.getElement(), cur_node.getPrivCreator());
 
     OFCondition cond = dataSet->findAndGetElement(tag, element);
-    if (!element)
-        return EC_MemoryExhausted;
-
     // узла нет
     if (cond.bad())
     {
@@ -461,6 +455,15 @@ OFCondition object::iterate_rw(
         cond = DcmItem::newDicomElementWithVR(element, tag);
         if (cond.bad())
             return cond;
+        // успокаиваем анализатор кода
+        if (!element)
+            return EC_MemoryExhausted;
+        if (element->ident() != EVR_SQ)
+        {
+            // тип элемента не соответствует типу элемента пути
+            return EC_IllegalParameter;
+        }
+
         cond = dataSet->insert(element, true);
         if (cond.bad())
         {
@@ -468,11 +471,18 @@ OFCondition object::iterate_rw(
             return cond;
         }
     }
-    if (element->ident() != EVR_SQ)
+    else
     {
-        // путь прервался, в дереве данных расположена не последовательность
-        return EC_Normal;
+        // успокаиваем анализатор кода
+        if (!element)
+            return EC_MemoryExhausted;
+        if (element->ident() != EVR_SQ)
+        {
+            // тип элемента не соответствует типу элемента пути
+            return EC_IllegalParameter;
+        }
     }
+
 
     DcmSequenceOfItems* seq = reinterpret_cast<DcmSequenceOfItems*>(element);
 
@@ -1176,39 +1186,38 @@ std::unique_ptr<element> object::getElement(std::string_view path) const
 }
 
 object::match_result object::getElement(
-    const somi::dicom::Path& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+    const somi::dicom::Path& path, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
     if (path.nodes().empty())
         return morNotFound;
 
     if (path.nodes().size() == 1)
-        return getElement(path.nodes().front(), strRes, intRes, dblRes, asString, evr);
+        return getElement(path.nodes().front(), out_result, asString, evr);
 
     object::match_result r = morNotFound;
     somi::dicom::Path path_(path);
 
     iterate_ro(path_,
         0,
-        [&r, &strRes, &intRes, &dblRes, &asString, &evr](const somi::dicom::Path& dpath, const somi::data::object& dataset)
+        [&r, &out_result, &asString, &evr](const somi::dicom::Path& dpath, const somi::data::object& dataset)
         {
             if (!dpath.nodes().empty())
             {
-                r = dataset.getElement(dpath.nodes().back(), strRes, intRes, dblRes, asString, evr);
+                r = dataset.getElement(dpath.nodes().back(), out_result, asString, evr);
             }
             return false;
         });
     return r;
 }
 
-object::match_result object::getElement(
-    std::string_view path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+object::match_result object::getElement(std::string_view path, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
     somi::dicom::Path int_path;
 
     if (int_path.parse(path, false).bad())
         return morNotFound;
 
-    return getElement(int_path, strRes, intRes, dblRes, asString, evr);
+    return getElement(int_path, out_result, asString, evr);
 }
 
 OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& path, long pos) const
@@ -1276,14 +1285,13 @@ OFCondition object::getElementAsStrings(std::vector<std::string>& r, const std::
     return getElementAsStrings(r, int_path);
 }
 
-object::match_result object::getElement(
-    const DcmTag& tag, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+object::match_result object::getElement(const DcmTag& tag, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
-    return getElement(somi::dicom::PathNode(tag), strRes, intRes, dblRes, asString, evr);
+    return getElement(somi::dicom::PathNode(tag), out_result, asString, evr);
 }
 
 object::match_result object::getElement(
-    const somi::dicom::PathNode& node, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+    const somi::dicom::PathNode& node, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
     OFCondition cond;
 
@@ -1331,10 +1339,12 @@ object::match_result object::getElement(
 
         if (asString || DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING)
         {
+            std::string strRes;
             if (!m_index->getString(item, strRes, static_cast<int>(node.getItemNo())))
                 return morNotFound;
 
-            return morString;
+            out_result.emplace<std::string>(std::move(strRes));
+            return morFound;
         }
 
         if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INTEGER)
@@ -1343,8 +1353,9 @@ object::match_result object::getElement(
             unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
             if (itemNo >= m_index->get_tag_vm(item))
                 return morNotFound;
-            intRes = m_index->get_tag_integer(item, itemNo);
-            return morInteger;
+            int64_t intRes = m_index->get_tag_integer(item, itemNo);
+            out_result.emplace<int64_t>(intRes);
+            return morFound;
         }
         else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
         {
@@ -1352,8 +1363,9 @@ object::match_result object::getElement(
             unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
             if (itemNo >= m_index->get_tag_vm(item))
                 return morNotFound;
-            dblRes = m_index->get_tag_double(item, itemNo);
-            return morDouble;
+            double dblRes = m_index->get_tag_double(item, itemNo);
+            out_result.emplace<double>(dblRes);
+            return morFound;
         }
         return morNotFound;
     }
@@ -1386,6 +1398,7 @@ object::match_result object::getElement(
 
     if (asString)
     {
+        std::string strRes;
         if (node.getItemNo() >= 0)
         {
             cond = element->getOFString(strRes, static_cast<unsigned long>(node.getItemNo()));
@@ -1396,7 +1409,8 @@ object::match_result object::getElement(
         }
         if (cond.bad())
             return morNotFound;
-        return morString;
+        out_result.emplace<std::string>(std::move(strRes));
+        return morFound;
     }
 
     switch (element->ident())
@@ -1409,8 +1423,8 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getUint32(ul, itemNo).bad())
                 return morNotFound;
-            intRes = OFstatic_cast(long int, ul);
-            return morInteger;
+            out_result.emplace<uint64_t>(ul);
+            return morFound;
         }
         break;
         case EVR_SL:
@@ -1420,8 +1434,8 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getSint32(sl, itemNo).bad())
                 return morNotFound;
-            intRes = OFstatic_cast(long int, sl);
-            return morInteger;
+            out_result.emplace<int64_t>(sl);
+            return morFound;
         }
         break;
         case EVR_US:
@@ -1433,8 +1447,8 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getUint16(us, itemNo).bad())
                 return morNotFound;
-            intRes = OFstatic_cast(long int, us);
-            return morInteger;
+            out_result.emplace<uint64_t>(us);
+            return morFound;
         }
         break;
         case EVR_SS:
@@ -1444,8 +1458,8 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getSint16(ss, itemNo).bad())
                 return morNotFound;
-            intRes = OFstatic_cast(long int, ss);
-            return morInteger;
+            out_result.emplace<int64_t>(ss);
+            return morFound;
         }
         break;
             //			case EVR_FO:
@@ -1456,8 +1470,8 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getFloat32(fl, itemNo).bad())
                 return morNotFound;
-            dblRes = OFstatic_cast(double, fl);
-            return morDouble;
+            out_result.emplace<double>(fl);
+            return morFound;
         }
         break;
         case EVR_FD:
@@ -1467,11 +1481,35 @@ object::match_result object::getElement(
             unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
             if (element->getFloat64(fld, itemNo).bad())
                 return morNotFound;
-            dblRes = OFstatic_cast(double, fld);
-            return morDouble;
+            out_result.emplace<double>(fld);
+            return morFound;
+        }
+        break;
+        case EVR_SV:
+        {
+            int64_t sv;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getSint64(sv, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<int64_t>(sv);
+            return morFound;
+        }
+        break;
+        case EVR_UV:
+        {
+            uint64_t uv;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getUint64(uv, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<uint64_t>(uv);
+            return morFound;
         }
         break;
         default:
+        {
+            std::string strRes;
             if (node.getItemNo() >= 0)
             {
                 cond = element->getOFString(strRes, static_cast<unsigned long>(node.getItemNo()));
@@ -1482,14 +1520,15 @@ object::match_result object::getElement(
             }
             if (cond.bad())
                 return morNotFound;
-            return morString;
+            out_result.emplace<std::string>(std::move(strRes));
+            return morFound;
+        }
     }
     return morNotFound;
 }
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-object::match_result object::getDsiNamedElement(
-    const std::string& path, std::string& strRes, long int& intRes, double& dblRes, int64_t& llRes, bool asString) const
+object::match_result object::getDsiNamedElement(const std::string& path, get_result_type& out_result, bool asString) const
 {
     if (!m_index)
         return morNotFound;
@@ -1519,34 +1558,34 @@ object::match_result object::getDsiNamedElement(
         {
             if (asString)
             {
+                std::string strRes;
                 if (!dsi->getString(node, strRes))
                     return morNotFound;
-
-                return morString;
+                out_result.emplace<std::string>(std::move(strRes));
+                return morFound;
             }
             if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::STRING)
             {
-                strRes = dsi->get_str_string(node);
-
-                return morString;
+                out_result.emplace<std::string>(dsi->get_str_string(node));
+                return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INTEGER)
             {
-                intRes = dsi->get_str_integer(node);
-
-                return morInteger;
+                int64_t intRes = dsi->get_str_integer(node);
+                out_result.emplace<int64_t>(intRes);
+                return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::DOUBLE)
             {
-                dblRes = dsi->get_str_double(node);
-
-                return morDouble;
+                double dblRes = dsi->get_str_double(node);
+                out_result.emplace<double>(dblRes);
+                return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INT64)
             {
-                llRes = dsi->getInt64(node, llRes);
-
-                return morInt64;
+                int64_t intRes = dsi->getInt64(node);
+                out_result.emplace<int64_t>(intRes);
+                return morFound;
             }
         }
     }
@@ -1670,7 +1709,9 @@ OFCondition object::setElement(
                 if (item_evr != EVR_UNKNOWN && item_evr == node.getEVR())
                 {
                     // элемент существует и имеет тот же тип
-                    m_index->set(item, static_cast<unsigned int>(node.getItemNo()), value);
+                    // устанавливаем ячейку элемента
+                    if (!m_index->set(item, static_cast<unsigned int>(node.getItemNo()), value))
+                        return EC_IllegalCall;
                 }
             }
         }
@@ -1762,6 +1803,7 @@ OFCondition object::setElement(
         return EC_Normal;
     }
 
+    // обычный элемент, установка целиком или одной из ячеек значения
     switch (element->ident())
     {
         case EVR_OB:
@@ -1779,27 +1821,46 @@ OFCondition object::setElement(
             cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
             break;
         default:
-            cond = element->putOFStringArray(value);
-            break;
-    }
-
-    cond = dataSet->insert(element, OFTrue);
-    if (cond.bad())
-        return cond;
-
-    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
-    {
-        // проверяем наличие полей резервирования областей приватных тэгов
-        // DICOM PS3.5, 7.8.1 Private Data Element Tags
-        cond = checkPrivateTagReservation(dataSet, tag);
-        if (cond.bad())
         {
-            // исправляем их отсутствие
-            cond = addPrivateTagReservation(dataSet, tag);
+            if (node.getItemNo() >= 0)
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                    unsigned long vm = element->getVM();
+                    std::vector<std::string> v;
+                    v.reserve(vm + 1);
+                    for (unsigned long i = 0; i < vm; ++i)
+                    {
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
+                    }
+                    while (v.size() <= itemNo)
+                    {
+                        v.emplace_back(std::string{});
+                    }
+                    v[itemNo] = value;
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
+                }
+            }
+            else
+            {
+                cond = element->putOFStringArray(value);
+            }
             if (cond.bad())
                 return cond;
         }
+        break;
     }
+
     return EC_Normal;
 }
 

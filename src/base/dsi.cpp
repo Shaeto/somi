@@ -831,7 +831,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
         {
             somi::dsi::str_item& str_ = m_strs[t];
 
-            unsigned char* data_ = chunk_ptr + t * TAG_DISK_SIZE;
+            unsigned char* data_ = chunk_ptr + t * STR_DISK_SIZE;
             str_.config = str_item_flags_t(std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[0])));
             str_.name_off = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[4]));
             str_.name_len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[8]));
@@ -2917,7 +2917,6 @@ bool node::move(std::string_view src_name, std::string_view dst_name)
     str.name_off = offset;
 
     memcpy((m_values + offset), dst_name.data(), static_cast<size_t>(name_len));
-    m_values[offset + name_len] = 0;
 
     m_strs[pos] = str;
 
@@ -3065,9 +3064,9 @@ node* node::addSubItem(
         return nullptr;
     }
 #ifndef _DSI_NO_DCMTK_
-    item->config = { somi::dsi::item_flags_t::NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
 #else
-    item->config = { somi::dsi::item_flags_t::NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
 #endif
     item->name = name;
     item->len = 0;
@@ -3126,7 +3125,6 @@ node* node::addSubItem(
         item->name_len = name_len;
         item->name_off = offset;
         memcpy((m_values + offset), name.data(), name_len);
-        m_values[offset + name_len] = 0;
 
         m_values_size += name_len;
     }
@@ -3144,7 +3142,7 @@ node* node::addSubItem(
         return nullptr;
     }
 
-    item->config = { somi::dsi::item_flags_t::NODE, somi::dsi::data_type_t::NONE };
+    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE };
     item->len = 0;
     item->multiplicy = 1;
     item->offset = 0;
@@ -3362,9 +3360,11 @@ bool node::set_tag_string(tag_item* item, std::string_view value, unsigned int v
     // вычисляем размер памяти необходимый чтобы установить значение в позицию
     unsigned int offset;
 
-    // нет, запрашиваем
+    // запрашиваем
     if (!want_add_value(req_size, offset))
         return false;
+
+    m_values_size += req_size;
 
     // копируем предыдущие данные
     item->offset = offset;
@@ -3393,9 +3393,11 @@ bool node::set_tag_integer(tag_item* item, const unsigned int pos, const int val
     unsigned int req_size = (pos + 1) * sizeof(data_type);
     unsigned int offset;
 
-    // нет, запрашиваем
+    // запрашиваем
     if (!want_add_value(req_size, offset))
         return false;
+
+    m_values_size += req_size;
 
     // копируем предыдущие данные
     memcpy(m_values + offset, m_values + item->offset, item->len);
@@ -3433,9 +3435,11 @@ bool node::set_tag_integer64(tag_item* item, const unsigned int pos, const int64
     unsigned int req_size = (pos + 1) * sizeof(data_type);
     unsigned int offset;
 
-    // нет, запрашиваем
+    // запрашиваем
     if (!want_add_value(req_size, offset))
         return false;
+
+    m_values_size += req_size;
 
     // копируем предыдущие данные
     memcpy(m_values + offset, m_values + item->offset, item->len);
@@ -3473,9 +3477,11 @@ bool node::set_tag_double(tag_item* item, const unsigned int pos, const double v
     unsigned int req_size = (pos + 1) * sizeof(data_type);
     unsigned int offset;
 
-    // нет, запрашиваем
+    // запрашиваем
     if (!want_add_value(req_size, offset))
         return false;
+
+    m_values_size += req_size;
 
     // копируем предыдущие данные
     memcpy(m_values + offset, m_values + item->offset, item->len);

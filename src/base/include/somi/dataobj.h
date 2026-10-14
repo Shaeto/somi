@@ -29,7 +29,7 @@
 #endif
 
 #include <somi/dicom/path.h>
-
+#include <variant>
 #include <stdint.h>
 
 class DcmElement;
@@ -91,11 +91,10 @@ public:
     {
         morNotFound = -1,
         morEmpty,
-        morString,
-        morInteger,
-        morDouble,
-        morInt64
+        morFound
     };
+
+    using get_result_type = std::variant<std::monostate, std::string, int64_t, uint64_t, double>;
 
     object() noexcept;
     object(DcmFileFormat* dff, const char* storageName = nullptr, bool free_at_exit = false) noexcept;
@@ -162,38 +161,16 @@ public:
         return s;
     }
 
-    match_result getElement(std::string_view path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = nullptr) const;
-    match_result getElement(const somi::dicom::Path& path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = nullptr) const;
-    match_result getElement(const somi::dicom::PathNode& node,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = nullptr) const;
-    match_result getElement(const DcmTag& tag,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = nullptr) const;
+    match_result getElement(
+        std::string_view path, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(
+        const somi::dicom::Path& path, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(
+        const somi::dicom::PathNode& node, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(const DcmTag& tag, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    match_result getDsiNamedElement(const std::string& path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        int64_t& llRes,
-        bool asString = false) const;
+    match_result getDsiNamedElement(const std::string& path, get_result_type& out_result, bool asString = false) const;
 #endif
 
     OFCondition setElement(const somi::dicom::Path& path,

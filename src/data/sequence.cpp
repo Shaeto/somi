@@ -40,7 +40,7 @@ int64_t AutoSequences::getValue(const std::string& name, bool create, bool flush
     {
         if (!create)
             return 0;
-        seq = seqs_.addSubItem(name.c_str(), true, true, 128, 128, 128);
+        seq = seqs_.addSubItem(name, true, 128, 128, 128);
 
         value = start = 1;
         step = 1;
@@ -80,7 +80,7 @@ bool AutoSequences::setValue(const std::string& name, int64_t value)
 
     if (!seq)
     {
-        seq = seqs_.addSubItem(name.c_str(), true, true, 128, 128, 128);
+        seq = seqs_.addSubItem(name, true, 128, 128, 128);
     }
 
     // set value
@@ -103,14 +103,14 @@ bool AutoSequences::exists(const std::string& name) const
 
     const somi::dsi::tag_item* value = seq->findTag(0);
 
-    return value && (value->flags & DSI_FLAG_INT64);
+    return DSI_DATA_TYPE(value) == somi::dsi::data_type_t::INT64;
 }
 
 bool AutoSequences::remove(const std::string& name)
 {
     std::unique_lock locker(mutex_);
 
-    bool r = seqs_.remove(name.c_str());
+    bool r = seqs_.remove(name);
 
     if (r)
         dirty_ = true;
@@ -129,7 +129,7 @@ bool AutoSequences::init(bool overwrite, const std::string& name, int64_t value,
 
     if (!seq)
     {
-        seq = seqs_.addSubItem(name.c_str(), true, true, 128, 128, 128);
+        seq = seqs_.addSubItem(name, true, 128, 128, 128);
     }
 
     seq->add64(0, value);

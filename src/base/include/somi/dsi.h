@@ -255,10 +255,9 @@ union tag_item_flags_t
     {
     }
 
-    tag_item_flags_t(item_flags_t flag, data_type_t dt, DsiEVR evr)
-    : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0 }
+    tag_item_flags_t(uint8_t flag, data_type_t dt, DsiEVR evr)
+    : bits{ .flags =  static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .vr = evr, .reserved = 0 }
     {
-        bits.flags = static_cast<decltype(tag_item_flags_t::bits.flags)>(flag) & 0x0F;
     }
 };
 
@@ -297,9 +296,8 @@ union str_item_flags_t
     {
     }
 
-    str_item_flags_t(item_flags_t flag, data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0 }
+    str_item_flags_t(uint8_t flag, data_type_t dt) : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .reserved = 0 }
     {
-        bits.flags = static_cast<decltype(tag_item_flags_t::bits.flags)>(flag) & 0x0F;
     }
 };
 

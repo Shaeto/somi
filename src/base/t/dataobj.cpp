@@ -219,52 +219,50 @@ NSTEST(ObjectMatchResult)
     obj.setElement("(5555,0012)", "42", EVR_UL);   // целочисленный
     obj.setElement(DCM_PatientName, "Bender^Bending^Rodriguez");
 
-    std::string strRes;
-    long int intRes = 0;
-    double dblRes = 0;
+    somi::data::object::get_result_type res;
 
     // строка
-    strRes.clear();
-    NSCHECK(obj.getElement(DCM_PatientName, strRes, intRes, dblRes) == somi::data::object::morString);
-    NSCHECK(strRes == "Bender^Bending^Rodriguez");
+    res = std::monostate{};
+    NSCHECK(obj.getElement(DCM_PatientName, res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<std::string>(res) && std::get<std::string>(res) == "Bender^Bending^Rodriguez");
 
     // целочисленный US-тег
-    strRes.clear();
-    NSCHECK(obj.getElement(DCM_Rows, strRes, intRes, dblRes) == somi::data::object::morInteger);
-    NSCHECK(intRes == 512);
+    res = std::monostate{};
+    NSCHECK(obj.getElement(DCM_Rows, res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<uint64_t>(res) && std::get<uint64_t>(res) == 512);
 
     // целочисленный UL-тег через строковый путь
-    strRes.clear();
-    NSCHECK(obj.getElement("(5555,0012)", strRes, intRes, dblRes) == somi::data::object::morInteger);
-    NSCHECK(intRes == 42);
+    res = std::monostate{};
+    NSCHECK(obj.getElement("(5555,0012)", res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<uint64_t>(res) && std::get<uint64_t>(res) == 42);
 
     // вещественный FD-тег через Path
-    strRes.clear();
-    NSCHECK(obj.getElement(makePath("(5555,0011)"), strRes, intRes, dblRes) == somi::data::object::morDouble);
-    NSCHECK(dblRes == 1.5);
+    res = std::monostate{};
+    NSCHECK(obj.getElement(makePath("(5555,0011)"), res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<double>(res) && std::get<double>(res) == 1.5);
 
     // asString = true - числовой тег читается как строка
-    strRes.clear();
-    NSCHECK(obj.getElement(makePath("(0028,0010)"), strRes, intRes, dblRes, true) == somi::data::object::morString);
-    NSCHECK(strRes == "512");
+    res = std::monostate{};
+    NSCHECK(obj.getElement(makePath("(0028,0010)"), res, true) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<std::string>(res) && std::get<std::string>(res) == "512");
 
     // evr возвращает VR найденного тега
     DcmEVR evr = EVR_UNKNOWN;
-    strRes.clear();
-    NSCHECK(obj.getElement(makePath("(0010,0010)"), strRes, intRes, dblRes, false, &evr) == somi::data::object::morString);
+    res = std::monostate{};
+    NSCHECK(obj.getElement(makePath("(0010,0010)"), res, false, &evr) == somi::data::object::morFound);
     NSCHECK(evr == EVR_PN);
 
     // пустой элемент -> morEmpty
     {
         somi::data::object empty(new DcmDataset(), nullptr, nullptr, true);
         NSCHECK(empty.setElement(DCM_PatientName, "").good());
-        strRes.clear();
-        NSCHECK(empty.getElement(DCM_PatientName, strRes, intRes, dblRes) == somi::data::object::morEmpty);
+        res = std::monostate{};
+        NSCHECK(empty.getElement(DCM_PatientName, res) == somi::data::object::morEmpty);
     }
 
     // отсутствующий тег -> morNotFound
-    strRes.clear();
-    NSCHECK(obj.getElement(DCM_AccessionNumber, strRes, intRes, dblRes) == somi::data::object::morNotFound);
+    res = std::monostate{};
+    NSCHECK(obj.getElement(DCM_AccessionNumber, res) == somi::data::object::morNotFound);
 
     return 0;
 }
@@ -595,34 +593,31 @@ NSTEST(ObjectDsi)
     somi::data::object obj(&dsi);
     NSCHECK(obj.getDSI(false) == &dsi);
 
-    std::string strRes;
-    long int intRes = 0;
-    double dblRes = 0;
-    int64_t llRes = 0;
+    somi::data::object::get_result_type res;
 
     // именованные строковые поля
-    strRes.clear();
-    NSCHECK(obj.getDsiNamedElement("patient_name", strRes, intRes, dblRes, llRes) == somi::data::object::morString);
-    NSCHECK(strRes == "Doe^John");
+    res = std::monostate{};
+    NSCHECK(obj.getDsiNamedElement("patient_name", res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<std::string>(res) && std::get<std::string>(res) == "Doe^John");
 
     // именованные целочисленные поля (с @ в начале пути)
-    strRes.clear();
-    NSCHECK(obj.getDsiNamedElement("@study_size", strRes, intRes, dblRes, llRes) == somi::data::object::morInteger);
-    NSCHECK(intRes == 1024);
+    res = std::monostate{};
+    NSCHECK(obj.getDsiNamedElement("@study_size", res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<int64_t>(res) && std::get<int64_t>(res) == 1024);
 
     // именованные int64 поля
-    strRes.clear();
-    NSCHECK(obj.getDsiNamedElement("big_value", strRes, intRes, dblRes, llRes) == somi::data::object::morInt64);
-    NSCHECK(llRes == int64_t(1234567890123LL));
+    res = std::monostate{};
+    NSCHECK(obj.getDsiNamedElement("big_value", res) == somi::data::object::morFound);
+    NSCHECK(std::holds_alternative<int64_t>(res) && std::get<int64_t>(res) == int64_t(1234567890123LL));
 
     // отсутствующее поле
-    strRes.clear();
-    NSCHECK(obj.getDsiNamedElement("missing", strRes, intRes, dblRes, llRes) == somi::data::object::morNotFound);
+    res = std::monostate{};
+    NSCHECK(obj.getDsiNamedElement("missing", res) == somi::data::object::morNotFound);
 
     // доступ к DICOM-тегам через пути
     NSCHECK(obj.checkExists(DcmTag(0x0010, 0x0010)));
     NSCHECK(!obj.checkExists(DcmTag(0x0010, 0x0020)));
-    strRes.clear();
+    std::string strRes;
     NSCHECK(obj.getElementAsString(strRes, DcmTag(0x0010, 0x0010)).good());
     NSCHECK(strRes == "Doe^John");
 

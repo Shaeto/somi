@@ -1463,17 +1463,13 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
+        somi::data::object::get_result_type res;
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr;
+        somi::data::object::match_result found = mo->getElement(m_path, res);
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, false, &evr);
+        r = somi::condition::Events(found != somi::data::object::morNotFound);
 
-        r = somi::condition::Events(res != somi::data::object::morNotFound);
-
-        if (res == somi::data::object::morNotFound)
+        if (found == somi::data::object::morNotFound)
             return false;
         return true;
     }
@@ -1483,17 +1479,13 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
+        somi::data::object::get_result_type res;
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr;
+        somi::data::object::match_result found = mo->getElement(m_path, res, true);
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, false, &evr);
-
-        if (res == somi::data::object::morNotFound)
+        if (found == somi::data::object::morNotFound || !std::holds_alternative<std::string>(res))
             return false;
-        r = strRes;
+        r = std::get<std::string>(res);
         return true;
     }
     bool asNumber(double& r, const Context& ctx) const override
@@ -1502,40 +1494,44 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
+        somi::data::object::get_result_type res;
+        somi::data::object::match_result found = mo->getElement(m_path, res);
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr;
+        if (found == somi::data::object::morEmpty || found == somi::data::object::morNotFound)
+            return false;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, false, &evr);
-
-        switch (res)
+        try
         {
-            case somi::data::object::morString:
-                try
+            std::visit(
+                [&r](auto&& arg)
                 {
-                    r = std::stod(strRes);
-                }
-                catch (...)
-                {
-                    return false;
-                }
-                break;
-            case somi::data::object::morDouble:
-                r = dblRes;
-                break;
-            case somi::data::object::morInteger:
-                r = (double) intRes;
-                break;
-            case somi::data::object::morInt64:
-                r = (double) intRes;
-                break;
-            case somi::data::object::morEmpty:
-            case somi::data::object::morNotFound:
-            default:
-                return false;
+                    using T = std::decay_t<decltype(arg)>;
+                    if constexpr (std::is_same_v<T, int64_t>)
+                    {
+                        r = (double) arg;
+                    }
+                    else if constexpr (std::is_same_v<T, uint64_t>)
+                    {
+                        r = (double) arg;
+                    }
+                    else if constexpr (std::is_same_v<T, double>)
+                    {
+                        r = arg;
+                    }
+                    else if constexpr (std::is_same_v<T, std::string>)
+                    {
+                        r = std::stod(arg);
+                    }
+                    else
+                        throw std::logic_error("empty value");
+                },
+                res);
         }
+        catch (...)
+        {
+            return false;
+        }
+
         return true;
     }
     bool asInteger(int64_t& r, const Context& ctx) const override
@@ -1544,40 +1540,43 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
+        somi::data::object::get_result_type res;
+        somi::data::object::match_result found = mo->getElement(m_path, res);
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr;
+        if (found == somi::data::object::morEmpty || found == somi::data::object::morNotFound)
+            return false;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
-
-        switch (res)
+        try
         {
-            case somi::data::object::morString:
-                try
+            std::visit(
+                [&r](auto&& arg)
                 {
-                    long long int r2 = std::stoll(strRes);
-                    r = r2;
-                }
-                catch (...)
-                {
-                    return false;
-                }
-                break;
-            case somi::data::object::morDouble:
-                r = static_cast<int64_t>(dblRes);
-                break;
-            case somi::data::object::morInteger:
-                r = intRes;
-                break;
-            case somi::data::object::morInt64:
-                r = intRes;
-                break;
-            case somi::data::object::morEmpty:
-            case somi::data::object::morNotFound:
-            default:
-                return false;
+                    using T = std::decay_t<decltype(arg)>;
+                    if constexpr (std::is_same_v<T, int64_t>)
+                    {
+                        r = arg;
+                    }
+                    else if constexpr (std::is_same_v<T, uint64_t>)
+                    {
+                        r = static_cast<int64_t>(arg);
+                    }
+                    else if constexpr (std::is_same_v<T, double>)
+                    {
+                        r = static_cast<int64_t>(arg);
+                    }
+                    else if constexpr (std::is_same_v<T, std::string>)
+                    {
+                        long long int r2 = std::stoll(arg);
+                        r = r2;
+                    }
+                    else
+                        throw std::logic_error("empty value");
+                },
+                res);
+        }
+        catch (...)
+        {
+            return false;
         }
         return true;
     }
@@ -1587,17 +1586,16 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if ((evr == EVR_DT || evr == EVR_DA) && res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+        if (strRes && (evr == EVR_DT || evr == EVR_DA))
         {
-            return date8601_to_epoch(t, strRes);
+            return date8601_to_epoch(t, *strRes);
         }
         return false;
     }
@@ -1607,20 +1605,19 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if (res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+        if (strRes)
         {
             if (evr == EVR_TM)
             {
                 OFTime field_time;
-                if (!field_time.setISOFormattedTime(strRes))
+                if (!field_time.setISOFormattedTime(*strRes))
                 {
                     return false;
                 }
@@ -1630,7 +1627,7 @@ public:
             else if (evr == EVR_DT)
             {
                 time_t t1;
-                if (!date8601_to_epoch(t1, strRes))
+                if (!date8601_to_epoch(t1, *strRes))
                     return false;
                 struct tm tms;
 #ifdef _MSC_VER
@@ -1650,20 +1647,20 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if (res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+
+        if (strRes)
         {
             if (evr == EVR_DT || evr == EVR_DA)
             {
                 time_t t1;
-                if (!date8601_to_epoch(t1, strRes))
+                if (!date8601_to_epoch(t1, *strRes))
                     return false;
                 struct tm tms;
 #ifdef _MSC_VER
@@ -1683,20 +1680,20 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if (res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+
+        if (strRes)
         {
             if (evr == EVR_DT || evr == EVR_DA)
             {
                 time_t t1;
-                if (!date8601_to_epoch(t1, strRes))
+                if (!date8601_to_epoch(t1, *strRes))
                     return false;
                 struct tm tms;
 #ifdef _MSC_VER
@@ -1716,20 +1713,20 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if (res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+
+        if (strRes)
         {
             if (evr == EVR_DT || evr == EVR_DA)
             {
                 time_t t1;
-                if (!date8601_to_epoch(t1, strRes))
+                if (!date8601_to_epoch(t1, *strRes))
                     return false;
                 struct tm tms;
 #ifdef _MSC_VER
@@ -1749,20 +1746,20 @@ public:
             return false;
 
         const somi::data::object* mo = ctx.dset();
-
-        std::string strRes;
-        long int intRes;
-        double dblRes;
+        somi::data::object::get_result_type res;
         DcmEVR evr;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
+        if (mo->getElement(m_path, res, true, &evr) != somi::data::object::morFound)
+            return false;
 
-        if (res == somi::data::object::morString)
+        auto* strRes = std::get_if<std::string>(&res);
+
+        if (strRes)
         {
             if (evr == EVR_DT || evr == EVR_DA)
             {
                 time_t t1;
-                if (!date8601_to_epoch(t1, strRes))
+                if (!date8601_to_epoch(t1, *strRes))
                     return false;
                 struct tm tms;
 #ifdef _MSC_VER
