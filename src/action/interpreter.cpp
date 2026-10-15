@@ -891,25 +891,23 @@ public:
                     + "' in the context");
         }
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr;
-
         somi::dicom::Path path;
+        DcmEVR evr;
 
         OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(m_path, strRes, intRes, dblRes, true, &evr);
-
-        if (res == somi::data::object::morNotFound)
+        somi::data::object::get_result_type res;
+        somi::data::object::match_result found = mo->getElement(m_path, res, true);
+        auto* strRes = std::get_if<std::string>(&res);
+        if (found == somi::data::object::morNotFound || !strRes)
         {
-            if (defvalue(strRes, ctx).bad())
+            if (defvalue(r, ctx).bad())
                 return EC_TagNotFound;
         }
-        r = strRes;
+        else
+            r = *strRes;
 
         return EC_Normal;
     }
@@ -924,46 +922,53 @@ public:
                     + "' in the context");
         }
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
-        DcmEVR evr = m_evr;
-
         somi::dicom::Path path;
+        DcmEVR evr;
 
         OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(path, strRes, intRes, dblRes, false, &evr);
+        somi::data::object::get_result_type res;
+        somi::data::object::match_result found = mo->getElement(path, res);
 
-        switch (res)
-        {
-            case somi::data::object::morString:
-                try
+        if (found == somi::data::object::morEmpty || found == somi::data::object::morNotFound)
+            return EC_ItemNotFound;
+
+        std::visit(
+            [this, &cond, &r](auto&& arg)
+            {
+                using T = std::decay_t<decltype(arg)>;
+                if constexpr (std::is_same_v<T, int64_t>)
                 {
-                    r = std::stod(strRes);
+                    r = static_cast<double>(arg);
                 }
-                catch (...)
+                else if constexpr (std::is_same_v<T, uint64_t>)
                 {
-                    return condition(EC_IllegalParameter);
+                    r = static_cast<double>(arg);
                 }
-                break;
-            case somi::data::object::morDouble:
-                r = dblRes;
-                break;
-            case somi::data::object::morInteger:
-                r = static_cast<double>(intRes);
-                break;
-            case somi::data::object::morInt64:
-                r = static_cast<double>(intRes);
-                break;
-            case somi::data::object::morEmpty:
-            case somi::data::object::morNotFound:
-            default:
-                return EC_ItemNotFound;
-        }
-        return EC_Normal;
+                else if constexpr (std::is_same_v<T, double>)
+                {
+                    r = arg;
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    try
+                    {
+                        r = std::stod(arg);
+                    }
+                    catch (...)
+                    {
+                        cond = condition(EC_IllegalParameter);
+                    }
+                }
+                else
+                {
+                    cond = condition(EC_ItemNotFound);
+                }
+            },
+            res);
+        return cond;
     }
 
     OFCondition asInteger(int64_t& r, const Context& ctx) const override
@@ -976,47 +981,54 @@ public:
                     + "' in the context");
         }
 
-        std::string strRes;
-        long int intRes;
-        double dblRes;
         DcmEVR evr = m_evr;
-
         somi::dicom::Path path;
 
         OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
             return cond;
 
-        somi::data::object::match_result res = mo->getElement(path, strRes, intRes, dblRes, false, &evr);
+        somi::data::object::get_result_type res;
+        somi::data::object::match_result found = mo->getElement(path, res);
 
-        switch (res)
-        {
-            case somi::data::object::morString:
-                try
+        if (found == somi::data::object::morEmpty || found == somi::data::object::morNotFound)
+            return EC_ItemNotFound;
+
+        std::visit(
+            [this, &cond, &r](auto&& arg)
+            {
+                using T = std::decay_t<decltype(arg)>;
+                if constexpr (std::is_same_v<T, int64_t>)
                 {
-                    long long int r2 = std::stoll(strRes);
-                    r = r2;
+                    r = arg;
                 }
-                catch (...)
+                else if constexpr (std::is_same_v<T, uint64_t>)
                 {
-                    return condition(EC_IllegalParameter);
+                    r = static_cast<int64_t>(arg);
                 }
-                break;
-            case somi::data::object::morDouble:
-                r = static_cast<int64_t>(dblRes);
-                break;
-            case somi::data::object::morInteger:
-                r = intRes;
-                break;
-            case somi::data::object::morInt64:
-                r = intRes;
-                break;
-            case somi::data::object::morEmpty:
-            case somi::data::object::morNotFound:
-            default:
-                return EC_ItemNotFound;
-        }
-        return EC_Normal;
+                else if constexpr (std::is_same_v<T, double>)
+                {
+                    r = static_cast<int64_t>(arg);
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    try
+                    {
+                        long long int r2 = std::stoll(arg);
+                        r = r2;
+                    }
+                    catch (...)
+                    {
+                        cond = condition(EC_IllegalParameter);
+                    }
+                }
+                else
+                {
+                    cond = condition(EC_ItemNotFound);
+                }
+            },
+            res);
+        return cond;
     }
 
 private:
@@ -1807,9 +1819,8 @@ public:
         return EC_Normal;
     }
 
-    OFCondition iterate(Context& ctx,
-        somi::data::object& obj,
-        const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func)
+    OFCondition iterate(
+        Context& ctx, somi::data::object& obj, const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func)
     {
         somi::dicom::Path path;
         DcmEVR evr;
@@ -2059,38 +2070,10 @@ public:
             return EC_Normal;
 
         std::string str;
-
         cond = m_expression->asString(str, ctx);
         if (cond.bad())
             return cond;
 
-        long pos = path.nodes().back().getItemNo();
-        if (pos >= 0)
-        {
-            std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path);
-            if (cond.bad())
-                return cond;
-
-            if (static_cast<size_t>(pos) >= vals.size())
-                return makeOFCondition(OFM_somitran,
-                    EAction_IllegalParameter,
-                    OF_error,
-                    (std::string("The requested position [") + std::to_string(pos) + "] is out of bounds ["
-                        + std::to_string(vals.size()) + "]")
-                        .c_str());
-
-            vals[static_cast<size_t>(pos)] = str;
-            str = somi::strutil::join("\\", vals);
-        }
-        if (evr == EVR_SQ && str.empty())
-        {
-            // специальная ветка MODIFY предварительно очищающая секвенцию
-            cond = mo->removeElement(path);
-
-            if (cond.bad() && cond != EC_TagNotFound)
-                return cond;
-        }
         return mo->setElement(path, str, evr);
     }
 
@@ -2132,60 +2115,9 @@ public:
         if (cond.bad())
             return cond;
 
-        long pos = path.nodes().back().getItemNo();
-        if (pos >= 0)
-        {
-            // нужна сначала выяснить что там за поле
-            std::unique_ptr<somi::data::element> lf(mo->getElement(path));
-            if (lf)
-                evr = lf->getEVR();
-        }
-
-        if (pos >= 0 && evr != EVR_SQ)
-        {
-            // если поле не SQ и установлен itemNo то удаляем под-элемент данного поля
-            std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path);
-            if (cond.bad())
-                return cond;
-
-            if (static_cast<size_t>(pos) >= vals.size())
-                return makeOFCondition(OFM_somitran,
-                    EAction_IllegalParameter,
-                    OF_error,
-                    (std::string("The requested position [") + std::to_string(pos) + "] is out of bounds ["
-                        + std::to_string(vals.size()) + "]")
-                        .c_str());
-
-            vals.erase(vals.begin() + pos);
-            std::string str = somi::strutil::join("\\", vals);
-
-            return mo->setElement(path, str, evr);
-        }
-
-        // временная реализация позволяющая удалять диапазоны полей на первом уровне пути
-        if (path.nodes().size() == 1 && !path.nodes().front().isSingleTag())
-        {
-            somi::dicom::Path empty_path;
-            auto num_elements = mo->getNumElements(empty_path);
-
-            // удалять, по понятной причине, будем с конца
-            for (auto i = num_elements; i > 0; i--)
-            {
-                auto e = mo->getElement(i - 1);
-                if (e && path.nodes().front().matches(e->getGTag(), e->getETag()))
-                {
-                    mo->removeElement(i - 1);
-                }
-            }
-        }
-        else
-        {
-            cond = mo->removeElement(path);
-
-            if (cond.bad() && cond != EC_TagNotFound)
-                return cond;
-        }
+        cond = mo->removeElement(path);
+        if (cond.bad() && cond != EC_TagNotFound)
+            return cond;
 
         return EC_Normal;
     }

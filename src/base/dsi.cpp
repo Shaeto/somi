@@ -2732,6 +2732,44 @@ bool node::remove_tag(unsigned int pos)
     return true;
 }
 
+bool node::remove_tag(const std::list<unsigned int>& pos)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return false;
+
+    for (unsigned int p : pos)
+    {
+        if (p < m_num_tags)
+        {
+            // помечаем узел для удаления
+            m_tags[p].config.bits.mark = true;
+        }
+    }
+
+    // удаляем все отмеченные, копируем все неотмечененные
+    unsigned int j = 0;
+    for (unsigned int i = 0; i < m_num_tags; ++i)
+    {
+        if (m_tags[i].config.bits.mark)
+        {
+            if (isNodeObject(m_tags[i]))
+            {
+                if (m_tags[i].subitem)
+                {
+                    delete m_tags[i].subitem;
+                }
+            }
+        }
+        else
+        {
+            m_tags[j++] = m_tags[i];
+        }
+    }
+    m_num_tags = j;
+    return true;
+}
+
 bool node::remove(std::string_view name)
 {
     // modification of attached object is not allowed
@@ -2823,6 +2861,129 @@ bool node::set(unsigned int name, unsigned int pos, std::string_view value)
         return false;
 
     return set(item, pos, value);
+}
+
+bool node::remove_tag_integer(tag_item* item, unsigned int pos)
+{
+    using data_type = int;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
+        return false;
+
+    if (pos >= item->multiplicy)
+        return false;
+
+    // удаляем
+    size_t elements_to_move = item->multiplicy - pos - 1;
+    if (elements_to_move > 0)
+    {
+        std::memmove(&((reinterpret_cast<data_type*>(m_values + item->offset))[pos]),
+            &((reinterpret_cast<data_type*>(m_values + item->offset))[pos + 1]),
+            elements_to_move * sizeof(data_type));
+    }
+    item->len -= static_cast<unsigned int>(sizeof(data_type));
+    item->multiplicy -= 1;
+    return true;
+}
+
+bool node::remove_tag_integer64(tag_item* item, unsigned int pos)
+{
+    using data_type = int64_t;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
+        return false;
+
+    if (pos >= item->multiplicy)
+        return false;
+
+    // удаляем
+    size_t elements_to_move = item->multiplicy - pos - 1;
+    if (elements_to_move > 0)
+    {
+        std::memmove(&((reinterpret_cast<data_type*>(m_values + item->offset))[pos]),
+            &((reinterpret_cast<data_type*>(m_values + item->offset))[pos + 1]),
+            elements_to_move * sizeof(data_type));
+    }
+    item->len -= static_cast<unsigned int>(sizeof(data_type));
+    item->multiplicy -= 1;
+    return true;
+}
+
+bool node::remove_tag_double(tag_item* item, unsigned int pos)
+{
+    using data_type = double;
+
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
+        return false;
+
+    if (pos >= item->multiplicy)
+        return false;
+
+    // удаляем
+    size_t elements_to_move = item->multiplicy - pos - 1;
+    if (elements_to_move > 0)
+    {
+        std::memmove(&((reinterpret_cast<data_type*>(m_values + item->offset))[pos]),
+            &((reinterpret_cast<data_type*>(m_values + item->offset))[pos + 1]),
+            elements_to_move * sizeof(data_type));
+    }
+    item->len -= static_cast<unsigned int>(sizeof(data_type));
+    item->multiplicy -= 1;
+    return true;
+}
+
+bool node::remove(tag_item* item, unsigned int pos)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return false;
+
+    if (!item)
+        // можем менять только существующие
+        return false;
+
+    if (isNodeObject(item))
+        // с последовательностями не работаем
+        return false;
+
+    if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING)
+    {
+        std::vector<std::string_view> v;
+        if (!getStringsv(item, v))
+            return false;
+        if (pos >= v.size())
+            return false;
+        v.erase(v.begin() + pos);
+        return set_tag_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INTEGER)
+    {
+        return remove_tag_integer(item, pos);
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INT64)
+    {
+        return remove_tag_integer64(item, pos);
+    }
+    else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
+    {
+        return remove_tag_double(item, pos);
+    }
+    return false;
+}
+
+bool node::remove(unsigned int name, unsigned int pos)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return false;
+
+    // ищем элемент
+    tag_item* item = findTag(name);
+    if (!item)
+        // можем менять только существующие
+        return false;
+
+    return remove(item, pos);
 }
 
 bool node::move(unsigned int src_name, unsigned int dst_name)

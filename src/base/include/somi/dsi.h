@@ -238,7 +238,8 @@ union tag_item_flags_t
         uint8_t flags : 4;          // тип узла
         data_type_t data_type : 4;  // тип данных
         DsiEVR vr : 6;              // DICOM VR
-        uint32_t reserved : 18;     // резервированные биты
+        uint32_t reserved : 17;     // резервированные биты
+        bool mark : 1;              // отметка
     } bits;
 
     tag_item_flags_t() = default;
@@ -247,16 +248,16 @@ union tag_item_flags_t
     {
     }
 
-    tag_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0 }
+    tag_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0, .mark = false }
     {
     }
 
-    tag_item_flags_t(data_type_t dt, DsiEVR evr) : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0 }
+    tag_item_flags_t(data_type_t dt, DsiEVR evr) : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
     {
     }
 
     tag_item_flags_t(uint8_t flag, data_type_t dt, DsiEVR evr)
-    : bits{ .flags =  static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .vr = evr, .reserved = 0 }
+    : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
     {
     }
 };
@@ -283,7 +284,8 @@ union str_item_flags_t
     {
         uint8_t flags : 4;          // тип узла
         data_type_t data_type : 4;  // тип данных
-        uint32_t reserved : 24;     // резервированные биты
+        uint32_t reserved : 23;     // резервированные биты
+        bool mark : 1;              // отметка
     } bits;
 
     str_item_flags_t() = default;
@@ -292,11 +294,12 @@ union str_item_flags_t
     {
     }
 
-    str_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0 }
+    str_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0, .mark = false }
     {
     }
 
-    str_item_flags_t(uint8_t flag, data_type_t dt) : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .reserved = 0 }
+    str_item_flags_t(uint8_t flag, data_type_t dt)
+    : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .reserved = 0, .mark = false }
     {
     }
 };
@@ -516,10 +519,20 @@ public:
     bool set(tag_item* item, unsigned int pos, std::string_view value);
     bool set(unsigned int name, unsigned int pos, std::string_view value);
 
+    // удаление ячейки значения элемента
+    bool remove(tag_item* item, unsigned int pos);
+    bool remove(unsigned int name, unsigned int pos);
+
+    bool remove_tag_integer(tag_item* item, unsigned int pos);
+    bool remove_tag_integer64(tag_item* item, unsigned int pos);
+    bool remove_tag_double(tag_item* item, unsigned int pos);
+
     // remove by name
     bool remove(unsigned int name);
     // remove by index
     bool remove_tag(unsigned int pos);
+    bool remove_tag(const std::list<unsigned int>& pos);
+
     // remove by name
     bool remove(std::string_view name);
 

@@ -1676,6 +1676,12 @@ OFCondition object::setElement(
                 if (!index)
                     return EC_MemoryExhausted;
             }
+            else if (node.getItemNo() < 0)
+            {
+                // если itemNo не указан и переданное значение - пустое
+                // мы удаляем все содержимое последовательности
+                index->clear();
+            }
 
             // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
             // если номер элемента не задан используем 0
@@ -1712,8 +1718,11 @@ OFCondition object::setElement(
                     // устанавливаем ячейку элемента
                     if (!m_index->set(item, static_cast<unsigned int>(node.getItemNo()), value))
                         return EC_IllegalCall;
+                    return EC_Normal;
                 }
             }
+            // элемента нет или его тип не совпадает с указанным в атрибутах пути
+            return EC_IllegalCall;
         }
 
         // создаём с нуля или полностью заменяем
@@ -1725,11 +1734,14 @@ OFCondition object::setElement(
         if (!element)
             return EC_MemoryExhausted;
 
-        cond = element->putOFStringArray(value);
-        if (cond.bad())
+        if (!value.empty())
         {
-            delete element;
-            return cond;
+            cond = element->putOFStringArray(value);
+            if (cond.bad())
+            {
+                delete element;
+                return cond;
+            }
         }
         cond = m_index->addDcmElement(*element);
         delete element;
@@ -1777,10 +1789,21 @@ OFCondition object::setElement(
 
     if (element->ident() == EVR_SQ)
     {
+        if (!value.empty())
+            // мы не можем присвоить значение элементу типа SQ
+            return EC_IllegalParameter;
+
         // установка последовательности
         DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        if (node.getItemNo() < 0)
+        {
+            // если itemNo не указан и переданное значение - пустое
+            // мы удаляем все содержимое последовательности
+            seq->clear();
+        }
 
         // если указан номер под-элемента последовательности - создаём его
+        // если не указан но создаем хотя бы один пустой item
         unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
         DcmItem* sub_item = seq->getItem(itemNo);
         if (!sub_item)
@@ -1803,22 +1826,70 @@ OFCondition object::setElement(
         return EC_Normal;
     }
 
+    if (node.getItemNo() < 0 && value.empty())
+    {
+        // очищаем значение элемента
+        element->clear();
+        return EC_Normal;
+    }
+
     // обычный элемент, установка целиком или одной из ячеек значения
     switch (element->ident())
     {
         case EVR_OB:
         case EVR_UN:
         case EVR_ox:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
-            break;
-        case EVR_OW:
-            cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
-            break;
         case EVR_PixelData:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
-            break;
         case EVR_OverlayData:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
+            // 8 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint8* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint8Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(data_size - itemNo, value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
+            }
+            break;
+        case EVR_lt:
+        case EVR_OW:
+            // 16 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint16* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint16Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(2 * (data_size - itemNo), value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+            }
             break;
         default:
         {
@@ -1855,11 +1926,11 @@ OFCondition object::setElement(
             {
                 cond = element->putOFStringArray(value);
             }
-            if (cond.bad())
-                return cond;
         }
         break;
     }
+    if (cond.bad())
+        return cond;
 
     return EC_Normal;
 }
@@ -2056,9 +2127,6 @@ OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** rem
 
 OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject** removedElement)
 {
-    if (!node.isSingleTag())
-        return EC_IllegalParameter;
-
     if (removedElement)
         *removedElement = nullptr;
 
@@ -2070,6 +2138,27 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
+        if (!node.isSingleTag())
+        {
+            // массовое удаление
+            std::list<unsigned int> rlist;
+            for (unsigned int i = 0; i < m_index->get_num_tags(); ++i)
+            {
+                somi::dsi::tag_item* item = m_index->get_tag(i);
+                if (!item)
+                    continue;
+                uint16_t grp = static_cast<uint16_t>((item->name >> 16) & 0xffff);
+                uint16_t elm = item->name & 0xffff;
+                if (node.matches(grp, elm))
+                {
+                    rlist.push_back(i);
+                }
+            }
+            m_index->remove_tag(rlist);
+
+            return EC_Normal;
+        }
+
         // удаление связано с последовательностью ?
         if (tag.getEVR() == EVR_SQ)
         {
@@ -2095,6 +2184,24 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 return EC_Normal;
             }
         }
+
+        // работа с обычным типом элементов (не SQ)
+
+        // проверяем указан ли itemNo
+        if (node.getItemNo() >= 0)
+        {
+            somi::dsi::tag_item* item
+                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            // элемента нет, удалять нечего
+            if (!item)
+                return EC_TagNotFound;
+            // заказано удаление конкретной ячейки в массиве значений элемента
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            if (!m_index->remove(item, itemNo))
+                return EC_TagNotFound;
+            return EC_Normal;
+        }
+
         // удаление элемента целиком
         if (!m_index->remove((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement()))
             return EC_TagNotFound;
@@ -2104,6 +2211,28 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
     DcmItem* dataSet = getDataset(node);
     if (!dataSet)
         return EC_IllegalCall;
+
+    if (!node.isSingleTag())
+    {
+        // массовое удаление, медленное, нужно переделать
+        unsigned long card = dataSet->card();
+        for (unsigned long i = 0; i < card;)
+        {
+            DcmElement* element = dataSet->getElement(i);
+            if (!element)
+                continue;
+            if (node.matches(element->getGTag(), element->getETag()))
+            {
+                DcmElement* elm = dataSet->remove(i);
+                if (!elm)
+                    return EC_MemoryExhausted;
+                delete elm;
+            }
+            else
+                ++i;
+        }
+        return EC_Normal;
+    }
 
     DcmElement* element;
     cond = dataSet->findAndGetElement(tag, element);
@@ -2138,7 +2267,103 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
         }
     }
 
-    element = dataSet->remove(tag);
+    if (node.getItemNo() >= 0)
+    {
+        // заказано удаление ячейки значения элемента
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        switch (element->ident())
+        {
+            case EVR_OB:
+            case EVR_UN:
+            case EVR_ox:
+            case EVR_PixelData:
+            case EVR_OverlayData:
+                // 8 битные данные
+                {
+                    unsigned long data_size = element->getNumberOfValues();
+                    if (itemNo >= data_size)
+                        return EC_IllegalParameter;
+                    Uint8* fValue;
+                    // запрашиваем текущие данные
+                    cond = element->getUint8Array(fValue);
+                    if (cond.bad())
+                        return cond;
+                    // открепляем массив данных от элемента
+                    cond = element->detachValueField();
+                    if (cond.bad())
+                        return cond;
+                    size_t elements_to_move = data_size - itemNo - 1;
+                    if (elements_to_move > 0)
+                    {
+                        std::memmove(fValue + itemNo, fValue + itemNo + 1, elements_to_move * sizeof(Uint8));
+                    }
+                    data_size--;
+                    cond = element->putUint8Array(fValue, data_size);
+                    operator delete[](fValue, std::nothrow);
+                }
+                break;
+            case EVR_lt:
+            case EVR_OW:
+                // 16 битные данные
+                // cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+                {
+                    unsigned long data_size = element->getNumberOfValues();
+                    if (itemNo >= data_size)
+                        return EC_IllegalParameter;
+                    Uint16* fValue;
+                    // запрашиваем текущие данные
+                    cond = element->getUint16Array(fValue);
+                    if (cond.bad())
+                        return cond;
+                    // открепляем массив данных от элемента
+                    cond = element->detachValueField();
+                    if (cond.bad())
+                        return cond;
+                    size_t elements_to_move = data_size - itemNo - 1;
+                    if (elements_to_move > 0)
+                    {
+                        std::memmove(fValue + itemNo, fValue + itemNo + 1, elements_to_move * sizeof(Uint16));
+                    }
+                    data_size--;
+                    cond = element->putUint16Array(fValue, data_size);
+                    operator delete[](fValue, std::nothrow);
+                }
+                break;
+            default:
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long vm = element->getVM();
+                    if (itemNo >= vm)
+                        return EC_IllegalParameter;
+                    std::vector<std::string> v;
+                    v.reserve(vm);
+                    for (unsigned long i = 0; i < vm; ++i)
+                    {
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
+                    }
+                    v.erase(v.begin() + node.getItemNo());
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
+                }
+            }
+            break;
+        }
+        if (cond.bad())
+            return cond;
+        return EC_Normal;
+    }
+
+    // полное удаление элемента
+    element = dataSet->remove(element);
     if (!element)
         return EC_TagNotFound;
     if (removedElement)
