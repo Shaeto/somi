@@ -188,6 +188,19 @@ public:
     OFCondition setElement(
         const DcmTag& tag, const std::string& value, DcmEVR evr = EVR_UNKNOWN, const bool* checkPrivateReservations = nullptr);
 
+    OFCondition insertElement(const somi::dicom::Path& path,
+        const std::string& strRes,
+        DcmEVR evr = EVR_UNKNOWN,
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition insertElement(std::string_view path,
+        const std::string& value,
+        DcmEVR evr = EVR_UNKNOWN,
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition insertElement(const somi::dicom::PathNode& tag,
+        const std::string& value,
+        DcmEVR evr = EVR_UNKNOWN,
+        const bool* checkPrivateReservations = nullptr);
+
     // cppcheck-suppress functionConst
     OFCondition removeElement(long unsigned int, DcmObject** removedElement = nullptr);
     OFCondition removeElement(const somi::dicom::Path& path, DcmObject** removedElement = nullptr);

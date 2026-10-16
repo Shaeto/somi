@@ -87,7 +87,7 @@ NSTEST(DsiStringTag)
     const somi::dsi::tag_item* item = dsi.findTag(TAG_PATIENT_NAME);
     NSCHECK(item != nullptr);
     NSCHECK(item->name == TAG_PATIENT_NAME);
-    NSCHECK(dsi.get_tag_string(item) == "Doe^John");
+    NSCHECK(dsi.get_string(item) == "Doe^John");
 
     // замена значения (replace=true)
     NSCHECK(dsi.add(TAG_PATIENT_NAME, "Smith^Jane"));
@@ -117,7 +117,7 @@ NSTEST(DsiStrTag)
     const somi::dsi::str_item* s = dsi.findStr("patient_name");
     NSCHECK(s != nullptr);
     NSCHECK(dsi.get_str_name(s) == "patient_name");
-    NSCHECK(dsi.get_str_string(s) == "Doe^John");
+    NSCHECK(dsi.get_string(s) == "Doe^John");
 
     // matches
     NSCHECK(dsi.matches(true, "patient_name", "Doe^John"));
@@ -146,7 +146,7 @@ NSTEST(DsiNumericTags)
 
     const somi::dsi::tag_item* item = dsi.findTag(TAG_IMAGE_NUM);
     NSCHECK(item != nullptr);
-    NSCHECK(dsi.get_tag_integer(item) == 42);
+    NSCHECK(dsi.get_value<int>(item) == 42);
 
     // вещественный тег
     NSCHECK(dsi.add(TAG_PIXEL_SPACING, 1.5));
@@ -179,10 +179,10 @@ NSTEST(DsiMultiplicity)
     const somi::dsi::tag_item* item = dsi.findTag(TAG_PIXEL_SPACING);
     NSCHECK(item != nullptr);
     NSCHECK(item->multiplicy == 3);
-    NSCHECK(dsi.get_tag_integer(item, 0) == 10);
-    NSCHECK(dsi.get_tag_integer(item, 1) == 20);
-    NSCHECK(dsi.get_tag_integer(item, 2) == 30);
-    NSCHECK(dsi.get_tag_integer(item, 5, -1) == -1);  // pos за пределами -> def
+    NSCHECK(dsi.get_value<int>(item, 0) == 10);
+    NSCHECK(dsi.get_value<int>(item, 1) == 20);
+    NSCHECK(dsi.get_value<int>(item, 2) == 30);
+    NSCHECK(dsi.get_value<int>(item, 5, -1) == -1);  // pos за пределами -> def
 
     // массив int64
     const int64_t i64s[] = { int64_t(1), int64_t(2), int64_t(3) };
@@ -190,7 +190,7 @@ NSTEST(DsiMultiplicity)
     const somi::dsi::tag_item* item64 = dsi.findTag(TAG_STUDY_UID);
     NSCHECK(item64 != nullptr);
     NSCHECK(item64->multiplicy == 3);
-    NSCHECK(dsi.get_tag_integer64(item64, 2) == int64_t(3));
+    NSCHECK(dsi.get_value<int64_t>(item64, 2) == int64_t(3));
 
     return 0;
 }
@@ -431,7 +431,7 @@ NSTEST(DsiBinary)
 
     const somi::dsi::tag_item* item = dsi.findTag(TAG_BINARY);
     NSCHECK(item != nullptr);
-    auto bin = dsi.get_tag_binary(item);
+    auto bin = dsi.get_binary(item);
     NSCHECK(!bin.empty());
     NSCHECK(bin.size() == sizeof(data));
     NSCHECK(std::memcmp(bin.data(), data, sizeof(data)) == 0);
@@ -446,7 +446,7 @@ NSTEST(DsiBinary)
     const somi::dsi::tag_item* rItem = restored.findTag(TAG_BINARY);
     NSCHECK(rItem != nullptr);
     NSCHECK(rItem->len == sizeof(data));
-    NSCHECK(std::memcmp(restored.get_tag_binary(rItem).data(), data, sizeof(data)) == 0);
+    NSCHECK(std::memcmp(restored.get_binary(rItem).data(), data, sizeof(data)) == 0);
 
     std::remove(fileName.c_str());
 

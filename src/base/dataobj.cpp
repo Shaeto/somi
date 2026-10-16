@@ -1351,9 +1351,19 @@ object::match_result object::getElement(
         {
             // считаем itemNo < 0 за индекс 0
             unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
-            if (itemNo >= m_index->get_tag_vm(item))
+            if (itemNo >= m_index->get_vm(item))
                 return morNotFound;
-            int64_t intRes = m_index->get_tag_integer(item, itemNo);
+            int64_t intRes = m_index->get_value<int>(item, itemNo);
+            out_result.emplace<int64_t>(intRes);
+            return morFound;
+        }
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INT64)
+        {
+            // считаем itemNo < 0 за индекс 0
+            unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            if (itemNo >= m_index->get_vm(item))
+                return morNotFound;
+            int64_t intRes = m_index->get_value<int64_t>(item, itemNo);
             out_result.emplace<int64_t>(intRes);
             return morFound;
         }
@@ -1361,9 +1371,9 @@ object::match_result object::getElement(
         {
             // считаем itemNo < 0 за индекс 0
             unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
-            if (itemNo >= m_index->get_tag_vm(item))
+            if (itemNo >= m_index->get_vm(item))
                 return morNotFound;
-            double dblRes = m_index->get_tag_double(item, itemNo);
+            double dblRes = m_index->get_value<double>(item, itemNo);
             out_result.emplace<double>(dblRes);
             return morFound;
         }
@@ -1566,24 +1576,24 @@ object::match_result object::getDsiNamedElement(const std::string& path, get_res
             }
             if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::STRING)
             {
-                out_result.emplace<std::string>(dsi->get_str_string(node));
+                out_result.emplace<std::string>(dsi->get_string(node));
                 return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INTEGER)
             {
-                int64_t intRes = dsi->get_str_integer(node);
+                int64_t intRes = dsi->get_value<int>(node);
                 out_result.emplace<int64_t>(intRes);
                 return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::DOUBLE)
             {
-                double dblRes = dsi->get_str_double(node);
+                double dblRes = dsi->get_value<double>(node);
                 out_result.emplace<double>(dblRes);
                 return morFound;
             }
             else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INT64)
             {
-                int64_t intRes = dsi->getInt64(node);
+                int64_t intRes = dsi->get_value<int64_t>(node);
                 out_result.emplace<int64_t>(intRes);
                 return morFound;
             }
@@ -1716,7 +1726,343 @@ OFCondition object::setElement(
                 {
                     // элемент существует и имеет тот же тип
                     // устанавливаем ячейку элемента
-                    if (!m_index->set(item, static_cast<unsigned int>(node.getItemNo()), value))
+                    if (!m_index->set_value(item, static_cast<unsigned int>(node.getItemNo()), value))
+                        return EC_IllegalCall;
+                    return EC_Normal;
+                }
+            }
+            // элемента нет или его тип не совпадает с указанным в атрибутах пути
+            return EC_IllegalCall;
+        }
+
+        // создаём с нуля или полностью заменяем
+        // создаём DICOM элемент на базе которого будет обновлен DSI
+        DcmElement* element = nullptr;
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        if (!element)
+            return EC_MemoryExhausted;
+
+        if (!value.empty())
+        {
+            cond = element->putOFStringArray(value);
+            if (cond.bad())
+            {
+                delete element;
+                return cond;
+            }
+        }
+        cond = m_index->addDcmElement(*element);
+        delete element;
+        if (cond.bad())
+            return cond;
+        return EC_Normal;
+    }
+#endif
+
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    // получаем искомый элемент
+    DcmElement* element = nullptr;
+    cond = dataSet->findAndGetElement(tag, element);
+    if (cond.bad() || !element)
+    {
+        // нет его, создаём согласно спецификации тэга
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        // добавляем в датасет
+        cond = dataSet->insert(element, OFTrue);
+        if (cond.bad())
+        {
+            delete element;
+            return cond;
+        }
+    }
+
+    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
+    {
+        // проверяем наличие полей резервирования областей приватных тэгов
+        // DICOM PS3.5, 7.8.1 Private Data Element Tags
+        cond = checkPrivateTagReservation(dataSet, tag);
+        if (cond.bad())
+        {
+            // исправляем их отсутствие
+            cond = addPrivateTagReservation(dataSet, tag);
+            if (cond.bad())
+                return cond;
+        }
+    }
+
+    if (element->ident() == EVR_SQ)
+    {
+        if (!value.empty())
+            // мы не можем присвоить значение элементу типа SQ
+            return EC_IllegalParameter;
+
+        // установка последовательности
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        if (node.getItemNo() < 0)
+        {
+            // если itemNo не указан и переданное значение - пустое
+            // мы удаляем все содержимое последовательности
+            seq->clear();
+        }
+
+        // если указан номер под-элемента последовательности - создаём его
+        // если не указан но создаем хотя бы один пустой item
+        unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+        DcmItem* sub_item = seq->getItem(itemNo);
+        if (!sub_item)
+        {
+            // дополняем список items слева до требуемого размера
+            while (itemNo >= seq->card())
+            {
+                sub_item = new DcmItem();
+                if (!sub_item)
+                    return EC_MemoryExhausted;
+
+                cond = seq->insert(sub_item);
+                if (cond.bad())
+                {
+                    delete sub_item;
+                    return cond;
+                }
+            }
+        }
+        return EC_Normal;
+    }
+
+    if (node.getItemNo() < 0 && value.empty())
+    {
+        // очищаем значение элемента
+        element->clear();
+        return EC_Normal;
+    }
+
+    // обычный элемент, установка целиком или одной из ячеек значения
+    switch (element->ident())
+    {
+        case EVR_OB:
+        case EVR_UN:
+        case EVR_ox:
+        case EVR_PixelData:
+        case EVR_OverlayData:
+            // 8 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint8* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint8Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(data_size - itemNo, value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
+            }
+            break;
+        case EVR_lt:
+        case EVR_OW:
+            // 16 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint16* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint16Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(2 * (data_size - itemNo), value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+            }
+            break;
+        default:
+        {
+            if (node.getItemNo() >= 0)
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                    unsigned long vm = element->getVM();
+                    std::vector<std::string> v;
+                    v.reserve(vm + 1);
+                    for (unsigned long i = 0; i < vm; ++i)
+                    {
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
+                    }
+                    while (v.size() <= itemNo)
+                    {
+                        v.emplace_back(std::string{});
+                    }
+                    v[itemNo] = value;
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
+                }
+            }
+            else
+            {
+                cond = element->putOFStringArray(value);
+            }
+        }
+        break;
+    }
+    if (cond.bad())
+        return cond;
+
+    return EC_Normal;
+}
+
+OFCondition object::insertElement(
+    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, const bool* checkPrivateReservations)
+{
+    if (path.nodes().empty())
+        return EC_IllegalParameter;
+
+    if (path.nodes().size() == 1)
+        return insertElement(path.nodes().front(), strRes, evr, checkPrivateReservations);
+
+    OFCondition r = EC_IllegalCall;
+    somi::dicom::Path path_(path);
+
+    iterate_rw(path_,
+        0,
+        [&r, &strRes, evr, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        {
+            if (!dpath.nodes().empty())
+            {
+                r = dataset.insertElement(dpath.nodes().back(), strRes, evr, checkPrivateReservations);
+            }
+            return false;
+        });
+    return r;
+}
+
+OFCondition object::insertElement(
+    std::string_view path, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+{
+    somi::dicom::Path int_path;
+
+    OFCondition cond = int_path.parse(path, false);
+    if (cond.bad())
+        return cond;
+
+    return insertElement(int_path, value, evr, checkPrivateReservations);
+}
+
+OFCondition object::insertElement(
+    const somi::dicom::PathNode& node, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+{
+    if (!node.isSingleTag())
+        return EC_IllegalParameter;
+
+    // создаём описание DICOM тэга
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
+    // если был передан VR устанавливаем его вместо библиотечного
+    if (evr != EVR_UNKNOWN)
+        tag.setVR(evr);
+
+    bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        // работаем с данными основанными на dsi
+
+        if (node.getEVR() == EVR_SQ)
+        {
+            if (!value.empty())
+                // мы не можем присвоить значение элементу типа SQ
+                return EC_IllegalParameter;
+
+            // для SQ мы обеспечиваем её существование и достаточное количество items внутри
+            // если узел в дереве данных имеет неверный тип - пересоздаём его как SQ
+            somi::dsi::node* index
+                = m_index->findSubTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (!index)
+            {
+                // последовательности ещё нет, создаём или переписываем
+                index = m_index->addSubItem((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+                if (!index)
+                    return EC_MemoryExhausted;
+            }
+            else if (node.getItemNo() < 0)
+            {
+                // если itemNo не указан и переданное значение - пустое
+                // мы удаляем все содержимое последовательности
+                index->clear();
+            }
+
+            // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+            // если номер элемента не задан используем 0
+            unsigned int itemNo_ = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            // если элемента нет
+            if (itemNo_ >= index->get_num_tags())
+            {
+                // дополняем SQ новым(и) Item
+                unsigned int last_tag = index->get_num_tags() ? (index->get_tag(index->get_num_tags() - 1)->name + 1) : 0;
+                while (itemNo_ >= index->get_num_tags())
+                {
+                    if (!index->addSubItem(last_tag++))
+                        return EC_MemoryExhausted;
+                }
+            }
+            // последовательность создана успешно
+            return EC_Normal;
+        }
+
+        // работаем с обычным элементом данных
+
+        // клиент хочет установить одну из ячеек массива данных 0..VM-1 элемента ?
+        if (node.getItemNo() >= 0)
+        {
+            // проверяем наличие элемента
+            somi::dsi::tag_item* item
+                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (item)
+            {
+                DcmEVR item_evr = m_index->get_tag_evr(item);
+                if (item_evr != EVR_UNKNOWN && item_evr == node.getEVR())
+                {
+                    // элемент существует и имеет тот же тип
+                    // устанавливаем ячейку элемента
+                    if (!m_index->set_value(item, static_cast<unsigned int>(node.getItemNo()), value))
                         return EC_IllegalCall;
                     return EC_Normal;
                 }
@@ -2197,7 +2543,7 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 return EC_TagNotFound;
             // заказано удаление конкретной ячейки в массиве значений элемента
             unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
-            if (!m_index->remove(item, itemNo))
+            if (!m_index->remove_value(item, itemNo))
                 return EC_TagNotFound;
             return EC_Normal;
         }

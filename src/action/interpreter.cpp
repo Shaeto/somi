@@ -1999,26 +1999,7 @@ public:
         if (cond.bad())
             return cond;
 
-        long pos = path.nodes().back().getItemNo();
-        if (pos >= 0)
-        {
-            std::vector<std::string> vals;
-            cond = mo->getElementAsStrings(vals, path);
-            if (cond.bad())
-                return cond;
-
-            if (static_cast<size_t>(pos) > vals.size())
-                return makeOFCondition(OFM_somitran,
-                    EAction_IllegalParameter,
-                    OF_error,
-                    (std::string("The requested position [") + std::to_string(pos) + "] is out of bounds ["
-                        + std::to_string(vals.size()) + "]")
-                        .c_str());
-
-            vals.emplace(vals.begin() + pos, std::move(str));
-            str = somi::strutil::join("\\", vals);
-        }
-        return mo->setElement(path, str, evr);
+        return mo->insertElement(path, str, evr);
     }
 
 private:

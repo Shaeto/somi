@@ -23,8 +23,11 @@
 #include <functional>
 #include <string>
 #include <string_view>
+#include <charconv>
 #include <span>
 #include <vector>
+#include <concepts>
+#include <type_traits>
 
 #ifdef HAVE_WINDOWS_H
 #include <stdint.h>
@@ -39,6 +42,7 @@
 #include <dcmtk/dcmdata/dcfilefo.h>
 #endif
 
+#include <somi/utils/strutil.h>
 
 /**
   DICOM Fast Indexed Tree
@@ -423,6 +427,9 @@ constexpr somi::dsi::node* itemToNode(str_item* t) noexcept
 #define TAG_DISK_SIZE (offsetof(tag_item, multiplicy) + sizeof(uint32_t))
 #define STR_DISK_SIZE (offsetof(str_item, multiplicy) + sizeof(uint32_t))
 
+template<typename T>
+concept AllowedDataTypes = std::is_same_v<T, int> || std::is_same_v<T, int64_t> || std::is_same_v<T, double>;
+
 class node
 {
 public:
@@ -515,26 +522,18 @@ public:
     OFCondition addDcmElement(DcmElement& elem, const std::function<bool(const DcmTag&)>& filter = nullptr);
 #endif
 
-    // set value by index for existing element, expand VM if necessary
-    bool set(tag_item* item, unsigned int pos, std::string_view value);
-    bool set(unsigned int name, unsigned int pos, std::string_view value);
-
     // удаление ячейки значения элемента
-    bool remove(tag_item* item, unsigned int pos);
-    bool remove(unsigned int name, unsigned int pos);
+    template<typename I>
+    bool remove_value(I item, unsigned int pos);
 
-    bool remove_tag_integer(tag_item* item, unsigned int pos);
-    bool remove_tag_integer64(tag_item* item, unsigned int pos);
-    bool remove_tag_double(tag_item* item, unsigned int pos);
-
-    // remove by name
+    // remove element by name
     bool remove(unsigned int name);
-    // remove by index
+    // remove element by name
+    bool remove(std::string_view name);
+
+    // remove element by index
     bool remove_tag(unsigned int pos);
     bool remove_tag(const std::list<unsigned int>& pos);
-
-    // remove by name
-    bool remove(std::string_view name);
 
     bool move(unsigned int src_name, unsigned int dst_name);
     bool move(std::string_view src_name, std::string_view dst_name);
@@ -586,108 +585,32 @@ public:
     DcmEVR get_tag_evr(const tag_item* item) const;
 #endif
 
-    unsigned int get_tag_vm(const tag_item* item) const
+    template<typename I>
+    unsigned int get_vm(const I* item) const
     {
         return item ? item->multiplicy : 0;
     }
 
-    unsigned int get_tag_vm(const str_item* item) const
-    {
-        return item ? item->multiplicy : 0;
-    }
-
-    inline std::span<std::byte> get_tag_binary(const tag_item* item) const
+    template<typename I>
+    inline std::span<std::byte> get_binary(const I* item) const
     {
         return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len };
     }
 
-    inline int get_tag_integer(const tag_item* item, unsigned int pos = 0, int def = 0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int))))
-            return def;
-        return (reinterpret_cast<int*>(m_values + item->offset))[pos];
-    }
+    template<typename I>
+    std::string_view get_string(const I item, std::string_view def = std::string_view{}) const;
 
-    bool set_tag_string(tag_item* item, std::string_view value, unsigned int vm);
+    template<typename I>
+    bool set_string(I item, std::string_view value, unsigned int vm);
 
-    bool set_tag_integer(tag_item* item, const unsigned int pos, const int value);
+    template<typename T, typename I>
+    T get_value(const I item, const unsigned int pos = 0, const T& def = 0) const;
 
-    inline int64_t get_tag_integer64(const tag_item* item, unsigned int pos = 0, int64_t def = 0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int64_t))))
-            return def;
-        return (reinterpret_cast<int64_t*>(m_values + item->offset))[pos];
-    }
+    template<typename T, typename I>
+    bool set_value(I item, const unsigned int pos, const T& value);
 
-    bool set_tag_integer64(tag_item* item, const unsigned int pos, const int64_t value);
-
-    inline double get_tag_double(const tag_item* item, unsigned int pos = 0, double def = 0.0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(double))))
-            return def;
-        return (reinterpret_cast<const double*>(reinterpret_cast<const void*>(m_values + item->offset)))[pos];
-    }
-
-    bool set_tag_double(tag_item* item, const unsigned int pos, const double value);
-
-    inline std::string_view get_tag_string(const tag_item* item, std::string_view def = std::string_view{}) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
-            return def;
-        return std::string_view(reinterpret_cast<const char*>(m_values + item->offset), item->len);
-    }
-
-    inline std::span<std::byte> get_str_binary(const str_item* item) const
-    {
-        return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len };
-    }
-
-    inline int get_str_integer(const str_item* item, unsigned int pos = 0, int def = 0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INTEGER)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int))))
-            return def;
-        return (reinterpret_cast<int*>(m_values + item->offset))[pos];
-    }
-
-    inline int64_t get_str_integer64(const str_item* item, unsigned int pos = 0, int64_t def = 0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::INT64)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(int64_t))))
-            return def;
-        return (reinterpret_cast<int64_t*>(m_values + item->offset))[pos];
-    }
-
-    inline double get_str_double(const str_item* item, unsigned int pos = 0, double def = 0.0) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::DOUBLE)
-            return def;
-        if (pos >= item->multiplicy || (item->len < ((pos + 1) * sizeof(double))))
-            return def;
-        return (reinterpret_cast<double*>(m_values + item->offset))[pos];
-    }
-
-    inline std::string_view get_str_string(const str_item* item, std::string_view def = std::string_view{}) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
-            return def;
-        return std::string_view(reinterpret_cast<const char*>(m_values + item->offset), item->len);
-    }
-
-    inline unsigned int get_str_string_len(const str_item* item) const
-    {
-        if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
-            return 0;
-        return item->len;
-    }
+    template<typename T, typename I>
+    bool insert_value(I item, const unsigned int pos, const T& value);
 
     inline std::string_view get_str_name(const str_item* item) const
     {
@@ -701,9 +624,6 @@ public:
     virtual bool getStringsv(const tag_item* item, std::vector<std::string_view>& values) const;
 
     virtual bool getString(const str_item* item, std::string& value, int pos = -1) const;
-
-    int64_t getInt64(const str_item* item, int64_t def = 0) const;
-    int64_t getInt64(const tag_item* item, int64_t def = 0) const;
 
     // assign operator
     node& operator=(const node& value);
@@ -780,6 +700,432 @@ private:
 
     bool m_is_attached;
 };
+
+template<typename I>
+std::string_view node::get_string(const I item, std::string_view def) const
+{
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
+        return def;
+    return std::string_view(reinterpret_cast<const char*>(m_values + item->offset), item->len);
+}
+
+template<typename I>
+bool node::set_string(I item, std::string_view value, unsigned int vm)
+{
+    if (DSI_DATA_TYPE(item) != somi::dsi::data_type_t::STRING)
+        return false;
+
+    unsigned int req_size = static_cast<unsigned int>(value.size());
+    // хватает уже распределённого буфера ?
+    if (item->len >= req_size)
+    {
+        // да, можно установить значение без выделения памяти
+        memcpy(m_values + item->offset, value.data(), req_size);
+        item->len = req_size;
+        item->multiplicy = vm;
+        return true;
+    }
+
+    // вычисляем размер памяти необходимый чтобы установить значение в позицию
+    unsigned int offset;
+
+    // запрашиваем
+    if (!want_add_value(req_size, offset))
+        return false;
+
+    m_values_size += req_size;
+
+    // копируем предыдущие данные
+    item->offset = offset;
+    item->len = req_size;
+    item->multiplicy = vm;
+    memcpy(m_values + item->offset, value.data(), req_size);
+    return true;
+}
+
+template<typename T, typename I>
+T node::get_value(const I item, const unsigned int pos, const T& def) const
+{
+    if constexpr (std::is_same_v<I, unsigned int>)
+    {
+        // ищем элемент
+        const tag_item* item_ = findTag(item);
+        if (!item_)
+            return def;
+
+        return get_value(item_, pos, def);
+    }
+
+    if (!item || !item->len)
+        return def;
+
+    switch (DSI_DATA_TYPE(item))
+    {
+        case somi::dsi::data_type_t::STRING:
+        {
+            T value;
+            std::string_view sv(reinterpret_cast<const char*>(m_values + item->offset), item->len);
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
+            if (ec != std::errc())
+                return def;
+            return value;
+        }
+        break;
+        case somi::dsi::data_type_t::INTEGER:
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return def;
+            return static_cast<T>((reinterpret_cast<const int*>(m_values + item->offset))[pos]);
+        case somi::dsi::data_type_t::INT64:
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return def;
+            return static_cast<T>((reinterpret_cast<const int64_t*>(m_values + item->offset))[pos]);
+        case somi::dsi::data_type_t::DOUBLE:
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return def;
+            return static_cast<T>((reinterpret_cast<const double*>(m_values + item->offset))[pos]);
+        default:
+            return def;
+    }
+}
+
+template<typename T, typename I>
+bool node::set_value(I item, const unsigned int pos, const T& value)
+{
+    if (m_is_attached)
+        return false;
+
+    if constexpr (std::is_same_v<I, unsigned int>)
+    {
+        // ищем элемент
+        tag_item* item_ = findTag(item);
+        if (!item_)
+            return false;
+
+        return set_value(item_, pos, value);
+    }
+
+    // установка возможна в пределах 0..vm-1
+    if (pos >= item->multiplicy)
+        return false;
+
+    switch (DSI_DATA_TYPE(item))
+    {
+        case somi::dsi::data_type_t::STRING:
+        {
+            std::vector<std::string_view> v;
+            if (!getStringsv(item, v))
+                return false;
+            if (pos >= v.size())
+                return false;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                v[pos] = value;
+                return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+            }
+            else
+            {
+                std::string value_ = std::to_string(value);
+                v[pos] = value_;
+                return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::INTEGER:
+        {
+            using D = int;
+            D* next = reinterpret_cast<D*>(m_values + item->offset);
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                next[pos] = static_cast<D>(value);
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::INT64:
+        {
+            using D = int64_t;
+            D* next = reinterpret_cast<D*>(m_values + item->offset);
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                next[pos] = static_cast<D>(value);
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::DOUBLE:
+        {
+            using D = double;
+            D* next = reinterpret_cast<D*>(m_values + item->offset);
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                next[pos] = static_cast<D>(value);
+            }
+        }
+        break;
+        default:
+            return false;
+    }
+    return true;
+}
+
+template<typename T, typename I>
+bool node::insert_value(I item, const unsigned int pos, const T& value)
+{
+    if (m_is_attached)
+        return false;
+
+    if constexpr (std::is_same_v<I, unsigned int>)
+    {
+        // ищем элемент
+        tag_item* item_ = findTag(item);
+        if (!item_)
+            return false;
+
+        return insert_value(item_, pos, value);
+    }
+
+    // вставка возможно в пределах 0..vm
+    if (pos > item->multiplicy)
+        return false;
+
+    unsigned int req_size;
+    unsigned int offset;
+
+    switch (DSI_DATA_TYPE(item))
+    {
+        case somi::dsi::data_type_t::STRING:
+        {
+            std::vector<std::string_view> v;
+            if (!getStringsv(item, v))
+                return false;
+            if (pos > v.size())
+                return false;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                v.insert(v.begin() + pos, value);
+                return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+            }
+            else
+            {
+                std::string value_ = std::to_string(value);
+                v.insert(v.begin() + pos, value_);
+                return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::INTEGER:
+        {
+            using D = int;
+
+            D value_;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                value_ = static_cast<D>(value);
+            }
+
+            // вычисляем размер памяти необходимый чтобы установить значение в позицию
+            req_size = (item->multiplicy + 1) * sizeof(D);
+            // запрашиваем
+            if (!want_add_value(req_size, offset))
+                return false;
+            m_values_size += req_size;
+            // копируем данные
+            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
+            D* next = reinterpret_cast<D*>(m_values + offset);
+            for (unsigned int i = 0; i < pos; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+            *(next++) = value_;
+            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::INT64:
+        {
+            using D = int64_t;
+
+            D value_;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                value_ = static_cast<D>(value);
+            }
+            // вычисляем размер памяти необходимый чтобы установить значение в позицию
+            req_size = (item->multiplicy + 1) * sizeof(D);
+            // запрашиваем
+            if (!want_add_value(req_size, offset))
+                return false;
+            m_values_size += req_size;
+            // копируем данные
+            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
+            D* next = reinterpret_cast<D*>(m_values + offset);
+            for (unsigned int i = 0; i < pos; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+            *(next++) = static_cast<D>(value_);
+            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::DOUBLE:
+        {
+            using D = double;
+
+            D value_;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                value_ = static_cast<D>(value);
+            }
+            // вычисляем размер памяти необходимый чтобы установить значение в позицию
+            req_size = (item->multiplicy + 1) * sizeof(D);
+            // запрашиваем
+            if (!want_add_value(req_size, offset))
+                return false;
+            m_values_size += req_size;
+            // копируем данные
+            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
+            D* next = reinterpret_cast<D*>(m_values + offset);
+            for (unsigned int i = 0; i < pos; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+            *(next++) = static_cast<D>(value_);
+            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+        }
+        break;
+        default:
+            return false;
+    }
+    item->offset = offset;
+    item->len = req_size;
+    item->multiplicy++;
+    return true;
+}
+
+template<typename I>
+bool node::remove_value(I item, unsigned int pos)
+{
+    if (!item || m_is_attached)
+        return false;
+
+    if constexpr (std::is_same_v<I, unsigned int>)
+    {
+        // ищем элемент
+        tag_item* item_ = findTag(item);
+        if (!item_)
+            return false;
+
+        return remove_value(item_, pos);
+    }
+
+    switch (DSI_DATA_TYPE(item))
+    {
+        case somi::dsi::data_type_t::STRING:
+        {
+            std::vector<std::string_view> v;
+            if (!getStringsv(item, v))
+                return false;
+            if (pos >= v.size())
+                return false;
+            v.erase(v.begin() + pos);
+            return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
+        }
+        break;
+        case somi::dsi::data_type_t::INTEGER:
+        {
+            using T = int;
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return false;
+            size_t elements_to_move = item->multiplicy - pos - 1;
+            if (elements_to_move > 0)
+            {
+                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
+                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
+                    elements_to_move * sizeof(T));
+            }
+            item->len -= static_cast<unsigned int>(sizeof(T));
+            item->multiplicy -= 1;
+        }
+        break;
+        case somi::dsi::data_type_t::INT64:
+        {
+            using T = int64_t;
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return false;
+            size_t elements_to_move = item->multiplicy - pos - 1;
+            if (elements_to_move > 0)
+            {
+                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
+                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
+                    elements_to_move * sizeof(T));
+            }
+            item->len -= static_cast<unsigned int>(sizeof(T));
+            item->multiplicy -= 1;
+        }
+        break;
+        case somi::dsi::data_type_t::DOUBLE:
+        {
+            using T = double;
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return false;
+            size_t elements_to_move = item->multiplicy - pos - 1;
+            if (elements_to_move > 0)
+            {
+                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
+                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
+                    elements_to_move * sizeof(T));
+            }
+            item->len -= static_cast<unsigned int>(sizeof(T));
+            item->multiplicy -= 1;
+        }
+        break;
+        default:
+            return false;
+    }
+    return true;
+}
 
 #ifdef _DEBUG
 void dsi_dump(node* dsi, unsigned int level = 0);
