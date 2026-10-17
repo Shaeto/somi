@@ -60,7 +60,7 @@
   [
     4 bytes [configuration]
     4 bytes [tag name]
-    4 bytes [item value offset] | [ptr to subitem object] depends on item flags
+    4 bytes [item value offset] | [ptr to container object] depends on item flags
     4 bytes [item length]
     4 bytes [value multiplicy]
   ]
@@ -70,7 +70,7 @@
     4 bytes [configuration]
     4 bytes [name offset]
     4 bytes [name length]
-    4 bytes [item value offset] | [ptr to subitem object] depends on item flags
+    4 bytes [item value offset] | [ptr to container object] depends on item flags
     4 bytes [item length]
     4 bytes [value multiplicy]
   ]
@@ -104,17 +104,12 @@ class node;
 #define DSI_CURRENT_VERSION 3
 #define DSI_MAX_RECORDS 500000
 
-enum class item_flags_t : uint8_t
+enum class item_type_t : uint8_t
 {
-    NONE = 0,
-    NODE = 1 << 0,   // признак узлового элемента
-    OBJECT = 1 << 1  // признак объектности узлового элемента
+    VALUE = 0,
+    MAP = 1,
+    ARRAY = 2
 };
-
-constexpr std::underlying_type_t<item_flags_t> VALID_NODE
-    = std::underlying_type_t<item_flags_t>(somi::dsi::item_flags_t::OBJECT)
-    | std::underlying_type_t<item_flags_t>(somi::dsi::item_flags_t::NODE);
-
 
 enum class data_type_t : uint8_t
 {
@@ -239,7 +234,7 @@ union tag_item_flags_t
     uint32_t raw = 0;
     struct
     {
-        uint8_t flags : 4;          // тип узла
+        item_type_t item_type : 4;  // тип элемента
         data_type_t data_type : 4;  // тип данных
         DsiEVR vr : 6;              // DICOM VR
         uint32_t reserved : 17;     // резервированные биты
@@ -252,16 +247,18 @@ union tag_item_flags_t
     {
     }
 
-    tag_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0, .mark = false }
+    tag_item_flags_t(data_type_t dt)
+    : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0, .mark = false }
     {
     }
 
-    tag_item_flags_t(data_type_t dt, DsiEVR evr) : bits{ .flags = 0, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
+    tag_item_flags_t(data_type_t dt, DsiEVR evr)
+    : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
     {
     }
 
-    tag_item_flags_t(uint8_t flag, data_type_t dt, DsiEVR evr)
-    : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
+    tag_item_flags_t(item_type_t it, data_type_t dt, DsiEVR evr)
+    : bits{ .item_type = it, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
     {
     }
 };
@@ -274,9 +271,9 @@ struct tag_item
     uint32_t len;
     uint32_t multiplicy;
 
-    node* subitem;
+    node* container;
 
-    tag_item() : config(), name(0), offset(0), len(0), multiplicy(0), subitem(nullptr)
+    tag_item() : config(), name(0), offset(0), len(0), multiplicy(0), container(nullptr)
     {
     }
 };
@@ -286,7 +283,7 @@ union str_item_flags_t
     uint32_t raw = 0;
     struct
     {
-        uint8_t flags : 4;          // тип узла
+        item_type_t item_type : 4;  // тип элемента
         data_type_t data_type : 4;  // тип данных
         uint32_t reserved : 23;     // резервированные биты
         bool mark : 1;              // отметка
@@ -298,12 +295,11 @@ union str_item_flags_t
     {
     }
 
-    str_item_flags_t(data_type_t dt) : bits{ .flags = 0, .data_type = dt, .reserved = 0, .mark = false }
+    str_item_flags_t(data_type_t dt) : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .reserved = 0, .mark = false }
     {
     }
 
-    str_item_flags_t(uint8_t flag, data_type_t dt)
-    : bits{ .flags = static_cast<uint8_t>(flag & 0x0F), .data_type = dt, .reserved = 0, .mark = false }
+    str_item_flags_t(item_type_t it, data_type_t dt) : bits{ .item_type = it, .data_type = dt, .reserved = 0, .mark = false }
     {
     }
 };
@@ -317,118 +313,99 @@ struct str_item
     uint32_t len;
     uint32_t multiplicy;
 
-    node* subitem;
+    node* container;
 
-    str_item() : config(), name_off(0), name_len(0), offset(0), len(0), multiplicy(0), subitem(nullptr)
+    str_item() : config(), name_off(0), name_len(0), offset(0), len(0), multiplicy(0), container(nullptr)
     {
     }
 };
 
-constexpr bool hasObject(const tag_item& t) noexcept
+template<typename T>
+constexpr bool isValue(const T& t) noexcept
 {
-    using FlagType = decltype(t.config.bits.flags);
-    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT)) != 0;
+    return t.config.bits.item_type == item_type_t::VALUE;
 }
 
-constexpr void hasObject(tag_item& t, bool flag) noexcept
+template<typename T>
+constexpr void isValue(T& t, bool flag) noexcept
 {
-    using FlagType = decltype(t.config.bits.flags);
-    constexpr FlagType BITFIELD_MASK = 0x0F;
-    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT);
-    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+    t.config.bits.item_type = item_type_t::VALUE;
 }
 
-constexpr bool isNode(const tag_item& t) noexcept
+template<typename T>
+constexpr bool isMap(const T& t) noexcept
 {
-    using FlagType = decltype(t.config.bits.flags);
-    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::NODE)) != 0;
+    if constexpr (std::is_pointer_v<T>)
+    {
+        return t != nullptr && t->config.bits.item_type == item_type_t::MAP;
+    }
+    else
+    {
+        return t.config.bits.item_type == item_type_t::MAP;
+    }
 }
 
-constexpr void isNode(tag_item& t, bool flag) noexcept
+template<typename T>
+constexpr void isMap(T& t, bool flag) noexcept
 {
-    using FlagType = decltype(t.config.bits.flags);
-    constexpr FlagType BITFIELD_MASK = 0x0F;
-    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::NODE);
-    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
+    t.config.bits.item_type = item_type_t::MAP;
 }
 
-constexpr bool isNodeObject(const tag_item& t) noexcept
+template<typename T>
+constexpr bool isArray(const T& t) noexcept
 {
-    using FlagType = decltype(t.config.bits.flags);
-    return ((t.config.bits.flags & static_cast<FlagType>(somi::dsi::VALID_NODE)) == somi::dsi::VALID_NODE) && t.subitem;
+    if constexpr (std::is_pointer_v<T>)
+    {
+        return t != nullptr && t->config.bits.item_type == item_type_t::ARRAY;
+    }
+    else
+    {
+        return t.config.bits.item_type == item_type_t::ARRAY;
+    }
 }
 
-constexpr bool isNodeObject(const tag_item* t) noexcept
+template<typename T>
+constexpr void isArray(T& t, bool flag) noexcept
 {
-    return t && isNodeObject(*t);
+    t.config.bits.item_type = item_type_t::ARRAY;
 }
 
-constexpr somi::dsi::node* itemToNode(tag_item& t) noexcept
+template<typename T>
+constexpr bool hasContainer(const T& t) noexcept
 {
-    return isNodeObject(t) ? t.subitem : nullptr;
+    if constexpr (std::is_pointer_v<T>)
+    {
+        return t != nullptr && (t->config.bits.item_type == item_type_t::ARRAY || t->config.bits.item_type == item_type_t::MAP)
+            && t->container != nullptr;
+    }
+    else
+    {
+        return (t.config.bits.item_type == item_type_t::ARRAY || t.config.bits.item_type == item_type_t::MAP)
+            && t.container != nullptr;
+    }
 }
 
-constexpr somi::dsi::node* itemToNode(tag_item* t) noexcept
+template<typename T>
+constexpr somi::dsi::node* itemToNode(const T& t) noexcept
 {
-    return (t && isNodeObject(*t)) ? t->subitem : nullptr;
-}
-
-constexpr bool hasObject(const str_item& t) noexcept
-{
-    using FlagType = decltype(t.config.bits.flags);
-    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT)) != 0;
-}
-
-constexpr void hasObject(str_item& t, bool flag) noexcept
-{
-    using FlagType = decltype(t.config.bits.flags);
-    constexpr FlagType BITFIELD_MASK = 0x0F;
-    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::OBJECT);
-    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
-}
-
-constexpr bool isNode(const str_item& t) noexcept
-{
-    using FlagType = decltype(t.config.bits.flags);
-    return (t.config.bits.flags & static_cast<FlagType>(somi::dsi::item_flags_t::NODE)) != 0;
-}
-
-constexpr void isNode(str_item& t, bool flag) noexcept
-{
-    using FlagType = decltype(t.config.bits.flags);
-    constexpr FlagType BITFIELD_MASK = 0x0F;
-    auto mask = static_cast<FlagType>(somi::dsi::item_flags_t::NODE);
-    t.config.bits.flags = ((t.config.bits.flags & ~mask) | (flag ? mask : 0u)) & BITFIELD_MASK;
-}
-
-constexpr bool isNodeObject(const str_item& t) noexcept
-{
-    using FlagType = decltype(t.config.bits.flags);
-    return ((t.config.bits.flags & static_cast<FlagType>(somi::dsi::VALID_NODE)) == somi::dsi::VALID_NODE) && t.subitem;
-}
-
-constexpr bool isNodeObject(const str_item* t) noexcept
-{
-    return t && isNodeObject(*t);
-}
-
-constexpr somi::dsi::node* itemToNode(str_item& t) noexcept
-{
-    return isNodeObject(t) ? t.subitem : nullptr;
-}
-
-constexpr somi::dsi::node* itemToNode(str_item* t) noexcept
-{
-    return (t && isNodeObject(*t)) ? t->subitem : nullptr;
+    if constexpr (std::is_pointer_v<T>)
+    {
+        return ((t != nullptr)
+                   && (t->config.bits.item_type == item_type_t::ARRAY || t->config.bits.item_type == item_type_t::MAP))
+            ? t->container
+            : nullptr;
+    }
+    else
+    {
+        return (t.config.bits.item_type == item_type_t::ARRAY || t.config.bits.item_type == item_type_t::MAP) ? t.container
+                                                                                                              : nullptr;
+    }
 }
 
 #define DSI_DATA_TYPE(item__) (item__ ? item__->config.bits.data_type : somi::dsi::data_type_t::NONE)
 
 #define TAG_DISK_SIZE (offsetof(tag_item, multiplicy) + sizeof(uint32_t))
 #define STR_DISK_SIZE (offsetof(str_item, multiplicy) + sizeof(uint32_t))
-
-template<typename T>
-concept AllowedDataTypes = std::is_same_v<T, int> || std::is_same_v<T, int64_t> || std::is_same_v<T, double>;
 
 class node
 {
@@ -681,7 +658,7 @@ protected:
     int fast_find(unsigned int name, bool findInsPos = false) const;
     int fast_find(std::string_view name, bool findInsPos = false, bool* gotit = nullptr) const;
 
-    bool toBuffer(unsigned char** buf, unsigned int& size) const;
+    bool toBuffer(unsigned char*& buf, unsigned int& size) const;
     unsigned int getItemSize() const;
 
 private:

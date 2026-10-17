@@ -751,7 +751,7 @@ bool object::checkExists(const somi::dicom::PathNode& node) const
         if (!tag)
             // отсутствует
             return false;
-        if (isNodeObject(tag))
+        if (isMap(tag))
         {
             // искомый элемент есть последовательность
             somi::dsi::node* item = somi::dsi::itemToNode(tag);
@@ -864,7 +864,7 @@ unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
             // элемента нет
             return 0;
 
-        if (isNodeObject(item))
+        if (isMap(item))
         {
             // для последовательности вычисляем её длину
             // либо длину одного из под-элементов адресованных через itemNo
@@ -1311,7 +1311,7 @@ object::match_result object::getElement(
             return morNotFound;
 
         // обычный тэг или последовательность ?
-        if (isNodeObject(item))
+        if (isMap(item))
         {
             // для последовательности мы не можем сформировать значение ответа
             return morNotFound;
@@ -3114,11 +3114,11 @@ bool element::isLeaf() const
     {
         if (m_str_item)
         {
-            return !isNodeObject(m_str_item);
+            return !isMap(m_str_item);
         }
         else if (m_tag_item)
         {
-            return !isNodeObject(m_tag_item);
+            return !isMap(m_tag_item);
         }
     }
 #endif
@@ -3395,7 +3395,7 @@ somi::dsi::node* element::getDsiSubTag() const
     if (!m_obj || !m_tag_item)
         return nullptr;
 
-    if (isNodeObject(m_tag_item))
+    if (isMap(m_tag_item))
     {
         return somi::dsi::itemToNode(m_tag_item);
     }

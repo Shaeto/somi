@@ -353,15 +353,15 @@ void node::close()
 {
     if (!m_is_attached)
     {
-        // free tags subitems
+        // free tags containers
         if (m_tags)
         {
             for (unsigned int i = 0; i < m_num_tags; i++)
             {
-                if (hasObject(m_tags[i]))
+                if (hasContainer(m_tags[i]))
                 {
-                    if (m_tags[i].subitem)
-                        delete m_tags[i].subitem;
+                    if (m_tags[i].container)
+                        delete m_tags[i].container;
                     //			m_tags[i].flags&= ~DSI_FLAG_DSI_OBJ;
                 }
             }
@@ -379,13 +379,13 @@ void node::close()
 
         if (m_strs)
         {
-            // free strs subitems
+            // free strs containers
             for (unsigned int i = 0; i < m_num_strs; i++)
             {
-                if (hasObject(m_strs[i]))
+                if (hasContainer(m_strs[i]))
                 {
-                    if (m_strs[i].subitem)
-                        delete m_strs[i].subitem;
+                    if (m_strs[i].container)
+                        delete m_strs[i].container;
                     //			m_strs[i].flags&= ~DSI_FLAG_DSI_OBJ;
                 }
             }
@@ -522,10 +522,10 @@ OFCondition node::updateFromDataset(DcmItem* object, const std::function<bool(co
 {
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (hasObject(m_tags[i]))
+        if (hasContainer(m_tags[i]))
         {
-            if (m_tags[i].subitem)
-                delete m_tags[i].subitem;
+            if (m_tags[i].container)
+                delete m_tags[i].container;
         }
     }
     m_num_tags = 0;
@@ -587,8 +587,8 @@ OFCondition node::createFromSeq(DcmSequenceOfItems* seq, const std::function<boo
 
         unsigned long numOfElements = item->card();
 
-        node* subitem = addSubItem(static_cast<unsigned int>(i), true);
-        if (!subitem)
+        node* container = addSubItem(static_cast<unsigned int>(i), true);
+        if (!container)
             continue;
 
         unsigned long j = 0;
@@ -597,7 +597,7 @@ OFCondition node::createFromSeq(DcmSequenceOfItems* seq, const std::function<boo
             DcmElement* element = item->getElement(j);
 
             if (element)
-                subitem->addDcmElement(*element, filter);
+                container->addDcmElement(*element, filter);
 
             j++;
         }
@@ -804,7 +804,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             tag_.offset = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[8]));
             tag_.len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[12]));
             tag_.multiplicy = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[16]));
-            tag_.subitem = nullptr;
+            tag_.container = nullptr;
         }
         m_free_tags = true;
     }
@@ -834,7 +834,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             str_.offset = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[12]));
             str_.len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[16]));
             str_.multiplicy = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[20]));
-            str_.subitem = nullptr;
+            str_.container = nullptr;
         }
         m_free_strs = true;
     }
@@ -851,14 +851,14 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
 
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (!isNode(m_tags[i]))
+        if (isValue(m_tags[i]))
         {
             size += m_tags[i].len;
         }
     }
     for (unsigned int i = 0; i < m_num_strs; i++)
     {
-        if (!isNode(m_strs[i]))
+        if (isValue(m_strs[i]))
         {
             size += m_strs[i].len;
             size += m_strs[i].name_len;
@@ -890,7 +890,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     m_values_size = 0;
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (!isNode(m_tags[i]))
+        if (isValue(m_tags[i]))
         {
             if (m_values)
             {
@@ -906,15 +906,14 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             // printf("read TAG SUBOBJ from %08x, %d, %08x to %08x\n", m_values+m_tags[i].offset, m_tags[i].len, 0, dsi);
             if (!dsi->read(chunk_ptr + m_tags[i].offset, static_cast<int>(m_tags[i].len), false).good())
             {
-                // somiVLOG_ERR("Can't allocated tag subitem [%d]", m_tags[i].name);
+                // somiVLOG_ERR("Can't allocated tag container [%d]", m_tags[i].name);
                 delete dsi;
                 remove(m_tags[i].name);
                 //				return nullptr;
             }
             else
             {
-                hasObject(m_tags[i], true);
-                m_tags[i].subitem = dsi;
+                m_tags[i].container = dsi;
             }
         }
     }
@@ -923,7 +922,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     {
         for (unsigned int i = 0; i < m_num_strs; i++)
         {
-            if (!isNode(m_strs[i]))
+            if (isValue(m_strs[i]))
             {
                 unsigned int s1 = m_strs[i].len;
                 unsigned int s2 = m_strs[i].name_len;
@@ -952,15 +951,14 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
                 // GetCurrentThreadId());
                 if (!dsi->read(chunk_ptr + m_strs[i].offset, static_cast<int>(m_strs[i].len), false).good())
                 {
-                    // somiVLOG_ERR("Can't allocated str subitem [off:%d]", m_strs[i].name_off);
+                    // somiVLOG_ERR("Can't allocated str container [off:%d]", m_strs[i].name_off);
                     delete dsi;
                     remove(get_str_name(&m_strs[i]));
                     //				return nullptr;
                 }
                 else
                 {
-                    hasObject(m_strs[i], true);
-                    m_strs[i].subitem = dsi;
+                    m_strs[i].container = dsi;
                 }
             }
         }
@@ -1006,11 +1004,8 @@ OFCondition node::write(FILE* file, bool write_header, bool lock_file) const
     unsigned char* buf = nullptr;
     SomiFileLocker locker;
 
-    if (!toBuffer(&buf, size))
+    if (!toBuffer(buf, size))
     {
-        if (buf)
-            free(buf);
-
         return makeOFCondition(OFM_somibase,
             EBaseCond_DSIError,
             OF_error,
@@ -1061,14 +1056,14 @@ unsigned int node::getItemSize() const
     size += static_cast<unsigned int>(TAG_DISK_SIZE) * m_num_tags;
     size += static_cast<unsigned int>(STR_DISK_SIZE) * m_num_strs;
 
-    // calculate size for tags and subitems tags
+    // calculate size for tags and containers tags
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (isNode(m_tags[i]))
+        if (!isValue(m_tags[i]))
         {
-            if (hasObject(m_tags[i]))
+            if (hasContainer(m_tags[i]))
             {
-                size += m_tags[i].subitem->getItemSize();
+                size += m_tags[i].container->getItemSize();
             }
             else
             {
@@ -1081,14 +1076,14 @@ unsigned int node::getItemSize() const
         }
     }
 
-    // calculate size for strs and subitems strs
+    // calculate size for strs and containers strs
     for (unsigned int i = 0; i < m_num_strs; i++)
     {
-        if (isNode(m_strs[i]))
+        if (!isValue(m_strs[i]))
         {
-            if (hasObject(m_strs[i]))
+            if (hasContainer(m_strs[i]))
             {
-                size += m_strs[i].subitem->getItemSize();
+                size += m_strs[i].container->getItemSize();
             }
             else
             {
@@ -1105,7 +1100,7 @@ unsigned int node::getItemSize() const
     return size;
 }
 
-bool node::toBuffer(unsigned char** buf, unsigned int& size) const
+bool node::toBuffer(unsigned char*& buf, unsigned int& size) const
 {
     unsigned int offset = 0;
     unsigned int* params;
@@ -1113,16 +1108,14 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
     somi::dsi::tag_item* tags;
     somi::dsi::str_item* strs;
 
-    if (buf == nullptr)
-        return false;
     size = getItemSize();
 
-    *buf = reinterpret_cast<unsigned char*>(malloc(size));
-    if (*buf == nullptr)
+    buf = reinterpret_cast<unsigned char*>(malloc(size));
+    if (buf == nullptr)
         return false;
 
-    params = reinterpret_cast<unsigned int*>(*buf);
-    tags = reinterpret_cast<somi::dsi::tag_item*>(*buf + 4 * sizeof(uint32_t));
+    params = reinterpret_cast<unsigned int*>(buf);
+    tags = reinterpret_cast<somi::dsi::tag_item*>(buf + 4 * sizeof(uint32_t));
     strs = reinterpret_cast<somi::dsi::str_item*>(reinterpret_cast<unsigned char*>(tags) + m_num_tags * TAG_DISK_SIZE);
     values = reinterpret_cast<unsigned char*>(strs) + m_num_strs * STR_DISK_SIZE;
 
@@ -1142,18 +1135,20 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
         t->len = tag_.len;
         t->multiplicy = tag_.multiplicy;
 
-        if (isNode(tag_))
+        if (!isValue(tag_))
         {
-            if (hasObject(tag_))
+            if (hasContainer(tag_))
             {
                 unsigned char* subBuf;
                 unsigned int subSize;
 
-                if (!tag_.subitem->toBuffer(&subBuf, subSize))
+                if (!tag_.container->toBuffer(subBuf, subSize)) {
+                    free(buf);
                     return false;
+                }
 
                 memcpy(values + offset, subBuf, subSize);
-                hasObject(*t, false);
+                t->container = nullptr;
                 t->len = subSize;
                 t->offset = offset;
                 offset += subSize;
@@ -1188,15 +1183,18 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
         s->offset = str_.offset;
         s->len = str_.len;
         s->multiplicy = str_.multiplicy;
-        if (isNode(str_))
+
+        if (!isValue(str_))
         {
-            if (hasObject(str_))
+            if (hasContainer(str_))
             {
                 unsigned char* subBuf;
                 unsigned int subSize;
 
-                if (!str_.subitem->toBuffer(&subBuf, subSize))
+                if (!str_.container->toBuffer(subBuf, subSize)) {
+                    free(buf);
                     return false;
+                }
 
                 // copy name of str
                 memcpy(values + offset, m_values + s->name_off, s->name_len);
@@ -1205,7 +1203,7 @@ bool node::toBuffer(unsigned char** buf, unsigned int& size) const
 
                 // copy value
                 memcpy(values + offset, subBuf, subSize);
-                hasObject(*s, false);
+                s->container = nullptr;
                 s->len = subSize;
                 s->offset = offset;
                 offset += subSize;
@@ -2479,14 +2477,14 @@ bool node::addTag(
     if (pos < m_num_tags && name == item->name)
     {
         // reuse the tag item
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
-            // we replace subitem, lets destroy it first
-            if (item->subitem)
-                delete item->subitem;
+            // we replace container, lets destroy it first
+            delete item->container;
+            item->container = nullptr;
         }
         // lets try to reuse value buffer
-        if (!isNode(*item) && (value_len <= item->len))
+        if (isValue(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
@@ -2520,7 +2518,7 @@ bool node::addTag(
     item->name = name;
     item->multiplicy = multiplicy;
     item->offset = offset;
-    item->subitem = 0;
+    item->container = nullptr;
     if (value)
     {
         item->len = value_len;
@@ -2558,15 +2556,15 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
     if (pos < m_num_strs && gotit)
     {
         // reuse the str item
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
-            // we replace subitem, lets destroy it first
-            if (item->subitem)
-                delete item->subitem;
+            // we replace container, lets destroy it first
+            delete item->container;
+            item->container = nullptr;
         }
 
         // lets try to reuse value buffer
-        if (!isNode(*item) && (value_len <= item->len))
+        if (isValue(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
@@ -2610,7 +2608,7 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
     item->len = value_len;
     item->multiplicy = 1;
     item->offset = offset;
-    item->subitem = 0;
+    item->container = nullptr;
 
     if (value != nullptr)
         memcpy(m_values + offset, value, value_len);
@@ -2631,13 +2629,10 @@ bool node::remove(unsigned int name)
     if (pos < 0)
         return false;
 
-    if (isNodeObject(m_tags[pos]))
+    if (hasContainer(m_tags[pos]))
     {
-        if (m_tags[pos].subitem)
-        {
-            //			somiVLOG_DEBUG("REMOVE SUBOBJ %08x", m_tags[pos].subitem);
-            delete m_tags[pos].subitem;
-        }
+        delete m_tags[pos].container;
+        m_tags[pos].container = nullptr;
     }
 
     for (unsigned int i = static_cast<unsigned int>(pos) + 1; i < m_num_tags; i++)
@@ -2658,13 +2653,10 @@ bool node::remove_tag(unsigned int pos)
     if (pos >= m_num_tags)
         return false;
 
-    if (isNodeObject(m_tags[pos]))
+    if (hasContainer(m_tags[pos]))
     {
-        if (m_tags[pos].subitem)
-        {
-            //			somiVLOG_DEBUG("REMOVE SUBOBJ %08x", m_tags[pos].subitem);
-            delete m_tags[pos].subitem;
-        }
+        delete m_tags[pos].container;
+        m_tags[pos].container = nullptr;
     }
 
     for (unsigned int i = static_cast<unsigned int>(pos) + 1; i < m_num_tags; i++)
@@ -2697,12 +2689,10 @@ bool node::remove_tag(const std::list<unsigned int>& pos)
     {
         if (m_tags[i].config.bits.mark)
         {
-            if (isNodeObject(m_tags[i]))
+            if (hasContainer(m_tags[i]))
             {
-                if (m_tags[i].subitem)
-                {
-                    delete m_tags[i].subitem;
-                }
+                delete m_tags[i].container;
+                m_tags[i].container = nullptr;
             }
         }
         else
@@ -2724,10 +2714,10 @@ bool node::remove(std::string_view name)
     if (pos < 0)
         return false;
 
-    if (isNodeObject(m_strs[pos]))
+    if (hasContainer(m_strs[pos]))
     {
-        if (m_strs[pos].subitem)
-            delete m_strs[pos].subitem;
+        delete m_strs[pos].container;
+        m_strs[pos].container = nullptr;
     }
 
     for (unsigned int i = static_cast<unsigned int>(pos) + 1; i < m_num_strs; i++)
@@ -2945,9 +2935,10 @@ node* node::addSubItem(
     if (pos < static_cast<int>(m_num_tags) && name == item->name)
     {
         // reuse tag item
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
-            delete item->subitem;
+            delete item->container;
+            item->container = nullptr;
         }
     }
     else
@@ -2968,25 +2959,25 @@ node* node::addSubItem(
     node* ptr = new node();
     if (!ptr)
     {
-        // somiVLOG_ERR("Cant allocate tag subitem [%d]", name);
+        // somiVLOG_ERR("Cant allocate tag container [%d]", name);
         return nullptr;
     }
     if (createItem && !ptr->create(tag_buf_size, str_buf_size, val_buf_size))
     {
-        // somiVLOG_ERR("Cant create tag subitem [%d]", name);
+        // somiVLOG_ERR("Cant create tag container [%d]", name);
         delete ptr;
         return nullptr;
     }
 #ifndef _DSI_NO_DCMTK_
-    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+    item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
 #else
-    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+    item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
 #endif
     item->name = name;
     item->len = 0;
     item->multiplicy = 1;
     item->offset = 0;
-    item->subitem = ptr;
+    item->container = ptr;
 
     return ptr;
 }
@@ -3013,9 +3004,10 @@ node* node::addSubItem(
     if (pos < static_cast<int>(m_num_strs) && gotit)
     {
         // reuse the str item
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
-            delete item->subitem;
+            delete item->container;
+            item->container = nullptr;
         }
     }
     else
@@ -3046,21 +3038,21 @@ node* node::addSubItem(
     node* ptr = new node();
     if (!ptr)
     {
-        // somiVLOG_ERR("Cant allocate str subitem [%s]", name);
+        // somiVLOG_ERR("Cant allocate str container [%s]", name);
         return nullptr;
     }
     if (createItem && !ptr->create(tag_buf_size, str_buf_size, val_buf_size))
     {
-        // somiVLOG_ERR("Cant create str subitem [%s]", name);
+        // somiVLOG_ERR("Cant create str container [%s]", name);
         delete ptr;
         return nullptr;
     }
 
-    item->config = { VALID_NODE, somi::dsi::data_type_t::NONE };
+    item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE };
     item->len = 0;
     item->multiplicy = 1;
     item->offset = 0;
-    item->subitem = ptr;
+    item->container = ptr;
 
     return ptr;
 }
@@ -3215,19 +3207,18 @@ somi::dsi::tag_item* node::get_tag(unsigned int pos) const
     if (pos >= m_num_tags)
         return nullptr;
 
-    if (isNode(m_tags[pos]) && !hasObject(m_tags[pos]))
+    if (!isValue(m_tags[pos]) && !hasContainer(m_tags[pos]))
     {
         node* dsi = new node();
         //		somiVLOG_DEBUG("read TAG SUBOBJ from %08x, %d, %08x", m_values+m_tags[pos].offset, m_tags[pos].len,
         // GetCurrentThreadId());
         if (!dsi->read(m_values + m_tags[pos].offset, static_cast<int>(m_tags[pos].len), false).good())
         {
-            // somiVLOG_ERR("Can't allocated tag subitem [%d]", m_tags[pos].name);
+            // somiVLOG_ERR("Can't allocated tag container [%d]", m_tags[pos].name);
             delete dsi;
             return nullptr;
         }
-        hasObject(m_tags[pos], true);
-        m_tags[pos].subitem = dsi;
+        m_tags[pos].container = dsi;
     }
     return &m_tags[pos];
 }
@@ -3237,19 +3228,18 @@ somi::dsi::str_item* node::get_str(unsigned int pos) const
     if (pos >= m_num_strs)
         return nullptr;
 
-    if (isNode(m_strs[pos]) && !hasObject(m_strs[pos]))
+    if (!isValue(m_strs[pos]) && !hasContainer(m_strs[pos]))
     {
         node* dsi = new node();
         //		somiVLOG_DEBUG("read STR SUBOBJ from %08x, %d, %08x", m_values+m_strs[pos].offset, m_strs[pos].len,
         // GetCurrentThreadId());
         if (!dsi->read(m_values + m_strs[pos].offset, static_cast<int>(m_strs[pos].len), false).good())
         {
-            // somiVLOG_ERR("Can't allocated str subitem [off:%d]", m_strs[pos].name_off);
+            // somiVLOG_ERR("Can't allocated str container [off:%d]", m_strs[pos].name_off);
             delete dsi;
             return nullptr;
         }
-        hasObject(m_strs[pos], true);
-        m_strs[pos].subitem = dsi;
+        m_strs[pos].container = dsi;
     }
 
     return &m_strs[pos];
@@ -3318,40 +3308,40 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             if (!srcItem && !cloneRefTree)
                 continue;
 
-            if (isNodeObject(refItem))
+            if (hasContainer(refItem))
             {
                 if (!srcItem)
                 {
-                    // follow ref subitem
+                    // follow ref container
                     node* subItem = addSubItem(refItem->name, true, 256, 16, 16);
                     if (!subItem)
                     {
-                        // somiVLOG_ERR("Can't add subitem %d", refItem->name);
+                        // somiVLOG_ERR("Can't add container %d", refItem->name);
                         return;
                     }
                     node srcItemEmpty;
                     srcItemEmpty.create(8, 8, 8);
 
-                    subItem->copy(srcItemEmpty, refItem->subitem, onlyTags, cloneRefTree);
+                    subItem->copy(srcItemEmpty, refItem->container, onlyTags, cloneRefTree);
                 }
-                else if (isNodeObject(srcItem))
+                else if (hasContainer(srcItem))
                 {
                     // sequence
                     node* subItem = addSubItem(srcItem->name,
                         true,
-                        srcItem->subitem->m_tags_size,
-                        srcItem->subitem->m_strs_size,
-                        srcItem->subitem->m_values_size);
+                        srcItem->container->m_tags_size,
+                        srcItem->container->m_strs_size,
+                        srcItem->container->m_values_size);
                     if (!subItem)
                     {
-                        // somiVLOG_ERR("Can't add subitem %d", srcItem->name);
+                        // somiVLOG_ERR("Can't add container %d", srcItem->name);
                         return;
                     }
-                    subItem->copy(*srcItem->subitem, refItem->subitem, onlyTags, cloneRefTree);
+                    subItem->copy(*srcItem->container, refItem->container, onlyTags, cloneRefTree);
                 }
                 else
                 {
-                    // somiVLOG_ERR("src field %d is subitem but ref", srcItem->name);
+                    // somiVLOG_ERR("src field %d is container but ref", srcItem->name);
                 }
             }
             else
@@ -3401,26 +3391,26 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                 if (!srcItem)
                     continue;
 
-                if (isNodeObject(refItem))
+                if (hasContainer(refItem))
                 {
-                    if (isNodeObject(srcItem))
+                    if (hasContainer(srcItem))
                     {
                         // sequence
                         node* subItem = addSubItem(itemName,
                             true,
-                            srcItem->subitem->m_tags_size,
-                            srcItem->subitem->m_strs_size,
-                            srcItem->subitem->m_values_size);
+                            srcItem->container->m_tags_size,
+                            srcItem->container->m_strs_size,
+                            srcItem->container->m_values_size);
                         if (!subItem)
                         {
-                            // somiVLOG_ERR("Can't add subitem %s", itemName);
+                            // somiVLOG_ERR("Can't add container %s", itemName);
                             return;
                         }
-                        subItem->copy(*srcItem->subitem, nullptr, false);
+                        subItem->copy(*srcItem->container, nullptr, false);
                     }
                     else
                     {
-                        // somiVLOG_ERR("src field %s is subitem but ref", itemName);
+                        // somiVLOG_ERR("src field %s is container but ref", itemName);
                     }
                 }
                 else
@@ -3460,20 +3450,20 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
         {
             const somi::dsi::tag_item* srcItem = src.get_tag(i);
 
-            if (isNodeObject(srcItem))
+            if (hasContainer(srcItem))
             {
                 // sequence
                 node* subItem = addSubItem(srcItem->name,
                     true,
-                    srcItem->subitem->m_tags_size,
-                    srcItem->subitem->m_strs_size,
-                    srcItem->subitem->m_values_size);
+                    srcItem->container->m_tags_size,
+                    srcItem->container->m_strs_size,
+                    srcItem->container->m_values_size);
                 if (!subItem)
                 {
-                    // somiVLOG_ERR("Can't add subitem %d", srcItem->name);
+                    // somiVLOG_ERR("Can't add container %d", srcItem->name);
                     return;
                 }
-                subItem->copy(*srcItem->subitem, nullptr, onlyTags);
+                subItem->copy(*srcItem->container, nullptr, onlyTags);
             }
             else
             {
@@ -3516,20 +3506,20 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                     continue;
                 const std::string_view itemName = src.get_str_name(srcItem);
 
-                if (isNodeObject(srcItem))
+                if (hasContainer(srcItem))
                 {
                     // sequence
                     node* subItem = addSubItem(itemName,
                         true,
-                        srcItem->subitem->m_tags_size,
-                        srcItem->subitem->m_strs_size,
-                        srcItem->subitem->m_values_size);
+                        srcItem->container->m_tags_size,
+                        srcItem->container->m_strs_size,
+                        srcItem->container->m_values_size);
                     if (!subItem)
                     {
-                        // somiVLOG_ERR("Can't add subitem %s", itemName);
+                        // somiVLOG_ERR("Can't add container %s", itemName);
                         return;
                     }
-                    subItem->copy(*srcItem->subitem, nullptr, false);
+                    subItem->copy(*srcItem->container, nullptr, false);
                 }
                 else
                 {
@@ -3584,7 +3574,7 @@ std::string node::toString(unsigned int level) const
         if (!item)
             continue;
 
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
             r.append(f,
                 static_cast<size_t>(snprintf(f,
@@ -3593,7 +3583,7 @@ std::string node::toString(unsigned int level) const
                     indentStr.c_str(),
                     (item->name >> 16) & 0xffff,
                     item->name & 0xffff)));
-            r += item->subitem->toString(level + 1);
+            r += item->container->toString(level + 1);
         }
         else
         {
@@ -3661,7 +3651,7 @@ std::string node::toString(unsigned int level) const
                         item->name & 0xffff,
                         item->len)));
             }
-            else if (isNode(*item))
+            else if (!isValue(*item))
             {
                 r.append(f,
                     static_cast<size_t>(snprintf(f,
@@ -3680,13 +3670,13 @@ std::string node::toString(unsigned int level) const
         if (!item)
             continue;
 
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
             std::string_view sv = get_str_name(item);
             r.append(f,
                 static_cast<size_t>(
                     snprintf(f, sizeof(f), "%sNODE [%.*s]\n", indentStr.c_str(), static_cast<int>(sv.size()), sv.data())));
-            r += item->subitem->toString(level + 1);
+            r += item->container->toString(level + 1);
         }
         else
         {
@@ -3737,7 +3727,7 @@ std::string node::toString(unsigned int level) const
                         get_value<double>(item))));
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::BINARY) {}
-            else if (isNode(*item))
+            else if (!isValue(*item))
             {
                 std::string_view sv = get_str_name(item);
                 r.append(f,
@@ -3802,7 +3792,7 @@ std::string node::toJSONint(
             if (!item)
                 break;
 
-            if (isNodeObject(item))
+            if (hasContainer(item))
             {
                 if (first)
                 {
@@ -3821,11 +3811,11 @@ std::string node::toJSONint(
                         item->name & 0xffff,
                         vrn.c_str())));
                 bool sq_first_item = true;
-                for (unsigned int i = 0; i < item->subitem->get_num_tags(); i++)
+                for (unsigned int i = 0; i < item->container->get_num_tags(); i++)
                 {
-                    somi::dsi::tag_item* sq_item = item->subitem->get_tag(i);
-                    const node* seq_subitem = itemToNode(sq_item);
-                    if (seq_subitem)
+                    somi::dsi::tag_item* sq_item = item->container->get_tag(i);
+                    const node* seq_container = itemToNode(sq_item);
+                    if (seq_container)
                     {
                         if (sq_first_item)
                         {
@@ -3844,7 +3834,7 @@ std::string node::toJSONint(
                                 (item->name >> 16) & 0xffff,
                                 item->name & 0xffff,
                                 i)));
-                        json += seq_subitem->toJSONint(ttpath, true, false, baseBulkURI, nullptr);
+                        json += seq_container->toJSONint(ttpath, true, false, baseBulkURI, nullptr);
                     }
                     else
                         break;
@@ -4105,7 +4095,7 @@ std::string node::toJSONint(
             if (!item)
                 continue;
 
-            if (isNodeObject(item))
+            if (hasContainer(item))
             {
                 if (first)
                 {
@@ -4119,7 +4109,7 @@ std::string node::toJSONint(
                 json.append(
                     f, static_cast<size_t>(snprintf(f, sizeof(f), "\"%.*s\":", static_cast<int>(sv.size()), sv.data())));
 
-                json += item->subitem->toJSONint("", false, true, baseBulkURI, nullptr);
+                json += item->container->toJSONint("", false, true, baseBulkURI, nullptr);
             }
             else
             {
@@ -4229,7 +4219,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
         if (!item)
             continue;
 
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
             logger(somi::strutil::format(buffer,
                 indentStr.length() + 64,
@@ -4238,7 +4228,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
                 (item->name >> 16) & 0xffff,
                 item->name & 0xffff));
 
-            item->subitem->dump(logger, level + 1);
+            item->container->dump(logger, level + 1);
         }
         else
         {
@@ -4286,7 +4276,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
                 logger(somi::strutil::format(
                     buffer, indentStr.length() + 64, "%sTAG [%08x], BIN len(%u)", indentStr.c_str(), item->name, item->len));
             }
-            else if (isNode(*item))
+            else if (!isValue(*item))
             {
                 logger(somi::strutil::format(
                     buffer, indentStr.length() + 64, "%sBROKEN NODE TAG [%08x]", indentStr.c_str(), item->name));
@@ -4300,12 +4290,12 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
         if (!item)
             continue;
 
-        if (isNodeObject(item))
+        if (hasContainer(item))
         {
             std::string_view sn = get_str_name(item);
             logger(
                 somi::strutil::format(buffer, indentStr.length() + 65000, "%sNODE [%.*s]", indentStr.c_str(), SOMI_FMT_SV(sn)));
-            item->subitem->dump(logger, level + 1);
+            item->container->dump(logger, level + 1);
         }
         else
         {
@@ -4352,7 +4342,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
                     get_value<double>(item)));
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::BINARY) {}
-            else if (isNode(*item))
+            else if (!isValue(*item))
             {
                 std::string_view sn = get_str_name(item);
                 logger(somi::strutil::format(
@@ -4485,7 +4475,7 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
             continue;
         }
 
-        if (dce->getVR() == EVR_SQ && isNodeObject(item))
+        if (dce->getVR() == EVR_SQ && hasContainer(item))
         {
             OFCondition ec = ((item_group == 2 && meta) ? meta : dset)->insert(dce);
             if (ec.bad())
@@ -4493,20 +4483,20 @@ OFCondition node::copyToDataset(DcmItem* dset, DcmItem* meta) const
                 return ec;
             }
 
-            unsigned int seq_num_items = item->subitem->get_num_tags();
+            unsigned int seq_num_items = item->container->get_num_tags();
 
             for (unsigned int idx = 0; idx < seq_num_items; idx++)
             {
-                somi::dsi::tag_item* tag_subitem = item->subitem->get_tag(idx);
-                const node* seq_subitem = itemToNode(tag_subitem);
+                somi::dsi::tag_item* tag_container = item->container->get_tag(idx);
+                const node* seq_container = itemToNode(tag_container);
 
-                if (!seq_subitem)
+                if (!seq_container)
                     return EC_InternalError;
 
                 DcmItem* dsetq = new DcmItem();
                 if (!dsetq)
                     return EC_MemoryExhausted;
-                ec = seq_subitem->copyToDataset(dsetq);
+                ec = seq_container->copyToDataset(dsetq);
                 if (ec.bad())
                 {
                     delete dsetq;
@@ -4644,10 +4634,10 @@ void dsi_dump(somi::dsi::node* dsi, unsigned int level)
             for (int l = 0; l < level; l++)
                 printf(" ");
         }
-        if (item->subitem && ((item->flags & DSI_VALID_NODE) == DSI_VALID_NODE))
+        if (item->container && ((item->flags & DSI_VALID_NODE) == DSI_VALID_NODE))
         {
             printf("NODE [%04x,%04x]\n", (item->name >> 16) & 0xffff, item->name & 0xffff);
-            dsi_dump(item->subitem, level + 1);
+            dsi_dump(item->container, level + 1);
         }
         else
         {
@@ -4683,11 +4673,11 @@ void dsi_dump(somi::dsi::node* dsi, unsigned int level)
             for (int l = 0; l < level; l++)
                 printf(" ");
         }
-        if (item->subitem && ((item->flags & DSI_VALID_NODE) == DSI_VALID_NODE))
+        if (item->container && ((item->flags & DSI_VALID_NODE) == DSI_VALID_NODE))
         {
             std::string_view sv = dsi->get_str_name(item);
             printf("NODE [%.*s]\n", SOMI_FMT_SV(sv));
-            dsi_dump(item->subitem, level + 1);
+            dsi_dump(item->container, level + 1);
         }
         else
         {
