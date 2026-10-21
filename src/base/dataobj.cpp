@@ -364,10 +364,6 @@ OFCondition object::iterate_rw(
     // берём параметры текущего элемента пути
     somi::dicom::PathNode& cur_node = path.nodes()[cur_pos];
 
-    // не последовательность, ошибка шаблона пути
-    if (cur_node.getEVR() != EVR_SQ)
-        return EC_IllegalParameter;
-
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
@@ -378,10 +374,15 @@ OFCondition object::iterate_rw(
         if (!index)
         {
             // создаём
-            index = m_index->addSubItem((static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement());
+            index = m_index->setArray(
+                (static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement(), true, 256, 256);
             if (!index)
                 return EC_MemoryExhausted;
         }
+
+        if (!index->isArray())
+            // секвенция должна быть типа Array
+            return EC_IllegalCall;
 
         // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
         if (cur_node.getItemNo() >= 0)
@@ -392,10 +393,9 @@ OFCondition object::iterate_rw(
             if (itemNo >= index->get_num_tags())
             {
                 // дополняем SQ новым(и) Item
-                unsigned int last_tag = index->get_num_tags() ? (index->get_tag(index->get_num_tags() - 1)->name + 1) : 0;
                 while (itemNo >= index->get_num_tags())
                 {
-                    if (!index->addSubItem(last_tag++))
+                    if (!index->insertMap(index->get_num_tags(), true, 256, 256, 256))
                         return EC_MemoryExhausted;
                 }
             }
@@ -403,6 +403,11 @@ OFCondition object::iterate_rw(
             // если элемента нет - не проблема
             if (!sub_item)
                 return EC_Normal;
+
+            if (!sub_item->isMap())
+                // item должен быть типа Map
+                return EC_IllegalCall;
+
             // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
             return somi::data::object(sub_item, nullptr, false).iterate_rw(path, cur_pos + 1, func);
         }
@@ -567,10 +572,6 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
     // берём параметры текущего элемента пути
     somi::dicom::PathNode& cur_node = path.nodes()[cur_pos];
 
-    // не последовательность, ошибка шаблона пути
-    if (cur_node.getEVR() != EVR_SQ)
-        return EC_IllegalParameter;
-
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
@@ -586,6 +587,10 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
             // путь прервался
             return EC_Normal;
         }
+
+        if (!index->isArray())
+            // секвенция должна быть типа Array
+            return EC_IllegalCall;
 
         // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
         if (itemNo >= 0)
@@ -864,7 +869,7 @@ unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
             // элемента нет
             return 0;
 
-        if (isMap(item))
+        if (isArray(item))
         {
             // для последовательности вычисляем её длину
             // либо длину одного из под-элементов адресованных через itemNo
@@ -1682,7 +1687,7 @@ OFCondition object::setElement(
             if (!index)
             {
                 // последовательности ещё нет, создаём или переписываем
-                index = m_index->addSubItem((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+                index = m_index->setMap((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
                 if (!index)
                     return EC_MemoryExhausted;
             }
@@ -1693,6 +1698,10 @@ OFCondition object::setElement(
                 index->clear();
             }
 
+            if (!index->isArray())
+                // последовательность должна быть типа Array
+                return EC_IllegalCall;
+
             // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
             // если номер элемента не задан используем 0
             unsigned int itemNo_ = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
@@ -1700,10 +1709,9 @@ OFCondition object::setElement(
             if (itemNo_ >= index->get_num_tags())
             {
                 // дополняем SQ новым(и) Item
-                unsigned int last_tag = index->get_num_tags() ? (index->get_tag(index->get_num_tags() - 1)->name + 1) : 0;
                 while (itemNo_ >= index->get_num_tags())
                 {
-                    if (!index->addSubItem(last_tag++))
+                    if (!index->insertMap(index->get_num_tags()))
                         return EC_MemoryExhausted;
                 }
             }
@@ -2018,7 +2026,7 @@ OFCondition object::insertElement(
             if (!index)
             {
                 // последовательности ещё нет, создаём или переписываем
-                index = m_index->addSubItem((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+                index = m_index->setArray((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
                 if (!index)
                     return EC_MemoryExhausted;
             }
@@ -2029,6 +2037,10 @@ OFCondition object::insertElement(
                 index->clear();
             }
 
+            if (!index->isArray())
+                // последовательность должна быть типа Array
+                return EC_IllegalCall;
+
             // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
             // если номер элемента не задан используем 0
             unsigned int itemNo_ = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
@@ -2036,12 +2048,17 @@ OFCondition object::insertElement(
             if (itemNo_ >= index->get_num_tags())
             {
                 // дополняем SQ новым(и) Item
-                unsigned int last_tag = index->get_num_tags() ? (index->get_tag(index->get_num_tags() - 1)->name + 1) : 0;
                 while (itemNo_ >= index->get_num_tags())
                 {
-                    if (!index->addSubItem(last_tag++))
+                    if (!index->insertMap(index->get_num_tags()))
                         return EC_MemoryExhausted;
                 }
+            }
+            else
+            {
+                // добавляем новый Item в позицию
+                if (!index->insertMap(itemNo_))
+                    return EC_MemoryExhausted;
             }
             // последовательность создана успешно
             return EC_Normal;
@@ -2062,7 +2079,7 @@ OFCondition object::insertElement(
                 {
                     // элемент существует и имеет тот же тип
                     // устанавливаем ячейку элемента
-                    if (!m_index->set_value(item, static_cast<unsigned int>(node.getItemNo()), value))
+                    if (!m_index->insert_value(item, static_cast<unsigned int>(node.getItemNo()), value))
                         return EC_IllegalCall;
                     return EC_Normal;
                 }
@@ -2151,17 +2168,16 @@ OFCondition object::insertElement(
         // если указан номер под-элемента последовательности - создаём его
         // если не указан но создаем хотя бы один пустой item
         unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
-        DcmItem* sub_item = seq->getItem(itemNo);
-        if (!sub_item)
+        if (itemNo >= seq->card())
         {
             // дополняем список items слева до требуемого размера
             while (itemNo >= seq->card())
             {
-                sub_item = new DcmItem();
+                DcmItem* sub_item = new DcmItem();
                 if (!sub_item)
                     return EC_MemoryExhausted;
 
-                cond = seq->insert(sub_item);
+                cond = seq->append(sub_item);
                 if (cond.bad())
                 {
                     delete sub_item;
@@ -2169,6 +2185,22 @@ OFCondition object::insertElement(
                 }
             }
         }
+        else
+        {
+            // вставка Item в указанную itemNo позицию
+
+            DcmItem* sub_item = new DcmItem();
+            if (!sub_item)
+                return EC_MemoryExhausted;
+
+            cond = seq->insert(sub_item, itemNo, OFTrue);
+            if (cond.bad())
+            {
+                delete sub_item;
+                return cond;
+            }
+        }
+
         return EC_Normal;
     }
 
@@ -2256,11 +2288,11 @@ OFCondition object::insertElement(
                             return cond;
                         v.emplace_back(std::move(strRes));
                     }
-                    while (v.size() <= itemNo)
+                    while (v.size() < itemNo)
                     {
                         v.emplace_back(std::string{});
                     }
-                    v[itemNo] = value;
+                    v.insert(v.begin() + node.getItemNo(), value);
                     cond = element->putOFStringArray(somi::strutil::join("\\", v));
                 }
                 catch (...)
@@ -2476,11 +2508,6 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
     if (removedElement)
         *removedElement = nullptr;
 
-    DcmTag tag;
-    OFCondition cond = node.makeTag(tag);
-    if (cond.bad())
-        return cond;
-
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
@@ -2505,15 +2532,13 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
             return EC_Normal;
         }
 
-        // удаление связано с последовательностью ?
-        if (tag.getEVR() == EVR_SQ)
-        {
-            somi::dsi::tag_item* item
-                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
-            // SQ элемента нет
-            if (!item)
-                return EC_TagNotFound;
+        // пытаемся прочитать данные элемента если он существует
+        somi::dsi::tag_item* item = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
 
+        // удаление связано с последовательностью ?
+        if (somi::dsi::isArray(item))
+        {
+            // да, это похоже на SQ
             if (node.getItemNo() >= 0)
             {
                 // заказано удаление конкретного item в последовательности
@@ -2536,8 +2561,6 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
         // проверяем указан ли itemNo
         if (node.getItemNo() >= 0)
         {
-            somi::dsi::tag_item* item
-                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
             // элемента нет, удалять нечего
             if (!item)
                 return EC_TagNotFound;
@@ -2547,6 +2570,9 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
                 return EC_TagNotFound;
             return EC_Normal;
         }
+
+        if (!item)
+            return EC_TagNotFound;
 
         // удаление элемента целиком
         if (!m_index->remove((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement()))
@@ -2565,14 +2591,17 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
         for (unsigned long i = 0; i < card;)
         {
             DcmElement* element = dataSet->getElement(i);
-            if (!element)
+            if (!element) {
+                ++i;
                 continue;
+            }
             if (node.matches(element->getGTag(), element->getETag()))
             {
                 DcmElement* elm = dataSet->remove(i);
                 if (!elm)
                     return EC_MemoryExhausted;
                 delete elm;
+                card = dataSet->card();
             }
             else
                 ++i;
@@ -2580,16 +2609,19 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
         return EC_Normal;
     }
 
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
     DcmElement* element;
     cond = dataSet->findAndGetElement(tag, element);
     if (cond.bad())
         return cond;
 
     // удаление связано с последовательностью ?
-    if (tag.getEVR() == EVR_SQ)
+    if (element->ident() == EVR_SQ)
     {
-        if (element->ident() != EVR_SQ)
-            return EC_IllegalCall;
         DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
 
         // для секвенций позволяем удаление Item по номеру
@@ -2938,7 +2970,7 @@ somi::dsi::node* object::getDSI(bool create) const
     if (!m_dset && !m_item)
         return nullptr;
 
-    somi::dsi::node* dsi = new somi::dsi::node();
+    somi::dsi::node* dsi = new somi::dsi::node(somi::dsi::item_type_t::MAP);
 
     dsi->createFromDataset(m_dset ? m_dset : m_item);
     if (m_dmeta)

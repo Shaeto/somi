@@ -41,14 +41,14 @@ NSTEST(DsiCreateEmpty)
 {
     // создание пустого узла и проверка базового состояния
     {
-        somi::dsi::node dsi;
+        somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
         NSCHECK(dsi.get_num_tags() == 0);
         NSCHECK(dsi.get_num_strs() == 0);
     }
 
     // явный вызов create()
     {
-        somi::dsi::node dsi;
+        somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
         NSCHECK(dsi.create());
         NSCHECK(dsi.get_num_tags() == 0);
         NSCHECK(dsi.get_num_strs() == 0);
@@ -56,7 +56,7 @@ NSTEST(DsiCreateEmpty)
 
     // создание с нестандартными размерами буферов
     {
-        somi::dsi::node dsi;
+        somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
         NSCHECK(dsi.create(16, 16, 16));
         NSCHECK(dsi.get_num_tags() == 0);
         NSCHECK(dsi.get_num_strs() == 0);
@@ -67,7 +67,7 @@ NSTEST(DsiCreateEmpty)
 
 NSTEST(DsiStringTag)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // add / find по числовому имени (DICOM-тег)
@@ -99,7 +99,7 @@ NSTEST(DsiStringTag)
 
 NSTEST(DsiStrTag)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // add / find по строковому имени (aux поле)
@@ -134,7 +134,7 @@ NSTEST(DsiStrTag)
 
 NSTEST(DsiNumericTags)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // целочисленный тег
@@ -169,7 +169,7 @@ NSTEST(DsiNumericTags)
 
 NSTEST(DsiMultiplicity)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // массив целых значений с multiplicy
@@ -197,15 +197,15 @@ NSTEST(DsiMultiplicity)
 
 NSTEST(DsiSubItems)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // subitem по строковому имени
-    somi::dsi::node* objects = dsi.addSubItem("objects");
+    somi::dsi::node* objects = dsi.setMap("objects");
     NSCHECK(objects != nullptr);
     NSCHECK(dsi.get_num_strs() == 1);
 
-    somi::dsi::node* o1 = objects->addSubItem("object1");
+    somi::dsi::node* o1 = objects->setMap("object1");
     NSCHECK(o1 != nullptr);
     NSCHECK(o1->add("uid", "1.2.3.4"));
     NSCHECK(o1->add("size", 100));
@@ -222,7 +222,7 @@ NSTEST(DsiSubItems)
     NSCHECK(found->findSubStr("absent") == nullptr);
 
     // subitem по числовому имени (DICOM sequence)
-    somi::dsi::node* seq = dsi.addSubItem(TAG_REFERENCED_SEQ);
+    somi::dsi::node* seq = dsi.setMap(TAG_REFERENCED_SEQ);
     NSCHECK(seq != nullptr);
     NSCHECK(dsi.get_num_tags() == 1);
     NSCHECK(dsi.findSubTag(TAG_REFERENCED_SEQ) == seq);
@@ -238,7 +238,7 @@ NSTEST(DsiSubItems)
 
 NSTEST(DsiRemoveMove)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     NSCHECK(dsi.add("key1", "value1"));
@@ -281,17 +281,30 @@ NSTEST(DsiRemoveMove)
 
 NSTEST(DsiSerialization)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     NSCHECK(dsi.add(TAG_PATIENT_NAME, "Doe^John"));
     NSCHECK(dsi.add("study_uid", "1.2.3.4.5"));
     NSCHECK(dsi.add(TAG_IMAGE_NUM, 7));
-    somi::dsi::node* objects = dsi.addSubItem("objects");
+    somi::dsi::node* objects = dsi.setMap("objects");
     NSCHECK(objects != nullptr);
-    somi::dsi::node* o1 = objects->addSubItem("o1");
+    somi::dsi::node* o1 = objects->setMap("o1");
     NSCHECK(o1 != nullptr);
     NSCHECK(o1->add("uid", "9.9.9.9"));
+
+    // массивы/имитация SQ
+    somi::dsi::node* a1 = objects->setArray(TAG_REFERENCED_SEQ);
+    NSCHECK(a1 != nullptr);
+    somi::dsi::node* i1 = a1->insertMap(0);
+    NSCHECK(i1 != nullptr);
+    NSCHECK(i1->add(TAG_PATIENT_NAME, "Doe^John^i1"));
+    somi::dsi::node* i2 = a1->insertMap(1);
+    NSCHECK(i2 != nullptr);
+    NSCHECK(i2->add(TAG_PATIENT_NAME, "Doe^John^i2"));
+    somi::dsi::node* i3 = a1->insertMap(1);
+    NSCHECK(i3 != nullptr);
+    NSCHECK(i3->add(TAG_PATIENT_NAME, "Doe^John^i3"));
 
     const std::string fileName = "dsi_serialization_test.dsi";
     std::remove(fileName.c_str());
@@ -300,8 +313,11 @@ NSTEST(DsiSerialization)
     NSCHECK(dsi.write(fileName, true, false).good());
 
     // чтение обратно
-    somi::dsi::node restored;
+    somi::dsi::node restored(somi::dsi::item_type_t::MAP);
     NSCHECK(restored.read(fileName, false).good());
+
+    // проверка типа
+    NSCHECK(restored.isMap());
 
     // проверка содержимого
     NSCHECK(restored.findString(TAG_PATIENT_NAME) == "Doe^John");
@@ -313,6 +329,21 @@ NSTEST(DsiSerialization)
     const somi::dsi::node* rO1 = rObjects->findSubStr("o1");
     NSCHECK(rO1 != nullptr);
     NSCHECK(rO1->findString("uid") == "9.9.9.9");
+    const somi::dsi::node* rA1 = rObjects->findSubTag(TAG_REFERENCED_SEQ);
+    NSCHECK(rA1 != nullptr);
+    NSCHECK(rA1->isArray());
+    const somi::dsi::node* rI1 = rA1->findSubTag(0);
+    NSCHECK(rI1 != nullptr);
+    NSCHECK(rI1->isMap());
+    NSCHECK(rI1->findString(TAG_PATIENT_NAME) == "Doe^John^i1");
+    const somi::dsi::node* rI2 = rA1->findSubTag(2);
+    NSCHECK(rI2 != nullptr);
+    NSCHECK(rI2->isMap());
+    NSCHECK(rI2->findString(TAG_PATIENT_NAME) == "Doe^John^i2");
+    const somi::dsi::node* rI3 = rA1->findSubTag(1);
+    NSCHECK(rI3 != nullptr);
+    NSCHECK(rI3->isMap());
+    NSCHECK(rI3->findString(TAG_PATIENT_NAME) == "Doe^John^i3");
 
     std::remove(fileName.c_str());
 
@@ -321,11 +352,11 @@ NSTEST(DsiSerialization)
 
 NSTEST(DsiCopy)
 {
-    somi::dsi::node src;
+    somi::dsi::node src(somi::dsi::item_type_t::MAP);
     NSCHECK(src.create());
     NSCHECK(src.add(TAG_PATIENT_NAME, "Doe^John"));
     NSCHECK(src.add("note", "hello"));
-    somi::dsi::node* objects = src.addSubItem("objects");
+    somi::dsi::node* objects = src.setMap("objects");
     NSCHECK(objects != nullptr);
     NSCHECK(objects->add("count", 5));
 
@@ -340,7 +371,7 @@ NSTEST(DsiCopy)
     NSCHECK(cObjects->findi("count") == 5);
 
     // оператор присваивания
-    somi::dsi::node assigned;
+    somi::dsi::node assigned(somi::dsi::item_type_t::MAP);
     assigned = src;
     NSCHECK(assigned.findString(TAG_PATIENT_NAME) == "Doe^John");
     NSCHECK(assigned.findString("note") == "hello");
@@ -358,7 +389,7 @@ NSTEST(DsiCopy)
 
 NSTEST(DsiToString)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     NSCHECK(dsi.add(TAG_PATIENT_NAME, "Doe"));
@@ -380,7 +411,7 @@ NSTEST(DsiToString)
 
 NSTEST(DsiGetString)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     // значение с разделителем компонентов value multiplicity ('\')
@@ -423,7 +454,7 @@ NSTEST(DsiGetString)
 
 NSTEST(DsiBinary)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
 
     const char data[] = { 0x00, 0x01, 0x02, 0x03, static_cast<char>(0xFF) };
@@ -441,7 +472,7 @@ NSTEST(DsiBinary)
     std::remove(fileName.c_str());
     NSCHECK(dsi.write(fileName, true, false).good());
 
-    somi::dsi::node restored;
+    somi::dsi::node restored(somi::dsi::item_type_t::MAP);
     NSCHECK(restored.read(fileName, false).good());
     const somi::dsi::tag_item* rItem = restored.findTag(TAG_BINARY);
     NSCHECK(rItem != nullptr);
@@ -455,22 +486,22 @@ NSTEST(DsiBinary)
 
 NSTEST(DsiAttach)
 {
-    somi::dsi::node dsi;
+    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
     NSCHECK(dsi.create());
     NSCHECK(dsi.add("key", "value"));
 
     // attach захватывает данные из другого узла без копирования
-    somi::dsi::node other;
+    somi::dsi::node other(somi::dsi::item_type_t::MAP);
     NSCHECK(other.get_num_strs() == 0);
     other.attach(dsi);
     NSCHECK(other.findString("key") == "value");
 
     // оператор += объединяет узлы
-    somi::dsi::node base;
+    somi::dsi::node base(somi::dsi::item_type_t::MAP);
     base.create();
     NSCHECK(base.add("a", "1"));
 
-    somi::dsi::node extra;
+    somi::dsi::node extra(somi::dsi::item_type_t::MAP);
     extra.create();
     NSCHECK(extra.add("b", "2"));
 

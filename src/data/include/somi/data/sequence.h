@@ -34,7 +34,7 @@ namespace data
 class AutoSequences
 {
 public:
-    AutoSequences(std::string seq_file_path) : seq_file_path_(seq_file_path)
+    AutoSequences(std::string seq_file_path) : seq_file_path_(seq_file_path), seqs_(somi::dsi::item_type_t::MAP)
     {
         read();
     }

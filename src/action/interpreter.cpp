@@ -1889,9 +1889,12 @@ public:
 
         cond = m_expression->asString(str, ctx);
         if (cond.bad())
-            return cond;
+            return condition(cond);
 
-        return mo->setElement(path, str, evr);
+        cond = mo->setElement(path, str, evr);
+        if (cond.bad())
+            return condition(cond);
+        return EC_Normal;
     }
 
 private:
@@ -1943,9 +1946,12 @@ public:
 
         cond = get_path(ctx, path, evr);
         if (cond.bad())
-            return cond;
+            return condition(cond);
 
-        return mo->setElement(path, str, evr);
+        cond = mo->setElement(path, str, evr);
+        if (cond.bad())
+            return condition(cond);
+        return EC_Normal;
     }
 
 private:
@@ -1997,9 +2003,12 @@ public:
 
         cond = get_path(ctx, path, evr);
         if (cond.bad())
-            return cond;
+            return condition(cond);
 
-        return mo->insertElement(path, str, evr);
+        cond = mo->insertElement(path, str, evr);
+        if (cond.bad())
+            return condition(cond);
+        return EC_Normal;
     }
 
 private:
@@ -2053,9 +2062,12 @@ public:
         std::string str;
         cond = m_expression->asString(str, ctx);
         if (cond.bad())
-            return cond;
+            return condition(cond);
 
-        return mo->setElement(path, str, evr);
+        cond = mo->setElement(path, str, evr);
+        if (cond.bad())
+            return condition(cond);
+        return EC_Normal;
     }
 
 private:
@@ -2094,11 +2106,11 @@ public:
 
         OFCondition cond = get_path(ctx, path, evr);
         if (cond.bad())
-            return cond;
+            return condition(cond);
 
         cond = mo->removeElement(path);
         if (cond.bad() && cond != EC_TagNotFound)
-            return cond;
+            return condition(cond);
 
         return EC_Normal;
     }

@@ -40,7 +40,7 @@ int64_t AutoSequences::getValue(const std::string& name, bool create, bool flush
     {
         if (!create)
             return 0;
-        seq = seqs_.addSubItem(name, true, 128, 128, 128);
+        seq = seqs_.setMap(name, true, 128, 128, 128);
 
         value = start = 1;
         step = 1;
@@ -80,7 +80,7 @@ bool AutoSequences::setValue(const std::string& name, int64_t value)
 
     if (!seq)
     {
-        seq = seqs_.addSubItem(name, true, 128, 128, 128);
+        seq = seqs_.setMap(name, true, 128, 128, 128);
     }
 
     // set value
@@ -129,7 +129,7 @@ bool AutoSequences::init(bool overwrite, const std::string& name, int64_t value,
 
     if (!seq)
     {
-        seq = seqs_.addSubItem(name, true, 128, 128, 128);
+        seq = seqs_.setMap(name, true, 128, 128, 128);
     }
 
     seq->add64(0, value);

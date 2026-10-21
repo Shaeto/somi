@@ -41,7 +41,7 @@ static SpecificCharacterSetCache g_intl_csp_cache;
 namespace dsi
 {
 
-node::node()
+node::node(somi::dsi::item_type_t item_type) : somi::dsi::node(item_type)
 {
 }
 

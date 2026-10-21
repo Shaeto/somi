@@ -240,7 +240,7 @@ static inline DcmEVR DsiEVRToDcm(DsiEVR evr)
 }
 #endif
 
-node::node()
+node::node(item_type_t item_type) noexcept
 {
     m_free_tags = false;
     m_free_strs = false;
@@ -257,11 +257,13 @@ node::node()
     m_values = nullptr;
     m_values_buf_size = 0;
     m_values_size = 0;
+
+    m_type = item_type;
 
     m_is_attached = false;
 }
 
-node::node(const node& that)
+node::node(const node& that) noexcept
 {
     m_free_tags = false;
     m_free_strs = false;
@@ -278,13 +280,15 @@ node::node(const node& that)
     m_values = nullptr;
     m_values_buf_size = 0;
     m_values_size = 0;
+
+    m_type = that.m_type;
 
     m_is_attached = false;
 
     (*this) += that;
 }
 
-node::node(node&& that) : node()
+node::node(node&& that) noexcept : node(that.m_type)
 {
     // capture flags
     m_free_tags = that.m_free_tags;
@@ -337,6 +341,8 @@ const node& node::attach(const node& that)
     m_values = that.m_values;
     m_values_buf_size = that.m_values_buf_size;
     m_values_size = that.m_values_size;
+
+    m_type = that.m_type;
 
     m_is_attached = true;
 
@@ -498,6 +504,9 @@ bool node::create(unsigned int tag_buf_size, unsigned int str_buf_size, unsigned
 
 OFCondition node::createFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
+    if (!isMap())
+        return EC_IllegalCall;
+
     if (!create())
         return EC_InternalError;
 
@@ -520,6 +529,10 @@ OFCondition node::createFromDataset(DcmItem* object, const std::function<bool(co
 
 OFCondition node::updateFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
+    if (!isMap())
+        return EC_IllegalCall;
+
+    // удаляем все значения
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
         if (hasContainer(m_tags[i]))
@@ -549,6 +562,9 @@ OFCondition node::updateFromDataset(DcmItem* object, const std::function<bool(co
 
 OFCondition node::addFromDataset(DcmItem* object, const std::function<bool(const DcmTag&)>& filter)
 {
+    if (!isMap())
+        return EC_IllegalCall;
+
     if (m_is_attached)
         return EC_InternalError;
 
@@ -574,6 +590,9 @@ OFCondition node::addFromDataset(DcmItem* object, const std::function<bool(const
 
 OFCondition node::createFromSeq(DcmSequenceOfItems* seq, const std::function<bool(const DcmTag&)>& filter)
 {
+    if (!isArray())
+        return EC_IllegalCall;
+
     if (!create())
         return EC_MemoryExhausted;
 
@@ -585,13 +604,12 @@ OFCondition node::createFromSeq(DcmSequenceOfItems* seq, const std::function<boo
         // determine current element
         DcmItem* item = seq->getItem(i);
 
-        unsigned long numOfElements = item->card();
-
-        node* container = addSubItem(static_cast<unsigned int>(i), true);
+        node* container = setMap(static_cast<unsigned int>(i), true);
         if (!container)
             continue;
 
         unsigned long j = 0;
+        unsigned long numOfElements = item->card();
         while (j < numOfElements)
         {
             DcmElement* element = item->getElement(j);
@@ -628,7 +646,6 @@ OFCondition node::createFromDicom(const std::string& fileName,
     DcmDataset* dset = dfile.getDataset();
 
     cond = createFromDataset(dset, filter);
-
     if (cond.good() && addMeta && dfile.getMetaInfo())
     {
         cond = addFromDataset(dfile.getMetaInfo(), filter);
@@ -851,14 +868,14 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
 
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (isValue(m_tags[i]))
+        if (isScalar(m_tags[i]))
         {
             size += m_tags[i].len;
         }
     }
     for (unsigned int i = 0; i < m_num_strs; i++)
     {
-        if (isValue(m_strs[i]))
+        if (isScalar(m_strs[i]))
         {
             size += m_strs[i].len;
             size += m_strs[i].name_len;
@@ -890,7 +907,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     m_values_size = 0;
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (isValue(m_tags[i]))
+        if (isScalar(m_tags[i]))
         {
             if (m_values)
             {
@@ -902,7 +919,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
         }
         else
         {
-            node* dsi = new node();
+            node* dsi = new node(m_tags[i].config.bits.item_type);
             // printf("read TAG SUBOBJ from %08x, %d, %08x to %08x\n", m_values+m_tags[i].offset, m_tags[i].len, 0, dsi);
             if (!dsi->read(chunk_ptr + m_tags[i].offset, static_cast<int>(m_tags[i].len), false).good())
             {
@@ -922,7 +939,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     {
         for (unsigned int i = 0; i < m_num_strs; i++)
         {
-            if (isValue(m_strs[i]))
+            if (isScalar(m_strs[i]))
             {
                 unsigned int s1 = m_strs[i].len;
                 unsigned int s2 = m_strs[i].name_len;
@@ -946,7 +963,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
                 m_strs[i].name_off = m_values_size;
                 m_values_size += s;
 
-                node* dsi = new node();
+                node* dsi = new node(m_strs[i].config.bits.item_type);
                 // somiVLOG_DEBUG("read STR SUBOBJ from %08x, %d, %08x", m_values+m_strs[i].offset, m_strs[i].len,
                 // GetCurrentThreadId());
                 if (!dsi->read(chunk_ptr + m_strs[i].offset, static_cast<int>(m_strs[i].len), false).good())
@@ -1059,7 +1076,7 @@ unsigned int node::getItemSize() const
     // calculate size for tags and containers tags
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (!isValue(m_tags[i]))
+        if (!isScalar(m_tags[i]))
         {
             if (hasContainer(m_tags[i]))
             {
@@ -1079,7 +1096,7 @@ unsigned int node::getItemSize() const
     // calculate size for strs and containers strs
     for (unsigned int i = 0; i < m_num_strs; i++)
     {
-        if (!isValue(m_strs[i]))
+        if (!isScalar(m_strs[i]))
         {
             if (hasContainer(m_strs[i]))
             {
@@ -1135,20 +1152,20 @@ bool node::toBuffer(unsigned char*& buf, unsigned int& size) const
         t->len = tag_.len;
         t->multiplicy = tag_.multiplicy;
 
-        if (!isValue(tag_))
+        if (!isScalar(tag_))
         {
             if (hasContainer(tag_))
             {
                 unsigned char* subBuf;
                 unsigned int subSize;
 
-                if (!tag_.container->toBuffer(subBuf, subSize)) {
+                if (!tag_.container->toBuffer(subBuf, subSize))
+                {
                     free(buf);
                     return false;
                 }
 
                 memcpy(values + offset, subBuf, subSize);
-                t->container = nullptr;
                 t->len = subSize;
                 t->offset = offset;
                 offset += subSize;
@@ -1184,14 +1201,15 @@ bool node::toBuffer(unsigned char*& buf, unsigned int& size) const
         s->len = str_.len;
         s->multiplicy = str_.multiplicy;
 
-        if (!isValue(str_))
+        if (!isScalar(str_))
         {
             if (hasContainer(str_))
             {
                 unsigned char* subBuf;
                 unsigned int subSize;
 
-                if (!str_.container->toBuffer(subBuf, subSize)) {
+                if (!str_.container->toBuffer(subBuf, subSize))
+                {
                     free(buf);
                     return false;
                 }
@@ -1203,7 +1221,6 @@ bool node::toBuffer(unsigned char*& buf, unsigned int& size) const
 
                 // copy value
                 memcpy(values + offset, subBuf, subSize);
-                s->container = nullptr;
                 s->len = subSize;
                 s->offset = offset;
                 offset += subSize;
@@ -1256,6 +1273,12 @@ int node::fast_find(unsigned int name, bool findInsPos) const
 
     if (!top)
         return findInsPos ? top : -1;
+
+    if (isArray())
+    {
+        // для массива name представляет собой индекс элемента
+        return (name < m_num_tags) ? static_cast<int>(name) : (findInsPos ? top : -1);
+    }
 
     while (1)
     {
@@ -1908,7 +1931,8 @@ int node::findi(std::string_view name, int def) const
 {
     int value;
 
-    findis(name, value, def);
+    if (!findis(name, value, def))
+        return def;
 
     return value;
 }
@@ -1951,7 +1975,8 @@ int node::findi(unsigned int name, int def) const
 {
     int value;
 
-    findis(name, value, def);
+    if (!findis(name, value, def))
+        return def;
 
     return value;
 }
@@ -2063,7 +2088,7 @@ bool node::want_add_value(unsigned int size, unsigned int& offset)
             return false;
         if (m_values)
             memcpy(values, m_values, values_occupied_bytes);
-        //		somiVLOG_DEBUG("REALLOC VALUES %08x -> %08x:%d", m_values, values, values_need_bytes);
+        //		somiVLOG_DEBUG("REALLOC SCALARS %08x -> %08x:%d", m_values, values, values_need_bytes);
         m_values = values;
         m_free_values = true;
         need_realloc = false;
@@ -2072,7 +2097,7 @@ bool node::want_add_value(unsigned int size, unsigned int& offset)
 
     if (need_realloc)
     {
-        //		somiVLOG_DEBUG("REALLOC VALUES %08x -> %08x:%d", m_values, values, values_need_bytes);
+        //		somiVLOG_DEBUG("REALLOC SCALARS %08x -> %08x:%d", m_values, values, values_need_bytes);
         if (m_values)
         {
             m_values = reinterpret_cast<unsigned char*>(realloc(m_values, values_need_bytes));
@@ -2440,7 +2465,7 @@ OFCondition node::addDcmElement(DcmElement& elem, const std::function<bool(const
                 else
 #endif
                 {
-                    node* dsi = addSubItem(name, false);
+                    node* dsi = setArray(name, false);
                     if (!dsi)
                         return EC_MemoryExhausted;
 
@@ -2467,6 +2492,7 @@ bool node::addTag(
     somi::dsi::tag_item* item = nullptr;
     unsigned int offset;
 
+    // ищем положение новыго тэга (работает как для Map так и для Array)
     int pos_ = fast_find(name, true);
     if (pos_ < 0)
         return false;
@@ -2484,7 +2510,7 @@ bool node::addTag(
             item->container = nullptr;
         }
         // lets try to reuse value buffer
-        if (isValue(*item) && (value_len <= item->len))
+        if (isScalar(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
@@ -2515,7 +2541,8 @@ bool node::addTag(
     }
 
     item->config = config;
-    item->name = name;
+    // для массива мы не храним имени тэга
+    item->name = isMap() ? name : 0;
     item->multiplicy = multiplicy;
     item->offset = offset;
     item->container = nullptr;
@@ -2564,7 +2591,7 @@ bool node::addStr(std::string_view name, str_item_flags_t config, const void* va
         }
 
         // lets try to reuse value buffer
-        if (isValue(*item) && (value_len <= item->len))
+        if (isScalar(*item) && (value_len <= item->len))
         {
             // reuse old buffer!
             offset = item->offset;
@@ -2916,8 +2943,7 @@ bool node::add64(unsigned int name, int64_t value, int dsi_vr)
         1);
 }
 
-node* node::addSubItem(
-    unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
+node* node::setArray(unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int val_buf_size)
 {
     // modification of attached object is not allowed
     if (m_is_attached)
@@ -2925,15 +2951,85 @@ node* node::addSubItem(
 
     somi::dsi::tag_item* item = nullptr;
 
-    int pos = fast_find(name, true);
-
-    if (pos < 0)
+    unsigned int pos;
+    // запрашиваем точку для вставки/установки
+    int pos_ = fast_find(name, true);
+    if (pos_ < 0)
         return nullptr;
+    pos = static_cast<unsigned int>(pos_);
 
     item = &m_tags[pos];
-
-    if (pos < static_cast<int>(m_num_tags) && name == item->name)
+    if (pos < m_num_tags && (isArray() || name == item->name))
     {
+        // замена существующего элемента MAP или Array
+        // reuse tag item
+        if (hasContainer(item))
+        {
+            delete item->container;
+            item->container = nullptr;
+        }
+    }
+    else
+    {
+        // вставка в позицию ключа Map или в конец Array
+        // shift tags items
+        if (!want_add_tag())
+            return nullptr;
+
+        item = &m_tags[pos];
+
+        for (unsigned int i = m_num_tags; i > pos; i--)
+        {
+            m_tags[i] = m_tags[i - 1];
+        }
+        m_num_tags++;
+    }
+
+    node* ptr = new node(item_type_t::ARRAY);
+    if (!ptr)
+    {
+        // somiVLOG_ERR("Cant allocate tag container [%d]", name);
+        return nullptr;
+    }
+    if (createItem && !ptr->create(tag_buf_size, 0, val_buf_size))
+    {
+        // somiVLOG_ERR("Cant create tag container [%d]", name);
+        delete ptr;
+        return nullptr;
+    }
+#ifndef _DSI_NO_DCMTK_
+    item->config = { somi::dsi::item_type_t::ARRAY, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#else
+    item->config = { somi::dsi::item_type_t::ARRAY, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#endif
+    item->name = isMap() ? name : 0;
+    item->len = 0;
+    item->multiplicy = 1;
+    item->offset = 0;
+    item->container = ptr;
+
+    return ptr;
+}
+
+node* node::insertArray(unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int val_buf_size)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return nullptr;
+
+    somi::dsi::tag_item* item = nullptr;
+
+    unsigned int pos;
+    // ищем точку вставки или замены
+    int pos_ = fast_find(name, true);
+    if (pos_ < 0)
+        return nullptr;
+    pos = static_cast<unsigned int>(pos_);
+
+    item = &m_tags[pos];
+    if (pos < m_num_tags && (isMap() && name == item->name))
+    {
+        // замена возможна только если мы MAP
         // reuse tag item
         if (hasContainer(item))
         {
@@ -2949,14 +3045,82 @@ node* node::addSubItem(
 
         item = &m_tags[pos];
 
-        for (unsigned int i = m_num_tags; i > static_cast<unsigned int>(pos); i--)
+        for (unsigned int i = m_num_tags; i > pos; i--)
         {
             m_tags[i] = m_tags[i - 1];
         }
         m_num_tags++;
     }
 
-    node* ptr = new node();
+    node* ptr = new node(item_type_t::ARRAY);
+    if (!ptr)
+    {
+        // somiVLOG_ERR("Cant allocate tag container [%d]", name);
+        return nullptr;
+    }
+    if (createItem && !ptr->create(tag_buf_size, 0, val_buf_size))
+    {
+        // somiVLOG_ERR("Cant create tag container [%d]", name);
+        delete ptr;
+        return nullptr;
+    }
+#ifndef _DSI_NO_DCMTK_
+    item->config = { somi::dsi::item_type_t::ARRAY, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#else
+    item->config = { somi::dsi::item_type_t::ARRAY, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#endif
+    item->name = isMap() ? name : 0;
+    item->len = 0;
+    item->multiplicy = 1;
+    item->offset = 0;
+    item->container = ptr;
+
+    return ptr;
+}
+
+node* node::setMap(
+    unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return nullptr;
+
+    somi::dsi::tag_item* item = nullptr;
+
+    // запрашиваем точку для вставки/установки
+    int pos_ = fast_find(name, true);
+    if (pos_ < 0)
+        return nullptr;
+    unsigned int pos = static_cast<unsigned int>(pos_);
+
+    item = &m_tags[pos];
+    if (pos < m_num_tags && (isArray() || name == item->name))
+    {
+        // замена значения по ключу MAP или по индексу ARRAY
+        // reuse tag item
+        if (hasContainer(item))
+        {
+            delete item->container;
+            item->container = nullptr;
+        }
+    }
+    else
+    {
+        // вставка в позицию ключа Map или в конец Array
+        // shift tags items
+        if (!want_add_tag())
+            return nullptr;
+
+        item = &m_tags[pos];
+
+        for (unsigned int i = m_num_tags; i > pos; i--)
+        {
+            m_tags[i] = m_tags[i - 1];
+        }
+        m_num_tags++;
+    }
+
+    node* ptr = new node(item_type_t::MAP);
     if (!ptr)
     {
         // somiVLOG_ERR("Cant allocate tag container [%d]", name);
@@ -2973,7 +3137,7 @@ node* node::addSubItem(
 #else
     item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
 #endif
-    item->name = name;
+    item->name = isMap() ? name : 0;
     item->len = 0;
     item->multiplicy = 1;
     item->offset = 0;
@@ -2982,7 +3146,73 @@ node* node::addSubItem(
     return ptr;
 }
 
-node* node::addSubItem(
+node* node::insertMap(
+    unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
+{
+    // modification of attached object is not allowed
+    if (m_is_attached)
+        return nullptr;
+
+    somi::dsi::tag_item* item = nullptr;
+
+    // ищем позицию для добавления (работает как для Map так и для Array)
+    int pos_ = fast_find(name, true);
+    if (pos_ < 0)
+        return nullptr;
+    unsigned int pos = static_cast<unsigned int>(pos_);
+
+    item = &m_tags[pos];
+    if (pos < m_num_tags && (isMap() && name == item->name))
+    {
+        // reuse tag item
+        if (hasContainer(item))
+        {
+            delete item->container;
+            item->container = nullptr;
+        }
+    }
+    else
+    {
+        // shift tags items
+        if (!want_add_tag())
+            return nullptr;
+
+        item = &m_tags[pos];
+
+        for (unsigned int i = m_num_tags; i > pos; i--)
+        {
+            m_tags[i] = m_tags[i - 1];
+        }
+        m_num_tags++;
+    }
+
+    node* ptr = new node(item_type_t::MAP);
+    if (!ptr)
+    {
+        // somiVLOG_ERR("Cant allocate tag container [%d]", name);
+        return nullptr;
+    }
+    if (createItem && !ptr->create(tag_buf_size, str_buf_size, val_buf_size))
+    {
+        // somiVLOG_ERR("Cant create tag container [%d]", name);
+        delete ptr;
+        return nullptr;
+    }
+#ifndef _DSI_NO_DCMTK_
+    item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#else
+    item->config = { somi::dsi::item_type_t::MAP, somi::dsi::data_type_t::NONE, DSI_EVR_SQ };
+#endif
+    item->name = isMap() ? name : 0;
+    item->len = 0;
+    item->multiplicy = 1;
+    item->offset = 0;
+    item->container = ptr;
+
+    return ptr;
+}
+
+node* node::setMap(
     std::string_view name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
 {
     // modification of attached object is not allowed
@@ -3035,7 +3265,7 @@ node* node::addSubItem(
         m_values_size += name_len;
     }
 
-    node* ptr = new node();
+    node* ptr = new node(item_type_t::MAP);
     if (!ptr)
     {
         // somiVLOG_ERR("Cant allocate str container [%s]", name);
@@ -3167,12 +3397,24 @@ bool node::add64(const DcmTagKey& name, int64_t value, DcmEVR evr)
     return node::add64((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(), value, DcmEVRToDsi(evr));
 }
 
-node* node::addSubItem(
+node* node::setMap(
     const DcmTagKey& name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
 {
     checkPrivateReservationTag(name);
 
-    return addSubItem((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(),
+    return setMap((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(),
+        createItem,
+        tag_buf_size,
+        str_buf_size,
+        val_buf_size);
+}
+
+node* node::insertMap(
+    const DcmTagKey& name, bool createItem, unsigned int tag_buf_size, unsigned int str_buf_size, unsigned int val_buf_size)
+{
+    checkPrivateReservationTag(name);
+
+    return insertMap((static_cast<unsigned int>(name.getGroup()) << 16) | name.getElement(),
         createItem,
         tag_buf_size,
         str_buf_size,
@@ -3207,9 +3449,9 @@ somi::dsi::tag_item* node::get_tag(unsigned int pos) const
     if (pos >= m_num_tags)
         return nullptr;
 
-    if (!isValue(m_tags[pos]) && !hasContainer(m_tags[pos]))
+    if (!isScalar(m_tags[pos]) && !hasContainer(m_tags[pos]))
     {
-        node* dsi = new node();
+        node* dsi = new node(m_tags[pos].config.bits.item_type);
         //		somiVLOG_DEBUG("read TAG SUBOBJ from %08x, %d, %08x", m_values+m_tags[pos].offset, m_tags[pos].len,
         // GetCurrentThreadId());
         if (!dsi->read(m_values + m_tags[pos].offset, static_cast<int>(m_tags[pos].len), false).good())
@@ -3228,9 +3470,9 @@ somi::dsi::str_item* node::get_str(unsigned int pos) const
     if (pos >= m_num_strs)
         return nullptr;
 
-    if (!isValue(m_strs[pos]) && !hasContainer(m_strs[pos]))
+    if (!isScalar(m_strs[pos]) && !hasContainer(m_strs[pos]))
     {
-        node* dsi = new node();
+        node* dsi = new node(m_tags[pos].config.bits.item_type);
         //		somiVLOG_DEBUG("read STR SUBOBJ from %08x, %d, %08x", m_values+m_strs[pos].offset, m_strs[pos].len,
         // GetCurrentThreadId());
         if (!dsi->read(m_values + m_strs[pos].offset, static_cast<int>(m_strs[pos].len), false).good())
@@ -3274,7 +3516,7 @@ node* node::findSubStr(std::string_view name) const
 }
 
 // assign operator
-node& node::operator=(const node& value)
+node& node::operator=(const node& value) noexcept
 {
     close();
     create();
@@ -3284,7 +3526,7 @@ node& node::operator=(const node& value)
 }
 
 // add operator
-node& node::operator+=(const node& value)
+node& node::operator+=(const node& value) noexcept
 {
     if (!m_values)
         create();
@@ -3294,44 +3536,79 @@ node& node::operator+=(const node& value)
     return *this;
 }
 
+// копирование дерева данных из src
+// если указано дерево ref то факт существования в нём поля утверждает необходимость копирования
 void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTree)
 {
     unsigned int i;
 
+    if (src.m_type != m_type)
+    {
+        // сбой копирования, типы источника и назначения не совпадают
+        return;
+    }
+
     if (ref)
     {
+        // указано дерево ссылок
+        if (src.m_type != ref->m_type)
+        {
+            // сбой копирования, типы источника и ссылки не совпадают
+            return;
+        }
+
+        // делаем обход ссылочных тэгов
         for (i = 0; i < ref->get_num_tags(); i++)
         {
             const somi::dsi::tag_item* refItem = ref->get_tag(i);
-            const somi::dsi::tag_item* srcItem = src.findTag(refItem->name);
+            const somi::dsi::tag_item* srcItem;
+
+            // бёрем тэг-источник данных соответствующий ссылочному
+            if (isMap())
+            {
+                srcItem = src.findTag(refItem->name);
+            }
+            else
+            {
+                srcItem = src.get_tag(i);
+            }
 
             if (!srcItem && !cloneRefTree)
                 continue;
 
-            if (hasContainer(refItem))
+            if (!isScalar(refItem))
             {
+                // ссылка представляет собой контейнер
                 if (!srcItem)
                 {
                     // follow ref container
-                    node* subItem = addSubItem(refItem->name, true, 256, 16, 16);
+                    node* subItem
+                        = somi::dsi::isMap(refItem) ? setMap(refItem->name, true, 256, 16, 16) : setArray(i, true, 256, 16);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add container %d", refItem->name);
                         return;
                     }
-                    node srcItemEmpty;
+                    node srcItemEmpty(somi::dsi::isMap(refItem) ? somi::dsi::item_type_t::MAP : somi::dsi::item_type_t::ARRAY);
                     srcItemEmpty.create(8, 8, 8);
 
                     subItem->copy(srcItemEmpty, refItem->container, onlyTags, cloneRefTree);
                 }
-                else if (hasContainer(srcItem))
+                else if (!somi::dsi::isScalar(srcItem))
                 {
+                    if (DSI_ITEM_TYPE(srcItem) != DSI_ITEM_TYPE(refItem))
+                    {
+                        // сбой копирования, типы источника и ссылки не совпадают
+                        return;
+                    }
                     // sequence
-                    node* subItem = addSubItem(srcItem->name,
-                        true,
-                        srcItem->container->m_tags_size,
-                        srcItem->container->m_strs_size,
-                        srcItem->container->m_values_size);
+                    node* subItem = somi::dsi::isMap(refItem)
+                        ? setMap(srcItem->name,
+                              true,
+                              srcItem->container->m_tags_size,
+                              srcItem->container->m_strs_size,
+                              srcItem->container->m_values_size)
+                        : setArray(i, true, srcItem->container->m_tags_size, srcItem->container->m_values_size);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add container %d", srcItem->name);
@@ -3346,25 +3623,26 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             }
             else
             {
+                // ссылка это непосредственно значение
                 if (!srcItem)
                 {
                     // create empty tag to follow ref structure
-                    addTag(refItem->name, refItem->config, 0, 0, 0);
+                    addTag(isMap() ? refItem->name : i, refItem->config, 0, 0, 0);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                 {
-                    add(srcItem->name, src.get_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
+                    add(isMap() ? srcItem->name : i, src.get_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                 {
-                    add(srcItem->name,
+                    add(isMap() ? srcItem->name : i,
                         reinterpret_cast<int*>(src.get_binary(srcItem).data()),
                         srcItem->multiplicy,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                 {
-                    add(srcItem->name,
+                    add(isMap() ? srcItem->name : i,
                         reinterpret_cast<double*>(src.get_binary(srcItem).data()),
                         srcItem->multiplicy,
                         srcItem->config.bits.vr);
@@ -3391,12 +3669,12 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                 if (!srcItem)
                     continue;
 
-                if (hasContainer(refItem))
+                if (!isScalar(refItem))
                 {
-                    if (hasContainer(srcItem))
+                    if (!isScalar(srcItem))
                     {
                         // sequence
-                        node* subItem = addSubItem(itemName,
+                        node* subItem = setMap(itemName,
                             true,
                             srcItem->container->m_tags_size,
                             srcItem->container->m_strs_size,
@@ -3453,7 +3731,7 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             if (hasContainer(srcItem))
             {
                 // sequence
-                node* subItem = addSubItem(srcItem->name,
+                node* subItem = setMap(srcItem->name,
                     true,
                     srcItem->container->m_tags_size,
                     srcItem->container->m_strs_size,
@@ -3509,7 +3787,7 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                 if (hasContainer(srcItem))
                 {
                     // sequence
-                    node* subItem = addSubItem(itemName,
+                    node* subItem = setMap(itemName,
                         true,
                         srcItem->container->m_tags_size,
                         srcItem->container->m_strs_size,
@@ -3651,7 +3929,7 @@ std::string node::toString(unsigned int level) const
                         item->name & 0xffff,
                         item->len)));
             }
-            else if (!isValue(*item))
+            else if (!isScalar(*item))
             {
                 r.append(f,
                     static_cast<size_t>(snprintf(f,
@@ -3727,7 +4005,7 @@ std::string node::toString(unsigned int level) const
                         get_value<double>(item))));
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::BINARY) {}
-            else if (!isValue(*item))
+            else if (!isScalar(*item))
             {
                 std::string_view sv = get_str_name(item);
                 r.append(f,
@@ -4178,8 +4456,12 @@ std::string node::toJSONint(
                     {
                         std::string_view sv = get_str_name(item);
                         json.append(f,
-                            static_cast<size_t>(snprintf(
-                                f, sizeof(f), "\"%.*s\":%8.8f", static_cast<int>(sv.size()), sv.data(), get_value<double>(item))));
+                            static_cast<size_t>(snprintf(f,
+                                sizeof(f),
+                                "\"%.*s\":%8.8f",
+                                static_cast<int>(sv.size()),
+                                sv.data(),
+                                get_value<double>(item))));
                     }
                 }
             }
@@ -4276,7 +4558,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
                 logger(somi::strutil::format(
                     buffer, indentStr.length() + 64, "%sTAG [%08x], BIN len(%u)", indentStr.c_str(), item->name, item->len));
             }
-            else if (!isValue(*item))
+            else if (!isScalar(*item))
             {
                 logger(somi::strutil::format(
                     buffer, indentStr.length() + 64, "%sBROKEN NODE TAG [%08x]", indentStr.c_str(), item->name));
@@ -4342,7 +4624,7 @@ void node::dump(std::string& buffer, const std::function<void(std::string_view)>
                     get_value<double>(item)));
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::BINARY) {}
-            else if (!isValue(*item))
+            else if (!isScalar(*item))
             {
                 std::string_view sn = get_str_name(item);
                 logger(somi::strutil::format(

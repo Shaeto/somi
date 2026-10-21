@@ -37,7 +37,7 @@ namespace dsi
 class node : public somi::dsi::node
 {
 public:
-    node();
+    node(somi::dsi::item_type_t item_type);
     node(const somi::dsi::node& that);
     node(somi::dsi::node&& that);
     node(node&& that);

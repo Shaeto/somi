@@ -106,9 +106,10 @@ class node;
 
 enum class item_type_t : uint8_t
 {
-    VALUE = 0,
-    MAP = 1,
-    ARRAY = 2
+    NONE = 0,
+    SCALAR = 1,
+    MAP = 2,
+    ARRAY = 3
 };
 
 enum class data_type_t : uint8_t
@@ -248,12 +249,12 @@ union tag_item_flags_t
     }
 
     tag_item_flags_t(data_type_t dt)
-    : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0, .mark = false }
+    : bits{ .item_type = item_type_t::SCALAR, .data_type = dt, .vr = DSI_EVR_UNKNOWN, .reserved = 0, .mark = false }
     {
     }
 
     tag_item_flags_t(data_type_t dt, DsiEVR evr)
-    : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
+    : bits{ .item_type = item_type_t::SCALAR, .data_type = dt, .vr = evr, .reserved = 0, .mark = false }
     {
     }
 
@@ -295,7 +296,7 @@ union str_item_flags_t
     {
     }
 
-    str_item_flags_t(data_type_t dt) : bits{ .item_type = item_type_t::VALUE, .data_type = dt, .reserved = 0, .mark = false }
+    str_item_flags_t(data_type_t dt) : bits{ .item_type = item_type_t::SCALAR, .data_type = dt, .reserved = 0, .mark = false }
     {
     }
 
@@ -321,15 +322,22 @@ struct str_item
 };
 
 template<typename T>
-constexpr bool isValue(const T& t) noexcept
+constexpr bool isScalar(const T& t) noexcept
 {
-    return t.config.bits.item_type == item_type_t::VALUE;
+    if constexpr (std::is_pointer_v<T>)
+    {
+        return t != nullptr && t->config.bits.item_type == item_type_t::SCALAR;
+    }
+    else
+    {
+        return t.config.bits.item_type == item_type_t::SCALAR;
+    }
 }
 
 template<typename T>
-constexpr void isValue(T& t, bool flag) noexcept
+constexpr void isScalar(T& t, bool flag) noexcept
 {
-    t.config.bits.item_type = item_type_t::VALUE;
+    t.config.bits.item_type = item_type_t::SCALAR;
 }
 
 template<typename T>
@@ -403,6 +411,7 @@ constexpr somi::dsi::node* itemToNode(const T& t) noexcept
 }
 
 #define DSI_DATA_TYPE(item__) (item__ ? item__->config.bits.data_type : somi::dsi::data_type_t::NONE)
+#define DSI_ITEM_TYPE(item__) (item__ ? item__->config.bits.item_type : somi::dsi::item_type_t::NONE)
 
 #define TAG_DISK_SIZE (offsetof(tag_item, multiplicy) + sizeof(uint32_t))
 #define STR_DISK_SIZE (offsetof(str_item, multiplicy) + sizeof(uint32_t))
@@ -410,9 +419,11 @@ constexpr somi::dsi::node* itemToNode(const T& t) noexcept
 class node
 {
 public:
-    node();
-    node(const node& that);
-    node(node&& that);
+    node(item_type_t item_type) noexcept;
+
+    node(const node& that) noexcept;
+
+    node(node&& that) noexcept;
 
     virtual ~node();
 
@@ -421,6 +432,16 @@ public:
 
     // capture control on the that data, that object will be empty after this call !!!
     const node& attach(const node& that);
+
+    bool isMap() const
+    {
+        return m_type == item_type_t::MAP;
+    }
+
+    bool isArray() const
+    {
+        return m_type == item_type_t::ARRAY;
+    }
 
     OFCondition read(const std::string& fileName, bool lock_file = false);
     virtual OFCondition read(FILE* file, bool lock_file = false);
@@ -483,13 +504,40 @@ public:
 
     bool addb(unsigned int name, const void* value, unsigned int len, int dsi_vr = 0);
 
-    node* addSubItem(unsigned int name,
+    // установить новый элемент типа ARRAY
+    // текущий контейнер MAP: замена ключа с ключем name
+    // текущий контейнер типа ARRAY: замена элемента с индексом name < sizeof(ARRAY)
+    node* setArray(
+        unsigned int name, bool createItem = true, unsigned int tag_buf_size = 2048, unsigned int val_buf_size = 2048);
+
+    // вставить новый элемент типа ARRAY
+    // текущий контейнер MAP: замена ключа с ключем name
+    // текущий контейнер типа ARRAY: вставка элемента перед индексом name < sizeof(ARRAY)
+    //   или добавление в конец массива если name >= sizeof(ARRAY)
+    node* insertArray(
+        unsigned int name, bool createItem = true, unsigned int tag_buf_size = 2048, unsigned int val_buf_size = 2048);
+
+    // установить новый элемент типа MAP
+    // текущий контейнер MAP<int>: замена ключа с ключем name
+    // текущий контейнер типа ARRAY: замена элемента с индексом name < sizeof(ARRAY)
+    node* setMap(unsigned int name,
         bool createItem = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
         unsigned int val_buf_size = 2048);
 
-    node* addSubItem(std::string_view name,
+    // вставить новый элемент типа ARRAY
+    // текущий контейнер MAP<int>: замена ключа с ключем name
+    // текущий контейнер типа ARRAY: вставка элемента перед индексом name < sizeof(ARRAY)
+    //   или добавление в конец массива если name >= sizeof(ARRAY)
+    node* insertMap(unsigned int name,
+        bool createItem = true,
+        unsigned int tag_buf_size = 2048,
+        unsigned int str_buf_size = 2048,
+        unsigned int val_buf_size = 2048);
+
+    // установить новый элемент типа MAP в контейнере типа MAP<string>
+    node* setMap(std::string_view name,
         bool createItem = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
@@ -526,7 +574,13 @@ public:
 
     bool add64(const DcmTagKey& name, int64_t value, DcmEVR evr = EVR_UNKNOWN);
 
-    node* addSubItem(const DcmTagKey& name,
+    node* setMap(const DcmTagKey& name,
+        bool createItem = true,
+        unsigned int tag_buf_size = 2048,
+        unsigned int str_buf_size = 2048,
+        unsigned int val_buf_size = 2048);
+
+    node* insertMap(const DcmTagKey& name,
         bool createItem = true,
         unsigned int tag_buf_size = 2048,
         unsigned int str_buf_size = 2048,
@@ -603,10 +657,10 @@ public:
     virtual bool getString(const str_item* item, std::string& value, int pos = -1) const;
 
     // assign operator
-    node& operator=(const node& value);
+    node& operator=(const node& value) noexcept;
 
     // add operator
-    node& operator+=(const node& value);
+    node& operator+=(const node& value) noexcept;
 
     void copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTree = false);
 
@@ -675,6 +729,7 @@ private:
         std::string tpath, bool writeTags, bool writeStrs, const std::string& baseBulkURI, const node* ref) const;
 #endif
 
+    item_type_t m_type;
     bool m_is_attached;
 };
 
