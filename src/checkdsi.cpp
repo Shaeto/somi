@@ -266,7 +266,7 @@ public:
                 for (unsigned int i = 0; i < route_paths->get_num_strs(); i++)
                 {
                     somi::dsi::str_item* itemPath = route_paths->get_str(i);
-                    const somi::dsi::node* ritem = dsiStrItem2Object(itemPath);
+                    const somi::dsi::node* ritem = itemToNode(itemPath);
 
                     // register path in stat collection
                     std::string_view pathUid = route_paths->get_str_name(itemPath);
@@ -274,7 +274,7 @@ public:
                     if (!stat)
                     {
                         // add path to stat
-                        stat = pathStat.addSubItem(pathUid);
+                        stat = pathStat.setMap(pathUid);
                         std::string str;
 
                         ritem->find("ae", str, "unknown");
@@ -344,7 +344,7 @@ public:
         for (unsigned int i = 0; i < pathStat.get_num_strs(); i++)
         {
             somi::dsi::str_item* itemPath = pathStat.get_str(i);
-            const somi::dsi::node* ritem = dsiStrItem2Object(itemPath);
+            const somi::dsi::node* ritem = itemToNode(itemPath);
             std::string_view pathUid = pathStat.get_str_name(itemPath);
 
             std::string ae, host;

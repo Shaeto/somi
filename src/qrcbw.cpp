@@ -216,11 +216,8 @@ OFCondition QRListProvider::fixupDataset(DcmDataset& dset)
 
         if (dcm_path.parse("(0040,0100)[0].(0040,0001)", false).good())
         {
-            std::string strRes;
-            long int intRes;
-            double dblRes;
-
-            somi::data::object::match_result mr = mo.getElement(dcm_path, strRes, intRes, dblRes);
+            somi::data::object::get_result_type res;
+            somi::data::object::match_result mr = mo.getElement(dcm_path, res, true);
 
             std::string new_aetitle;
 
@@ -233,14 +230,15 @@ OFCondition QRListProvider::fixupDataset(DcmDataset& dset)
                 new_aetitle = m_scheduledStationAETitle;
             }
 
-            if (mr == somi::data::object::morNotFound)
+            auto* strRes = std::get_if<std::string>(&res);
+            if (mr == somi::data::object::morFound && strRes)
             {
-                _somiVLOG_DEBUG("Inserting Scheduled Workstation AE Title field to '%s'", new_aetitle.c_str());
+                _somiVLOG_DEBUG(
+                    "Replacing Scheduled Workstation AE Title field from '%s' to '%s'", strRes->c_str(), new_aetitle.c_str());
             }
             else
             {
-                _somiVLOG_DEBUG(
-                    "Replacing Scheduled Workstation AE Title field from '%s' to '%s'", strRes.c_str(), new_aetitle.c_str());
+                _somiVLOG_DEBUG("Inserting Scheduled Workstation AE Title field to '%s'", new_aetitle.c_str());
             }
             mo.setElement(dcm_path, new_aetitle);
         }

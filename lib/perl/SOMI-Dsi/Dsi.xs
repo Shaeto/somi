@@ -304,7 +304,7 @@ public:
     }
 
     unsigned int isLeaf() {
-      return (!m_e || !dsiTagIsSubitem(m_e)) ? 1 : 0;
+      return (!m_e || !hasContainer(m_e)) ? 1 : 0;
     }
 
     ~deDsiTagElementW()
@@ -364,7 +364,7 @@ public:
     }
 
     unsigned int isLeaf() {
-      return (!m_e || !dsiTagIsSubitem(m_e)) ? 1 : 0;
+      return (!m_e || !hasContainer(m_e)) ? 1 : 0;
     }
 
     ~deDsiStrElementW()
@@ -562,9 +562,9 @@ CODE:
             XSRETURN_UNDEF;
         }
 
-        if (dsiTagIsSubitem(el)) {
+        if (hasContainer(el)) {
             CLASS = "SOMI::Dsi::Dataset";
-            RETVAL = (deDsiTagElementW *) new deDsiDatasetW(dsiTagItem2Object(el), SvRV( ST(0) ), 0, std::string_view{}, el->name);
+            RETVAL = (deDsiTagElementW *) new deDsiDatasetW(itemToNode(el), SvRV( ST(0) ), 0, std::string_view{}, el->name);
         } else {
             RETVAL = new deDsiTagElementW(THIS->obj(), el, SvRV( ST(0) ));
         }
@@ -688,9 +688,9 @@ CODE:
     if (!el) {
         XSRETURN_UNDEF;
     }
-    if (dsiStrIsSubitem(el)) {
+    if (hasContainer(el)) {
       CLASS = "SOMI::Dsi::Dataset";
-      RETVAL = (deDsiStrElementW *) new deDsiDatasetW(dsiStrItem2Object(el), SvRV( ST(0) ), 0, THIS->obj()->get_str_name(el));
+      RETVAL = (deDsiStrElementW *) new deDsiDatasetW(itemToNode(el), SvRV( ST(0) ), 0, THIS->obj()->get_str_name(el));
     } else {
       RETVAL = new deDsiStrElementW(THIS->obj(), el, SvRV( ST(0) ));
     }
@@ -935,18 +935,18 @@ PPCODE:
     if (!THIS->is_ok())
         XSRETURN_UNDEF;
 
-    if (THIS->obj()->flags & DSI_FLAG_INTEGER) {
-        int v = THIS->owner()->get_tag_integer(THIS->obj(), pos);
+    if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::INTEGER) {
+        int v = THIS->owner()->get_value<int>(THIS->obj(), pos);
         mXPUSHi(v);
         mXPUSHi(0);
     #ifdef USE_64_BIT_INT
-    } else if (THIS->obj()->flags & DSI_FLAG_INT64) {
-        int64_t v = THIS->owner()->get_tag_integer64(THIS->obj(), pos);
+    } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::INT64) {
+        int64_t v = THIS->owner()->get_value<int64_t>(THIS->obj(), pos);
         mXPUSHi(v);
         mXPUSHi(0);
     #endif
-    } else if (THIS->obj()->flags & DSI_FLAG_DOUBLE) {
-        double v = THIS->owner()->get_tag_double(THIS->obj(), pos);
+    } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::DOUBLE) {
+        double v = THIS->owner()->get_value<double>(THIS->obj(), pos);
         mXPUSHn(v);
         mXPUSHi(0);
     } else {
@@ -1071,16 +1071,16 @@ CODE:
 
     SV *nsv = NULL;
 
-    if (THIS->obj()->flags & DSI_FLAG_INTEGER) {
-        int v = THIS->owner()->get_str_integer(THIS->obj(), pos);
+    if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::INTEGER) {
+        int v = THIS->owner()->get_value<int>(THIS->obj(), pos);
         nsv = newSViv(v);
     #ifdef USE_64_BIT_INT
-    } else if (THIS->obj()->flags & DSI_FLAG_INT64) {
-        int64_t v = THIS->owner()->get_str_integer64(THIS->obj(), pos);
+    } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::INT64) {
+        int64_t v = THIS->owner()->get_value<int64_t>(THIS->obj(), pos);
         nsv = newSViv(v);
     #endif
-    } else if (THIS->obj()->flags & DSI_FLAG_DOUBLE) {
-        double v = THIS->owner()->get_str_double(THIS->obj(), pos);
+    } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::DOUBLE) {
+        double v = THIS->owner()->get_value<double>(THIS->obj(), pos);
         nsv = newSVnv(v);
     } else {
         OFString str;

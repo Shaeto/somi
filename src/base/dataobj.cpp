@@ -2591,7 +2591,8 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
         for (unsigned long i = 0; i < card;)
         {
             DcmElement* element = dataSet->getElement(i);
-            if (!element) {
+            if (!element)
+            {
                 ++i;
                 continue;
             }
@@ -2970,7 +2971,7 @@ somi::dsi::node* object::getDSI(bool create) const
     if (!m_dset && !m_item)
         return nullptr;
 
-    somi::dsi::node* dsi = new somi::dsi::node(somi::dsi::item_type_t::MAP);
+    somi::dsi::node* dsi = new somi::dsi::node();
 
     dsi->createFromDataset(m_dset ? m_dset : m_item);
     if (m_dmeta)

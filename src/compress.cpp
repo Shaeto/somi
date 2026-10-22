@@ -18,7 +18,7 @@
  */
 
 #include <dcmtk/ofstd/ofstack.h>
-#include <dcmtk/dcmjpls/djrparam.h>  /* for class DJLSRepresentationParameter */
+#include <dcmtk/dcmjpls/djrparam.h> /* for class DJLSRepresentationParameter */
 #include <dcmtk/dcmdata/dcpxitem.h>
 #include <somi/globals.h>
 #include <somi/logfactory.h>
@@ -372,7 +372,7 @@ private:
         for (unsigned int i = 0; i < list.get_num_strs(); i++)
         {
             somi::dsi::str_item* item = list.get_str(i);
-            const somi::dsi::node* imageItem = dsiStrItem2Object(item);
+            const somi::dsi::node* imageItem = itemToNode(item);
 
             if (cancelled())
             {
@@ -385,14 +385,12 @@ private:
                 std::string sopClass = imageItem->findString("sop");
                 std::string xferName = imageItem->findString("xfr");
                 std::string dcmPath = imageItem->findString("path");
-                std::string imageUid{list.get_str_name(item)};
+                std::string imageUid{ list.get_str_name(item) };
 
                 if (imageUid.empty() || !sopClass.length() || !xferName.length() || !dcmPath.length())
                 {
-                    _somiVLOG_ERR("Bogus DICOM object %s:%s:%s skip",
-                        m_storageName.c_str(),
-                        m_studyUid.c_str(),
-                        imageUid.c_str());
+                    _somiVLOG_ERR(
+                        "Bogus DICOM object %s:%s:%s skip", m_storageName.c_str(), m_studyUid.c_str(), imageUid.c_str());
                     num_skipped++;
                     continue;
                 }
@@ -452,7 +450,8 @@ private:
                     false, somi::net::DicomSession(), m_studyUid, imageUid, tmpFileName, &fileformat, {});
                 if (rp_cond.good())
                 {
-                    _somiVLOG_INFO("Image %s:%s:%s compression finished", m_storageName.c_str(), m_studyUid.c_str(), imageUid.c_str());
+                    _somiVLOG_INFO(
+                        "Image %s:%s:%s compression finished", m_storageName.c_str(), m_studyUid.c_str(), imageUid.c_str());
                     ::unlink(tmpFileName.c_str());
                     num_compressed++;
                     old_size += f_prev_size;

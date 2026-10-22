@@ -950,7 +950,8 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
 
         /** Find Element with this XTag in Identifier list
          */
-        const somi::dsi::tag_item* reqItem = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
+        const somi::dsi::tag_item* reqItem
+            = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
 
         /** Element not found
          */
@@ -967,7 +968,7 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
         }
 
         // allow widlcard matching for unique fields, required for qido-rs
-        if (findRequestList.get_tag_string(reqItem, "") != "*")
+        if (findRequestList.get_string(reqItem, "") != "*")
         {
             if (!record)
             {
@@ -1018,19 +1019,28 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
                 return EC_Normal;
             }
 
-            if (dsiTagIsSubitem(reqItem))
+            // последовательность ?
+            if (hasContainer(reqItem))
             {
-                const somi::dsi::node* item = dsiTagItem2Object(reqItem);
+                // да, проверяем
+                if (!isArray(reqItem))
+                {
+                    // SQ должна быть Array
+                    match = false;
+                    return EC_Normal;
+                }
+
+                const somi::dsi::node* item = itemToNode(reqItem);
                 unsigned int numItems = item->get_num_tags();
                 const somi::dsi::tag_item* recItem = record ? record->findTag(reqItem->name) : NULL;
 
-                if (recItem && !dsiTagIsSubitem(recItem))
+                if (recItem && !isArray(recItem))
                 {
                     match = false;
                     return EC_Normal;
                 }
 
-                const somi::dsi::node* recItemS = dsiTagItem2Object(recItem);
+                const somi::dsi::node* recItemS = itemToNode(recItem);
 
                 for (unsigned int idx = 0; idx < numItems; idx++)
                 {
@@ -1142,7 +1152,8 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
 
         /** Find Element with this XTag in Identifier list
          */
-        const somi::dsi::tag_item* reqItem = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
+        const somi::dsi::tag_item* reqItem
+            = findRequestList.findTag((static_cast<unsigned int>(XTag.getGroup()) << 16) | XTag.getElement());
 
         /** Element not found
          */
@@ -1168,7 +1179,7 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
         //            _somiVLOG_DEBUG("Matching field %x:%x", XTag.getGroup(), XTag.getElement());
 
         // allow widlcard matching for unique fields, required for qido-rs
-        if (findRequestList.get_tag_string(reqItem, "") != "*" && !dbmatch(findRequestList, reqItem, &record, recItem))
+        if (findRequestList.get_string(reqItem, "") != "*" && !dbmatch(findRequestList, reqItem, &record, recItem))
         {
             match = false;
             return EC_Normal;
@@ -1538,34 +1549,34 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
 
                         if (hasSOMIFields)
                         {
-                            object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), true, EVR_US);
-                            object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), true, EVR_US);
-                            object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), true, EVR_US);
-                            object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), true, EVR_US);
+                            object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), EVR_US);
+                            object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), EVR_US);
+                            object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), EVR_US);
+                            object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), EVR_US);
                             if (study->getOFDateTimeCreated().getISOFormattedDateTime(tmp_str, true, false, true, false))
                             {
-                                object->add(DCM_SomiStudyArrived, tmp_str, 1, true, EVR_DT);
+                                object->add(DCM_SomiStudyArrived, tmp_str, 1, EVR_DT);
                             }
 
                             if (study->getOFDateTimeModified().getISOFormattedDateTime(tmp_str, true, false, true, false))
                             {
-                                object->add(DCM_SomiStudyModified, tmp_str, 1, true, EVR_DT);
+                                object->add(DCM_SomiStudyModified, tmp_str, 1, EVR_DT);
                             }
 
                             somi::net::Address local_addr;
                             if (study->getLocalAE(local_addr))
                             {
-                                object->add(DCM_SomiDataReceivingAE, local_addr.path().toString(), 1, true, EVR_AE);
-                                object->add(DCM_SomiDataReceivingHost, local_addr.host().toString(), 1, true, EVR_ST);
-                                object->add(DCM_SomiDataReceivingPort, local_addr.port().tcp_port(), true, EVR_US);
+                                object->add(DCM_SomiDataReceivingAE, local_addr.path().toString(), 1, EVR_AE);
+                                object->add(DCM_SomiDataReceivingHost, local_addr.host().toString(), 1, EVR_ST);
+                                object->add(DCM_SomiDataReceivingPort, local_addr.port().tcp_port(), EVR_US);
                             }
 
                             somi::net::Address src_addr;
                             if (study->getSourceAE(src_addr, 0))
                             {
-                                object->add(DCM_SomiDataSourceAE, src_addr.path().toString(), 1, true, EVR_AE);
-                                object->add(DCM_SomiDataSendingAE, src_addr.path().toString(), 1, true, EVR_AE);
-                                object->add(DCM_SomiDataSendingHost, src_addr.host().toString(), 1, true, EVR_ST);
+                                object->add(DCM_SomiDataSourceAE, src_addr.path().toString(), 1, EVR_AE);
+                                object->add(DCM_SomiDataSendingAE, src_addr.path().toString(), 1, EVR_AE);
+                                object->add(DCM_SomiDataSendingHost, src_addr.host().toString(), 1, EVR_ST);
                             }
                         }
 
@@ -1584,11 +1595,11 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                                 if (last_routed.isValid()
                                     && last_routed.getISOFormattedDateTime(tmp_str, true, false, true, false))
                                 {
-                                    object->add(DCM_SomiStudyLastRouted, tmp_str, 1, true, EVR_DT);
+                                    object->add(DCM_SomiStudyLastRouted, tmp_str, 1, EVR_DT);
                                 }
                                 else
                                 {
-                                    object->add(DCM_SomiStudyLastRouted, "", 1, true, EVR_DT);
+                                    object->add(DCM_SomiStudyLastRouted, "", 1, EVR_DT);
                                 }
                             }
                         }
@@ -1645,7 +1656,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                                 std::unique_ptr<somi::dsi::node> r = std::make_unique<somi::dsi::node>();
                                 r->create(256, 0, 512);
 
-                                r->copy(*object, &findRequestList, true, true, true);
+                                r->copy(*object, &findRequestList, true, true);
 
                                 std::string charSet;
 
@@ -1689,7 +1700,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, true, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -1744,34 +1755,34 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
 
                     if (hasSOMIFields)
                     {
-                        object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), true, EVR_US);
-                        object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), true, EVR_US);
-                        object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), true, EVR_US);
-                        object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), true, EVR_US);
+                        object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), EVR_US);
+                        object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), EVR_US);
+                        object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), EVR_US);
+                        object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), EVR_US);
                         if (study->getOFDateTimeCreated().getISOFormattedDateTime(tmp_str, true, false, true, false))
                         {
-                            object->add(DCM_SomiStudyArrived, tmp_str, 1, true, EVR_DT);
+                            object->add(DCM_SomiStudyArrived, tmp_str, 1, EVR_DT);
                         }
 
                         if (study->getOFDateTimeModified().getISOFormattedDateTime(tmp_str, true, false, true, false))
                         {
-                            object->add(DCM_SomiStudyModified, tmp_str, 1, true, EVR_DT);
+                            object->add(DCM_SomiStudyModified, tmp_str, 1, EVR_DT);
                         }
 
                         somi::net::Address local_addr;
                         if (study->getLocalAE(local_addr))
                         {
-                            object->add(DCM_SomiDataReceivingAE, local_addr.path().toString(), 1, true, EVR_AE);
-                            object->add(DCM_SomiDataReceivingHost, local_addr.host().toString(), 1, true, EVR_ST);
-                            object->add(DCM_SomiDataReceivingPort, local_addr.port().tcp_port(), true, EVR_US);
+                            object->add(DCM_SomiDataReceivingAE, local_addr.path().toString(), 1, EVR_AE);
+                            object->add(DCM_SomiDataReceivingHost, local_addr.host().toString(), 1, EVR_ST);
+                            object->add(DCM_SomiDataReceivingPort, local_addr.port().tcp_port(), EVR_US);
                         }
 
                         somi::net::Address src_addr;
                         if (study->getSourceAE(src_addr, 0))
                         {
-                            object->add(DCM_SomiDataSourceAE, src_addr.path().toString(), 1, true, EVR_AE);
-                            object->add(DCM_SomiDataSendingAE, src_addr.path().toString(), 1, true, EVR_AE);
-                            object->add(DCM_SomiDataSendingHost, src_addr.host().toString(), 1, true, EVR_ST);
+                            object->add(DCM_SomiDataSourceAE, src_addr.path().toString(), 1, EVR_AE);
+                            object->add(DCM_SomiDataSendingAE, src_addr.path().toString(), 1, EVR_AE);
+                            object->add(DCM_SomiDataSendingHost, src_addr.host().toString(), 1, EVR_ST);
                         }
                     }
 
@@ -1789,11 +1800,11 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
 
                             if (last_routed.isValid() && last_routed.getISOFormattedDateTime(tmp_str, true, false, true, false))
                             {
-                                object->add(DCM_SomiStudyLastRouted, tmp_str, 1, true, EVR_DT);
+                                object->add(DCM_SomiStudyLastRouted, tmp_str, 1, EVR_DT);
                             }
                             else
                             {
-                                object->add(DCM_SomiStudyLastRouted, "", 1, true, EVR_DT);
+                                object->add(DCM_SomiStudyLastRouted, "", 1, EVR_DT);
                             }
                         }
                     }
@@ -1828,7 +1839,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                         std::unique_ptr<somi::dsi::node> r = std::make_unique<somi::dsi::node>();
                         r->create(256, 256, 512);
 
-                        r->copy(*object, &findRequestList, true, true, true);
+                        r->copy(*object, &findRequestList, true, true);
 
                         std::string charSet;
 
@@ -1837,12 +1848,12 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                             r->add(0x00080005, charSet);
                         }
 
-                        r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                        r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
 
                         if (hasSOMIFields)
                         {
                             // nextFindResponse method will update this field
-                            r->add(DCM_SomiFindNumMatched, 0, true, EVR_UL);
+                            r->add(DCM_SomiFindNumMatched, 0, EVR_UL);
                         }
 
                         m_result_records.emplace_back(std::move(r));
@@ -1884,12 +1895,13 @@ OFCondition SomiDcmDb::nextFindResponse(DcmDataset** findResponseIdentifiers, Dc
         const char* queryLevelString = "";
 
         // std::string studyUID = r->findString(0x0020000d);
-        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag
+            = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, true, EVR_UL);
+            r->add(dfnm_tag, (int) n, EVR_UL);
         }
 
 
@@ -2240,7 +2252,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
                 {
                     // add subelement
                     unsigned int name = (static_cast<unsigned int>(elementKey.getGroup()) << 16) | elementKey.getElement();
-                    somi::dsi::node* dsi = req.addSubItem(name, false);
+                    somi::dsi::node* dsi = req.setArray(name, false);
                     if (dsi && dsi->create())
                     {
                         unsigned long numOfSubItems = (reinterpret_cast<DcmSequenceOfItems*>(element))->card();
@@ -2252,7 +2264,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
                             DcmItem* item = (reinterpret_cast<DcmSequenceOfItems*>(element))->getItem(is);
                             if (item)
                             {
-                                somi::dsi::node* subitem = dsi->addSubItem(is, true);
+                                somi::dsi::node* subitem = dsi->insertMap(is, true);
 
                                 if (!buildWorklistReqObjects(*subitem, *item, attrs[iAttr].elements, attrs[iAttr].numOfElement))
                                 {
@@ -2295,19 +2307,28 @@ OFCondition worklistCompare(const somi::dsi::node& findRequestList, const somi::
         if (reqItem == nullptr)
             continue;
 
-        if (dsiTagIsSubitem(reqItem))
+        // последовательность ?
+        if (hasContainer(reqItem))
         {
-            const somi::dsi::node* item = dsiTagItem2Object(reqItem);
+            // да, проверяем
+            if (!isArray(reqItem))
+            {
+                // SQ должна быть Array
+                match = false;
+                return EC_Normal;
+            }
+
+            const somi::dsi::node* item = itemToNode(reqItem);
             unsigned int numItems = item->get_num_tags();
             const somi::dsi::tag_item* recItem = record ? record->findTag(reqItem->name) : NULL;
 
-            if (recItem && !dsiTagIsSubitem(recItem))
+            if (recItem && !isArray(recItem))
             {
                 match = false;
                 return EC_Normal;
             }
 
-            const somi::dsi::node* recItemS = dsiTagItem2Object(recItem);
+            const somi::dsi::node* recItemS = itemToNode(recItem);
 
             for (unsigned int idx = 0; idx < numItems; idx++)
             {
@@ -2515,7 +2536,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
                                     if (OFDateTime(sps_start_date, sps_start_time)
                                             .getISOFormattedDateTime(tmp_str, true, false, true, false))
                                     {
-                                        worklistObj.add(DCM_SomiWorkitemSPSStart, tmp_str, 1, true, EVR_DT);
+                                        worklistObj.add(DCM_SomiWorkitemSPSStart, tmp_str, 1, EVR_DT);
                                     }
                                 }
                             }
@@ -2570,7 +2591,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
                             }
                             else
                             {
-                                result->add(DCM_SOPInstanceUID, w.first, 1, true, EVR_UI);
+                                result->add(DCM_SOPInstanceUID, w.first, 1, EVR_UI);
                             }
                             m_result_records.emplace_back(std::move(result));
                             real_num_matched++;
@@ -2597,7 +2618,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, true, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -2619,7 +2640,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
                 if (hasSOMIFields)
                 {
                     // nextWorklistResponse method will update this field
-                    worklistObj.add(DCM_SomiFindNumMatched, 0, true, EVR_UL);
+                    worklistObj.add(DCM_SomiFindNumMatched, 0, EVR_UL);
 
                     const somi::dsi::node *sched_seq = worklistObj.findSubTag(0x00400100), *sched_seq_item = NULL;
                     if (sched_seq)
@@ -2643,7 +2664,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
                                 if (OFDateTime(sps_start_date, sps_start_time)
                                         .getISOFormattedDateTime(tmp_str, true, false, true, false))
                                 {
-                                    worklistObj.add(DCM_SomiWorkitemSPSStart, tmp_str, 1, true, EVR_DT);
+                                    worklistObj.add(DCM_SomiWorkitemSPSStart, tmp_str, 1, EVR_DT);
                                 }
                             }
                         }
@@ -2685,7 +2706,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
                     }
                     else
                     {
-                        result->add(DCM_SOPInstanceUID, w.first, 1, true, EVR_UI);
+                        result->add(DCM_SOPInstanceUID, w.first, 1, EVR_UI);
                     }
                     m_result_records.emplace_back(std::move(result));
                 }
@@ -2725,12 +2746,13 @@ OFCondition SomiDcmDb::nextWorklistResponse(DcmDataset** findResponseIdentifiers
     *findResponseIdentifiers = new DcmDataset;
     if (*findResponseIdentifiers != NULL)
     {
-        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag
+            = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, true, EVR_UL);
+            r->add(dfnm_tag, (int) n, EVR_UL);
         }
 
         /*** Put responses
@@ -2878,7 +2900,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
                             result->create();
                             result->copy(worklistObj, NULL, true);
 
-                            result->add(DCM_SOPInstanceUID, w.first, 1, true, EVR_UI);
+                            result->add(DCM_SOPInstanceUID, w.first, 1, EVR_UI);
                             result->remove(DCM_TransactionUID);
                             m_result_records.emplace_back(std::move(result));
                             real_num_matched++;
@@ -2905,7 +2927,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, true, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -2927,7 +2949,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
                 if (hasSOMIFields)
                 {
                     // nextWorklistResponse method will update this field
-                    worklistObj.add(DCM_SomiFindNumMatched, 0, true, EVR_UL);
+                    worklistObj.add(DCM_SomiFindNumMatched, 0, EVR_UL);
                 }
 
                 OFCondition cond = worklistCompare(findRequestList, &worklistObj, MatchFound);
@@ -2939,7 +2961,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
                     result->create();
                     result->copy(worklistObj, NULL, true);
 
-                    result->add(DCM_SOPInstanceUID, w.first, 1, true, EVR_UI);
+                    result->add(DCM_SOPInstanceUID, w.first, 1, EVR_UI);
                     result->remove(DCM_TransactionUID);
                     m_result_records.emplace_back(std::move(result));
                 }
@@ -2979,12 +3001,13 @@ OFCondition SomiDcmDb::nextUPSWorklistResponse(DcmDataset** findResponseIdentifi
     *findResponseIdentifiers = new DcmDataset;
     if (*findResponseIdentifiers != NULL)
     {
-        unsigned int dfnm_tag = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
+        unsigned int dfnm_tag
+            = (static_cast<unsigned int>(DCM_SomiFindNumMatched.getGroup()) << 16) | DCM_SomiFindNumMatched.getElement();
 
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, true, EVR_UL);
+            r->add(dfnm_tag, (int) n, EVR_UL);
         }
 
         /*** Put responses
@@ -3286,7 +3309,9 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                         storage->getName().c_str(),
                                         study->getUID().c_str());
                                 }
-                                else {}
+                                else
+                                {
+                                }
                             }
                         }
 
@@ -3315,12 +3340,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid, true);
+                                    r->add64("cid"sv, (int64_t) s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3336,12 +3361,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                 r->create(256, 256, 512);
                                 r->copy(*object, &moveRequestList, false);
 
-                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                 r->add("path"sv, study->pathObject(imageUID));
                                 r->add(0x00020010, object->findString(0x00020010));
                                 r->add(0x00080018, imageUID);
 
-                                r->add64("cid"sv, (int64_t) s_cid, true);
+                                r->add64("cid"sv, (int64_t) s_cid);
                                 r->add("caller"sv, src_addr.toString());
                                 r->add("callee"sv, local_addr.toString());
 
@@ -3362,12 +3387,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid, true);
+                                    r->add64("cid"sv, (int64_t) s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3440,7 +3465,9 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                         storage->getName().c_str(),
                                         study->getUID().c_str());
                                 }
-                                else {}
+                                else
+                                {
+                                }
                             }
                         }
 
@@ -3468,12 +3495,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                     r->add(0x00080018, oi.uid);
                                     r->add(0x00020010, oi.xfr);
                                     r->add("path"sv, oi.path);
 
-                                    r->add64("cid"sv, (int64_t) s_cid, true);
+                                    r->add64("cid"sv, (int64_t) s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3489,12 +3516,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                 r->create(256, 256, 512);
                                 r->copy(*object, &moveRequestList, false);
 
-                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                 r->add("path"sv, study->pathObject(imageUID));
                                 r->add(0x00020010, object->findString(0x00020010));
                                 r->add(0x00080018, imageUID);
 
-                                r->add64("cid"sv, (int64_t) s_cid, true);
+                                r->add64("cid"sv, (int64_t) s_cid);
                                 r->add("caller"sv, src_addr.toString());
                                 r->add("callee"sv, local_addr.toString());
 
@@ -3515,12 +3542,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0), true);
+                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid, true);
+                                    r->add64("cid"sv, (int64_t) s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3732,16 +3759,16 @@ int matchDate(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -3853,16 +3880,16 @@ int matchTime(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -3967,16 +3994,16 @@ int matchDateTime(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -4113,16 +4140,16 @@ int matchUID(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -4166,16 +4193,16 @@ int matchStrings(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -4218,16 +4245,16 @@ int matchModalities(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> reqValues;
-    OFVector<std::string> objValues;
+    std::vector<std::string> reqValues;
+    std::vector<std::string> objValues;
 
-    modDSI.getStrings(mod, reqValues, '\\', true);
+    modDSI.getStrings(mod, reqValues, true);
 
     if (reqValues.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, objValues, '\\', true);
+        eltDSI->getStrings(elt, objValues, true);
 
     if (!objValues.size())
     {
@@ -4272,16 +4299,16 @@ int matchOther(const somi::dsi::node& modDSI,
     const somi::dsi::node* eltDSI,
     const somi::dsi::tag_item* elt)
 {
-    OFVector<std::string> matches;
-    OFVector<std::string> values;
+    std::vector<std::string> matches;
+    std::vector<std::string> values;
 
-    modDSI.getStrings(mod, matches, '\\', true);
+    modDSI.getStrings(mod, matches, true);
 
     if (matches.size() == 0)
         return true;
 
     if (elt)
-        eltDSI->getStrings(elt, values, '\\', true);
+        eltDSI->getStrings(elt, values, true);
 
     if (!values.size())
     {

@@ -419,6 +419,10 @@ constexpr somi::dsi::node* itemToNode(const T& t) noexcept
 class node
 {
 public:
+    node() noexcept : node(item_type_t::MAP)
+    {
+    }
+
     node(item_type_t item_type) noexcept;
 
     node(const node& that) noexcept;

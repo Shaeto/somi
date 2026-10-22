@@ -223,7 +223,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     if (!entry.condition.empty())
                     {
                         somi::net::Addresses addresses(static_cast<somi::net::AddressResolver*>(getAES()->getRemoteAEManager())
-                                                           ->resolve(entry.dstAddress));
+                                ->resolve(entry.dstAddress));
 
                         somi::data::object mo_local;
                         mo_local.attach(mo);
@@ -321,21 +321,21 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
 
                             const somi::dsi::node* pitem = ritem;
 
-                            ritem = paths.addSubItem(entry.uid);
-                            ritem->add64("delay", rule_delay, true);
-                            ritem->add("ae", dst_addresses.address(0).path().toString(), true);
-                            ritem->add("host", dst_addresses.address(0).host().tcp_hostname(), true);
-                            ritem->add("port", dst_addresses.address(0).port().tcp_port(), true);
-                            ritem->add("priority", (int) entry.priority, true);
+                            ritem = paths.setMap(entry.uid);
+                            ritem->add64("delay", rule_delay);
+                            ritem->add("ae", dst_addresses.address(0).path().toString());
+                            ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
+                            ritem->add("port", dst_addresses.address(0).port().tcp_port());
+                            ritem->add("priority", (int) entry.priority);
 
-                            ritem->add("subject", subjname, true);
-                            ritem->add64("added", now, true);
+                            ritem->add("subject", subjname);
+                            ritem->add64("added", now);
 
                             // copy previous list of subjects
                             const somi::dsi::node* psubjects = pitem->findSubStr("subjects");
                             if (psubjects)
                             {
-                                somi::dsi::node* nsubjects = ritem->addSubItem("subjects");
+                                somi::dsi::node* nsubjects = ritem->setMap("subjects");
 
                                 if (nsubjects)
                                 {
@@ -360,29 +360,29 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     // prevent infinite loops (disabled for now need better alg)
                     if (!ritem)
                     {
-                        ritem = paths.addSubItem(entry.uid);
-                        ritem->add64("delay", rule_delay, true);
-                        ritem->add("ae", dst_addresses.address(0).path().toString(), true);
-                        ritem->add("host", dst_addresses.address(0).host().tcp_hostname(), true);
-                        ritem->add("port", dst_addresses.address(0).port().tcp_port(), true);
-                        ritem->add("priority", (int) entry.priority, true);
+                        ritem = paths.setMap(entry.uid);
+                        ritem->add64("delay", rule_delay);
+                        ritem->add("ae", dst_addresses.address(0).path().toString());
+                        ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
+                        ritem->add("port", dst_addresses.address(0).port().tcp_port());
+                        ritem->add("priority", (int) entry.priority);
 
-                        ritem->add("subject", subjname, true);
-                        ritem->add64("added", now, true);
+                        ritem->add("subject", subjname);
+                        ritem->add64("added", now);
 
                         hasNewPaths = true;
                     }
 
-                    ritem->add64("updated", now, true);
+                    ritem->add64("updated", now);
 
                     somi::dsi::node* rsubjs = ritem->findSubStr("subjects");
                     if (!rsubjs)
                     {
-                        rsubjs = ritem->addSubItem("subjects");
-                        rsubjs->add(subj.c_str(), "");
+                        rsubjs = ritem->setMap("subjects");
+                        rsubjs->add(subj, "");
                     }
                     else
-                        rsubjs->add(subj.c_str(), "");
+                        rsubjs->add(subj, "");
                 }
             }
             return true;

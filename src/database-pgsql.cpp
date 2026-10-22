@@ -2636,23 +2636,27 @@ static bool hasDBUnmappedFields(
     {
         somi::dsi::tag_item* item = obj.get_tag(i);
         if (!item)
-        {
             return true;
-        }
 
-        if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
+        if (hasContainer(item))
         {
-            unsigned int seq_num_items = item->subitem->get_num_tags();
+            if (!isArray(item))
+                // SQ должна быть типа Array
+                return true;
+
+            somi::dsi::node* subitem = itemToNode(item);
+            unsigned int seq_num_items = subitem->get_num_tags();
 
             for (unsigned int idx = 0; idx < seq_num_items; idx++)
             {
-                somi::dsi::tag_item* tag_subitem = item->subitem->get_tag(idx);
-                somi::dsi::node* seq_subitem = dsiTagItem2Object(tag_subitem);
-
-                if (!seq_subitem)
-                {
+                somi::dsi::tag_item* tag_subitem = subitem->get_tag(idx);
+                if (!isMap(tag_subitem))
+                    // SQ Item должна быть типа Map
                     return true;
-                }
+
+                somi::dsi::node* seq_subitem = itemToNode(tag_subitem);
+                if (!seq_subitem)
+                    return true;
 
                 char f[256];
                 std::string ttpath = path;
@@ -2749,24 +2753,29 @@ static void objectToMappingArray(const somi::dsi::node& obj,
     {
         somi::dsi::tag_item* item = obj.get_tag(i);
         if (!item)
-        {
             // just to make sure, situation is not possible
             continue;
-        }
 
-        if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
+        if (!isArray(item))
+            // SQ должна быть типа Array
+            continue;
+
+        if (hasContainer(item))
         {
-            unsigned int seq_num_items = item->subitem->get_num_tags();
+            somi::dsi::node* subitem = itemToNode(item);
+            unsigned int seq_num_items = subitem->get_num_tags();
 
             for (unsigned int idx = 0; idx < seq_num_items; idx++)
             {
-                somi::dsi::tag_item* tag_subitem = item->subitem->get_tag(idx);
-                somi::dsi::node* seq_subitem = dsiTagItem2Object(tag_subitem);
+                somi::dsi::tag_item* tag_subitem = subitem->get_tag(idx);
+                if (!isMap(tag_subitem))
+                    // SQ Item должна быть типа Map
+                    continue;
+
+                somi::dsi::node* seq_subitem = itemToNode(tag_subitem);
 
                 if (!seq_subitem)
-                {
                     continue;
-                }
 
                 char f[256];
                 std::string ttpath = path;

@@ -125,9 +125,10 @@ OFCondition SomiFileTplParserHandler::parserDicomaddrHandler(DcmDataset* dataset
         }
     }
 
-    long intRes;
-    double dblRes;
-    if (match.getElement(dicom_path, value, intRes, dblRes, true) == somi::data::object::morNotFound)
+    somi::data::object::get_result_type res;
+    std::string* strRes;
+    if (match.getElement(dicom_path, res, true) == somi::data::object::morNotFound
+        || !(strRes = std::get_if<std::string>(&res)))
     {
         _somiVLOG_ERR("SomiFileTplParserHandler::parserDicomaddrHandler: tag [%s] not found", dicom_path.c_str());
         return EC_TagNotFound;
@@ -136,9 +137,9 @@ OFCondition SomiFileTplParserHandler::parserDicomaddrHandler(DcmDataset* dataset
     if (cacheKey.length())
     {
         // there is a cache
-        somi::data::getKeyValues()->setValue(cacheKey + "_" + dicom_path, lifetime, value);
+        somi::data::getKeyValues()->setValue(cacheKey + "_" + dicom_path, lifetime, *strRes);
         _somiVLOG_DEBUG(
-            "SomiFileTplParserHandler::parserDicomaddrHandler: cache set: %s->%s", dicom_path.c_str(), value.c_str());
+            "SomiFileTplParserHandler::parserDicomaddrHandler: cache set: %s->%s", dicom_path.c_str(), strRes->c_str());
     }
 
     return EC_Normal;

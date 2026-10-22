@@ -41,19 +41,19 @@ static SpecificCharacterSetCache g_intl_csp_cache;
 namespace dsi
 {
 
-node::node(somi::dsi::item_type_t item_type) : somi::dsi::node(item_type)
+node::node(somi::dsi::item_type_t item_type) noexcept : somi::dsi::node(item_type)
 {
 }
 
-node::node(const somi::dsi::node& that) : somi::dsi::node(that)
+node::node(const somi::dsi::node& that) noexcept : somi::dsi::node(that)
 {
 }
 
-node::node(somi::dsi::node&& that) : somi::dsi::node(that)
+node::node(somi::dsi::node&& that) noexcept : somi::dsi::node(that)
 {
 }
 
-node::node(node&& that) : somi::dsi::node(that), m_enc(std::move(that.m_enc))
+node::node(node&& that) noexcept : somi::dsi::node(that), m_enc(std::move(that.m_enc))
 {
 }
 

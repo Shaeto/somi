@@ -37,10 +37,14 @@ namespace dsi
 class node : public somi::dsi::node
 {
 public:
-    node(somi::dsi::item_type_t item_type);
-    node(const somi::dsi::node& that);
-    node(somi::dsi::node&& that);
-    node(node&& that);
+    node() noexcept : node(somi::dsi::item_type_t::MAP)
+    {
+    }
+
+    node(somi::dsi::item_type_t item_type) noexcept;
+    node(const somi::dsi::node& that) noexcept;
+    node(somi::dsi::node&& that) noexcept;
+    node(node&& that) noexcept;
 
     ~node() override;
 
@@ -50,9 +54,7 @@ public:
     using somi::dsi::node::getString;
 
     bool getString(const somi::dsi::tag_item* item, std::string& value, int pos = -1) const override;
-    bool getStrings(const somi::dsi::tag_item* item,
-        std::vector<std::string>& values,
-        bool trimSpaces = false) const override;
+    bool getStrings(const somi::dsi::tag_item* item, std::vector<std::string>& values, bool trimSpaces = false) const override;
 
     /* recognize character set and initialize conversion engine
      * @param force_conversion - input, boolean, force conversion for UTF8 source data

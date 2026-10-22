@@ -582,7 +582,7 @@ NSTEST(ObjectAttach)
 
 NSTEST(ObjectDsi)
 {
-    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
+    somi::dsi::node dsi;
     NSCHECK(dsi.create());
     NSCHECK(dsi.add("patient_name", "Doe^John"));
     NSCHECK(dsi.add("study_size", 1024));
@@ -641,7 +641,7 @@ NSTEST(ObjectDsi)
 
 NSTEST(ObjectDsiIterate)
 {
-    somi::dsi::node dsi(somi::dsi::item_type_t::MAP);
+    somi::dsi::node dsi;
     NSCHECK(dsi.create());
 
     // объект поверх dsi-дерева (без владения)
