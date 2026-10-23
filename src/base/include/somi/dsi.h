@@ -230,6 +230,10 @@ enum DsiEVR : uint8_t
     DSI_EVR_OL = 34,
 };
 
+#ifndef _DSI_NO_DCMTK_
+DsiEVR DcmEVRToDsi(DcmEVR evr);
+#endif
+
 union tag_item_flags_t
 {
     uint32_t raw = 0;
@@ -485,13 +489,13 @@ public:
 
     bool matches(bool case_sensitive, std::string_view name, std::string_view value) const;
 
-    bool add(unsigned int name, std::string_view value, unsigned int multiplicy = 1, int dsi_vr = 0);
+    bool add(unsigned int name, std::string_view value, unsigned int multiplicy = 1, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     bool add(std::string_view name, std::string_view value);
 
-    bool add(unsigned int name, int value, int dsi_vr = 0);
+    bool add(unsigned int name, int value, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     bool add(std::string_view name, int value);
 
-    bool add(unsigned int name, double value, int dsi_vr = 0);
+    bool add(unsigned int name, double value, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     bool add(std::string_view name, double value);
 
     bool add64(std::string_view name, int64_t value);
@@ -499,14 +503,14 @@ public:
     int64_t findi64(std::string_view name, int64_t def = 0) const;
     uint64_t findu64(std::string_view name, uint64_t def = 0) const;
 
-    bool add64(unsigned int name, int64_t value, int dsi_vr = 0);
+    bool add64(unsigned int name, int64_t value, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     int64_t findi64(unsigned int name, int64_t def = 0) const;
 
-    bool add(unsigned int name, const int* values, unsigned int multiplicy, int dsi_vr = 0);
-    bool add(unsigned int name, const double* values, unsigned int multiplicy, int dsi_vr = 0);
-    bool add(unsigned int name, const int64_t* values, unsigned int multiplicy, int dsi_vr = 0);
+    bool add(unsigned int name, const int* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
+    bool add(unsigned int name, const double* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
+    bool add(unsigned int name, const int64_t* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
 
-    bool addb(unsigned int name, const void* value, unsigned int len, int dsi_vr = 0);
+    bool addb(unsigned int name, const void* value, unsigned int len, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
 
     // установить новый элемент типа ARRAY
     // текущий контейнер MAP: замена ключа с ключем name
@@ -806,7 +810,6 @@ T node::get_value(const I item, const unsigned int pos, const T& def) const
                 return def;
             return value;
         }
-        break;
         case somi::dsi::data_type_t::INTEGER:
             if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
                 return def;
@@ -1108,7 +1111,6 @@ bool node::remove_value(I item, unsigned int pos)
             v.erase(v.begin() + pos);
             return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
         }
-        break;
         case somi::dsi::data_type_t::INTEGER:
         {
             using T = int;

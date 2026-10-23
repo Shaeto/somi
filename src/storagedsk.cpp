@@ -1381,11 +1381,11 @@ bool SomiStorageStudyDisk::hasObject(const std::string& SOPInstanceUID, std::str
     if (!m_index)
         return false;
 
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
         return false;
 
-    somi::dsi::node* item = imageList->findSubStr(SOPInstanceUID);
+    const somi::dsi::node* item = imageList->findSubStr(SOPInstanceUID);
     if (!item)
         // no instance in the list of images
         return false;
@@ -3021,7 +3021,7 @@ bool SomiStorageStudyDisk::getListOfImages(std::vector<somi::storage::ObjectInfo
 bool SomiStorageStudyDisk::getListOfImages(somi::dsi::node& list, bool onetoone) const
 {
     // iterate through list of images
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
     {
         // no list of images ?
@@ -3465,14 +3465,14 @@ int SomiStorageStudyDisk::calculateTransferStatus() const
     int num_partial_paths = 0;
     int num_inprog_paths = 0;
 
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
     {
         // no list of images ?
         return 0;
     }
 
-    somi::dsi::node* route_paths = m_index->findSubStr("route_paths"sv);
+    const somi::dsi::node* route_paths = m_index->findSubStr("route_paths"sv);
 
     if (route_paths)
     {
@@ -3694,8 +3694,8 @@ bool SomiStorageStudyDisk::getRoutePathImages(
     bool onlyNotRouted, const std::string& routeUid, std::list<deImageRouteParams>& list, bool& hasImages)
 {
     // iterate through list of images
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
-    somi::dsi::node *route_paths = NULL, *path = NULL;
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node *route_paths = NULL, *path = NULL;
     if (!imageList)
     {
         // no list of images ?
@@ -3861,8 +3861,8 @@ bool SomiStorageStudyDisk::getSendPathImages(bool onlyNotSent,
     bool& hasImages)
 {
     // iterate through list of images
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
-    somi::dsi::node* path = NULL;
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* path = NULL;
     if (!imageList)
     {
         // no list of images ?
@@ -3934,7 +3934,7 @@ bool SomiStorageStudyDisk::getSendPathImages(bool onlyNotSent,
 bool SomiStorageStudyDisk::getListOfNotCommitedImages(
     const std::string& remoteUid, const std::string& logUid, std::list<deImageRouteParams>& list) const
 {
-    somi::dsi::node* path = NULL;
+    const somi::dsi::node* path = NULL;
 
     if (logUid.length())
     {
@@ -3963,14 +3963,14 @@ bool SomiStorageStudyDisk::getListOfNotCommitedImages(
     if (!path)
         return false;
 
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
         return false;
 
     for (unsigned int i = 0; i < path->get_num_strs(); i++)
     {
         somi::dsi::str_item* item = path->get_str(i);
-        somi::dsi::node* subitem = itemToNode(item);
+        const somi::dsi::node* subitem = itemToNode(item);
 
         if (subitem)
         {
@@ -4422,7 +4422,7 @@ bool SomiStorageStudyDisk::commitImages(const std::string& transactionUid, somi:
 bool SomiStorageStudyDisk::getListOfImageSOPClassesAndTransferSyntaxes(
     std::unordered_map<std::string, std::unordered_map<std::string, int>>& list) const
 {
-    somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
+    const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)
     {
         _somiVLOG_WARN("Can't get list of sop classes (no images atm), study %s", getUID().c_str());

@@ -1901,7 +1901,7 @@ OFCondition SomiDcmDb::nextFindResponse(DcmDataset** findResponseIdentifiers, Dc
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, EVR_UL);
+            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
         }
 
 
@@ -2752,7 +2752,7 @@ OFCondition SomiDcmDb::nextWorklistResponse(DcmDataset** findResponseIdentifiers
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, EVR_UL);
+            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
         }
 
         /*** Put responses
@@ -3007,7 +3007,7 @@ OFCondition SomiDcmDb::nextUPSWorklistResponse(DcmDataset** findResponseIdentifi
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, EVR_UL);
+            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
         }
 
         /*** Put responses

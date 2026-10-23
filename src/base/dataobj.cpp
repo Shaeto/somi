@@ -1441,7 +1441,6 @@ object::match_result object::getElement(
             out_result.emplace<uint64_t>(ul);
             return morFound;
         }
-        break;
         case EVR_SL:
         {
             Sint32 sl;
@@ -1452,7 +1451,6 @@ object::match_result object::getElement(
             out_result.emplace<int64_t>(sl);
             return morFound;
         }
-        break;
         case EVR_US:
         case EVR_xs:
         case EVR_lt:
@@ -1465,7 +1463,6 @@ object::match_result object::getElement(
             out_result.emplace<uint64_t>(us);
             return morFound;
         }
-        break;
         case EVR_SS:
         {
             Sint16 ss;
@@ -1476,8 +1473,6 @@ object::match_result object::getElement(
             out_result.emplace<int64_t>(ss);
             return morFound;
         }
-        break;
-            //			case EVR_FO:
         case EVR_FL:
         {
             Float32 fl;
@@ -1488,7 +1483,6 @@ object::match_result object::getElement(
             out_result.emplace<double>(fl);
             return morFound;
         }
-        break;
         case EVR_FD:
         {
             Float64 fld;
@@ -1499,7 +1493,6 @@ object::match_result object::getElement(
             out_result.emplace<double>(fld);
             return morFound;
         }
-        break;
         case EVR_SV:
         {
             int64_t sv;
@@ -1510,7 +1503,6 @@ object::match_result object::getElement(
             out_result.emplace<int64_t>(sv);
             return morFound;
         }
-        break;
         case EVR_UV:
         {
             uint64_t uv;
@@ -1521,7 +1513,6 @@ object::match_result object::getElement(
             out_result.emplace<uint64_t>(uv);
             return morFound;
         }
-        break;
         default:
         {
             std::string strRes;

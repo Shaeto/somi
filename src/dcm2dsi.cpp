@@ -30,6 +30,7 @@
 #include <ctype.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcfilefo.h>
+#include <dcmtk/dcmdata/dcmetinf.h>
 #include <dcmtk/dcmdata/dcobject.h>
 #include <dcmtk/dcmdata/dctypes.h>
 #include <dcmtk/dcmdata/dcvr.h>
@@ -183,15 +184,14 @@ int main(int argc, char* argv[])
 
         std::string dsiname = somi::fsutil::extractFileName(current, false) + ".dsi";
 
-        if (opt_printDSInfo)
-        {
-            printf("CONVERT: %s->%s\n", current, dsiname.c_str());
-        }
-
+        bool update = false;
         somi::dsi::node dsi;
 
-        if (!dsi.read(dsiname).good())
-            dsi.create();
+        if (dsi.read(dsiname).good())
+        {
+            update = true;
+        }
+
 
         DcmFileFormat dfile;
 
@@ -203,19 +203,32 @@ int main(int argc, char* argv[])
             continue;
         }
 
-        DcmDataset* dset = dfile.getDataset();
-
-        if (dset != nullptr && dsi.updateFromDataset(dset).good())
+        if (update)
         {
-#if 0
-// test !
-            somi::dsi::node *s1 = dsi.addSubItem("sq1");
-            somi::dsi::node *s2 = s1->addSubItem("sq2");
-            s2->add("int", 123);
-            s2->add("double", 123.321);
-            s2->add("char", "test string");
-            s2->add64("int64", (int64_t) 1234567890123LL);
-#endif
+            if (opt_printDSInfo)
+                printf("\nupdate %s from %s\n", dsiname.c_str(), current);
+
+            DcmDataset* dset = dfile.getDataset();
+            DcmMetaInfo* dmeta = dfile.getMetaInfo();
+
+            cond = dsi.updateFromDataset(dset);
+            if (dmeta)
+                dsi.updateFromDataset(dmeta);
+        }
+        else
+        {
+            if (opt_printDSInfo)
+                printf("\ncreate %s from %s\n", dsiname.c_str(), current);
+
+            DcmDataset* dset = dfile.getDataset();
+            DcmMetaInfo* dmeta = dfile.getMetaInfo();
+            cond = dsi.createFromDataset(dset);
+            if (dmeta)
+                dsi.addFromDataset(dmeta);
+        }
+
+        if (cond.good())
+        {
             dsi.write(dsiname, true, true);
         }
         else

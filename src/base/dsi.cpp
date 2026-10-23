@@ -83,7 +83,7 @@ namespace dsi
 {
 
 #ifndef _DSI_NO_DCMTK_
-static inline DsiEVR DcmEVRToDsi(DcmEVR evr)
+DsiEVR DcmEVRToDsi(DcmEVR evr)
 {
     switch (evr)
     {
@@ -321,6 +321,8 @@ node::node(node&& that) noexcept : node(that.m_type)
     that.m_values_buf_size = 0;
     m_values_size = that.m_values_size;
     that.m_values_size = 0;
+
+    m_is_attached = that.m_is_attached;
 }
 
 const node& node::attach(const node& that)
@@ -2854,10 +2856,10 @@ bool node::move(std::string_view src_name, std::string_view dst_name)
     return true;
 }
 
-bool node::add(unsigned int name, std::string_view value, unsigned int multiplicy, int dsi_vr)
+bool node::add(unsigned int name, std::string_view value, unsigned int multiplicy, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::STRING, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::STRING, dsi_vr },
         value.data(),
         static_cast<unsigned int>(value.length()),
         multiplicy);
@@ -2868,10 +2870,10 @@ bool node::add(std::string_view name, std::string_view value)
     return addStr(name, somi::dsi::data_type_t::STRING, value.data(), static_cast<unsigned int>(value.length()));
 }
 
-bool node::add(unsigned int name, int value, int dsi_vr)
+bool node::add(unsigned int name, int value, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::INTEGER, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::INTEGER, dsi_vr },
         reinterpret_cast<void*>(&value),
         sizeof(value),
         1);
@@ -2882,19 +2884,19 @@ bool node::add(std::string_view name, int value)
     return addStr(name, somi::dsi::data_type_t::INTEGER, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add(unsigned int name, double value, int dsi_vr)
+bool node::add(unsigned int name, double value, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::DOUBLE, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::DOUBLE, dsi_vr },
         reinterpret_cast<void*>(&value),
         sizeof(value),
         1);
 }
 
-bool node::addb(unsigned int name, const void* value, unsigned int len, int dsi_vr)
+bool node::addb(unsigned int name, const void* value, unsigned int len, DsiEVR dsi_vr)
 {
     return addTag(
-        name, { somi::dsi::data_type_t::BINARY, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) }, const_cast<void*>(value), len, 1);
+        name, { somi::dsi::data_type_t::BINARY, dsi_vr }, const_cast<void*>(value), len, 1);
 }
 
 bool node::add(std::string_view name, double value)
@@ -2902,28 +2904,28 @@ bool node::add(std::string_view name, double value)
     return addStr(name, somi::dsi::data_type_t::DOUBLE, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add(unsigned int name, const int* values, unsigned int multiplicy, int dsi_vr)
+bool node::add(unsigned int name, const int* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::INTEGER, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::INTEGER, dsi_vr },
         values,
         sizeof(int) * multiplicy,
         multiplicy);
 }
 
-bool node::add(unsigned int name, const double* values, unsigned int multiplicy, int dsi_vr)
+bool node::add(unsigned int name, const double* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::DOUBLE, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::DOUBLE, dsi_vr },
         values,
         sizeof(double) * multiplicy,
         multiplicy);
 }
 
-bool node::add(unsigned int name, const int64_t* values, unsigned int multiplicy, int dsi_vr)
+bool node::add(unsigned int name, const int64_t* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::INT64, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::INT64, dsi_vr },
         values,
         sizeof(double) * multiplicy,
         multiplicy);
@@ -2934,10 +2936,10 @@ bool node::add64(std::string_view name, int64_t value)
     return addStr(name, somi::dsi::data_type_t::INT64, reinterpret_cast<void*>(&value), sizeof(value));
 }
 
-bool node::add64(unsigned int name, int64_t value, int dsi_vr)
+bool node::add64(unsigned int name, int64_t value, DsiEVR dsi_vr)
 {
     return addTag(name,
-        { somi::dsi::data_type_t::INT64, DcmEVRToDsi(static_cast<DcmEVR>(dsi_vr)) },
+        { somi::dsi::data_type_t::INT64, dsi_vr },
         reinterpret_cast<void*>(&value),
         sizeof(value),
         1);

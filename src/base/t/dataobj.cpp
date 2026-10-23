@@ -566,7 +566,7 @@ NSTEST(ObjectAttach)
     src.setElement(DCM_PatientName, "Bender");
 
     somi::data::object dst;
-    somi::data::object* ret = dst.attach(src);
+    const somi::data::object* ret = dst.attach(src);
 
     NSCHECK(ret == &dst);
     NSCHECK(dst.getDset() == src.getDset());
