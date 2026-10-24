@@ -2858,11 +2858,8 @@ bool node::move(std::string_view src_name, std::string_view dst_name)
 
 bool node::add(unsigned int name, std::string_view value, unsigned int multiplicy, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::STRING, dsi_vr },
-        value.data(),
-        static_cast<unsigned int>(value.length()),
-        multiplicy);
+    return addTag(
+        name, { somi::dsi::data_type_t::STRING, dsi_vr }, value.data(), static_cast<unsigned int>(value.length()), multiplicy);
 }
 
 bool node::add(std::string_view name, std::string_view value)
@@ -2872,11 +2869,7 @@ bool node::add(std::string_view name, std::string_view value)
 
 bool node::add(unsigned int name, int value, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::INTEGER, dsi_vr },
-        reinterpret_cast<void*>(&value),
-        sizeof(value),
-        1);
+    return addTag(name, { somi::dsi::data_type_t::INTEGER, dsi_vr }, reinterpret_cast<void*>(&value), sizeof(value), 1);
 }
 
 bool node::add(std::string_view name, int value)
@@ -2886,17 +2879,12 @@ bool node::add(std::string_view name, int value)
 
 bool node::add(unsigned int name, double value, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::DOUBLE, dsi_vr },
-        reinterpret_cast<void*>(&value),
-        sizeof(value),
-        1);
+    return addTag(name, { somi::dsi::data_type_t::DOUBLE, dsi_vr }, reinterpret_cast<void*>(&value), sizeof(value), 1);
 }
 
 bool node::addb(unsigned int name, const void* value, unsigned int len, DsiEVR dsi_vr)
 {
-    return addTag(
-        name, { somi::dsi::data_type_t::BINARY, dsi_vr }, const_cast<void*>(value), len, 1);
+    return addTag(name, { somi::dsi::data_type_t::BINARY, dsi_vr }, const_cast<void*>(value), len, 1);
 }
 
 bool node::add(std::string_view name, double value)
@@ -2906,29 +2894,17 @@ bool node::add(std::string_view name, double value)
 
 bool node::add(unsigned int name, const int* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::INTEGER, dsi_vr },
-        values,
-        sizeof(int) * multiplicy,
-        multiplicy);
+    return addTag(name, { somi::dsi::data_type_t::INTEGER, dsi_vr }, values, sizeof(int) * multiplicy, multiplicy);
 }
 
 bool node::add(unsigned int name, const double* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::DOUBLE, dsi_vr },
-        values,
-        sizeof(double) * multiplicy,
-        multiplicy);
+    return addTag(name, { somi::dsi::data_type_t::DOUBLE, dsi_vr }, values, sizeof(double) * multiplicy, multiplicy);
 }
 
 bool node::add(unsigned int name, const int64_t* values, unsigned int multiplicy, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::INT64, dsi_vr },
-        values,
-        sizeof(double) * multiplicy,
-        multiplicy);
+    return addTag(name, { somi::dsi::data_type_t::INT64, dsi_vr }, values, sizeof(double) * multiplicy, multiplicy);
 }
 
 bool node::add64(std::string_view name, int64_t value)
@@ -2938,11 +2914,7 @@ bool node::add64(std::string_view name, int64_t value)
 
 bool node::add64(unsigned int name, int64_t value, DsiEVR dsi_vr)
 {
-    return addTag(name,
-        { somi::dsi::data_type_t::INT64, dsi_vr },
-        reinterpret_cast<void*>(&value),
-        sizeof(value),
-        1);
+    return addTag(name, { somi::dsi::data_type_t::INT64, dsi_vr }, reinterpret_cast<void*>(&value), sizeof(value), 1);
 }
 
 node* node::setArray(unsigned int name, bool createItem, unsigned int tag_buf_size, unsigned int val_buf_size)
@@ -3584,8 +3556,8 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                 if (!srcItem)
                 {
                     // follow ref container
-                    node* subItem
-                        = somi::dsi::isMap(refItem) ? setMap(refItem->name, true, 256, 16, 16) : setArray(i, true, 256, 16);
+                    node* subItem = somi::dsi::isMap(refItem) ? setMap(isMap() ? refItem->name : i, true, 256, 16, 16)
+                                                              : setArray(isMap() ? refItem->name : i, true, 256, 16);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add container %d", refItem->name);
@@ -3604,13 +3576,15 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                         return;
                     }
                     // sequence
-                    node* subItem = somi::dsi::isMap(refItem)
-                        ? setMap(srcItem->name,
-                              true,
-                              srcItem->container->m_tags_size,
-                              srcItem->container->m_strs_size,
-                              srcItem->container->m_values_size)
-                        : setArray(i, true, srcItem->container->m_tags_size, srcItem->container->m_values_size);
+                    node* subItem = somi::dsi::isMap(refItem) ? setMap(isMap() ? srcItem->name : i,
+                                                                    true,
+                                                                    srcItem->container->m_tags_size,
+                                                                    srcItem->container->m_strs_size,
+                                                                    srcItem->container->m_values_size)
+                                                              : setArray(isMap() ? srcItem->name : i,
+                                                                    true,
+                                                                    srcItem->container->m_tags_size,
+                                                                    srcItem->container->m_values_size);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add container %d", srcItem->name);
@@ -3733,11 +3707,15 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             if (hasContainer(srcItem))
             {
                 // sequence
-                node* subItem = setMap(srcItem->name,
-                    true,
-                    srcItem->container->m_tags_size,
-                    srcItem->container->m_strs_size,
-                    srcItem->container->m_values_size);
+                node* subItem = somi::dsi::isMap(srcItem) ? setMap(isMap() ? srcItem->name : i,
+                                                                true,
+                                                                srcItem->container->m_tags_size,
+                                                                srcItem->container->m_strs_size,
+                                                                srcItem->container->m_values_size)
+                                                          : setArray(isMap() ? srcItem->name : i,
+                                                                true,
+                                                                srcItem->container->m_tags_size,
+                                                                srcItem->container->m_values_size);
                 if (!subItem)
                 {
                     // somiVLOG_ERR("Can't add container %d", srcItem->name);
@@ -3749,18 +3727,18 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             {
                 if (srcItem->config.bits.data_type == somi::dsi::data_type_t::STRING)
                 {
-                    add(srcItem->name, src.get_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
+                    add(isMap() ? srcItem->name : i, src.get_string(srcItem), srcItem->multiplicy, srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
                 {
-                    add(srcItem->name,
+                    add(isMap() ? srcItem->name : i,
                         reinterpret_cast<int*>(src.get_binary(srcItem).data()),
                         srcItem->multiplicy,
                         srcItem->config.bits.vr);
                 }
                 else if (srcItem->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
                 {
-                    add(srcItem->name,
+                    add(isMap() ? srcItem->name : i,
                         reinterpret_cast<double*>(src.get_binary(srcItem).data()),
                         srcItem->multiplicy,
                         srcItem->config.bits.vr);

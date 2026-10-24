@@ -575,6 +575,10 @@ OUTPUT:
 int
 deDsiDatasetW::set(...)
 CODE:
+    if (!THIS->is_ok()) {
+      XSRETURN_NO;
+    }
+
     switch ( items ) {
       case 3:
       // by name
@@ -625,6 +629,47 @@ CODE:
       break;
       default:
         croak_xs_usage(cv,  "(tagpath, value) or (group, element, value)");
+    }
+OUTPUT:
+    RETVAL
+
+int
+deDsiDatasetW::setStr(...)
+CODE:
+    if (!THIS->is_ok()) {
+      XSRETURN_NO;
+    }
+
+    switch ( items ) {
+      case 3:
+      // by name
+      {
+	const char * name = (const char *)SvPV_nolen(ST(1));
+	if (!name)
+	    XSRETURN_NO;
+
+        if (SvIOK(ST(2))) {
+            // (IV или UV)
+            int value = SvIV(ST(2));
+            RETVAL = THIS->obj()->add(name, value);
+        }
+        else if (SvNOK(ST(2))) {
+            // (double)
+            double value = SvNV(ST(2));
+            RETVAL = THIS->obj()->add(name, value);
+        }
+        else {
+            // string
+	    STRLEN value_len;
+	    const char * value_str = (const char *)SvPV(ST(2), value_len);
+	    if (!value_str)
+	        XSRETURN_NO;
+            RETVAL = THIS->obj()->add(name, std::string_view{value_str, value_len});
+        }
+      }
+      break;
+      default:
+        croak_xs_usage(cv,  "(name, value)");
     }
 OUTPUT:
     RETVAL
@@ -694,6 +739,26 @@ CODE:
     } else {
       RETVAL = new deDsiStrElementW(THIS->obj(), el, SvRV( ST(0) ));
     }
+OUTPUT:
+    RETVAL
+
+deDsiDatasetW *
+deDsiDatasetW::setStrMap(name)
+    OFString name;
+PREINIT:
+    const char *CLASS = "SOMI::Dsi::Dataset";
+    somi::dsi::node *el = nullptr;
+CODE:
+    if (!THIS->is_ok()) {
+      XSRETURN_UNDEF;
+    }
+
+    el = THIS->obj()->setMap(name);
+    if (!el) {
+        XSRETURN_UNDEF;
+    }
+
+    RETVAL = new deDsiDatasetW(el, SvRV( ST(0) ), 0, name);
 OUTPUT:
     RETVAL
 

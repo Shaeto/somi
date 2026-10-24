@@ -49,7 +49,7 @@ node::node(const somi::dsi::node& that) noexcept : somi::dsi::node(that)
 {
 }
 
-node::node(somi::dsi::node&& that) noexcept : somi::dsi::node(that)
+node::node(somi::dsi::node&& that) noexcept : somi::dsi::node(std::move(that))
 {
 }
 
