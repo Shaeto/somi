@@ -708,8 +708,10 @@ static int Dicom_put(lua_State* L)
         if (dcm_path.parse(path, false).good())
         {
             std::string strRes(value, value_len);
+            if (evr != EVR_UNKNOWN && !path.empty())
+                dcm_path.nodes().back().setEVR(evr);
 
-            mo->object()->setElement(dcm_path, strRes, evr, &checkPrivateReservations);
+            mo->object()->setElement(dcm_path, strRes, &checkPrivateReservations);
         }
     }
 

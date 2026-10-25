@@ -175,7 +175,6 @@ public:
 
     OFCondition setElement(const somi::dicom::Path& path,
         const std::string& strRes,
-        DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
     OFCondition setElement(std::string_view path,
         const std::string& value,
@@ -183,14 +182,12 @@ public:
         const bool* checkPrivateReservations = nullptr);
     OFCondition setElement(const somi::dicom::PathNode& tag,
         const std::string& value,
-        DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
     OFCondition setElement(
-        const DcmTag& tag, const std::string& value, DcmEVR evr = EVR_UNKNOWN, const bool* checkPrivateReservations = nullptr);
+        const DcmTag& tag, const std::string& value, const bool* checkPrivateReservations = nullptr);
 
     OFCondition insertElement(const somi::dicom::Path& path,
         const std::string& strRes,
-        DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
     OFCondition insertElement(std::string_view path,
         const std::string& value,
@@ -198,7 +195,6 @@ public:
         const bool* checkPrivateReservations = nullptr);
     OFCondition insertElement(const somi::dicom::PathNode& tag,
         const std::string& value,
-        DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
 
     // cppcheck-suppress functionConst
@@ -207,10 +203,10 @@ public:
     OFCondition removeElement(std::string_view path, DcmObject** removedElement = nullptr);
     OFCondition removeElement(const somi::dicom::PathNode& node, DcmObject** removedElement = nullptr);
 
-    OFCondition setPixelData(const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+    OFCondition setPixelData(const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn);
     OFCondition setPixelData(std::string_view path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
     OFCondition setPixelData(
-        const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+        const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn);
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     // copy network parameters from another object

@@ -1601,24 +1601,24 @@ object::match_result object::getDsiNamedElement(const std::string& path, get_res
 #endif
 
 OFCondition object::setElement(
-    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, const bool* checkPrivateReservations)
+    const somi::dicom::Path& path, const std::string& strRes, const bool* checkPrivateReservations)
 {
     if (path.nodes().empty())
         return EC_IllegalParameter;
 
     if (path.nodes().size() == 1)
-        return setElement(path.nodes().front(), strRes, evr, checkPrivateReservations);
+        return setElement(path.nodes().front(), strRes, checkPrivateReservations);
 
     OFCondition r = EC_IllegalCall;
     somi::dicom::Path path_(path);
 
     iterate_rw(path_,
         0,
-        [&r, &strRes, evr, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        [&r, &strRes, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
         {
             if (!dpath.nodes().empty())
             {
-                r = dataset.setElement(dpath.nodes().back(), strRes, evr, checkPrivateReservations);
+                r = dataset.setElement(dpath.nodes().back(), strRes, checkPrivateReservations);
             }
             return false;
         });
@@ -1634,16 +1634,23 @@ OFCondition object::setElement(
     if (cond.bad())
         return cond;
 
-    return setElement(int_path, value, evr, checkPrivateReservations);
+    if (path.empty())
+        return EC_IllegalParameter;
+
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        int_path.nodes().back().setEVR(evr);
+
+    return setElement(int_path, value, checkPrivateReservations);
 }
 
-OFCondition object::setElement(const DcmTag& tag, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+OFCondition object::setElement(const DcmTag& tag, const std::string& value, const bool* checkPrivateReservations)
 {
-    return setElement(somi::dicom::PathNode(tag), value, evr, checkPrivateReservations);
+    return setElement(somi::dicom::PathNode(tag), value, checkPrivateReservations);
 }
 
 OFCondition object::setElement(
-    const somi::dicom::PathNode& node, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+    const somi::dicom::PathNode& node, const std::string& value, const bool* checkPrivateReservations)
 {
     if (!node.isSingleTag())
         return EC_IllegalParameter;
@@ -1653,10 +1660,6 @@ OFCondition object::setElement(
     OFCondition cond = node.makeTag(tag);
     if (cond.bad())
         return cond;
-
-    // если был передан VR устанавливаем его вместо библиотечного
-    if (evr != EVR_UNKNOWN)
-        tag.setVR(evr);
 
     bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
 
@@ -1945,24 +1948,24 @@ OFCondition object::setElement(
 }
 
 OFCondition object::insertElement(
-    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, const bool* checkPrivateReservations)
+    const somi::dicom::Path& path, const std::string& strRes, const bool* checkPrivateReservations)
 {
     if (path.nodes().empty())
         return EC_IllegalParameter;
 
     if (path.nodes().size() == 1)
-        return insertElement(path.nodes().front(), strRes, evr, checkPrivateReservations);
+        return insertElement(path.nodes().front(), strRes, checkPrivateReservations);
 
     OFCondition r = EC_IllegalCall;
     somi::dicom::Path path_(path);
 
     iterate_rw(path_,
         0,
-        [&r, &strRes, evr, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        [&r, &strRes, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
         {
             if (!dpath.nodes().empty())
             {
-                r = dataset.insertElement(dpath.nodes().back(), strRes, evr, checkPrivateReservations);
+                r = dataset.insertElement(dpath.nodes().back(), strRes, checkPrivateReservations);
             }
             return false;
         });
@@ -1978,11 +1981,15 @@ OFCondition object::insertElement(
     if (cond.bad())
         return cond;
 
-    return insertElement(int_path, value, evr, checkPrivateReservations);
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        int_path.nodes().back().setEVR(evr);
+
+    return insertElement(int_path, value, checkPrivateReservations);
 }
 
 OFCondition object::insertElement(
-    const somi::dicom::PathNode& node, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+    const somi::dicom::PathNode& node, const std::string& value, const bool* checkPrivateReservations)
 {
     if (!node.isSingleTag())
         return EC_IllegalParameter;
@@ -1992,10 +1999,6 @@ OFCondition object::insertElement(
     OFCondition cond = node.makeTag(tag);
     if (cond.bad())
         return cond;
-
-    // если был передан VR устанавливаем его вместо библиотечного
-    if (evr != EVR_UNKNOWN)
-        tag.setVR(evr);
 
     bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
 
@@ -2305,24 +2308,24 @@ OFCondition object::insertElement(
 }
 
 OFCondition object::setPixelData(
-    const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
+    const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn)
 {
     if (path.nodes().empty())
         return EC_IllegalParameter;
 
     if (path.nodes().size() == 1)
-        return setPixelData(path.nodes().front(), pixData, length, trsyn, evr);
+        return setPixelData(path.nodes().front(), pixData, length, trsyn);
 
     OFCondition r = EC_IllegalCall;
     somi::dicom::Path path_(path);
 
     iterate_rw(path_,
         0,
-        [&r, pixData, length, trsyn, evr](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        [&r, pixData, length, trsyn](const somi::dicom::Path& dpath, somi::data::object& dataset)
         {
             if (!dpath.nodes().empty())
             {
-                r = dataset.setPixelData(dpath.nodes().back(), pixData, length, trsyn, evr);
+                r = dataset.setPixelData(dpath.nodes().back(), pixData, length, trsyn);
             }
             return false;
         });
@@ -2330,7 +2333,7 @@ OFCondition object::setPixelData(
 }
 
 OFCondition object::setPixelData(
-    const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
+    const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn)
 {
     if (!node.isSingleTag())
         return EC_IllegalParameter;
@@ -2405,8 +2408,8 @@ OFCondition object::setPixelData(
             //                    pixelData->setNonEncapsulationFlag(true);
 
             element = pixelData;
-            if (evr == EVR_OB || evr == EVR_OW)
-                element->setVR(evr);
+            if (node.getEVR() == EVR_OB || node.getEVR() == EVR_OW)
+                element->setVR(node.getEVR());
 
             if (element->getVR() == EVR_OB)
             {
@@ -2444,7 +2447,11 @@ OFCondition object::setPixelData(std::string_view path, void* pixData, Uint32 le
     if (cond.bad())
         return cond;
 
-    return setPixelData(pathInt, pixData, length, trsyn, evr);
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        pathInt.nodes().back().setEVR(evr);
+
+    return setPixelData(pathInt, pixData, length, trsyn);
 }
 
 OFCondition object::removeElement(unsigned long num, DcmObject** removedElement)

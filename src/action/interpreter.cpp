@@ -811,9 +811,9 @@ public:
             if (!m_path.parse(str, false).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
-            if (m_evr == EVR_UNKNOWN)
+            if (m_evr != EVR_UNKNOWN && !m_path.empty())
             {
-                m_evr = m_path.nodes().back().getEVR();
+                m_path.nodes().back().setEVR(m_evr);
             }
             m_path_cached = true;
         }
@@ -850,12 +850,20 @@ public:
         return true;
     }
 
-    OFCondition get_path(const Context& ctx, somi::dicom::Path& path, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path) const
     {
         if (m_path_cached)
         {
             path = m_path;
-            evr = m_evr;
+
+            if (m_path.is_relative())
+            {
+                const auto& curr_path = ctx.currentDicomPath();
+                if (curr_path.nodes().size() >= 2)
+                {
+                    path.nodes().insert(path.nodes().begin(), curr_path.nodes().begin(), std::prev(curr_path.nodes().end()));
+                }
+            }
             return EC_Normal;
         }
 
@@ -868,7 +876,10 @@ public:
         if (!path.parse(path_str, false).good())
             return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path_str).c_str());
 
-        evr = path.nodes().back().getEVR();
+        if (m_evr != EVR_UNKNOWN && !path.empty())
+        {
+            path.nodes().back().setEVR(m_evr);
+        }
 
         return EC_Normal;
     }
@@ -892,9 +903,7 @@ public:
         }
 
         somi::dicom::Path path;
-        DcmEVR evr;
-
-        OFCondition cond = get_path(ctx, path, evr);
+        OFCondition cond = get_path(ctx, path);
         if (cond.bad())
             return cond;
 
@@ -923,9 +932,7 @@ public:
         }
 
         somi::dicom::Path path;
-        DcmEVR evr;
-
-        OFCondition cond = get_path(ctx, path, evr);
+        OFCondition cond = get_path(ctx, path);
         if (cond.bad())
             return cond;
 
@@ -981,10 +988,8 @@ public:
                     + "' in the context");
         }
 
-        DcmEVR evr = m_evr;
         somi::dicom::Path path;
-
-        OFCondition cond = get_path(ctx, path, evr);
+        OFCondition cond = get_path(ctx, path);
         if (cond.bad())
             return cond;
 
@@ -1772,9 +1777,9 @@ public:
             if (!m_path.parse(str, m_allow_ranges).good())
                 throw std::invalid_argument(std::string("Invalid DICOM path: ") + str);
 
-            if (m_evr == EVR_UNKNOWN)
+            if (m_evr != EVR_UNKNOWN && !m_path.empty())
             {
-                m_evr = m_path.nodes().back().getEVR();
+                m_path.nodes().back().setEVR(m_evr);
             }
             m_path_cached = true;
         }
@@ -1795,12 +1800,11 @@ public:
 
     ActionDicom(ActionDicom&& that) = default;
 
-    OFCondition get_path(const Context& ctx, somi::dicom::Path& path, DcmEVR& evr) const
+    OFCondition get_path(const Context& ctx, somi::dicom::Path& path) const
     {
         if (m_path_cached)
         {
             path = m_path;
-            evr = m_evr;
             return EC_Normal;
         }
 
@@ -1814,17 +1818,20 @@ public:
             return makeOFCondition(
                 OFM_somitran, EAction_IllegalParameter, OF_error, (std::string("Invalid DICOM path: ") + path_str).c_str());
 
-        evr = path.nodes().back().getEVR();
+        if (m_evr != EVR_UNKNOWN && !path.empty())
+        {
+            path.nodes().back().setEVR(m_evr);
+        }
 
         return EC_Normal;
     }
 
-    OFCondition iterate(
-        Context& ctx, somi::data::object& obj, const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func)
+    OFCondition iterate(Context& ctx,
+        somi::data::object& obj,
+        const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func) const
     {
         somi::dicom::Path path;
-        DcmEVR evr;
-        OFCondition cond = get_path(ctx, path, evr);
+        OFCondition cond = get_path(ctx, path);
 
         return obj.iterate_rw(path, 0, func);
     }
@@ -1875,25 +1882,45 @@ public:
                     + "' in the context");
         }
 
-        DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path;
+        OFCondition cond, cond2 = EC_Normal;
+        cond = iterate(ctx,
+            *mo,
+            [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
+            {
+                if (path.empty())
+                    // такого не может быть
+                    return false;
 
-        OFCondition cond = get_path(ctx, path, evr);
+                if (data.checkExists(path.nodes().back()))
+                    // узел уже существует
+                    return false;
+
+                // прописываем путь до текущего изменяемого элемента
+                auto curr_path = ctx.currentDicomPath(path);
+                std::string str;
+                OFCondition cond_ = m_expression->asString(str, ctx);
+                // возвращаем текущий путь обратно
+                ctx.currentDicomPath(std::move(curr_path));
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                cond_ = data.setElement(path.nodes().back(), str);
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                return false;
+            });
+
         if (cond.bad())
             return cond;
 
-        if (mo->checkExists(path))
-            return EC_Normal;
+        if (cond2.bad())
+            return cond2;
 
-        std::string str;
-
-        cond = m_expression->asString(str, ctx);
-        if (cond.bad())
-            return condition(cond);
-
-        cond = mo->setElement(path, str, evr);
-        if (cond.bad())
-            return condition(cond);
         return EC_Normal;
     }
 
@@ -1935,22 +1962,40 @@ public:
                     + "' in the context");
         }
 
-        std::string str;
+        OFCondition cond, cond2 = EC_Normal;
+        cond = iterate(ctx,
+            *mo,
+            [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
+            {
+                if (path.empty())
+                    // такого не может быть
+                    return false;
+                // прописываем путь до текущего изменяемого элемента
+                auto curr_path = ctx.currentDicomPath(path);
+                std::string str;
+                OFCondition cond_ = m_expression->asString(str, ctx);
+                // возвращаем текущий путь обратно
+                ctx.currentDicomPath(std::move(curr_path));
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                cond_ = data.setElement(path.nodes().back(), str);
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                return false;
+            });
 
-        OFCondition cond = m_expression->asString(str, ctx);
         if (cond.bad())
             return cond;
 
-        DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path;
+        if (cond2.bad())
+            return cond2;
 
-        cond = get_path(ctx, path, evr);
-        if (cond.bad())
-            return condition(cond);
-
-        cond = mo->setElement(path, str, evr);
-        if (cond.bad())
-            return condition(cond);
         return EC_Normal;
     }
 
@@ -1992,22 +2037,40 @@ public:
                     + "' in the context");
         }
 
-        std::string str;
+        OFCondition cond, cond2 = EC_Normal;
+        cond = iterate(ctx,
+            *mo,
+            [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
+            {
+                if (path.empty())
+                    // такого не может быть
+                    return false;
+                // прописываем путь до текущего изменяемого элемента
+                auto curr_path = ctx.currentDicomPath(path);
+                std::string str;
+                OFCondition cond_ = m_expression->asString(str, ctx);
+                // возвращаем текущий путь обратно
+                ctx.currentDicomPath(std::move(curr_path));
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                cond_ = data.insertElement(path.nodes().back(), str);
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                return false;
+            });
 
-        OFCondition cond = m_expression->asString(str, ctx);
         if (cond.bad())
             return cond;
 
-        DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path;
+        if (cond2.bad())
+            return cond2;
 
-        cond = get_path(ctx, path, evr);
-        if (cond.bad())
-            return condition(cond);
-
-        cond = mo->insertElement(path, str, evr);
-        if (cond.bad())
-            return condition(cond);
         return EC_Normal;
     }
 
@@ -2049,24 +2112,44 @@ public:
                     + "' in the context");
         }
 
-        DcmEVR evr = EVR_UNKNOWN;
-        somi::dicom::Path path;
+        OFCondition cond, cond2 = EC_Normal;
+        cond = iterate(ctx,
+            *mo,
+            [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
+            {
+                if (path.empty())
+                    // такого не может быть
+                    return false;
 
-        OFCondition cond = get_path(ctx, path, evr);
+                if (!data.checkExists(path))
+                    return false;
+
+                // прописываем путь до текущего изменяемого элемента
+                auto curr_path = ctx.currentDicomPath(path);
+                std::string str;
+                OFCondition cond_ = m_expression->asString(str, ctx);
+                // возвращаем текущий путь обратно
+                ctx.currentDicomPath(std::move(curr_path));
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                cond_ = data.setElement(path.nodes().back(), str);
+                if (cond_.bad())
+                {
+                    cond2 = condition(cond_);
+                    return false;
+                }
+                return false;
+            });
+
         if (cond.bad())
             return cond;
 
-        if (!mo->checkExists(path))
-            return EC_Normal;
+        if (cond2.bad())
+            return cond2;
 
-        std::string str;
-        cond = m_expression->asString(str, ctx);
-        if (cond.bad())
-            return condition(cond);
-
-        cond = mo->setElement(path, str, evr);
-        if (cond.bad())
-            return condition(cond);
         return EC_Normal;
     }
 
@@ -2101,10 +2184,8 @@ public:
                     + "' in the context");
         }
 
-        DcmEVR evr = EVR_UNKNOWN;
         somi::dicom::Path path;
-
-        OFCondition cond = get_path(ctx, path, evr);
+        OFCondition cond = get_path(ctx, path);
         if (cond.bad())
             return condition(cond);
 

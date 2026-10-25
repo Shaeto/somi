@@ -121,6 +121,10 @@ public:
      */
     inline DcmEVR getEVR() const;
 
+    /** sets tag EVR
+     */
+    inline void setEVR(DcmEVR evr);
+
     /** returns true if the tag key is private, i.e. whether it has an odd group
      *  number. Also hasValidGroup() is called.
      *  @return returns OFTrue if group is private and valid.
@@ -265,6 +269,11 @@ inline PathNode& PathNode::setItemNo(unsigned long value)
 inline DcmEVR PathNode::getEVR() const
 {
     return m_evr;
+}
+
+inline void PathNode::setEVR(DcmEVR evr)
+{
+    m_evr = evr;
 }
 
 inline OFBool PathNode::isPrivate() const
