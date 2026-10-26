@@ -29,6 +29,8 @@
  *    запрещенные диапазоны, некорректные пути
  */
 
+// cppcheck-suppress-file [unusedScopedObject]
+
 #include <somi/tests/test.h>
 #include <somi/dicom/path.h>
 #include <somi/dicom/error.h>

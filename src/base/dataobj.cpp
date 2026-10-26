@@ -531,7 +531,7 @@ OFCondition object::iterate_rw(
         if (!sub_item)
             return EC_Normal;
         // если не последовательность, выходим
-        if (sub_item->ident() != EVR_SQ)
+        if (sub_item->ident() != EVR_item)
             return EC_Normal;
         cur_node.setItemNo(i - 1);
         // создаём экземпляр посредника к данным связанного с элементом
@@ -689,7 +689,7 @@ OFCondition object::iterate_ro(somi::dicom::Path& path,
         if (!sub_item)
             return EC_Normal;
         // если не последовательность, выходим
-        if (sub_item->ident() != EVR_SQ)
+        if (sub_item->ident() != EVR_item)
             return EC_Normal;
         cur_node.setItemNo(i);
 
@@ -759,7 +759,7 @@ bool object::checkExists(const somi::dicom::PathNode& node) const
         if (isArray(tag))
         {
             // искомый элемент есть последовательность
-            somi::dsi::node* item = somi::dsi::itemToNode(tag);
+            const somi::dsi::node* item = somi::dsi::itemToNode(tag);
             if (node.getItemNo() < 0)
                 // да, SQ существует
                 return true;
@@ -873,7 +873,7 @@ unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
         {
             // для последовательности вычисляем её длину
             // либо длину одного из под-элементов адресованных через itemNo
-            somi::dsi::node* sub_item = somi::dsi::itemToNode(item);
+            const somi::dsi::node* sub_item = somi::dsi::itemToNode(item);
             if (!sub_item)
                 return 0;
             if (node.getItemNo() < 0)
@@ -1124,7 +1124,7 @@ std::unique_ptr<element> object::getElement(const somi::dicom::PathNode& node) c
             // возвращаем набор данных последовательности по индексу
             unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
             somi::dsi::tag_item* subitem = item_->get_tag(itemNo);
-            somi::dsi::node* subnode = somi::dsi::itemToNode(subitem);
+            const somi::dsi::node* subnode = somi::dsi::itemToNode(subitem);
             if (!subnode)
                 return nullptr;
             return std::make_unique<somi::data::element>(item_, subitem);
@@ -2515,7 +2515,7 @@ OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject**
             std::list<unsigned int> rlist;
             for (unsigned int i = 0; i < m_index->get_num_tags(); ++i)
             {
-                somi::dsi::tag_item* item = m_index->get_tag(i);
+                const somi::dsi::tag_item* item = m_index->get_tag(i);
                 if (!item)
                     continue;
                 uint16_t grp = static_cast<uint16_t>((item->name >> 16) & 0xffff);

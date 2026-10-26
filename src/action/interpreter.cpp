@@ -855,30 +855,31 @@ public:
         if (m_path_cached)
         {
             path = m_path;
+        }
+        else
+        {
+            std::string path_str;
 
-            if (m_path.is_relative())
+            OFCondition cond = m_path_expr->asString(path_str, ctx);
+            if (cond.bad())
+                return cond;
+
+            if (!path.parse(path_str, false).good())
+                return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path_str).c_str());
+
+            if (m_evr != EVR_UNKNOWN && !path.empty())
             {
-                const auto& curr_path = ctx.currentDicomPath();
-                if (curr_path.nodes().size() >= 2)
-                {
-                    path.nodes().insert(path.nodes().begin(), curr_path.nodes().begin(), std::prev(curr_path.nodes().end()));
-                }
+                path.nodes().back().setEVR(m_evr);
             }
-            return EC_Normal;
         }
 
-        std::string path_str;
-
-        OFCondition cond = m_path_expr->asString(path_str, ctx);
-        if (cond.bad())
-            return cond;
-
-        if (!path.parse(path_str, false).good())
-            return error(EAction_IllegalParameter, (std::string("Invalid DICOM path: ") + path_str).c_str());
-
-        if (m_evr != EVR_UNKNOWN && !path.empty())
+        if (path.is_relative())
         {
-            path.nodes().back().setEVR(m_evr);
+            const auto& curr_path = ctx.currentDicomPath();
+            if (curr_path.nodes().size() >= 2)
+            {
+                path.nodes().insert(path.nodes().begin(), curr_path.nodes().begin(), std::prev(curr_path.nodes().end()));
+            }
         }
 
         return EC_Normal;
@@ -908,7 +909,7 @@ public:
             return cond;
 
         somi::data::object::get_result_type res;
-        somi::data::object::match_result found = mo->getElement(m_path, res, true);
+        somi::data::object::match_result found = mo->getElement(path, res, true);
         auto* strRes = std::get_if<std::string>(&res);
         if (found == somi::data::object::morNotFound || !strRes)
         {
@@ -927,7 +928,7 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
                     + "' in the context");
         }
 
@@ -984,7 +985,7 @@ public:
         if (!mo)
         {
             return error(EAction_IllegalParameter,
-                "There is no HL7 document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
+                "There is no DICOM document named '" + (m_doc_name.length() ? m_doc_name : ctx.defHL7DocumentName())
                     + "' in the context");
         }
 
@@ -1826,7 +1827,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition iterate(Context& ctx,
+    OFCondition iterate(const Context& ctx,
         somi::data::object& obj,
         const std::function<bool(const somi::dicom::Path&, somi::data::object&)>& func) const
     {
@@ -1889,11 +1890,11 @@ public:
             {
                 if (path.empty())
                     // такого не может быть
-                    return false;
+                    return true;
 
                 if (data.checkExists(path.nodes().back()))
-                    // узел уже существует
-                    return false;
+                    // узел уже существует, продолжаем
+                    return true;
 
                 // прописываем путь до текущего изменяемого элемента
                 auto curr_path = ctx.currentDicomPath(path);
@@ -1903,16 +1904,19 @@ public:
                 ctx.currentDicomPath(std::move(curr_path));
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
                 cond_ = data.setElement(path.nodes().back(), str);
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
-                return false;
+                // продолжаем обход
+                return true;
             });
 
         if (cond.bad())
@@ -1968,7 +1972,7 @@ public:
             [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
             {
                 if (path.empty())
-                    // такого не может быть
+                    // такого не может быть, продолжаем
                     return false;
                 // прописываем путь до текущего изменяемого элемента
                 auto curr_path = ctx.currentDicomPath(path);
@@ -1978,16 +1982,19 @@ public:
                 ctx.currentDicomPath(std::move(curr_path));
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
                 cond_ = data.setElement(path.nodes().back(), str);
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
-                return false;
+                // продолжаем обход
+                return true;
             });
 
         if (cond.bad())
@@ -2043,8 +2050,8 @@ public:
             [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
             {
                 if (path.empty())
-                    // такого не может быть
-                    return false;
+                    // такого не может быть, продолжаем
+                    return true;
                 // прописываем путь до текущего изменяемого элемента
                 auto curr_path = ctx.currentDicomPath(path);
                 std::string str;
@@ -2053,16 +2060,19 @@ public:
                 ctx.currentDicomPath(std::move(curr_path));
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
                 cond_ = data.insertElement(path.nodes().back(), str);
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
-                return false;
+                // продолжаем обход
+                return true;
             });
 
         if (cond.bad())
@@ -2118,11 +2128,12 @@ public:
             [this, &ctx, &cond2](const somi::dicom::Path& path, somi::data::object& data) -> bool
             {
                 if (path.empty())
-                    // такого не может быть
-                    return false;
+                    // такого не может быть, продолжаем
+                    return true;
 
-                if (!data.checkExists(path))
-                    return false;
+                if (!data.checkExists(path.nodes().back()))
+                    // поля не существует, хорошо, продолжаем обход
+                    return true;
 
                 // прописываем путь до текущего изменяемого элемента
                 auto curr_path = ctx.currentDicomPath(path);
@@ -2132,16 +2143,19 @@ public:
                 ctx.currentDicomPath(std::move(curr_path));
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
                 cond_ = data.setElement(path.nodes().back(), str);
                 if (cond_.bad())
                 {
+                    // возвращаем код ошибки, прерываем сценарий
                     cond2 = condition(cond_);
                     return false;
                 }
-                return false;
+                // продолжаем обход
+                return true;
             });
 
         if (cond.bad())

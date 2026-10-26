@@ -34,7 +34,7 @@ public:
     wamp_welcome_details(const wamp_welcome_details& that);
     virtual ~wamp_welcome_details();
 
-    msgpack::object marshal(msgpack::zone& zone);
+    msgpack::object marshal(msgpack::zone& zone) const;
     void unmarshal(const msgpack::object& details);
 
     const std::unordered_set<wamp_role>& get_roles() const;

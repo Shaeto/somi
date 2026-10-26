@@ -180,7 +180,7 @@ public:
         const std::string& value,
         DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
-    OFCondition setElement(const somi::dicom::PathNode& tag,
+    OFCondition setElement(const somi::dicom::PathNode& node,
         const std::string& value,
         const bool* checkPrivateReservations = nullptr);
     OFCondition setElement(
@@ -193,7 +193,7 @@ public:
         const std::string& value,
         DcmEVR evr = EVR_UNKNOWN,
         const bool* checkPrivateReservations = nullptr);
-    OFCondition insertElement(const somi::dicom::PathNode& tag,
+    OFCondition insertElement(const somi::dicom::PathNode& node,
         const std::string& value,
         const bool* checkPrivateReservations = nullptr);
 

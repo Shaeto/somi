@@ -3818,6 +3818,8 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
 
 std::string node::toString(unsigned int level) const
 {
+    using namespace std::literals::string_view_literals;
+
     std::string r;
     std::string indentStr;
     char f[4096];
@@ -3863,7 +3865,7 @@ std::string node::toString(unsigned int level) const
                         r.append(p_str);
                     }
                 }
-                r.append("'\n", std::strlen("'\n"));
+                r.append("'\n"sv);
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
             {
@@ -3952,7 +3954,7 @@ std::string node::toString(unsigned int level) const
                         r.append(p_str);
                     }
                 }
-                r.append("'\n", std::strlen("'\n"));
+                r.append("'\n"sv);
             }
             else if (item->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
             {
@@ -4011,6 +4013,8 @@ std::string node::toJSON(bool writeTags, bool writeStrs, const std::string& base
 std::string node::toJSONint(
     std::string tpath, bool writeTags, bool writeStrs, const std::string& baseBulkURI, const node* ref) const
 {
+    using namespace std::literals::string_view_literals;
+
     std::string json;
     char f[1024];
     bool first = true;
@@ -4097,7 +4101,7 @@ std::string node::toJSONint(
                     else
                         break;
                 }
-                json.append("]}", 2);
+                json.append("]}"sv);
             }
             else
             {
@@ -4136,13 +4140,13 @@ std::string node::toJSONint(
 
                     if (item->len == 0)
                     {
-                        json.append("}", 1);
+                        json.append("}"sv);
                     }
                     else
                     {
                         // http://dicom.nema.org/medical/dicom/current/output/html/part18.html#chapter_F
-                        json.append(",\"Value\":[", 10);
-                        getStrings(item, values, '\\');
+                        json.append(",\"Value\":["sv);
+                        getStrings(item, values);
                         for (size_t r = 0; r < values.size(); r++)
                         {
                             if (r)
@@ -4151,7 +4155,7 @@ std::string node::toJSONint(
                             }
                             if (evr == EVR_PN)
                             {
-                                json.append("{\"Alphabetic\":", 14);
+                                json.append("{\"Alphabetic\":"sv);
                             }
                             json += somi::strutil::json_quoted_string(values[r].c_str(), values[r].length());
                             if (evr == EVR_PN)
@@ -4159,7 +4163,7 @@ std::string node::toJSONint(
                                 json += '}';
                             }
                         }
-                        json.append("]}", 2);
+                        json.append("]}"sv);
                     }
                 }
                 else if (item->config.bits.data_type == somi::dsi::data_type_t::INTEGER)
@@ -4181,11 +4185,11 @@ std::string node::toJSONint(
                             vrn.c_str())));
                     if (item->len == 0)
                     {
-                        json.append("}", 1);
+                        json.append("}"sv);
                     }
                     else
                     {
-                        json.append(",\"Value\":[", 10);
+                        json.append(",\"Value\":["sv);
 
                         for (unsigned int i = 0; i < item->multiplicy; i++)
                         {
@@ -4195,7 +4199,7 @@ std::string node::toJSONint(
                             json += f;
                         }
 
-                        json.append("]}", 2);
+                        json.append("]}"sv);
                     }
                 }
                 else if (item->config.bits.data_type == somi::dsi::data_type_t::INT64)
@@ -4217,11 +4221,11 @@ std::string node::toJSONint(
                             vrn.c_str())));
                     if (item->len == 0)
                     {
-                        json.append("}", 1);
+                        json.append("}"sv);
                     }
                     else
                     {
-                        json.append(",\"Value\":[", 10);
+                        json.append(",\"Value\":["sv);
 
                         for (unsigned int i = 0; i < item->multiplicy; i++)
                         {
@@ -4247,7 +4251,7 @@ std::string node::toJSONint(
                             json += f;
                         }
 
-                        json.append("]}", 2);
+                        json.append("]}"sv);
                     }
                 }
                 else if (item->config.bits.data_type == somi::dsi::data_type_t::DOUBLE)
@@ -4269,11 +4273,11 @@ std::string node::toJSONint(
                             vrn.c_str())));
                     if (item->len == 0)
                     {
-                        json.append("}", 1);
+                        json.append("}"sv);
                     }
                     else
                     {
-                        json.append(",\"Value\":[", 10);
+                        json.append(",\"Value\":["sv);
 
                         for (unsigned int i = 0; i < item->multiplicy; i++)
                         {
@@ -4308,7 +4312,7 @@ std::string node::toJSONint(
                             json += f;
                         }
 
-                        json.append("]}", 2);
+                        json.append("]}"sv);
                     }
                 }
                 else if (item->config.bits.data_type == somi::dsi::data_type_t::BINARY)
@@ -4388,7 +4392,7 @@ std::string node::toJSONint(
 
                     if (item->len == 0)
                     {
-                        json.append("nullptr", 4);
+                        json.append("null"sv);
                     }
                     else
                     {
@@ -4408,7 +4412,7 @@ std::string node::toJSONint(
                     }
                     if (item->len == 0)
                     {
-                        json.append("nullptr", 4);
+                        json.append("null"sv);
                     }
                     else
                     {
@@ -4430,7 +4434,7 @@ std::string node::toJSONint(
                     }
                     if (item->len == 0)
                     {
-                        json.append("nullptr", 4);
+                        json.append("null"sv);
                     }
                     else
                     {
