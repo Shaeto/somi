@@ -1032,7 +1032,7 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
             {
                 *(next++) = *(prev++);
             }
-            *(next++) = static_cast<D>(value_);
+            *(next++) = value_;
             for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
             {
                 *(next++) = *(prev++);
@@ -1067,7 +1067,7 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
             {
                 *(next++) = *(prev++);
             }
-            *(next++) = static_cast<D>(value_);
+            *(next++) = value_;
             for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
             {
                 *(next++) = *(prev++);

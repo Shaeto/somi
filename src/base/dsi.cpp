@@ -2688,7 +2688,7 @@ bool node::remove_tag(unsigned int pos)
         m_tags[pos].container = nullptr;
     }
 
-    for (unsigned int i = static_cast<unsigned int>(pos) + 1; i < m_num_tags; i++)
+    for (unsigned int i = pos + 1; i < m_num_tags; i++)
     {
         m_tags[i - 1] = m_tags[i];
     }
