@@ -108,7 +108,7 @@ OFCondition SomiDcmScuW::addPresentationContextsFromFiles(const std::list<std::s
                 somi::dsi::node* sopItem = list.findSubStr(sopClassUID);
                 if (!sopItem)
                 {
-                    sopItem = list.addSubItem(sopClassUID, true, true, 16);
+                    sopItem = list.setMap(sopClassUID, true, 16);
                 }
                 sopItem->add(transferSyntaxUID, "");
             }
@@ -136,7 +136,7 @@ OFCondition SomiDcmScuW::addPresentationContextsFromFiles(const std::list<std::s
     {
         somi::dsi::str_item* sopSubStr = list.get_str(i);
         std::string sopUid = std::string{ list.get_str_name(sopSubStr) };
-        somi::dsi::node* sopItem = dsiStrItem2Object(sopSubStr);
+        somi::dsi::node* sopItem = itemToNode(sopSubStr);
 
         if (!sopUid.empty() && sopItem)
         {

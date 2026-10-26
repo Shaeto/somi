@@ -3183,7 +3183,7 @@ bool SomiStorageStudyLocal::addImageFilterDelayParams(
     somi::dsi::node* delayedFilters = m_index->findSubStr("filter"sv);
     if (!delayedFilters)
     {
-        delayedFilters = m_index->addSubItem("filter"sv, true, true, 16, 256, 256);
+        delayedFilters = m_index->setMap("filter"sv, true, 16, 256, 256);
     }
 
     for (const auto& it : params)
@@ -3193,22 +3193,22 @@ bool SomiStorageStudyLocal::addImageFilterDelayParams(
             somi::dsi::node* eventParams = delayedFilters->findSubStr(it.filterName);
             if (!eventParams)
             {
-                eventParams = delayedFilters->addSubItem(it.filterName, true, true, 16, 256, 256);
+                eventParams = delayedFilters->setMap(it.filterName, true, 16, 256, 256);
 
                 eventParams->add("index"sv, it.filterId);
                 eventParams->add("refuid"sv, it.filterRefUid);
                 eventParams->add("action"sv, it.actionId);
                 eventParams->add("delay"sv, it.delay);
-                eventParams->add64("finished"sv, 0, true);
+                eventParams->add64("finished"sv, 0);
             }
 
 
             somi::dsi::node* filterObjects = eventParams->findSubStr("objects"sv);
             if (!filterObjects)
             {
-                filterObjects = eventParams->addSubItem("objects"sv, true, true, 16, 1024, 256);
+                filterObjects = eventParams->setMap("objects"sv, true, 16, 1024, 256);
             }
-            filterObjects->add64(instanceUID, 0, true);
+            filterObjects->add64(instanceUID, 0);
         }
     }
 
@@ -3299,7 +3299,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
     {
         somi::dsi::str_item* obj_item = fOptList.get_str(i);
         const std::string objectUid{ fOptList.get_str_name(obj_item) };
-        somi::dsi::node* objObj = dsiStrItem2Object(obj_item);
+        somi::dsi::node* objObj = itemToNode(obj_item);
 
         if (objObj)
         {
@@ -3322,7 +3322,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
                     {
                         somi::dsi::str_item* filter_item = objObj->get_str(j);
                         const std::string filterName{ objObj->get_str_name(filter_item) };
-                        somi::dsi::node* filterObj = dsiStrItem2Object(filter_item);
+                        somi::dsi::node* filterObj = itemToNode(filter_item);
                         if (filterObj)
                         {
 #if 0
@@ -3423,14 +3423,14 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
     {
         // TODO: unused filterItemName
         // const char *filterItemName = filterList->get_str_name(filterList->get_str(i));
-        somi::dsi::node* filterItem = dsiStrItem2Object(filterList->get_str(i));
+        somi::dsi::node* filterItem = itemToNode(filterList->get_str(i));
 
         if (filterItem)
         {
             time_t finished = filterItem->findi64("finished"sv, 0);
             if (!finished && filterItem->findString("refuid"sv, "") == refuid)
             {
-                filterItem->add64("finished"sv, time(0), true);
+                filterItem->add64("finished"sv, time(0));
                 changeIndex();
             }
         }
@@ -3473,7 +3473,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
             const std::string_view fins_name = route_paths->get_str_name(fins);
             if (routeUid == fins_name)
             {
-                somi::dsi::node* route_path2 = dsiStrItem2Object(fins);
+                somi::dsi::node* route_path2 = itemToNode(fins);
 
                 if (route_path2)
                 {
@@ -3481,7 +3481,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
                     {
                         route_path = route_path2;
                     }
-                    route_path2->add64("finished"sv, (int64_t) time(NULL), true);
+                    route_path2->add64("finished"sv, (int64_t) time(NULL));
                     if (reason)
                         route_path2->add("reason"sv, reason);
                 }
@@ -3490,7 +3490,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
 #endif
         if (route_path)
         {
-            route_path->add64("finished"sv, (int64_t) time(NULL), true);
+            route_path->add64("finished"sv, (int64_t) time(NULL));
             if (reason)
                 route_path->add("reason"sv, reason);
 
@@ -3523,7 +3523,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
         for (unsigned int i = 0; i < route_paths->get_num_strs(); i++)
         {
             somi::dsi::str_item* item = route_paths->get_str(i);
-            somi::dsi::node* path = dsiStrItem2Object(item);
+            somi::dsi::node* path = itemToNode(item);
             if (path)
             {
                 const std::string_view route_uid = route_paths->get_str_name(item);
@@ -3583,7 +3583,7 @@ bool SomiStorageStudyLocal::closeSendPath(const std::string& remoteUid, const st
         return false;
     }
 
-    path->add64("finished"sv, (int64_t) time(NULL), true);
+    path->add64("finished"sv, (int64_t) time(NULL));
     if (reason)
         path->add("reason"sv, reason);
 
@@ -3641,7 +3641,7 @@ bool SomiStorageStudyLocal::buildRoutePaths(
     route_paths = m_index->findSubStr("route_paths");
     if (!route_paths)
     {
-        route_paths = m_index->addSubItem("route_paths", true, true, 16, 512, 512);
+        route_paths = m_index->setMap("route_paths", true, 16, 512, 512);
 
         if (!route_paths)
         {
@@ -3706,7 +3706,7 @@ bool SomiStorageStudyLocal::sendStudy(
     somi::dsi::node* send_paths = m_index->findSubStr("send_paths"sv);
     if (!send_paths)
     {
-        send_paths = m_index->addSubItem("send_paths"sv, true, true, 16);
+        send_paths = m_index->setMap("send_paths"sv, true, 16);
 
         if (!send_paths)
         {
@@ -3720,7 +3720,7 @@ bool SomiStorageStudyLocal::sendStudy(
 
     if (!send_path)
     {
-        send_path = send_paths->addSubItem(pathUID, true, true, 16, 256, 512);
+        send_path = send_paths->setMap(pathUID, true, 16, 256, 512);
 
         if (!send_path)
         {
@@ -3743,7 +3743,7 @@ bool SomiStorageStudyLocal::sendStudy(
     }
     else
     {
-        log_path = send_path->addSubItem(logUID.c_str(), true, true, 16, 256, 512);
+        log_path = send_path->setMap(logUID, true, 16, 256, 512);
 
         if (!log_path)
         {
@@ -3754,7 +3754,7 @@ bool SomiStorageStudyLocal::sendStudy(
         changeIndex();
     }
 
-    log_path->add64("started"sv, (int64_t) time(NULL), true);
+    log_path->add64("started"sv, (int64_t) time(NULL));
 
     changeIndex();
 
@@ -3814,7 +3814,7 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
         for (unsigned int i = 0; i < route_paths->get_num_strs(); i++)
         {
             somi::dsi::str_item* item = route_paths->get_str(i);
-            somi::dsi::node* ritem = dsiStrItem2Object(item);
+            somi::dsi::node* ritem = itemToNode(item);
             time_t finished = ritem->findi64("finished", 0);
             time_t updated = ritem->findi64("updated", 0);
 
@@ -3936,7 +3936,7 @@ bool SomiStorageStudyLocal::routeAllImages()
     {
         // now iterate through study images
         somi::dsi::node* sent_images = NULL;
-        const std::string_view dest_guid = route_paths->get_str_string(route_paths->get_str(i));
+        const std::string_view dest_guid = route_paths->get_string(route_paths->get_str(i));
 
         // find list of sent images to destination dest_guid
         if (sent)
@@ -3950,7 +3950,7 @@ bool SomiStorageStudyLocal::routeAllImages()
         for (unsigned int j = 0; j < imageList->get_num_strs(); j++)
         {
             bool image_sent = false;
-            const std::string_view image_uid = imageList->get_str_string(imageList->get_str(j));
+            const std::string_view image_uid = imageList->get_string(imageList->get_str(j));
 
             if (sent_images)
             {

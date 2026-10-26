@@ -234,13 +234,26 @@ vector<string> split(std::string_view str, std::string_view delimiters)
     Tokenizer tokenizer(str, delimiters);
     while (tokenizer.nextToken())
     {
+        ss.emplace_back(tokenizer.getToken());
+    }
+
+    return ss;
+}
+
+vector<string_view> split_sv(std::string_view str, std::string_view delimiters)
+{
+    vector<string_view> ss;
+
+    Tokenizer tokenizer(str, delimiters);
+    while (tokenizer.nextToken())
+    {
         ss.push_back(tokenizer.getToken());
     }
 
     return ss;
 }
 
-std::string join(std::string delim, const std::list<std::string>& list)
+std::string join(std::string_view delim, const std::list<std::string>& list)
 {
     std::string res;
 
@@ -272,7 +285,38 @@ std::string join(std::string delim, const std::list<std::string>& list)
     return res;
 }
 
-std::string join(std::string delim, const std::vector<std::string>& list)
+std::string join(std::string_view delim, const std::vector<std::string>& list)
+{
+    std::string res;
+
+    if (list.size() == 0)
+        return res;
+
+    size_t size = std::accumulate(list.begin(),
+        list.end(),
+        std::size_t{ 0 },
+        [&delim](auto a, const auto& b) -> auto
+        {
+            return a + b.length() + delim.length();
+        });
+
+    bool first = true;
+    res.reserve(size);
+    for (const auto& s : list)
+    {
+        if (!first)
+        {
+            res += delim;
+        }
+        else
+            first = false;
+        res += s;
+    }
+
+    return res;
+}
+
+std::string join(std::string_view delim, const std::vector<std::string_view>& list)
 {
     std::string res;
 
@@ -351,7 +395,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
 
     if (m_Offset == len)
     {
-        m_Token.clear();
+        m_Token = std::string_view();
         m_Offset++;
         return m_bLastDelimiter;
     }
@@ -366,7 +410,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
             continue;
         }
 
-        if (delimiters.find_first_of(c) != string::npos)
+        if (delimiters.find_first_of(c) != string_view::npos)
         {
             m_bLastDelimiter = true;
             break;
@@ -384,7 +428,7 @@ bool Tokenizer::nextToken(std::string_view delimiters, bool skipEscaped)
     return true;
 }
 
-const string& Tokenizer::getToken() const
+std::string_view Tokenizer::getToken() const
 {
     return m_Token;
 }

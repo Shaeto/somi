@@ -232,7 +232,7 @@ object& object::operator=(const object& that)
                 {
                     freeDSet();
 
-                    m_dff = NULL;
+                    m_dff = nullptr;
                     if (that.m_dset)
                         m_dset = new DcmDataset(*that.m_dset);
                     if (that.m_dmeta)
@@ -278,7 +278,7 @@ void object::freeIndex()
     if (m_freeDataAtExit && m_index)
     {
         delete m_index;
-        m_index = NULL;
+        m_index = nullptr;
     }
 #endif
 }
@@ -337,298 +337,595 @@ object* object::attach(const object& that)
     return this;
 }
 
-OFCondition object::iterate(
-    const somi::dicom::Path&, const std::function<void(object&, const somi::dicom::PathNode&)>&)
+DcmItem* object::getDataset(const somi::dicom::PathNode& node) const
 {
+    if (node.getGroup() == 0002)
+    {
+        return m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta)
+                                  : ((m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item);
+    }
+    return (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
+}
+
+OFCondition object::iterate_rw(
+    somi::dicom::Path& path, size_t cur_pos, const std::function<bool(const somi::dicom::Path& path, object& dataset)>& func)
+{
+    if (!func || path.nodes().empty())
+        return EC_IllegalParameter;
+
+    size_t path_size = path.nodes().size();
+    if (cur_pos == (path_size - 1))
+    {
+        // последний элемент пути
+        func(path, *this);
+        return EC_Normal;
+    }
+
+    // берём параметры текущего элемента пути
+    somi::dicom::PathNode& cur_node = path.nodes()[cur_pos];
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        // берём ссылку на набор данных искомого узла
+        somi::dsi::node* index
+            = m_index->findSubTag((static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement());
+
+        if (!index)
+        {
+            // создаём
+            index = m_index->setArray(
+                (static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement(), true, 256, 256);
+            if (!index)
+                return EC_MemoryExhausted;
+        }
+
+        if (!index->isArray())
+            // секвенция должна быть типа Array
+            return EC_IllegalCall;
+
+        // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+        if (cur_node.getItemNo() >= 0)
+        {
+            // указан номер элемента
+            unsigned int itemNo = static_cast<unsigned int>(cur_node.getItemNo());
+            // если элемента нет
+            if (itemNo >= index->get_num_tags())
+            {
+                // дополняем SQ новым(и) Item
+                while (itemNo >= index->get_num_tags())
+                {
+                    if (!index->insertMap(index->get_num_tags(), true, 256, 256, 256))
+                        return EC_MemoryExhausted;
+                }
+            }
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo));
+            // если элемента нет - не проблема
+            if (!sub_item)
+                return EC_Normal;
+
+            if (!sub_item->isMap())
+                // item должен быть типа Map
+                return EC_IllegalCall;
+
+            // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+            return somi::data::object(sub_item, nullptr, false).iterate_rw(path, cur_pos + 1, func);
+        }
+
+        // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+        unsigned int num_items = index->get_num_tags();
+        bool next_step_last = (cur_pos + 1) == (path_size - 1);
+        if (num_items > 0)
+        {
+            for (unsigned int i = num_items; i != 0; --i)
+            {
+                somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(i - 1));
+                if (!sub_item)
+                    return EC_IllegalCall;
+                cur_node.setItemNo(i - 1);
+                // создаём экземпляр посредника к данным связанного с элементом
+                somi::data::object loop_node(sub_item, nullptr, false);
+                if (next_step_last)
+                {
+                    // будет последний элемент пути
+                    if (!func(path, loop_node))
+                        // функтор прервал итерацию
+                        return EC_Normal;
+                }
+                else
+                {
+                    // уходим на следующий уровень итерации пути
+                    OFCondition cond = loop_node.iterate_rw(path, cur_pos + 1, func);
+                    if (cond.bad())
+                        return cond;
+                }
+            }
+        }
+        return EC_Normal;
+    }
+#endif
+
+    DcmItem* dataSet = getDataset(cur_node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    DcmElement* element = nullptr;
+    DcmTag tag(cur_node.getGroup(), cur_node.getElement(), cur_node.getPrivCreator());
+
+    OFCondition cond = dataSet->findAndGetElement(tag, element);
+    // узла нет
+    if (cond.bad())
+    {
+        // создаём узел
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        // успокаиваем анализатор кода
+        if (!element)
+            return EC_MemoryExhausted;
+        if (element->ident() != EVR_SQ)
+        {
+            // тип элемента не соответствует типу элемента пути
+            return EC_IllegalParameter;
+        }
+
+        cond = dataSet->insert(element, true);
+        if (cond.bad())
+        {
+            delete element;
+            return cond;
+        }
+    }
+    else
+    {
+        // успокаиваем анализатор кода
+        if (!element)
+            return EC_MemoryExhausted;
+        if (element->ident() != EVR_SQ)
+        {
+            // тип элемента не соответствует типу элемента пути
+            return EC_IllegalParameter;
+        }
+    }
+
+
+    DcmSequenceOfItems* seq = reinterpret_cast<DcmSequenceOfItems*>(element);
+
+    long itemNo = cur_node.getItemNo();
+    if (itemNo >= 0)
+    {
+        // указан номер элемента
+        unsigned long itemNo_ = static_cast<unsigned long>(itemNo);
+
+        DcmItem* sub_item = seq->getItem(itemNo_);
+        if (!sub_item)
+        {
+            // дополняем список items слева до требуемого размера
+            while (itemNo_ >= seq->card())
+            {
+                sub_item = new DcmItem();
+                if (!sub_item)
+                    return EC_MemoryExhausted;
+
+                cond = seq->insert(sub_item);
+                if (cond.bad())
+                {
+                    delete sub_item;
+                    return cond;
+                }
+            }
+            if (!sub_item)
+                return EC_InternalError;
+        }
+        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+        return somi::data::object(sub_item, false).iterate_rw(path, cur_pos + 1, func);
+    }
+
+    // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+    unsigned long num_items = seq->card();
+    bool next_step_last = (cur_pos + 1) == (path_size - 1);
+    for (unsigned long i = num_items; i != 0; --i)
+    {
+        DcmItem* sub_item = seq->getItem(i - 1);
+        // если элемента нет - не проблема
+        if (!sub_item)
+            return EC_Normal;
+        // если не последовательность, выходим
+        if (sub_item->ident() != EVR_item)
+            return EC_Normal;
+        cur_node.setItemNo(i - 1);
+        // создаём экземпляр посредника к данным связанного с элементом
+        somi::data::object loop_node(sub_item, false);
+        if (next_step_last)
+        {
+            // будет последний элемент пути
+            if (!func(path, loop_node))
+                // функтор прервал итерацию
+                return EC_Normal;
+        }
+        else
+        {
+            // уходим на следующий уровень итерации пути
+            cond = loop_node.iterate_rw(path, cur_pos + 1, func);
+            if (cond.bad())
+                return cond;
+        }
+    }
+    return EC_Normal;
+}
+
+OFCondition object::iterate_ro(somi::dicom::Path& path,
+    size_t cur_pos,
+    const std::function<bool(const somi::dicom::Path& path, const object& dataset)>& func) const
+{
+    if (!func || path.nodes().empty())
+        return EC_IllegalParameter;
+
+    size_t path_size = path.nodes().size();
+    if (cur_pos == (path_size - 1))
+    {
+        // последний элемент пути
+        func(path, *this);
+        return EC_Normal;
+    }
+
+    // берём параметры текущего элемента пути
+    somi::dicom::PathNode& cur_node = path.nodes()[cur_pos];
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        // берём ссылку на набор данных искомого узла
+        somi::dsi::node* index
+            = m_index->findSubTag((static_cast<unsigned int>(cur_node.getGroup()) << 16) | cur_node.getElement());
+
+        // запоминаем номер требуемого элемента SQ
+        long itemNo = cur_node.getItemNo();
+
+        if (!index)
+        {
+            // путь прервался
+            return EC_Normal;
+        }
+
+        if (!index->isArray())
+            // секвенция должна быть типа Array
+            return EC_IllegalCall;
+
+        // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+        if (itemNo >= 0)
+        {
+            // указан номер элемента
+            unsigned int itemNo_ = static_cast<unsigned int>(itemNo);
+            // если элемента нет
+            if (itemNo_ >= index->get_num_tags())
+            {
+                // путь прервался
+                return EC_Normal;
+            }
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(itemNo_));
+            // если элемента нет - не проблема
+            if (!sub_item)
+                return EC_Normal;
+            // создаём экземпляр посредника к данным связанного с элементом и уходим на следующий уровень итерации пути
+            return somi::data::object(sub_item, nullptr, false).iterate_ro(path, cur_pos + 1, func);
+        }
+
+        // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+        unsigned int num_items = index->get_num_tags();
+        bool next_step_last = (cur_pos + 1) == (path_size - 1);
+        for (unsigned int i = 0; i < num_items; ++i)
+        {
+            somi::dsi::node* sub_item = somi::dsi::itemToNode(index->get_tag(i));
+            if (!sub_item)
+                return EC_IllegalCall;
+            cur_node.setItemNo(i);
+            // создаём экземпляр посредника к данным связанного с элементом
+            somi::data::object loop_node(sub_item, nullptr, false);
+            if (next_step_last)
+            {
+                // будет последний элемент пути
+                if (!func(path, loop_node))
+                    // функтор прервал итерацию
+                    return EC_Normal;
+            }
+            else
+            {
+                // уходим на следующий уровень итерации пути
+                OFCondition cond = loop_node.iterate_ro(path, cur_pos + 1, func);
+                if (cond.bad())
+                    return cond;
+            }
+        }
+        return EC_Normal;
+    }
+#endif
+
+    DcmItem* dataSet = getDataset(cur_node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    DcmElement* element = nullptr;
+    DcmTag tag(cur_node.getGroup(), cur_node.getElement(), cur_node.getPrivCreator());
+
+    OFCondition cond = dataSet->findAndGetElement(tag, element);
+
+    // узла нет
+    if (cond.bad() || !element)
+    {
+        return EC_Normal;
+    }
+
+    if (element->ident() != EVR_SQ)
+    {
+        // путь прервался, в дереве данных расположена не последовательность
+        return EC_Normal;
+    }
+
+    DcmSequenceOfItems* seq = reinterpret_cast<DcmSequenceOfItems*>(element);
+
+    long itemNo = cur_node.getItemNo();
+    if (itemNo >= 0)
+    {
+        // указан номер элемента
+        unsigned long itemNo_ = static_cast<unsigned long>(itemNo);
+        DcmItem* sub_item = seq->getItem(itemNo_);
+        // если элемента нет - не проблема
+        if (!sub_item)
+        {
+            return EC_Normal;
+        }
+        // создаём экземпляр посредника связанного с элементом и уходим на следующий уровень итерации пути
+        return somi::data::object(sub_item, false).iterate_ro(path, cur_pos + 1, func);
+    }
+
+    // itemNo отрицательный, это указывает на wildcard (*), то есть нам нужно перебрать все элементы
+    unsigned long num_items = seq->card();
+    bool next_step_last = (cur_pos + 1) == (path_size - 1);
+    for (unsigned long i = 0; i < num_items; ++i)
+    {
+        DcmItem* sub_item = seq->getItem(i);
+        // если элемента нет - не проблема
+        if (!sub_item)
+            return EC_Normal;
+        // если не последовательность, выходим
+        if (sub_item->ident() != EVR_item)
+            return EC_Normal;
+        cur_node.setItemNo(i);
+
+        // создаём экземпляр посредника к данным связанного с элементом
+        somi::data::object loop_node(sub_item, false);
+        if (next_step_last)
+        {
+            // будет последний элемент пути
+            if (!func(path, loop_node))
+                // функтор прервал итерацию
+                return EC_Normal;
+        }
+        else
+        {
+            // уходим на следующий уровень итерации пути
+            cond = loop_node.iterate_ro(path, cur_pos + 1, func);
+            if (cond.bad())
+                return cond;
+        }
+    }
     return EC_Normal;
 }
 
 bool object::checkExists(const somi::dicom::Path& path) const
 {
-    DcmTag tag;
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    const somi::dsi::node* index = nullptr;
-    if (m_index)
-    {
-        index = m_index;
-    }
-    else
-#endif
-        if (m_dset || m_item)
-    {
-        dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
-    }
-    else
+    if (path.nodes().empty())
         return false;
 
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-    while (it != endOfPath)
-    {
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (!dataSet && !index)
-            return false;
-#else
-        if (!dataSet)
-            return false;
-#endif
+    if (path.nodes().size() == 1)
+        return checkExists(path.nodes().front());
 
-        // parse tag
-        tag.set(it->getGroup(), it->getElement());
-        tag.setVR(it->getEVR());
+    bool r = false;
+    somi::dicom::Path path_(path);
 
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
-
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (index)
+    iterate_ro(path_,
+        0,
+        [&r](const somi::dicom::Path& dpath, const somi::data::object& dataset)
         {
-            somi::dsi::tag_item* item = index->findTag(static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement()));
-            if (!item)
-                return false;
-
-            if (!dsiTagIsSubitem(item))
+            if (!dpath.nodes().empty())
             {
-                index = NULL;
+                r = dataset.checkExists(dpath.nodes().back());
             }
-            else
-            {
-                if (itemNo < 0)
-                {
-                    if (it == endOfPath)
-                        return true;
-                    return false;
-                }
-                item = item->subitem->findTag(static_cast<unsigned int>(itemNo));
-                if (!item)
-                    return false;
-                index = item->subitem;
-            }
-        }
-        else
-#endif
-        {
-            DcmElement* element = NULL;
-
-            if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
-            {
-                // начальный выбор набора данных
-                // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-                if (tag.getGroup() == 0002)
-                {
-                    dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
-                }
-                else
-                {
-                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-                }
-                if (!dataSet)
-                    return false;
-            }
-
-            if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-                return false;
-
-            if (element->ident() == EVR_SQ)
-            {
-                DcmSequenceOfItems* seq = NULL;
-                seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                if (!seq)
-                    return false;
-
-                if (itemNo < 0)
-                {
-                    if (it == endOfPath)
-                        return true;
-                    return false;
-                }
-
-                if (itemNo >= static_cast<int>(seq->card()))
-                    return false;
-
-                dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
-            }
-            else
-            {
-                dataSet = NULL;
-            }
-        }
-    }
-
-    return true;
+            return false;
+        });
+    return r;
 }
 
 bool object::checkExists(const DcmTag& tag) const
 {
-    somi::dicom::Path path;
-
-    convertPath(tag, -1, path);
-
-    return checkExists(path);
+    return checkExists(somi::dicom::PathNode(tag));
 }
 
-unsigned int object::getNumElements(const somi::dicom::Path& path) const
+bool object::checkExists(const somi::dicom::PathNode& node) const
 {
-    DcmTag tag;
-    OFCondition result;
-    DcmItem* dataSet = NULL;
+    if (!node.isSingleTag())
+        return false;
+
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    const somi::dsi::node* index = NULL;
     if (m_index)
     {
-        index = m_index;
+        // данные основаны ны dsi
+        // ищем искомый элемент
+        somi::dsi::tag_item* tag = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+        if (!tag)
+            // отсутствует
+            return false;
+        if (isArray(tag))
+        {
+            // искомый элемент есть последовательность
+            const somi::dsi::node* item = somi::dsi::itemToNode(tag);
+            if (node.getItemNo() < 0)
+                // да, SQ существует
+                return true;
+            // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            return item->get_tag(itemNo) != nullptr;
+        }
+        if (node.getItemNo() < 0)
+            // да, элемент существует
+            return true;
+        // если указан itemNo >= 0 - смотрим есть ли в наличии ячейка с индексом itemNo
+        unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+        // проверяем VM > itemNo
+        return tag->multiplicy > itemNo;
     }
-    else
 #endif
-        if (m_dset || m_item)
+
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return false;
+
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return false;
+
+    DcmElement* element = nullptr;
+    if (dataSet->findAndGetElement(tag, element).bad() || element == nullptr)
+        return false;
+
+    if (element->ident() == EVR_SQ)
     {
-        dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
+        // искомый элемент есть последовательность
+        if (node.getItemNo() < 0)
+            // да, SQ существует
+            return true;
+        // если указан itemNo >= 0 - проверяем по этому индексу наличие под-элемента SQ
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        return seq->getItem(itemNo) != nullptr;
     }
-    else
+
+    if (node.getItemNo() < 0)
+        // да, элемент существует
+        return true;
+    // если указан itemNo >= 0 - смотрим есть ли в наличии ячейка с индексом itemNo
+    unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+    // проверяем VM > itemNo
+    return element->getNumberOfValues() > itemNo;
+}
+
+unsigned long object::getNumElements() const
+{
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        return m_index->get_num_tags();
+    }
+#endif
+    if (m_dset)
+    {
+        return m_dset->card();
+    }
+    if (m_item)
+    {
+        return m_item->card();
+    }
+    return 0;
+}
+
+unsigned long object::getNumElements(const somi::dicom::Path& path) const
+{
+    if (path.nodes().empty())
+        return getNumElements();
+
+    if (path.nodes().size() == 1)
+        return getNumElements(path.nodes().front());
+
+    unsigned long r = 0;
+    somi::dicom::Path path_(path);
+
+    iterate_ro(path_,
+        0,
+        [&r](const somi::dicom::Path& dpath, const somi::data::object& dataset)
+        {
+            if (!dpath.nodes().empty())
+            {
+                r = dataset.getNumElements(dpath.nodes().back());
+            }
+            return false;
+        });
+    return r;
+}
+
+unsigned long object::getNumElements(const somi::dicom::PathNode& node) const
+{
+    if (!node.isSingleTag())
         return 0;
 
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-
-    if (it == endOfPath)
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
     {
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (index)
+        // данные основаны на dsi
+        // ищем искомый элемент
+        somi::dsi::tag_item* item = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+        if (!item)
+            // элемента нет
+            return 0;
+
+        if (isArray(item))
         {
-            return m_index->get_num_tags();
+            // для последовательности вычисляем её длину
+            // либо длину одного из под-элементов адресованных через itemNo
+            const somi::dsi::node* sub_item = somi::dsi::itemToNode(item);
+            if (!sub_item)
+                return 0;
+            if (node.getItemNo() < 0)
+                return sub_item->get_num_tags();
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            sub_item = somi::dsi::itemToNode(sub_item->get_tag(itemNo));
+            if (!sub_item)
+                return 0;
+            return sub_item->get_num_tags();
         }
-        else
-#endif
-            if (m_dset)
-        {
-            return static_cast<unsigned int>(m_dset->card());
-        } else if (m_item)
-        {
-            return static_cast<unsigned int>(m_item->card());
-        }
+
+        // для обычного элемента возвращаем VM
+        return item->multiplicy;
     }
-    else
+#endif
+
+    // проверяем наличие данных
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return 0;
+
+    // данные основаны на прямом доступе к DICOM
+
+    DcmTag tag;
+    // подготавливаем DcmTag
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return 0;
+
+    DcmElement* element = nullptr;
+    // ищем искомый элемент
+    if (dataSet->findAndGetElement(tag, element).bad() || element == nullptr)
+        // отсутствует
+        return 0;
+
+    if (element->ident() == EVR_SQ)
     {
-        while (it != endOfPath)
-        {
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-            if (!index && !dataSet)
-                return 0;
-#else
-            if (!dataSet)
-                return 0;
-#endif
-
-            // parse tag
-            tag.set(it->getGroup(), it->getElement());
-            tag.setVR(it->getEVR());
-
-            // parsing itemNo
-            long itemNo = it->getItemNo();
-            it++;
-
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-            if (index)
-            {
-                somi::dsi::tag_item* item = index->findTag(static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement()));
-                if (!item)
-                    return 0;
-
-                if (it == endOfPath)
-                {
-                    if (dsiTagIsSubitem(item))
-                    {
-                        return item->subitem->get_num_tags();
-                    }
-                    else
-                    {
-                        return item->multiplicy;
-                    }
-                }
-
-                if (!dsiTagIsSubitem(item))
-                {
-                    index = NULL;
-                }
-                else
-                {
-                    if (itemNo < 0)
-                        return 0;
-                    item = item->subitem->findTag(static_cast<unsigned int>(itemNo));
-                    if (!item)
-                        return 0;
-                    index = item->subitem;
-                }
-            }
-            else
-#endif
-            {
-                DcmElement* element = NULL;
-
-                if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
-                {
-                    // начальный выбор набора данных
-                    // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-                    if (tag.getGroup() == 0002)
-                    {
-                        dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
-                    }
-                    else
-                    {
-                        dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-                    }
-                    if (!dataSet)
-                        return 0;
-                }
-
-                if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-                    return 0;
-
-                if (it == endOfPath)
-                {
-                    if (element->ident() == EVR_SQ)
-                    {
-                        DcmSequenceOfItems* seq = NULL;
-                        seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                        if (!seq)
-                            return 0;
-
-                        return static_cast<unsigned int>(seq->card());
-                    }
-                    else
-                    {
-                        return static_cast<unsigned int>(element->getVM());
-                    }
-                }
-
-                if (element->ident() == EVR_SQ)
-                {
-                    DcmSequenceOfItems* seq = NULL;
-                    seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                    if (!seq)
-                        return 0;
-
-                    if (itemNo < 0 || itemNo >= static_cast<int>(seq->card()))
-                        return 0;
-
-                    dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
-                }
-                else
-                {
-                    dataSet = NULL;
-                }
-            }
-        }
+        // элемент есть последовательность наборов данных
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        // указан номер набора ?
+        if (node.getItemNo() < 0)
+            // нет, возвращаем количество наборов
+            return static_cast<unsigned int>(seq->card());
+        // если индекс набора указан возвращаем его размерность
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        DcmItem* sub_item = seq->getItem(itemNo);
+        if (!sub_item)
+            return 0;
+        return sub_item->card();
     }
-
-    return 0;
+    // для обычного элемента возвращаем VM
+    return element->getVM();
 }
 
 const std::string& object::getStorageName() const
@@ -665,8 +962,8 @@ std::string object::getInstanceUid() const
 #endif
         if (m_dset)
     {
-        const char* instanceUID = NULL;
-        if (m_dset->findAndGetString(DCM_SOPInstanceUID, instanceUID).good() && instanceUID != NULL)
+        const char* instanceUID = nullptr;
+        if (m_dset->findAndGetString(DCM_SOPInstanceUID, instanceUID).good() && instanceUID != nullptr)
         {
             uid = instanceUID;
         }
@@ -703,8 +1000,8 @@ std::string object::getSeriesInstanceUid() const
 #endif
         if (m_dset)
     {
-        const char* instanceUID = NULL;
-        if (m_dset->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != NULL)
+        const char* instanceUID = nullptr;
+        if (m_dset->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != nullptr)
         {
             uid = instanceUID;
         }
@@ -715,8 +1012,8 @@ std::string object::getSeriesInstanceUid() const
     }
     else if (m_item)
     {
-        const char* instanceUID = NULL;
-        if (m_item->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != NULL)
+        const char* instanceUID = nullptr;
+        if (m_item->findAndGetString(DCM_SeriesInstanceUID, instanceUID).good() && instanceUID != nullptr)
         {
             uid = instanceUID;
         }
@@ -741,8 +1038,8 @@ std::string object::getStudyInstanceUid() const
 #endif
         if (m_dset)
     {
-        const char* instanceUID = NULL;
-        if (m_dset->findAndGetString(DCM_StudyInstanceUID, instanceUID).good() && instanceUID != NULL)
+        const char* instanceUID = nullptr;
+        if (m_dset->findAndGetString(DCM_StudyInstanceUID, instanceUID).good() && instanceUID != nullptr)
         {
             uid = instanceUID;
         }
@@ -753,8 +1050,8 @@ std::string object::getStudyInstanceUid() const
     }
     else if (m_item)
     {
-        const char* instanceUID = NULL;
-        if (m_item->findAndGetString(DCM_StudyInstanceUID, instanceUID).good() && instanceUID != NULL)
+        const char* instanceUID = nullptr;
+        if (m_item->findAndGetString(DCM_StudyInstanceUID, instanceUID).good() && instanceUID != nullptr)
         {
             uid = instanceUID;
         }
@@ -767,34 +1064,22 @@ std::string object::getStudyInstanceUid() const
     return uid;
 }
 
-std::unique_ptr<element> object::getElement(unsigned int num) const
+std::unique_ptr<element> object::getElement(unsigned long num) const
 {
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
-        somi::dsi::tag_item* item = m_index->get_tag(num);
-
-        if (!dsiTagIsSubitem(item))
-            return nullptr;
-
-        somi::dsi::node* _items = dsiTagItem2Object(item);
-        if (!_items)
-            return nullptr;
-
-        somi::dsi::tag_item* subitem = _items->get_tag(num);
-        if (!subitem)
-            return nullptr;
-
-        return std::make_unique<element>(_items, subitem);
+        somi::dsi::tag_item* item = m_index->get_tag(static_cast<unsigned int>(num));
+        if (!item)
+            return {};
+        return std::make_unique<element>(m_index, item);
     }
-    else
 #endif
-        if (m_dset)
+    if (m_dset)
     {
         DcmElement* element = m_dset->getElement(num);
         if (!element)
             return nullptr;
-
         return std::make_unique<somi::data::element>(element);
     }
     else if (m_item)
@@ -802,154 +1087,100 @@ std::unique_ptr<element> object::getElement(unsigned int num) const
         DcmElement* element = m_item->getElement(num);
         if (!element)
             return nullptr;
-
         return std::make_unique<somi::data::element>(element);
     };
 
     return nullptr;
 }
 
-std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
+std::unique_ptr<element> object::getElement(const somi::dicom::PathNode& node) const
 {
-    DcmTag tag;
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    somi::dsi::tag_item* item = NULL;
-    somi::dsi::node *index = NULL, *curIndex = NULL;
+    if (!node.isSingleTag())
+        return nullptr;
 
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
-        index = m_index;
+        // данные основаны на dsi
+
+        // ищем запрашиваемый элемент
+        somi::dsi::tag_item* item = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+        if (!item)
+            // отсутствует
+            return nullptr;
+
+        // обычный тэг или последовательность ?
+        if (node.getEVR() == EVR_SQ)
+        {
+            // указан индекс набора данных в последовательности ?
+            if (node.getItemNo() < 0)
+                // нет, возвращаем целиком
+                return std::make_unique<element>(m_index, item);
+
+            somi::dsi::node* item_ = somi::dsi::itemToNode(item);
+            if (!item_)
+                return nullptr;
+
+            // возвращаем набор данных последовательности по индексу
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            somi::dsi::tag_item* subitem = item_->get_tag(itemNo);
+            const somi::dsi::node* subnode = somi::dsi::itemToNode(subitem);
+            if (!subnode)
+                return nullptr;
+            return std::make_unique<somi::data::element>(item_, subitem);
+        }
+        // обычный элемент
+        return std::make_unique<somi::data::element>(m_index, item);
     }
-    else
 #endif
-        if (m_dset || m_item)
-    {
-        dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
-    }
-    else
+
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
         return nullptr;
 
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-
-    if (it == endOfPath)
+    // данные основаны на прямом доступе к DICOM полям
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
         return nullptr;
 
-    while (it != endOfPath)
-    {
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (!index && !dataSet)
-            return NULL;
-#else
-        if (!dataSet)
-            return NULL;
-#endif
+    DcmElement* element = nullptr;
+    if (dataSet->findAndGetElement(tag, element).bad() || element == nullptr)
+        return nullptr;
 
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        curIndex = index;
-        item = NULL;
-#endif
-        element = NULL;
+    // в текущий момент element может работать только с конечными узлами
+    if (element->ident() != EVR_SQ)
+        return std::make_unique<somi::data::element>(element);
 
-        // parse tag
-        tag.set(it->getGroup(), it->getElement());
-        tag.setVR(it->getEVR());
+    return nullptr;
+}
 
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
+std::unique_ptr<element> object::getElement(const somi::dicom::Path& path) const
+{
+    if (path.nodes().empty())
+        return {};
 
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (index)
+    if (path.nodes().size() == 1)
+        return getElement(path.nodes().front());
+
+    std::unique_ptr<element> r;
+    somi::dicom::Path path_(path);
+
+    iterate_ro(path_,
+        0,
+        [&r](const somi::dicom::Path& dpath, const somi::data::object& dataset)
         {
-            item = index->findTag(static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement()));
-            if (!item)
-                return NULL;
-
-            if (!dsiTagIsSubitem(item))
+            if (!dpath.nodes().empty())
             {
-                index = NULL;
+                r = dataset.getElement(dpath.nodes().back());
             }
-            else
-            {
-                if (itemNo < 0)
-                {
-                    if (it != endOfPath)
-                        return NULL;
-                    break;
-                }
-                item = item->subitem->findTag(static_cast<unsigned int>(itemNo));
-                if (!item)
-                    return NULL;
-                index = item->subitem;
-                item = NULL;
-            }
-        }
-        else
-#endif
-        {
-            if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
-            {
-                // начальный выбор набора данных
-                // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-                if (tag.getGroup() == 0002)
-                {
-                    dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                                   : m_item;
-                }
-                else
-                {
-                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-                    ;
-                }
-                if (!dataSet)
-                    return NULL;
-            }
-
-            if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-                return NULL;
-
-            if (element->ident() == EVR_SQ)
-            {
-                DcmSequenceOfItems* seq = NULL;
-                seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                if (!seq)
-                    return NULL;
-
-                if (itemNo < 0 || itemNo >= static_cast<int>(seq->card()))
-                    return NULL;
-
-                dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
-            }
-            else
-            {
-                dataSet = NULL;
-            }
-        }
-    }
-
-    std::unique_ptr<somi::data::element> m;
-
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (item && curIndex)
-    {
-        m.reset(new somi::data::element(curIndex, item));
-    }
-    else
-#endif
-        if (element)
-        m.reset(new somi::data::element(element));
-
-    return m;
+            return false;
+        });
+    return r;
 }
 
 // caller is responsible for freeing
-std::unique_ptr<element> object::getElement(const std::string& path) const
+std::unique_ptr<element> object::getElement(std::string_view path) const
 {
     somi::dicom::Path int_path;
 
@@ -960,291 +1191,38 @@ std::unique_ptr<element> object::getElement(const std::string& path) const
 }
 
 object::match_result object::getElement(
-    const somi::dicom::Path& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+    const somi::dicom::Path& path, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
-    DcmTag tag;
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    somi::dsi::tag_item* item = NULL;
-    somi::dsi::node *index = NULL, *curIndex = NULL;
-#endif
-
-    if (evr)
-        *evr = EVR_UNKNOWN;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (m_index)
-    {
-        index = m_index;
-    }
-    else
-#endif
-        if (m_dset || m_item)
-    {
-        dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
-    }
-    else
+    if (path.nodes().empty())
         return morNotFound;
 
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-    while (it != endOfPath)
-    {
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (!index && !dataSet)
-            return morNotFound;
-#else
-        if (!dataSet)
-            return morNotFound;
-#endif
+    if (path.nodes().size() == 1)
+        return getElement(path.nodes().front(), out_result, asString, evr);
 
-        element = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        curIndex = index;
-        item = NULL;
-#endif
+    object::match_result r = morNotFound;
+    somi::dicom::Path path_(path);
 
-        // parse tag
-        tag.set(it->getGroup(), it->getElement());
-        tag.setVR(it->getEVR());
-
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
-
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-        if (index)
+    iterate_ro(path_,
+        0,
+        [&r, &out_result, &asString, &evr](const somi::dicom::Path& dpath, const somi::data::object& dataset)
         {
-            item = index->findTag(static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement()));
-            if (!item)
+            if (!dpath.nodes().empty())
             {
-                if (evr)
-                {
-                    while (it != endOfPath)
-                    {
-                        tag.set(it->getGroup(), it->getElement());
-                        tag.setVR(it->getEVR());
-                        it++;
-                    }
-                    if (tag.isUnknownVR())
-                        tag.lookupVRinDictionary();
-                    *evr = tag.getEVR();
-                }
-                return morNotFound;
+                r = dataset.getElement(dpath.nodes().back(), out_result, asString, evr);
             }
-
-            if (evr)
-            {
-                *evr = index->get_tag_evr(item);
-                if (*evr == EVR_UNKNOWN)
-                {
-                    tag.lookupVRinDictionary();
-                    *evr = tag.getEVR();
-                }
-            }
-
-            if (!dsiTagIsSubitem(item))
-            {
-                index = NULL;
-            }
-            else
-            {
-                if (itemNo < 0)
-                    return morNotFound;
-                item = item->subitem->findTag(static_cast<unsigned int>(itemNo));
-                if (!item)
-                    return morNotFound;
-                index = item->subitem;
-                item = NULL;
-            }
-        }
-        else
-#endif
-        {
-            if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
-            {
-                // начальный выбор набора данных
-                // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-                if (tag.getGroup() == 0002)
-                {
-                    dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                        : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                                   : m_item;
-                }
-                else
-                {
-                    dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-                }
-                if (!dataSet)
-                    return morNotFound;
-            }
-
-            if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-            {
-                if (evr)
-                {
-                    while (it != endOfPath)
-                    {
-                        tag.set(it->getGroup(), it->getElement());
-                        tag.setVR(it->getEVR());
-                        it++;
-                    }
-                    if (tag.isUnknownVR())
-                        tag.lookupVRinDictionary();
-                    *evr = tag.getEVR();
-                }
-                return morNotFound;
-            }
-
-            if (evr)
-                *evr = element->ident();
-
-            if (element->ident() == EVR_SQ)
-            {
-                DcmSequenceOfItems* seq = NULL;
-                seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                if (!seq)
-                    return morNotFound;
-
-                if (itemNo < 0 || itemNo >= static_cast<int>(seq->card()))
-                    return morNotFound;
-
-                dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
-                element = NULL;
-            }
-            else
-            {
-                dataSet = NULL;
-            }
-        }
-    }
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (item && curIndex)
-    {
-        if (item->len == 0)
-            return morEmpty;
-
-        if (asString)
-        {
-            long pos = path.nodes().back().getItemNo();
-
-            if (!curIndex->getString(item, strRes, static_cast<int>(pos)))
-                return morNotFound;
-
-            return morString;
-        }
-        if (item->flags & DSI_FLAG_STRING)
-        {
-            strRes = curIndex->get_tag_string(item, "");
-
-            return morString;
-        }
-        else if (item->flags & DSI_FLAG_INTEGER)
-        {
-            intRes = curIndex->get_tag_integer(item);
-
-            return morInteger;
-        }
-        else if (item->flags & DSI_FLAG_DOUBLE)
-        {
-            dblRes = curIndex->get_tag_double(item);
-
-            return morDouble;
-        }
-    }
-    else
-#endif
-        if (element)
-    {
-        if (element->getLength() == 0)
-            return morEmpty;
-
-        OFCondition status;
-
-        if (asString)
-        {
-            long pos = path.nodes().back().getItemNo();
-            if (pos >= 0)
-            {
-                status = element->getOFString(strRes, static_cast<unsigned long>(pos));
-            }
-            else
-            {
-                status = element->getOFStringArray(strRes);
-            }
-            if (status.bad())
-                return morNotFound;
-            return morString;
-        }
-
-        long pos = path.nodes().back().getItemNo();
-        switch (element->ident())
-        {
-            case EVR_UL:
-            case EVR_up:
-                Uint32 ul;
-                status = element->getUint32(ul, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                intRes = OFstatic_cast(long int, ul);
-                return morInteger;
-            case EVR_SL:
-                //            case EVR_IS:
-                Sint32 sl;
-                status = element->getSint32(sl, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                intRes = OFstatic_cast(long int, sl);
-                return morInteger;
-            case EVR_US:
-            case EVR_xs:
-            case EVR_lt:
-                Uint16 us;
-                status = element->getUint16(us, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                intRes = OFstatic_cast(long int, us);
-                return morInteger;
-            case EVR_SS:
-                Sint16 ss;
-                status = element->getSint16(ss, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                intRes = OFstatic_cast(long int, ss);
-                return morInteger;
-                //			case EVR_FO:
-            case EVR_FL:
-            case EVR_OF:
-                Float32 fl;
-                status = element->getFloat32(fl, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                dblRes = OFstatic_cast(double, fl);
-                return morDouble;
-            case EVR_FD:
-                Float64 fld;
-                status = element->getFloat64(fld, pos >= 0 ? static_cast<unsigned long>(pos) : 0);
-                dblRes = OFstatic_cast(double, fld);
-                return morDouble;
-            default:
-                if (pos >= 0)
-                {
-                    status = element->getOFString(strRes, static_cast<unsigned long>(pos));
-                }
-                else
-                {
-                    status = element->getOFStringArray(strRes);
-                }
-                if (status.bad())
-                    return morNotFound;
-                return morString;
-        }
-    }
-
-    return morNotFound;
+            return false;
+        });
+    return r;
 }
 
-object::match_result object::getElement(
-    const std::string& path, std::string& strRes, long int& intRes, double& dblRes, bool asString, DcmEVR* evr) const
+object::match_result object::getElement(std::string_view path, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
     somi::dicom::Path int_path;
 
     if (int_path.parse(path, false).bad())
         return morNotFound;
 
-    return getElement(int_path, strRes, intRes, dblRes, asString, evr);
+    return getElement(int_path, out_result, asString, evr);
 }
 
 OFCondition object::getElementAsString(std::string& r, const somi::dicom::Path& path, long pos) const
@@ -1312,166 +1290,251 @@ OFCondition object::getElementAsStrings(std::vector<std::string>& r, const std::
     return getElementAsStrings(r, int_path);
 }
 
-object::match_result object::getElement(
-    const DcmTag& tag, long pos, std::string& strRes, long int& intRes, double& dblRes, bool asString) const
+object::match_result object::getElement(const DcmTag& tag, get_result_type& out_result, bool asString, DcmEVR* evr) const
 {
-    OFCondition result;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    const somi::dsi::tag_item* item = NULL;
-#endif
-    DcmElement* element = NULL;
+    return getElement(somi::dicom::PathNode(tag), out_result, asString, evr);
+}
 
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (!m_index && !m_dset && !m_dmeta && !m_item)
+object::match_result object::getElement(
+    const somi::dicom::PathNode& node, get_result_type& out_result, bool asString, DcmEVR* evr) const
+{
+    OFCondition cond;
+
+    if (!node.isSingleTag())
         return morNotFound;
-#else
-    if (!m_dset && !m_dmeta && !m_item)
-        return morNotFound;
-#endif
+
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
-        item = m_index->findTag(static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement()));
+        // данные основаны на dsi
+
+        // ищем искомый элемент
+        const somi::dsi::tag_item* item
+            = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
         if (!item)
+            // нет элемента
             return morNotFound;
 
-        if (dsiTagIsSubitem(item))
+        // обычный тэг или последовательность ?
+        if (isArray(item))
         {
+            // для последовательности мы не можем сформировать значение ответа
             return morNotFound;
         }
-    }
-    else
-#endif
-    {
-        DcmItem* dataSet = NULL;
 
-        // начальный выбор набора данных
-        // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-        if (tag.getGroup() == 0002)
+        if (evr)
         {
-            dataSet = m_dmeta != nullptr ? static_cast<DcmItem*>(m_dmeta) : static_cast<DcmItem*>(m_dset);
+            // клиент хочет знать VR элемента
+            *evr = m_index->get_tag_evr(item);
+            // если в конфигурации dsi нет информации
+            if (*evr == EVR_UNKNOWN)
+            {
+                // берём из таблиц dcmtk
+                DcmTag tag;
+                cond = node.makeTag(tag);
+                if (cond.good())
+                {
+                    *evr = tag.getEVR();
+                }
+            }
         }
-        else
-        {
-            dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-            ;
-        }
-        if (!dataSet)
-            return morNotFound;
 
-        if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-            return morNotFound;
-
-        if (element->ident() == EVR_SQ)
-            return morNotFound;
-    }
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (item)
-    {
         if (item->len == 0)
             return morEmpty;
 
-        if (asString)
+        if (asString || DSI_DATA_TYPE(item) == somi::dsi::data_type_t::STRING)
         {
-            if (!m_index->getString(item, strRes))
+            std::string strRes;
+            if (!m_index->getString(item, strRes, static_cast<int>(node.getItemNo())))
                 return morNotFound;
 
-            return morString;
+            out_result.emplace<std::string>(std::move(strRes));
+            return morFound;
         }
-        if (item->flags & DSI_FLAG_STRING)
-        {
-            strRes = m_index->get_tag_string(item, "");
 
-            return morString;
-        }
-        else if (item->flags & DSI_FLAG_INTEGER)
+        if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INTEGER)
         {
-            intRes = m_index->get_tag_integer(item);
-
-            return morInteger;
+            // считаем itemNo < 0 за индекс 0
+            unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            if (itemNo >= m_index->get_vm(item))
+                return morNotFound;
+            int64_t intRes = m_index->get_value<int>(item, itemNo);
+            out_result.emplace<int64_t>(intRes);
+            return morFound;
         }
-        else if (item->flags & DSI_FLAG_DOUBLE)
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::INT64)
         {
-            dblRes = m_index->get_tag_double(item);
-
-            return morDouble;
+            // считаем itemNo < 0 за индекс 0
+            unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            if (itemNo >= m_index->get_vm(item))
+                return morNotFound;
+            int64_t intRes = m_index->get_value<int64_t>(item, itemNo);
+            out_result.emplace<int64_t>(intRes);
+            return morFound;
         }
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
+        {
+            // считаем itemNo < 0 за индекс 0
+            unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            if (itemNo >= m_index->get_vm(item))
+                return morNotFound;
+            double dblRes = m_index->get_value<double>(item, itemNo);
+            out_result.emplace<double>(dblRes);
+            return morFound;
+        }
+        return morNotFound;
     }
-    else
 #endif
-        if (element)
+
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return morNotFound;
+
+    DcmTag tag;
+    cond = node.makeTag(tag);
+    if (cond.bad())
+        return morNotFound;
+
+    if (evr)
     {
-        if (element->getLength() == 0)
-            return morEmpty;
+        *evr = tag.getEVR();
+    }
 
-        OFCondition status;
+    DcmElement* element = nullptr;
+    if (dataSet->findAndGetElement(tag, element).bad() || element == nullptr)
+        return morNotFound;
 
-        if (asString)
+    if (element->ident() == EVR_SQ)
+        // для последовательности мы не можем сформировать значение ответа
+        return morNotFound;
+
+    if (element->getLength() == 0)
+        return morEmpty;
+
+    if (asString)
+    {
+        std::string strRes;
+        if (node.getItemNo() >= 0)
         {
-            if (pos >= 0)
+            cond = element->getOFString(strRes, static_cast<unsigned long>(node.getItemNo()));
+        }
+        else
+        {
+            cond = element->getOFStringArray(strRes);
+        }
+        if (cond.bad())
+            return morNotFound;
+        out_result.emplace<std::string>(std::move(strRes));
+        return morFound;
+    }
+
+    switch (element->ident())
+    {
+        case EVR_UL:
+        case EVR_up:
+        {
+            Uint32 ul;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getUint32(ul, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<uint64_t>(ul);
+            return morFound;
+        }
+        case EVR_SL:
+        {
+            Sint32 sl;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getSint32(sl, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<int64_t>(sl);
+            return morFound;
+        }
+        case EVR_US:
+        case EVR_xs:
+        case EVR_lt:
+        {
+            Uint16 us;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getUint16(us, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<uint64_t>(us);
+            return morFound;
+        }
+        case EVR_SS:
+        {
+            Sint16 ss;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getSint16(ss, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<int64_t>(ss);
+            return morFound;
+        }
+        case EVR_FL:
+        {
+            Float32 fl;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getFloat32(fl, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<double>(fl);
+            return morFound;
+        }
+        case EVR_FD:
+        {
+            Float64 fld;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getFloat64(fld, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<double>(fld);
+            return morFound;
+        }
+        case EVR_SV:
+        {
+            int64_t sv;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getSint64(sv, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<int64_t>(sv);
+            return morFound;
+        }
+        case EVR_UV:
+        {
+            uint64_t uv;
+            // считаем itemNo < 0 за индекс 0
+            unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+            if (element->getUint64(uv, itemNo).bad())
+                return morNotFound;
+            out_result.emplace<uint64_t>(uv);
+            return morFound;
+        }
+        default:
+        {
+            std::string strRes;
+            if (node.getItemNo() >= 0)
             {
-                status = element->getOFString(strRes, static_cast<unsigned long>(pos));
+                cond = element->getOFString(strRes, static_cast<unsigned long>(node.getItemNo()));
             }
             else
             {
-                status = element->getOFStringArray(strRes);
+                cond = element->getOFStringArray(strRes);
             }
-            if (status.bad())
+            if (cond.bad())
                 return morNotFound;
-            return morString;
-        }
-
-        switch (element->ident())
-        {
-            case EVR_UL:
-            case EVR_up:
-                Uint32 ul;
-                status = element->getUint32(ul);
-                intRes = OFstatic_cast(long int, ul);
-                return morInteger;
-            case EVR_SL:
-                //            case EVR_IS:
-                Sint32 sl;
-                status = element->getSint32(sl);
-                intRes = OFstatic_cast(long int, sl);
-                return morInteger;
-            case EVR_US:
-            case EVR_xs:
-            case EVR_lt:
-                Uint16 us;
-                status = element->getUint16(us);
-                intRes = OFstatic_cast(long int, us);
-                return morInteger;
-            case EVR_SS:
-                Sint16 ss;
-                status = element->getSint16(ss);
-                intRes = OFstatic_cast(long int, ss);
-                return morInteger;
-                //			case EVR_FO:
-            case EVR_FL:
-                Float32 fl;
-                status = element->getFloat32(fl);
-                dblRes = OFstatic_cast(double, fl);
-                return morDouble;
-            case EVR_FD:
-                Float64 fld;
-                status = element->getFloat64(fld);
-                dblRes = OFstatic_cast(double, fld);
-                return morDouble;
-            default:
-                status = element->getOFStringArray(strRes);
-                if (status.bad())
-                    return morNotFound;
-                return morString;
+            out_result.emplace<std::string>(std::move(strRes));
+            return morFound;
         }
     }
-
     return morNotFound;
 }
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-object::match_result object::getDsiNamedElement(
-    const std::string& path, std::string& strRes, long int& intRes, double& dblRes, int64_t& llRes, bool asString) const
+object::match_result object::getDsiNamedElement(const std::string& path, get_result_type& out_result, bool asString) const
 {
     if (!m_index)
         return morNotFound;
@@ -1501,34 +1564,34 @@ object::match_result object::getDsiNamedElement(
         {
             if (asString)
             {
+                std::string strRes;
                 if (!dsi->getString(node, strRes))
                     return morNotFound;
-
-                return morString;
+                out_result.emplace<std::string>(std::move(strRes));
+                return morFound;
             }
-            if (node->flags & DSI_FLAG_STRING)
+            if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::STRING)
             {
-                strRes = dsi->get_str_string(node);
-
-                return morString;
+                out_result.emplace<std::string>(dsi->get_string(node));
+                return morFound;
             }
-            else if (node->flags & DSI_FLAG_INTEGER)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INTEGER)
             {
-                intRes = dsi->get_str_integer(node);
-
-                return morInteger;
+                int64_t intRes = dsi->get_value<int>(node);
+                out_result.emplace<int64_t>(intRes);
+                return morFound;
             }
-            else if (node->flags & DSI_FLAG_DOUBLE)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::DOUBLE)
             {
-                dblRes = dsi->get_str_double(node);
-
-                return morDouble;
+                double dblRes = dsi->get_value<double>(node);
+                out_result.emplace<double>(dblRes);
+                return morFound;
             }
-            else if (node->flags & DSI_FLAG_INT64)
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::INT64)
             {
-                llRes = dsi->getInt64(node, llRes);
-
-                return morInt64;
+                int64_t intRes = dsi->get_value<int64_t>(node);
+                out_result.emplace<int64_t>(intRes);
+                return morFound;
             }
         }
     }
@@ -1537,319 +1600,33 @@ object::match_result object::getDsiNamedElement(
 }
 #endif
 
-// static method/helper
 OFCondition object::setElement(
-    DcmItem& item, const somi::dicom::Path& path, bool checkPrivateReservations, const std::string& strRes, DcmEVR evr)
+    const somi::dicom::Path& path, const std::string& strRes, const bool* checkPrivateReservations)
 {
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
-
-    dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
-
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-    while (it != endOfPath)
-    {
-        element = NULL;
-
-        if (!dataSet)
-        {
-            return EC_IllegalParameter;
-        }
-
-        // parse tag
-        DcmTag tag(it->getGroup(), it->getElement(), it->getEVR());
-
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
-
-        // переданный EVR применим только к последнему элементу пути!
-        if (it == endOfPath && evr != EVR_UNKNOWN)
-        {
-            tag.setVR(evr);
-        }
-        else
-        {
-            if (tag.isUnknownVR())
-                tag.lookupVRinDictionary();
-        }
-
-        if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
-        {
-            dataSet = &item;
-        }
-
-        if (dataSet->findAndGetElement(tag, element).bad() || element == nullptr)
-        {
-            // private tags needs special handling, e. g. checking reservation
-            if (tag.isPrivate() && checkPrivateReservations)
-            {
-                result = checkPrivateTagReservation(dataSet, tag);
-                if (result.bad())
-                {
-                    if (tag.getGroup() == 0x7D73 && tag.getPrivateCreator().empty())
-                    {
-                        tag.setPrivateCreator("NS SOMI");
-                    }
-                    else
-                        return result;
-
-                    result = addPrivateTagReservation(dataSet, tag);
-                    if (result.bad())
-                        return result;
-
-                    if (tag.isUnknownVR())
-                        tag.lookupVRinDictionary();
-                }
-            }
-
-            // trying to add new element
-            element = nullptr;
-
-            result = DcmItem::newDicomElementWithVR(element, tag);
-            if (result.bad())
-            {
-                return result;
-            }
-            if (element == nullptr)
-                return EC_MemoryExhausted;
-
-            result = dataSet->insert(element, true);
-            if (result.bad())
-            {
-                delete element;
-                return result;
-            }
-            if (element->ident() == EVR_SQ)
-            {
-                DcmSequenceOfItems* seq = NULL;
-                seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                // add at least one item
-                DcmItem* subItem = new DcmItem();
-
-                if (subItem)
-                {
-                    seq->insert(subItem);
-                }
-            }
-        }
-
-        if (element == nullptr)
-            return EC_MemoryExhausted;
-
-        if (element->ident() == EVR_SQ)
-        {
-            DcmSequenceOfItems* seq = NULL;
-            seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-            if (!seq)
-            {
-                return EC_IllegalParameter;
-            }
-
-            if (itemNo < 0)
-            {
-                // если финальный узел в пути - SQ и номер элемента не указан
-                // считаем что вызов был сделан для создания SQ
-                return EC_Normal;
-            }
-
-            while (itemNo >= static_cast<int>(seq->card()))
-            {
-                DcmItem* subItem = new DcmItem();
-
-                if (subItem)
-                {
-                    seq->insert(subItem);
-                }
-                else
-                    break;
-            }
-
-            dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
-        }
-        else
-        {
-            dataSet = NULL;
-        }
-    }
-
-    if (!element)
-    {
+    if (path.nodes().empty())
         return EC_IllegalParameter;
-    }
 
-    OFCondition cond = EC_IllegalCall;
+    if (path.nodes().size() == 1)
+        return setElement(path.nodes().front(), strRes, checkPrivateReservations);
 
-    switch (element->ident())
-    {
-        case EVR_OB:
-        case EVR_UN:
-        case EVR_ox:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(strRes.c_str()), strRes.length());
-            break;
-        case EVR_OW:
-            cond = element->putUint16Array(reinterpret_cast<const Uint16*>(strRes.c_str()), strRes.length() >> 1);
-            break;
-        case EVR_PixelData:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(strRes.c_str()), strRes.length());
-            break;
-        case EVR_OverlayData:
-            cond = element->putUint8Array(reinterpret_cast<const Uint8*>(strRes.c_str()), strRes.length());
-            break;
-        case EVR_SQ:
-            // SQ был последним элементов пути и он был создан успешно
-            cond = EC_Normal;
-            break;
-        default:
-            cond = element->putString(strRes.c_str(), static_cast<Uint32>(strRes.length()));
-    }
+    OFCondition r = EC_IllegalCall;
+    somi::dicom::Path path_(path);
 
-    if (cond.bad())
-    {
-        std::string temp_str;
-        somi::strutil::format(temp_str,
-            1024,
-            "object::setElement %s [%s] [(%04x,%04x) %s %s]",
-            cond.text(),
-            strRes.c_str(),
-            element->getGTag(),
-            element->getETag(),
-            DcmVR(element->getVR()).getValidVRName(),
-            element->getTag().isPrivate() ? "private" : "standard");
-        cond = makeOFCondition(OFM_somibase, EBaseCond_MatchObjectError, OF_error, temp_str.c_str());
-    }
-
-    return cond;
+    iterate_rw(path_,
+        0,
+        [&r, &strRes, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        {
+            if (!dpath.nodes().empty())
+            {
+                r = dataset.setElement(dpath.nodes().back(), strRes, checkPrivateReservations);
+            }
+            return false;
+        });
+    return r;
 }
 
 OFCondition object::setElement(
-    const somi::dicom::Path& path, const std::string& strRes, DcmEVR evr, bool checkPrivateReservations)
-{
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    somi::dsi::node* index = NULL;
-
-    if (!m_dset && !m_dmeta && !m_index && !m_item)
-        // now it supports only dicom data sets
-        return EC_IllegalParameter;
-#else
-    if (!m_dset && !m_dmeta && !m_item)
-        // now it supports only dicom data sets
-        return EC_IllegalParameter;
-#endif
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    if (m_index)
-    {
-        index = m_index;
-
-        auto it = path.nodes().begin();
-        auto endOfPath = path.nodes().end();
-        while (it != endOfPath)
-        {
-            if (!index)
-                return EC_IllegalParameter;
-
-            element = NULL;
-
-            // parse tag
-            DcmTag tag(it->getGroup(), it->getElement(), it->getEVR());
-
-            if (tag.isPrivate())
-            {
-                if (!tag.isPrivateReservation() && tag.getGroup() == 0x7D73 && tag.getPrivateCreator().empty())
-                    tag.setPrivateCreator("NS SOMI");
-            }
-
-            // parsing itemNo
-            long itemNo = it->getItemNo();
-            it++;
-
-            // переданный EVR применим только к последнему элементу пути!
-            if (it == endOfPath && evr != EVR_UNKNOWN)
-            {
-                tag.setVR(evr);
-            }
-            else
-            {
-                if (tag.isUnknownVR())
-                    tag.lookupVRinDictionary();
-            }
-
-            unsigned int tagI = static_cast<unsigned int>(tag.getGroup() << 16 | tag.getElement());
-
-            element = NULL;
-
-            result = DcmItem::newDicomElementWithVR(element, tag);
-            if (result.bad())
-                return result;
-            if (element == nullptr)
-                return EC_MemoryExhausted;
-
-            if (element->ident() == EVR_SQ)
-            {
-                index = index->addSubItem(tagI, true, false);
-
-                delete element;
-
-                if (itemNo < 0)
-                    return EC_IllegalParameter;
-
-                index = index->addSubItem(static_cast<unsigned int>(itemNo));
-            }
-            else
-            {
-                result = element->putString(strRes.c_str(), static_cast<Uint32>(strRes.length()));
-                if (result.bad())
-                {
-                    delete element;
-                    return result;
-                }
-                if (index->addDcmElement(*element).bad())
-                {
-                    delete element;
-                    return EC_IllegalParameter;
-                }
-                delete element;
-
-                index = NULL;
-            }
-        }
-        return EC_Normal;
-    }
-    else
-#endif
-    {
-        auto it = path.nodes().begin();
-
-        if (it == path.nodes().end())
-            return EC_IllegalParameter;
-
-        if (m_dmeta && (it->getGroup() == 2))
-        {
-            dataSet = m_dmeta;
-        }
-        else
-        {
-            dataSet = m_dset ? m_dset : m_item;
-        }
-
-        if (!dataSet)
-            return EC_IllegalParameter;
-
-        return setElement(
-            *dataSet, path, checkPrivateReservations ? checkPrivateReservations : m_checkPrivateReservations, strRes, evr);
-    }
-
-    return EC_IllegalCall;
-}
-
-OFCondition object::setElement(const std::string& path, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
+    std::string_view path, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
 {
     somi::dicom::Path int_path;
 
@@ -1857,246 +1634,804 @@ OFCondition object::setElement(const std::string& path, const std::string& value
     if (cond.bad())
         return cond;
 
-    return setElement(int_path, value, evr, checkPrivateReservations);
-}
-
-OFCondition object::setElement(const DcmTag& tag, long pos, const std::string& value, DcmEVR evr, bool checkPrivateReservations)
-{
-    somi::dicom::Path pathInt;
-
-    convertPath(tag, pos, pathInt);
-
-    return setElement(pathInt, value, evr, checkPrivateReservations);
-}
-
-OFCondition object::setPixelData(
-    const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
-{
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
-
-    if (!m_dset && !m_dmeta)
-        // now it supports only dicom data sets
+    if (path.empty())
         return EC_IllegalParameter;
+
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        int_path.nodes().back().setEVR(evr);
+
+    return setElement(int_path, value, checkPrivateReservations);
+}
+
+OFCondition object::setElement(const DcmTag& tag, const std::string& value, const bool* checkPrivateReservations)
+{
+    return setElement(somi::dicom::PathNode(tag), value, checkPrivateReservations);
+}
+
+OFCondition object::setElement(
+    const somi::dicom::PathNode& node, const std::string& value, const bool* checkPrivateReservations)
+{
+    if (!node.isSingleTag())
+        return EC_IllegalParameter;
+
+    // создаём описание DICOM тэга
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
+    bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
+
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     if (m_index)
     {
-        // not necessary for dsi tree
-        return EC_IllegalCall;
-    }
-#endif
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
+        // работаем с данными основанными на dsi
 
-    if (it == path.nodes().end())
-        return EC_IllegalParameter;
-
-    DcmXfer xfer(trsyn);
-
-    if (m_dmeta && (it->getGroup() == 2))
-    {
-        dataSet = m_dmeta;
-    }
-    else
-    {
-        dataSet = m_dset;
-    }
-
-    if (!dataSet)
-        return EC_IllegalParameter;
-
-    while (it != endOfPath)
-    {
-        element = NULL;
-
-        if (!dataSet)
+        if (node.getEVR() == EVR_SQ)
         {
-            return EC_IllegalParameter;
-        }
+            if (!value.empty())
+                // мы не можем присвоить значение элементу типа SQ
+                return EC_IllegalParameter;
 
-        // parse tag
-        DcmTag tag(it->getGroup(), it->getElement(), it->getEVR());
-        if (tag.isUnknownVR())
-            tag.lookupVRinDictionary();
-
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
-
-        tag.getEVR();
-
-        if (dataSet->findAndGetElement(tag, element).bad() || element == NULL)
-        {
-            // trying to add new element
-
-            // private tags needs special handling, e. g. checking reservation
-            if (tag.isPrivate() /*&& checkPrivateReservations*/)
+            // для SQ мы обеспечиваем её существование и достаточное количество items внутри
+            // если узел в дереве данных имеет неверный тип - пересоздаём его как SQ
+            somi::dsi::node* index
+                = m_index->findSubTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (!index)
             {
-                result = checkPrivateTagReservation(dataSet, tag);
-                if (result.bad())
-                {
-                    if (tag.getGroup() == 0x7D73)
-                    {
-                        tag.setPrivateCreator("NS SOMI");
-                        result = addPrivateTagReservation(dataSet, tag);
-                        if (result.bad())
-                            return result;
-                        if (tag.isUnknownVR())
-                            tag.lookupVRinDictionary();
-                    }
-                    else
-                        return result;
-                }
+                // последовательности ещё нет, создаём или переписываем
+                index = m_index->setMap((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+                if (!index)
+                    return EC_MemoryExhausted;
+            }
+            else if (node.getItemNo() < 0)
+            {
+                // если itemNo не указан и переданное значение - пустое
+                // мы удаляем все содержимое последовательности
+                index->clear();
             }
 
-            if (tag == DCM_PixelData)
+            if (!index->isArray())
+                // последовательность должна быть типа Array
+                return EC_IllegalCall;
+
+            // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+            // если номер элемента не задан используем 0
+            unsigned int itemNo_ = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            // если элемента нет
+            if (itemNo_ >= index->get_num_tags())
             {
-                if (xfer.isPixelDataCompressed())
+                // дополняем SQ новым(и) Item
+                while (itemNo_ >= index->get_num_tags())
                 {
-                    DcmPixelSequence* pixelSequence = NULL;
-                    DcmPixelItem* offsetTable = NULL;
-
-                    pixelSequence = new DcmPixelSequence(DCM_PixelSequenceTag);
-                    offsetTable = new DcmPixelItem(DCM_PixelItemTag);
-
-                    OFCondition cond = pixelSequence->insert(offsetTable);
-
-                    if (cond.bad())
-                    {
-                        delete offsetTable;
-                        offsetTable = NULL;
-                        delete pixelSequence;
-                        pixelSequence = NULL;
-                        return cond;
-                    }
-
-                    DcmOffsetList dummyList;
-                    cond = pixelSequence->storeCompressedFrame(dummyList, OFreinterpret_cast(Uint8*, pixData), length, 0);
-
-                    if (cond.bad())
-                    {
-                        delete pixelSequence;
-                        pixelSequence = NULL;
-                        return cond;
-                    }
-
-                    DcmPixelData* pixelData = new DcmPixelData(DCM_PixelData);
-                    if (pixelData == NULL)
-                    {
-                        delete pixelSequence;
-                        pixelSequence = NULL;
+                    if (!index->insertMap(index->get_num_tags()))
                         return EC_MemoryExhausted;
-                    }
-                    /* tell pixel data element that this is the original presentation of the pixel data
-                     * pixel data and how it compressed
-                     */
-                    pixelData->putOriginalRepresentation(trsyn, NULL, pixelSequence);
-                    cond = dataSet->insert(pixelData);
-                    if (cond.bad())
-                    {
-                        delete pixelData;
-                        pixelData = NULL;  // also deletes contained pixel sequence
-                        return cond;
-                    }
-
-                    element = NULL;
-                    dataSet = NULL;
-
-                    continue;
                 }
-                else
+            }
+            // последовательность создана успешно
+            return EC_Normal;
+        }
+
+        // работаем с обычным элементом данных
+
+        // клиент хочет установить одну из ячеек массива данных 0..VM-1 элемента ?
+        if (node.getItemNo() >= 0)
+        {
+            // проверяем наличие элемента
+            somi::dsi::tag_item* item
+                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (item)
+            {
+                DcmEVR item_evr = m_index->get_tag_evr(item);
+                if (item_evr != EVR_UNKNOWN && item_evr == node.getEVR())
                 {
-                    DcmPixelData* pixelData = new DcmPixelData(tag);
+                    // элемент существует и имеет тот же тип
+                    // устанавливаем ячейку элемента
+                    if (!m_index->set_value(item, static_cast<unsigned int>(node.getItemNo()), value))
+                        return EC_IllegalCall;
+                    return EC_Normal;
+                }
+            }
+            // элемента нет или его тип не совпадает с указанным в атрибутах пути
+            return EC_IllegalCall;
+        }
 
-                    // not sure about this, check it later, taken from dump2dcm.cc
-                    //                    pixelData->setNonEncapsulationFlag(true);
+        // создаём с нуля или полностью заменяем
+        // создаём DICOM элемент на базе которого будет обновлен DSI
+        DcmElement* element = nullptr;
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        if (!element)
+            return EC_MemoryExhausted;
 
-                    element = pixelData;
-                    if (evr == EVR_OB || evr == EVR_OW)
-                        element->setVR(evr);
+        if (!value.empty())
+        {
+            cond = element->putOFStringArray(value);
+            if (cond.bad())
+            {
+                delete element;
+                return cond;
+            }
+        }
+        cond = m_index->addDcmElement(*element);
+        delete element;
+        if (cond.bad())
+            return cond;
+        return EC_Normal;
+    }
+#endif
 
-                    if (element->getVR() == EVR_OB)
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    // получаем искомый элемент
+    DcmElement* element = nullptr;
+    cond = dataSet->findAndGetElement(tag, element);
+    if (cond.bad() || !element)
+    {
+        // нет его, создаём согласно спецификации тэга
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        // добавляем в датасет
+        cond = dataSet->insert(element, OFTrue);
+        if (cond.bad())
+        {
+            delete element;
+            return cond;
+        }
+    }
+
+    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
+    {
+        // проверяем наличие полей резервирования областей приватных тэгов
+        // DICOM PS3.5, 7.8.1 Private Data Element Tags
+        cond = checkPrivateTagReservation(dataSet, tag);
+        if (cond.bad())
+        {
+            // исправляем их отсутствие
+            cond = addPrivateTagReservation(dataSet, tag);
+            if (cond.bad())
+                return cond;
+        }
+    }
+
+    if (element->ident() == EVR_SQ)
+    {
+        if (!value.empty())
+            // мы не можем присвоить значение элементу типа SQ
+            return EC_IllegalParameter;
+
+        // установка последовательности
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        if (node.getItemNo() < 0)
+        {
+            // если itemNo не указан и переданное значение - пустое
+            // мы удаляем все содержимое последовательности
+            seq->clear();
+        }
+
+        // если указан номер под-элемента последовательности - создаём его
+        // если не указан но создаем хотя бы один пустой item
+        unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+        DcmItem* sub_item = seq->getItem(itemNo);
+        if (!sub_item)
+        {
+            // дополняем список items слева до требуемого размера
+            while (itemNo >= seq->card())
+            {
+                sub_item = new DcmItem();
+                if (!sub_item)
+                    return EC_MemoryExhausted;
+
+                cond = seq->insert(sub_item);
+                if (cond.bad())
+                {
+                    delete sub_item;
+                    return cond;
+                }
+            }
+        }
+        return EC_Normal;
+    }
+
+    if (node.getItemNo() < 0 && value.empty())
+    {
+        // очищаем значение элемента
+        element->clear();
+        return EC_Normal;
+    }
+
+    // обычный элемент, установка целиком или одной из ячеек значения
+    switch (element->ident())
+    {
+        case EVR_OB:
+        case EVR_UN:
+        case EVR_ox:
+        case EVR_PixelData:
+        case EVR_OverlayData:
+            // 8 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint8* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint8Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(data_size - itemNo, value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
+            }
+            break;
+        case EVR_lt:
+        case EVR_OW:
+            // 16 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint16* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint16Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(2 * (data_size - itemNo), value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+            }
+            break;
+        default:
+        {
+            if (node.getItemNo() >= 0)
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                    unsigned long vm = element->getVM();
+                    std::vector<std::string> v;
+                    v.reserve(vm + 1);
+                    for (unsigned long i = 0; i < vm; ++i)
                     {
-                        element->putUint8Array(OFstatic_cast(Uint8*, pixData), length);
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
                     }
-                    else if (element->getVR() == EVR_OW)
+                    while (v.size() <= itemNo)
                     {
-                        element->putUint16Array(OFstatic_cast(Uint16*, pixData), length >> 1);
+                        v.emplace_back(std::string{});
                     }
+                    v[itemNo] = value;
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
                 }
             }
             else
             {
-                element = NULL;
-                DcmItem::newDicomElementWithVR(element, tag);
-            }
-
-            if (!element)
-            {
-                return EC_IllegalParameter;
-            }
-
-            result = dataSet->insert(element, true);
-            if (result.bad())
-            {
-                delete element;
-                return result;
-            }
-            if (element->ident() == EVR_SQ)
-            {
-                DcmSequenceOfItems* seq = NULL;
-                seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                // add at least one item
-                DcmItem* subItem = new DcmItem();
-
-                if (subItem)
-                {
-                    seq->insert(subItem);
-                }
+                cond = element->putOFStringArray(value);
             }
         }
+        break;
+    }
+    if (cond.bad())
+        return cond;
 
-        if (element->ident() == EVR_SQ)
+    return EC_Normal;
+}
+
+OFCondition object::insertElement(
+    const somi::dicom::Path& path, const std::string& strRes, const bool* checkPrivateReservations)
+{
+    if (path.nodes().empty())
+        return EC_IllegalParameter;
+
+    if (path.nodes().size() == 1)
+        return insertElement(path.nodes().front(), strRes, checkPrivateReservations);
+
+    OFCondition r = EC_IllegalCall;
+    somi::dicom::Path path_(path);
+
+    iterate_rw(path_,
+        0,
+        [&r, &strRes, checkPrivateReservations](const somi::dicom::Path& dpath, somi::data::object& dataset)
         {
-            DcmSequenceOfItems* seq = NULL;
-            seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-            if (!seq)
+            if (!dpath.nodes().empty())
             {
+                r = dataset.insertElement(dpath.nodes().back(), strRes, checkPrivateReservations);
+            }
+            return false;
+        });
+    return r;
+}
+
+OFCondition object::insertElement(
+    std::string_view path, const std::string& value, DcmEVR evr, const bool* checkPrivateReservations)
+{
+    somi::dicom::Path int_path;
+
+    OFCondition cond = int_path.parse(path, false);
+    if (cond.bad())
+        return cond;
+
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        int_path.nodes().back().setEVR(evr);
+
+    return insertElement(int_path, value, checkPrivateReservations);
+}
+
+OFCondition object::insertElement(
+    const somi::dicom::PathNode& node, const std::string& value, const bool* checkPrivateReservations)
+{
+    if (!node.isSingleTag())
+        return EC_IllegalParameter;
+
+    // создаём описание DICOM тэга
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
+    bool checkPrivateReservations_ = checkPrivateReservations ? *checkPrivateReservations : m_checkPrivateReservations;
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
+    {
+        // работаем с данными основанными на dsi
+
+        if (node.getEVR() == EVR_SQ)
+        {
+            if (!value.empty())
+                // мы не можем присвоить значение элементу типа SQ
                 return EC_IllegalParameter;
+
+            // для SQ мы обеспечиваем её существование и достаточное количество items внутри
+            // если узел в дереве данных имеет неверный тип - пересоздаём его как SQ
+            somi::dsi::node* index
+                = m_index->findSubTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (!index)
+            {
+                // последовательности ещё нет, создаём или переписываем
+                index = m_index->setArray((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+                if (!index)
+                    return EC_MemoryExhausted;
+            }
+            else if (node.getItemNo() < 0)
+            {
+                // если itemNo не указан и переданное значение - пустое
+                // мы удаляем все содержимое последовательности
+                index->clear();
             }
 
-            //                if (itemNo<0 || itemNo >= (int) seq->card())
-            if (itemNo < 0)
-                return EC_IllegalParameter;
+            if (!index->isArray())
+                // последовательность должна быть типа Array
+                return EC_IllegalCall;
 
-            while (itemNo >= static_cast<int>(seq->card()))
+            // секвенция в dsi устроена как массив узлов с индексами 0..(size-1)
+            // если номер элемента не задан используем 0
+            unsigned int itemNo_ = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            // если элемента нет
+            if (itemNo_ >= index->get_num_tags())
             {
-                DcmItem* subItem = new DcmItem();
-
-                if (subItem)
+                // дополняем SQ новым(и) Item
+                while (itemNo_ >= index->get_num_tags())
                 {
-                    seq->insert(subItem);
+                    if (!index->insertMap(index->get_num_tags()))
+                        return EC_MemoryExhausted;
                 }
-                else
-                    break;
             }
+            else
+            {
+                // добавляем новый Item в позицию
+                if (!index->insertMap(itemNo_))
+                    return EC_MemoryExhausted;
+            }
+            // последовательность создана успешно
+            return EC_Normal;
+        }
 
-            dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
+        // работаем с обычным элементом данных
+
+        // клиент хочет установить одну из ячеек массива данных 0..VM-1 элемента ?
+        if (node.getItemNo() >= 0)
+        {
+            // проверяем наличие элемента
+            somi::dsi::tag_item* item
+                = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+            if (item)
+            {
+                DcmEVR item_evr = m_index->get_tag_evr(item);
+                if (item_evr != EVR_UNKNOWN && item_evr == node.getEVR())
+                {
+                    // элемент существует и имеет тот же тип
+                    // устанавливаем ячейку элемента
+                    if (!m_index->insert_value(item, static_cast<unsigned int>(node.getItemNo()), value))
+                        return EC_IllegalCall;
+                    return EC_Normal;
+                }
+            }
+            // элемента нет или его тип не совпадает с указанным в атрибутах пути
+            return EC_IllegalCall;
+        }
+
+        // создаём с нуля или полностью заменяем
+        // создаём DICOM элемент на базе которого будет обновлен DSI
+        DcmElement* element = nullptr;
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        if (!element)
+            return EC_MemoryExhausted;
+
+        if (!value.empty())
+        {
+            cond = element->putOFStringArray(value);
+            if (cond.bad())
+            {
+                delete element;
+                return cond;
+            }
+        }
+        cond = m_index->addDcmElement(*element);
+        delete element;
+        if (cond.bad())
+            return cond;
+        return EC_Normal;
+    }
+#endif
+
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    // получаем искомый элемент
+    DcmElement* element = nullptr;
+    cond = dataSet->findAndGetElement(tag, element);
+    if (cond.bad() || !element)
+    {
+        // нет его, создаём согласно спецификации тэга
+        cond = DcmItem::newDicomElementWithVR(element, tag);
+        if (cond.bad())
+            return cond;
+        // добавляем в датасет
+        cond = dataSet->insert(element, OFTrue);
+        if (cond.bad())
+        {
+            delete element;
+            return cond;
+        }
+    }
+
+    if (checkPrivateReservations_ && tag.isPrivate() && !tag.getPrivateCreator().empty())
+    {
+        // проверяем наличие полей резервирования областей приватных тэгов
+        // DICOM PS3.5, 7.8.1 Private Data Element Tags
+        cond = checkPrivateTagReservation(dataSet, tag);
+        if (cond.bad())
+        {
+            // исправляем их отсутствие
+            cond = addPrivateTagReservation(dataSet, tag);
+            if (cond.bad())
+                return cond;
+        }
+    }
+
+    if (element->ident() == EVR_SQ)
+    {
+        if (!value.empty())
+            // мы не можем присвоить значение элементу типа SQ
+            return EC_IllegalParameter;
+
+        // установка последовательности
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+        if (node.getItemNo() < 0)
+        {
+            // если itemNo не указан и переданное значение - пустое
+            // мы удаляем все содержимое последовательности
+            seq->clear();
+        }
+
+        // если указан номер под-элемента последовательности - создаём его
+        // если не указан но создаем хотя бы один пустой item
+        unsigned long itemNo = static_cast<unsigned long>(std::max(0l, node.getItemNo()));
+        if (itemNo >= seq->card())
+        {
+            // дополняем список items слева до требуемого размера
+            while (itemNo >= seq->card())
+            {
+                DcmItem* sub_item = new DcmItem();
+                if (!sub_item)
+                    return EC_MemoryExhausted;
+
+                cond = seq->append(sub_item);
+                if (cond.bad())
+                {
+                    delete sub_item;
+                    return cond;
+                }
+            }
         }
         else
         {
-            dataSet = NULL;
+            // вставка Item в указанную itemNo позицию
+
+            DcmItem* sub_item = new DcmItem();
+            if (!sub_item)
+                return EC_MemoryExhausted;
+
+            cond = seq->insert(sub_item, itemNo, OFTrue);
+            if (cond.bad())
+            {
+                delete sub_item;
+                return cond;
+            }
         }
+
+        return EC_Normal;
     }
 
-    if (m_dff)
+    if (node.getItemNo() < 0 && value.empty())
     {
-        m_dff->getDataset()->updateOriginalXfer();
+        // очищаем значение элемента
+        element->clear();
+        return EC_Normal;
     }
-    else if (m_dset)
+
+    // обычный элемент, установка целиком или одной из ячеек значения
+    switch (element->ident())
+    {
+        case EVR_OB:
+        case EVR_UN:
+        case EVR_ox:
+        case EVR_PixelData:
+        case EVR_OverlayData:
+            // 8 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint8* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint8Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(data_size - itemNo, value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint8Array(reinterpret_cast<const Uint8*>(value.c_str()), value.length());
+            }
+            break;
+        case EVR_lt:
+        case EVR_OW:
+            // 16 битные данные
+            if (node.getItemNo() >= 0)
+            {
+                // позиция размещения новых данных
+                unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                // размер массива данных элемента
+                unsigned long data_size = element->getNumberOfValues();
+                if (itemNo >= data_size)
+                    return EC_IllegalParameter;
+                Uint16* fValue;
+                // запрашиваем текущие данные
+                cond = element->getUint16Array(fValue);
+                if (cond.bad())
+                    return cond;
+                // вычисляем размер копируемых данных, обрезаем по правому краю если не влезают в исходный массив
+                size_t elements_to_copy = std::min(2 * (data_size - itemNo), value.size());
+                if (elements_to_copy > 0)
+                    memcpy(fValue + itemNo, value.data(), elements_to_copy);
+            }
+            else
+            {
+                cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+            }
+            break;
+        default:
+        {
+            if (node.getItemNo() >= 0)
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+                    unsigned long vm = element->getVM();
+                    std::vector<std::string> v;
+                    v.reserve(vm + 1);
+                    for (unsigned long i = 0; i < vm; ++i)
+                    {
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
+                    }
+                    while (v.size() < itemNo)
+                    {
+                        v.emplace_back(std::string{});
+                    }
+                    v.insert(v.begin() + node.getItemNo(), value);
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
+                }
+            }
+            else
+            {
+                cond = element->putOFStringArray(value);
+            }
+        }
+        break;
+    }
+    if (cond.bad())
+        return cond;
+
+    return EC_Normal;
+}
+
+OFCondition object::setPixelData(
+    const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn)
+{
+    if (path.nodes().empty())
+        return EC_IllegalParameter;
+
+    if (path.nodes().size() == 1)
+        return setPixelData(path.nodes().front(), pixData, length, trsyn);
+
+    OFCondition r = EC_IllegalCall;
+    somi::dicom::Path path_(path);
+
+    iterate_rw(path_,
+        0,
+        [&r, pixData, length, trsyn](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        {
+            if (!dpath.nodes().empty())
+            {
+                r = dataset.setPixelData(dpath.nodes().back(), pixData, length, trsyn);
+            }
+            return false;
+        });
+    return r;
+}
+
+OFCondition object::setPixelData(
+    const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn)
+{
+    if (!node.isSingleTag())
+        return EC_IllegalParameter;
+
+    DcmItem* dataSet = m_dset ? m_dset : m_item;
+    if (!dataSet)
+        return EC_IllegalParameter;
+
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
+    DcmElement* element = nullptr;
+    DcmXfer xfer(trsyn);
+
+    if (tag == DCM_PixelData)
+    {
+        if (xfer.isPixelDataCompressed())
+        {
+            DcmPixelSequence* pixelSequence = nullptr;
+            DcmPixelItem* offsetTable = nullptr;
+
+            pixelSequence = new DcmPixelSequence(DCM_PixelSequenceTag);
+            offsetTable = new DcmPixelItem(DCM_PixelItemTag);
+
+            cond = pixelSequence->insert(offsetTable);
+
+            if (cond.bad())
+            {
+                delete offsetTable;
+                offsetTable = nullptr;
+                delete pixelSequence;
+                pixelSequence = nullptr;
+                return cond;
+            }
+
+            DcmOffsetList dummyList;
+            cond = pixelSequence->storeCompressedFrame(dummyList, OFreinterpret_cast(Uint8*, pixData), length, 0);
+
+            if (cond.bad())
+            {
+                delete pixelSequence;
+                pixelSequence = nullptr;
+                return cond;
+            }
+
+            DcmPixelData* pixelData = new DcmPixelData(DCM_PixelData);
+            if (pixelData == nullptr)
+            {
+                delete pixelSequence;
+                pixelSequence = nullptr;
+                return EC_MemoryExhausted;
+            }
+            /* tell pixel data element that this is the original presentation of the pixel data
+             * pixel data and how it compressed
+             */
+            pixelData->putOriginalRepresentation(trsyn, nullptr, pixelSequence);
+            cond = dataSet->insert(pixelData);
+            if (cond.bad())
+            {
+                delete pixelData;
+                pixelData = nullptr;  // also deletes contained pixel sequence
+                return cond;
+            }
+        }
+        else
+        {
+            DcmPixelData* pixelData = new DcmPixelData(DCM_PixelData);
+
+            // not sure about this, check it later, taken from dump2dcm.cc
+            //                    pixelData->setNonEncapsulationFlag(true);
+
+            element = pixelData;
+            if (node.getEVR() == EVR_OB || node.getEVR() == EVR_OW)
+                element->setVR(node.getEVR());
+
+            if (element->getVR() == EVR_OB)
+            {
+                element->putUint8Array(OFstatic_cast(Uint8*, pixData), length);
+            }
+            else if (element->getVR() == EVR_OW)
+            {
+                element->putUint16Array(OFstatic_cast(Uint16*, pixData), length >> 1);
+            }
+
+            cond = dataSet->insert(element, true);
+            if (cond.bad())
+            {
+                delete element;
+                return cond;
+            }
+        }
+    }
+    else
+        return EC_IllegalParameter;
+
+    if (m_dset)
     {
         m_dset->updateOriginalXfer();
     }
@@ -2104,7 +2439,7 @@ OFCondition object::setPixelData(
     return EC_Normal;
 }
 
-OFCondition object::setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
+OFCondition object::setPixelData(std::string_view path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr)
 {
     somi::dicom::Path pathInt;
 
@@ -2112,7 +2447,11 @@ OFCondition object::setPixelData(const std::string& path, void* pixData, Uint32 
     if (cond.bad())
         return cond;
 
-    return setPixelData(pathInt, pixData, length, trsyn, evr);
+    if (evr != EVR_UNKNOWN)
+        // если был передан VR устанавливаем его вместо библиотечного
+        pathInt.nodes().back().setEVR(evr);
+
+    return setPixelData(pathInt, pixData, length, trsyn);
 }
 
 OFCondition object::removeElement(unsigned long num, DcmObject** removedElement)
@@ -2137,138 +2476,285 @@ OFCondition object::removeElement(unsigned long num, DcmObject** removedElement)
     return EC_Normal;
 }
 
-OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** removedElement) const
+
+OFCondition object::removeElement(const somi::dicom::Path& path, DcmObject** removedElement)
 {
-    DcmTag tag;
-    OFCondition result;
-    DcmItem* dataSet = NULL;
-    DcmElement* element = NULL;
+    if (path.nodes().empty())
+        return EC_IllegalParameter;
 
-    if (!m_dset && !m_dmeta && !m_item)
-        // now it supports only dicom data sets
-        return EC_IllegalCall;
+    if (path.nodes().size() == 1)
+        return removeElement(path.nodes().front(), removedElement);
 
-    dataSet = reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1));
+    OFCondition r = EC_IllegalCall;
+    somi::dicom::Path path_(path);
 
-    auto it = path.nodes().begin();
-    auto endOfPath = path.nodes().end();
-    while (it != endOfPath)
+    iterate_rw(path_,
+        0,
+        [&r, &removedElement](const somi::dicom::Path& dpath, somi::data::object& dataset)
+        {
+            if (!dpath.nodes().empty())
+            {
+                r = dataset.removeElement(dpath.nodes().back(), removedElement);
+            }
+            return false;
+        });
+    return r;
+}
+
+OFCondition object::removeElement(const somi::dicom::PathNode& node, DcmObject** removedElement)
+{
+    if (removedElement)
+        *removedElement = nullptr;
+
+#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    if (m_index)
     {
-        element = NULL;
-
-        if (!dataSet)
-            return EC_IllegalParameter;
-
-        if (!it->isSingleTag())
-            return EC_NotYetImplemented;
-
-        // parse tag
-        tag.set(it->getGroup(), it->getElement());
-        tag.setVR(it->getEVR());
-        if (tag.isUnknownVR())
-            tag.lookupVRinDictionary();
-
-        // parsing itemNo
-        long itemNo = it->getItemNo();
-        it++;
-
-        if (dataSet == reinterpret_cast<DcmItem*>(static_cast<std::uintptr_t>(-1)))
+        if (!node.isSingleTag())
         {
-            // начальный выбор набора данных
-            // если доступно DcmMetaInfo то предпочитаем это в случае группы 0002
-            if (tag.getGroup() == 0002)
+            // массовое удаление
+            std::list<unsigned int> rlist;
+            for (unsigned int i = 0; i < m_index->get_num_tags(); ++i)
             {
-                dataSet = (m_dmeta != nullptr) ? static_cast<DcmItem*>(m_dmeta)
-                    : (m_dset != nullptr)      ? static_cast<DcmItem*>(m_dset)
-                                               : m_item;
-            }
-            else
-            {
-                dataSet = (m_dset != nullptr) ? static_cast<DcmItem*>(m_dset) : m_item;
-            }
-            if (!dataSet)
-                return EC_IllegalParameter;
-        }
-
-        result = dataSet->findAndGetElement(tag, element);
-        if (result.bad())
-        {
-            return result;
-        }
-
-        if (it == endOfPath)
-        {
-            if (itemNo >= 0)
-            {
-                if (element && element->ident() == EVR_SQ)
+                const somi::dsi::tag_item* item = m_index->get_tag(i);
+                if (!item)
+                    continue;
+                uint16_t grp = static_cast<uint16_t>((item->name >> 16) & 0xffff);
+                uint16_t elm = item->name & 0xffff;
+                if (node.matches(grp, elm))
                 {
-                    // для секвенций позволяем удаление Item по номеру
-
-                    DcmSequenceOfItems* seq = NULL;
-                    seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-                    if (!seq)
-                        return EC_IllegalParameter;
-
-                    if (itemNo >= static_cast<int>(seq->card()))
-                        return EC_TagNotFound;
-
-                    DcmItem* item = seq->remove(static_cast<unsigned long>(itemNo));
-                    if (!item)
-                        return EC_TagNotFound;
-
-                    if (removedElement)
-                    {
-                        // now caller is responsible for *removedElement freeing
-                        *removedElement = item;
-                    }
-                    else
-                        delete item;
-
-                    return EC_Normal;
+                    rlist.push_back(i);
                 }
             }
+            m_index->remove_tag(rlist);
 
-            element = dataSet->remove(tag);
+            return EC_Normal;
+        }
 
-            if (element)
+        // пытаемся прочитать данные элемента если он существует
+        somi::dsi::tag_item* item = m_index->findTag((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement());
+
+        // удаление связано с последовательностью ?
+        if (somi::dsi::isArray(item))
+        {
+            // да, это похоже на SQ
+            if (node.getItemNo() >= 0)
             {
-                if (removedElement)
-                {
-                    // now caller is responsible for *removedElement freeing
-                    *removedElement = element;
-                }
-                else
-                    delete element;
+                // заказано удаление конкретного item в последовательности
+                unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
 
+                somi::dsi::node* seq = somi::dsi::itemToNode(item);
+                if (!seq)
+                    // в дереве данных не последовательность, нарушение логической структуры
+                    return EC_IllegalCall;
+                // удаляем элемент SQ
+                // TODO: нужно проверить количество на 0 и вернуть обратно одну пустую?
+                if (!seq->remove_tag(itemNo))
+                    return EC_TagNotFound;
                 return EC_Normal;
             }
-            return EC_IllegalParameter;
         }
 
-        if (element->ident() == EVR_SQ)
+        // работа с обычным типом элементов (не SQ)
+
+        // проверяем указан ли itemNo
+        if (node.getItemNo() >= 0)
         {
-            DcmSequenceOfItems* seq = NULL;
-            seq = OFstatic_cast(DcmSequenceOfItems*, element);
-
-            if (!seq)
-                return EC_IllegalParameter;
-
-            if (itemNo < 0 || itemNo >= static_cast<int>(seq->card()))
-                return EC_IllegalParameter;
-
-            dataSet = seq->getItem(static_cast<unsigned long>(itemNo));
+            // элемента нет, удалять нечего
+            if (!item)
+                return EC_TagNotFound;
+            // заказано удаление конкретной ячейки в массиве значений элемента
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+            if (!m_index->remove_value(item, itemNo))
+                return EC_TagNotFound;
+            return EC_Normal;
         }
-        else
+
+        if (!item)
+            return EC_TagNotFound;
+
+        // удаление элемента целиком
+        if (!m_index->remove((static_cast<unsigned int>(node.getGroup()) << 16) | node.getElement()))
+            return EC_TagNotFound;
+        return EC_Normal;
+    }
+#endif
+    DcmItem* dataSet = getDataset(node);
+    if (!dataSet)
+        return EC_IllegalCall;
+
+    if (!node.isSingleTag())
+    {
+        // массовое удаление, медленное, нужно переделать
+        unsigned long card = dataSet->card();
+        for (unsigned long i = 0; i < card;)
         {
-            dataSet = NULL;
+            DcmElement* element = dataSet->getElement(i);
+            if (!element)
+            {
+                ++i;
+                continue;
+            }
+            if (node.matches(element->getGTag(), element->getETag()))
+            {
+                DcmElement* elm = dataSet->remove(i);
+                if (!elm)
+                    return EC_MemoryExhausted;
+                delete elm;
+                card = dataSet->card();
+            }
+            else
+                ++i;
+        }
+        return EC_Normal;
+    }
+
+    DcmTag tag;
+    OFCondition cond = node.makeTag(tag);
+    if (cond.bad())
+        return cond;
+
+    DcmElement* element;
+    cond = dataSet->findAndGetElement(tag, element);
+    if (cond.bad())
+        return cond;
+
+    // удаление связано с последовательностью ?
+    if (element->ident() == EVR_SQ)
+    {
+        DcmSequenceOfItems* seq = OFstatic_cast(DcmSequenceOfItems*, element);
+
+        // для секвенций позволяем удаление Item по номеру
+        if (node.getItemNo() >= 0)
+        {
+            // заказано удаление конкретного item в последовательности
+            unsigned int itemNo = static_cast<unsigned int>(node.getItemNo());
+
+            DcmItem* item = seq->remove(itemNo);
+            if (!item)
+                return EC_TagNotFound;
+            // TODO: нужно проверить количество на 0 и вернуть обратно одну пустую?
+            if (removedElement)
+            {
+                // now caller is responsible for *removedElement freeing
+                *removedElement = item;
+            }
+            else
+                delete item;
+            return EC_Normal;
         }
     }
 
-    return EC_IllegalCall;
+    if (node.getItemNo() >= 0)
+    {
+        // заказано удаление ячейки значения элемента
+        unsigned long itemNo = static_cast<unsigned long>(node.getItemNo());
+        switch (element->ident())
+        {
+            case EVR_OB:
+            case EVR_UN:
+            case EVR_ox:
+            case EVR_PixelData:
+            case EVR_OverlayData:
+                // 8 битные данные
+                {
+                    unsigned long data_size = element->getNumberOfValues();
+                    if (itemNo >= data_size)
+                        return EC_IllegalParameter;
+                    Uint8* fValue;
+                    // запрашиваем текущие данные
+                    cond = element->getUint8Array(fValue);
+                    if (cond.bad())
+                        return cond;
+                    // открепляем массив данных от элемента
+                    cond = element->detachValueField();
+                    if (cond.bad())
+                        return cond;
+                    size_t elements_to_move = data_size - itemNo - 1;
+                    if (elements_to_move > 0)
+                    {
+                        std::memmove(fValue + itemNo, fValue + itemNo + 1, elements_to_move * sizeof(Uint8));
+                    }
+                    data_size--;
+                    cond = element->putUint8Array(fValue, data_size);
+                    operator delete[](fValue, std::nothrow);
+                }
+                break;
+            case EVR_lt:
+            case EVR_OW:
+                // 16 битные данные
+                // cond = element->putUint16Array(reinterpret_cast<const Uint16*>(value.c_str()), value.length() >> 1);
+                {
+                    unsigned long data_size = element->getNumberOfValues();
+                    if (itemNo >= data_size)
+                        return EC_IllegalParameter;
+                    Uint16* fValue;
+                    // запрашиваем текущие данные
+                    cond = element->getUint16Array(fValue);
+                    if (cond.bad())
+                        return cond;
+                    // открепляем массив данных от элемента
+                    cond = element->detachValueField();
+                    if (cond.bad())
+                        return cond;
+                    size_t elements_to_move = data_size - itemNo - 1;
+                    if (elements_to_move > 0)
+                    {
+                        std::memmove(fValue + itemNo, fValue + itemNo + 1, elements_to_move * sizeof(Uint16));
+                    }
+                    data_size--;
+                    cond = element->putUint16Array(fValue, data_size);
+                    operator delete[](fValue, std::nothrow);
+                }
+                break;
+            default:
+            {
+                try
+                {
+                    // универсальная но медленная реализация через строки
+                    unsigned long vm = element->getVM();
+                    if (itemNo >= vm)
+                        return EC_IllegalParameter;
+                    std::vector<std::string> v;
+                    v.reserve(vm);
+                    for (unsigned long i = 0; i < vm; ++i)
+                    {
+                        std::string strRes;
+                        cond = element->getOFString(strRes, i);
+                        if (cond.bad())
+                            return cond;
+                        v.emplace_back(std::move(strRes));
+                    }
+                    v.erase(v.begin() + node.getItemNo());
+                    cond = element->putOFStringArray(somi::strutil::join("\\", v));
+                }
+                catch (...)
+                {
+                    return EC_MemoryExhausted;
+                }
+            }
+            break;
+        }
+        if (cond.bad())
+            return cond;
+        return EC_Normal;
+    }
+
+    // полное удаление элемента
+    element = dataSet->remove(element);
+    if (!element)
+        return EC_TagNotFound;
+    if (removedElement)
+    {
+        // now caller is responsible for *removedElement freeing
+        *removedElement = element;
+    }
+    else
+        delete element;
+
+    return EC_Normal;
 }
 
-OFCondition object::removeElement(const std::string& path, DcmObject** removedElement) const
+OFCondition object::removeElement(std::string_view path, DcmObject** removedElement)
 {
     somi::dicom::Path int_path;
 
@@ -2418,7 +2904,7 @@ OFCondition object::writeDicomWithCurrentTransferSyntax(std::string fileName) co
     if (!fileName.length())
         return EC_IllegalParameter;
 
-    if ((m_dff) && (m_dff->getDataset() != NULL))
+    if ((m_dff) && (m_dff->getDataset() != nullptr))
     {
         return m_dff->saveFile(fileName, m_dff->getDataset()->getCurrentXfer());
     }
@@ -2474,7 +2960,7 @@ somi::dsi::node* object::getDSI(bool create) const
         if (m_index)
             return m_index;
 
-        return NULL;
+        return nullptr;
     }
 
     if (m_index)
@@ -2623,22 +3109,18 @@ static OFCondition addPrivateTagReservation(DcmItem* item /* in */, DcmTag& tag 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
 element::element(somi::dsi::node* obj, somi::dsi::tag_item* e)
 {
-    m_elem = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    m_elem = nullptr;
     m_obj = obj;
     m_tag_item = e;
-    m_str_item = NULL;
-#endif
+    m_str_item = nullptr;
 }
 
 element::element(somi::dsi::node* obj, somi::dsi::str_item* e)
 {
-    m_elem = NULL;
-#ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
+    m_elem = nullptr;
     m_obj = obj;
     m_str_item = e;
-    m_tag_item = NULL;
-#endif
+    m_tag_item = nullptr;
 }
 #endif
 
@@ -2646,9 +3128,9 @@ element::element(DcmElement* e)
 {
     m_elem = e;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    m_obj = NULL;
-    m_str_item = NULL;
-    m_tag_item = NULL;
+    m_obj = nullptr;
+    m_str_item = nullptr;
+    m_tag_item = nullptr;
 #endif
 }
 
@@ -2663,11 +3145,11 @@ bool element::isLeaf() const
     {
         if (m_str_item)
         {
-            return !dsiStrIsSubitem(m_str_item);
+            return isScalar(m_str_item);
         }
         else if (m_tag_item)
         {
-            return !dsiTagIsSubitem(m_tag_item);
+            return isScalar(m_tag_item);
         }
     }
 #endif
@@ -2772,7 +3254,8 @@ OFCondition element::getAsString(std::string& str, long pos) const
 {
     if (m_elem)
     {
-        if (pos < 0) {
+        if (pos < 0)
+        {
             return m_elem->getOFStringArray(str);
         }
         return m_elem->getOFString(str, static_cast<unsigned long>(pos));
@@ -2941,20 +3424,20 @@ somi::dsi::node* element::getDsiTagOwner() const
 somi::dsi::node* element::getDsiSubTag() const
 {
     if (!m_obj || !m_tag_item)
-        return NULL;
+        return nullptr;
 
-    if (dsiTagIsSubitem(m_tag_item))
+    if (hasContainer(m_tag_item))
     {
-        return dsiTagItem2Object(m_tag_item);
+        return somi::dsi::itemToNode(m_tag_item);
     }
 
-    return NULL;
+    return nullptr;
 }
 
 somi::dsi::tag_item* element::getDsiTag() const
 {
     if (!m_obj || !m_tag_item)
-        return NULL;
+        return nullptr;
 
     return m_tag_item;
 }

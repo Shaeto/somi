@@ -152,6 +152,14 @@ public:
         return m_cur_dicom_path;
     }
 
+    // устанавливает DICOM путь активной операции модицикации данных
+    somi::dicom::Path currentDicomPath(somi::dicom::Path path)
+    {
+        somi::dicom::Path curr_path = std::move(m_cur_dicom_path);
+        m_cur_dicom_path = std::move(path);
+        return curr_path;
+    }
+
     const std::string& defHL7DocumentName() const
     {
         return m_defHL7DocumentName;

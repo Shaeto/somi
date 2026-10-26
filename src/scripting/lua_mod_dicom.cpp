@@ -353,7 +353,7 @@ static int Dicom_getn(lua_State* L)
     int argc = lua_gettop(L);
     const somi::lua::DicomContainer* mo = checkDicom(L, 1);
     std::string path = luaL_checkstdstring(L, 2);
-    const char* def_value = NULL;
+    const char* def_value = nullptr;
 
     if (argc == 3)
     {
@@ -362,37 +362,43 @@ static int Dicom_getn(lua_State* L)
 
     if (path.length())
     {
-        std::string strRes;
-        long int intRes = 0;
-        double dblRes = 0;
-        int64_t i64Res = 0;
+        somi::data::object::get_result_type res;
+        mo->cobject()->getDsiNamedElement(path, res);
 
-        switch (mo->cobject()->getDsiNamedElement(path, strRes, intRes, dblRes, i64Res))
-        {
-            case somi::data::object::morString:
-                num_res = 1;
-                lua_pushlstring(L, strRes.c_str(), strRes.length());
-                break;
-            case somi::data::object::morInteger:
-                num_res = 1;
-                lua_pushnumber(L, intRes);
-                break;
-            case somi::data::object::morDouble:
-                num_res = 1;
-                lua_pushnumber(L, dblRes);
-                break;
-            case somi::data::object::morInt64:
-                num_res = 1;
-                lua_pushnumber(L, (lua_Number) i64Res);
-                break;
-            default:
-                if (def_value)
+        std::visit(
+            [&num_res, &L, &def_value](auto&& arg)
+            {
+                using T = std::decay_t<decltype(arg)>;
+                if constexpr (std::is_same_v<T, int64_t>)
                 {
-                    lua_pushfstring(L, def_value);
                     num_res = 1;
+                    lua_pushnumber(L, arg);
                 }
-                break;
-        }
+                else if constexpr (std::is_same_v<T, uint64_t>)
+                {
+                    num_res = 1;
+                    lua_pushnumber(L, arg);
+                }
+                else if constexpr (std::is_same_v<T, double>)
+                {
+                    num_res = 1;
+                    lua_pushnumber(L, arg);
+                }
+                else if constexpr (std::is_same_v<T, std::string>)
+                {
+                    num_res = 1;
+                    lua_pushlstring(L, arg.c_str(), arg.length());
+                }
+                else
+                {
+                    if (def_value)
+                    {
+                        lua_pushfstring(L, def_value);
+                        num_res = 1;
+                    }
+                }
+            },
+            res);
     }
     return num_res;
 }
@@ -416,74 +422,85 @@ static int Dicom_get(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            std::string strRes;
-            long int intRes;
-            double dblRes;
+            somi::data::object::get_result_type res;
 
-            switch (mo->cobject()->getElement(dcm_path, strRes, intRes, dblRes))
-            {
-                case somi::data::object::morString:
-                    num_res = 1;
-                    if (argc == 4)
+            mo->cobject()->getElement(dcm_path, res);
+            std::visit(
+                [&argc, &mo, &num_res, &L, &def_value](auto&& arg)
+                {
+                    using T = std::decay_t<decltype(arg)>;
+                    if constexpr (std::is_same_v<T, int64_t>)
                     {
-                        std::string enc_opts = luaL_checkstdstring(L, 4);
-                        // encode string to utf-8
-                        DcmSpecificCharacterSet* enc = NULL;
-                        if (enc_opts.length() == 0)
+                        num_res = 1;
+                        lua_pushnumber(L, arg);
+                    }
+                    else if constexpr (std::is_same_v<T, uint64_t>)
+                    {
+                        num_res = 1;
+                        lua_pushnumber(L, arg);
+                    }
+                    else if constexpr (std::is_same_v<T, double>)
+                    {
+                        num_res = 1;
+                        lua_pushnumber(L, arg);
+                    }
+                    else if constexpr (std::is_same_v<T, std::string>)
+                    {
+                        num_res = 1;
+                        if (argc == 4)
                         {
-                            // load character set from dicom
-                            std::string cs;
-                            if (mo->cobject()->getElement(DCM_SpecificCharacterSet, -1, cs, intRes, dblRes)
-                                == somi::data::object::morString)
+                            std::string enc_opts = luaL_checkstdstring(L, 4);
+                            // encode string to utf-8
+                            DcmSpecificCharacterSet* enc = NULL;
+                            if (enc_opts.length() == 0)
+                            {
+                                // load character set from dicom
+                                somi::data::object::get_result_type res2;
+                                mo->cobject()->getElement(DCM_SpecificCharacterSet, res2);
+                                if (std::holds_alternative<std::string>(res2))
+                                {
+                                    enc = new DcmSpecificCharacterSet();
+                                    if (enc->selectCharacterSet(std::get<std::string>(res2)).bad())
+                                    {
+                                        delete enc;
+                                        enc = NULL;
+                                    }
+                                }
+                            }
+                            else
                             {
                                 enc = new DcmSpecificCharacterSet();
-                                if (enc->selectCharacterSet(cs).bad())
+                                if (enc->selectCharacterSet(enc_opts).bad())
                                 {
                                     delete enc;
                                     enc = NULL;
                                 }
                             }
+
+                            if (enc)
+                            {
+                                std::string enc_strRes;
+                                if (enc->convertString(arg, enc_strRes).good())
+                                {
+                                    arg = enc_strRes;
+                                }
+                                delete enc;
+                            }
+                            lua_pushlstring(L, arg.c_str(), arg.length());
                         }
                         else
-                        {
-                            enc = new DcmSpecificCharacterSet();
-                            if (enc->selectCharacterSet(enc_opts).bad())
-                            {
-                                delete enc;
-                                enc = NULL;
-                            }
-                        }
-
-                        if (enc)
-                        {
-                            std::string enc_strRes;
-                            if (enc->convertString(strRes, enc_strRes).good())
-                            {
-                                strRes = enc_strRes;
-                            }
-                            delete enc;
-                        }
-                        lua_pushlstring(L, strRes.c_str(), strRes.length());
+                            lua_pushlstring(L, arg.c_str(), arg.length());
                     }
                     else
-                        lua_pushlstring(L, strRes.c_str(), strRes.length());
-                    break;
-                case somi::data::object::morInteger:
-                    num_res = 1;
-                    lua_pushnumber(L, intRes);
-                    break;
-                case somi::data::object::morDouble:
-                    num_res = 1;
-                    lua_pushnumber(L, dblRes);
-                    break;
-                default:
-                    if (def_value)
                     {
-                        lua_pushfstring(L, def_value);
-                        num_res = 1;
+                        if (def_value)
+                        {
+                            lua_pushfstring(L, def_value);
+                            num_res = 1;
+                        }
                     }
-                    break;
-            }
+                },
+                res);
         }
     }
 
@@ -657,7 +674,6 @@ static int Dicom_put(lua_State* L)
                     if (lua_type(L, -2) == LUA_TSTRING)
                     {
                         const char* key = lua_tostring(L, -2);
-
                         if (key)
                         {
                             if (strcmp(key, "checkPrivateReservations") == 0)
@@ -691,9 +707,11 @@ static int Dicom_put(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            std::string strRes = std::string(value, value_len);
+            std::string strRes(value, value_len);
+            if (evr != EVR_UNKNOWN && !path.empty())
+                dcm_path.nodes().back().setEVR(evr);
 
-            mo->object()->setElement(dcm_path, strRes, evr, checkPrivateReservations);
+            mo->object()->setElement(dcm_path, strRes, &checkPrivateReservations);
         }
     }
 
@@ -703,6 +721,9 @@ static int Dicom_put(lua_State* L)
 static int Dicom_remove(lua_State* L)
 {
     const somi::lua::DicomContainer* mo = checkDicom(L, 1);
+    if (mo->object() == nullptr)
+        return luaL_error(L, "read only dicom object");
+
     std::string path = luaL_checkstdstring(L, 2);
 
     if (path.length())
@@ -711,7 +732,7 @@ static int Dicom_remove(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            mo->cobject()->removeElement(dcm_path);
+            mo->object()->removeElement(dcm_path);
         }
     }
 
@@ -1820,7 +1841,7 @@ static int Dicom_maskRects(lua_State* L)
 #if LUA_VERSION_NUM < 502
         int n1 = lua_objlen(L, -1); /* get size of table */
 #else
-        int n1 = lua_rawlen(L, -1);   /* get size of table */
+        int n1 = lua_rawlen(L, -1); /* get size of table */
 #endif
         if (n1 == 4)
         {

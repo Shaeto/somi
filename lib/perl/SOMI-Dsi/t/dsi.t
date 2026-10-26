@@ -31,7 +31,7 @@ ok($tag);
 ok($tag->getValue eq 'MR');
 ok($tag->VR eq 'CS');
 
-ok($x->card == 80);
+ok($x->card == 73);
 ok($x->cardStr == 1);
 
 ok($x->getValueDef('test', 'TheFakeField') eq 'test');

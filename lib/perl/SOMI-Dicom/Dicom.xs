@@ -1182,7 +1182,7 @@ CODE:
         unsigned int g = SvIV(ST(1));
         unsigned int e = SvIV(ST(2));
 
-	dcm_path.nodes().emplace_back((g & 0xffff) << 16 | (e & 0xffff), -1);
+	dcm_path.nodes().emplace_back((static_cast<unsigned int>(g & 0xffff) << 16) | (e & 0xffff), -1);
 
 	const char *s = (const char *)SvPV_nolen(ST(3));
         if (s) value = s;
@@ -1226,7 +1226,7 @@ CODE:
         croak_xs_usage(cv,  "(group, element, value) or (group, element, VR, value) or (tagname/path, value)");
     }
 
-    RETVAL = somi::data::object::setElement(*THIS->obj(), dcm_path, OFTrue, value).good();
+    RETVAL = somi::data::object(THIS->obj(), false).setElement(dcm_path, value).good();
 OUTPUT:
     RETVAL
 

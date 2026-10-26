@@ -22,6 +22,7 @@
 
 #include <mutex>
 #include <list>
+#include <map>
 
 class DcmSpecificCharacterSet;
 

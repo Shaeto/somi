@@ -20,7 +20,7 @@
 namespace bonefish
 {
 
-msgpack::object wamp_welcome_details::marshal(msgpack::zone& zone)
+msgpack::object wamp_welcome_details::marshal(msgpack::zone& zone) const
 {
     msgpack::object::with_zone roles(zone);
     roles.type = msgpack::type::MAP;

@@ -41,8 +41,10 @@
 #include <string>
 #include <vector>
 
-namespace somi {
-namespace dsi {
+namespace somi
+{
+namespace dsi
+{
 class node;
 }  // namespace dsi
 }  // namespace somi
@@ -144,120 +146,148 @@ bool SomiDicomQuerySorti::operator()(const std::unique_ptr<somi::dsi::node>& a, 
 
     if (m_valid)
     {
-        std::string strResA, strResB;
-        long int intResA, intResB;
-        double dblResA, dblResB;
-        int64_t i64ResA = 0, i64ResB = 0;
+        somi::data::object::get_result_type resA, resB;
 
         DcmEVR evrA = EVR_UNKNOWN, evrB = EVR_UNKNOWN;
-        somi::data::object::match_result r1 = somi::data::object::morNotFound, r2 = somi::data::object::morNotFound;
 
         somi::data::object m1(a.get()), m2(b.get());
 
+        // ищем данные сравниваемых полей
         if (m_dicom_path)
         {
-            r1 = m1.getElement(m_path, strResA, intResA, dblResA, false, &evrA);
-            r2 = m2.getElement(m_path, strResB, intResB, dblResB, false, &evrB);
+            m1.getElement(m_path, resA, false, &evrA);
+            m2.getElement(m_path, resB, false, &evrB);
         }
         else
         {
-            r1 = m1.getDsiNamedElement(m_field_name, strResA, intResA, dblResA, i64ResA, false);
-            r2 = m2.getDsiNamedElement(m_field_name, strResB, intResB, dblResB, i64ResB, false);
-        }
-        if (r1 != r2 && r1 > somi::data::object::morEmpty && r2 > somi::data::object::morEmpty)
-        {
-            somiVLOG_DEBUG("%s fields types mismatch ! (%d <> %d)", m_field_name.c_str(), r1, r2);
-            return m_asc_order ? false : true;
+            m1.getDsiNamedElement(m_field_name, resA, false);
+            m2.getDsiNamedElement(m_field_name, resB, false);
         }
 
-        switch (r1)
+        if (auto* resStrA = std::get_if<std::string>(&resA))
         {
-            case somi::data::object::morNotFound:
-            case somi::data::object::morEmpty:
-                return m_asc_order ? false : true;
-            case somi::data::object::morString:
+            auto* resStrB = std::get_if<std::string>(&resB);
+            if (!resStrB)
             {
-                int64_t rs = 0;
-
-                //	    somiVLOG_DEBUG("%s field compare strings (%s == %s)", m_field_name.c_str(), strResA.c_str(),
-                // strResB.c_str());
-
-                if (evrA == evrB)
+                if (resB.index() > 0)
                 {
-                    switch (evrA)
-                    {
-                        case EVR_DA:
-                            rs = (somi::strutil::DB_DateToLong(strResA) - somi::strutil::DB_DateToLong(strResB));
-                            break;
-                        case EVR_TM:
-                        {
-                            double n_r2 = (somi::strutil::DB_TimeToDouble(strResA) - somi::strutil::DB_TimeToDouble(strResB));
-                            if (n_r2 > 0)
-                            {
-                                rs = 1;
-                            }
-                            else if (n_r2 < 0)
-                            {
-                                rs = -1;
-                            }
-                        }
+                    somiVLOG_DEBUG("%s fields types mismatch ! (%zu <> %zu)", m_field_name.c_str(), resA.index(), resB.index());
+                }
+                return m_asc_order ? false : true;
+            }
+            int64_t rs = 0;
+
+            //	    somiVLOG_DEBUG("%s field compare strings (%s == %s)", m_field_name.c_str(), resStrA.c_str(),
+            // resStrB.c_str());
+
+            if (evrA == evrB)
+            {
+                switch (evrA)
+                {
+                    case EVR_DA:
+                        rs = (somi::strutil::DB_DateToLong(*resStrA) - somi::strutil::DB_DateToLong(*resStrB));
                         break;
-                        case EVR_DT:
-                            if (strResA.length() == strResB.length())
+                    case EVR_TM:
+                    {
+                        double n_r2 = (somi::strutil::DB_TimeToDouble(*resStrA) - somi::strutil::DB_TimeToDouble(*resStrB));
+                        if (n_r2 > 0)
+                        {
+                            rs = 1;
+                        }
+                        else if (n_r2 < 0)
+                        {
+                            rs = -1;
+                        }
+                    }
+                    break;
+                    case EVR_DT:
+                        if (resStrA->length() == resStrB->length())
+                        {
+                            // match strings directly time zones is equal
+                            // speedupp!
+                            size_t delimA = resStrA->find_first_of("+-");
+                            size_t delimB = resStrB->find_first_of("+-");
+                            if (delimA == delimB)
                             {
-                                // match strings directly time zones is equal
-                                // speedupp!
-                                size_t delimA = strResA.find_first_of("+-");
-                                size_t delimB = strResB.find_first_of("+-");
-                                if (delimA == delimB)
+                                if (delimA == std::string::npos || resStrA->substr(delimA) == resStrB->substr(delimB))
                                 {
-                                    if (delimA == std::string::npos || strResA.substr(delimA) == strResB.substr(delimB))
-                                    {
-                                        rs = strResA.compare(strResB);
-                                        break;
-                                    }
+                                    rs = resStrA->compare(*resStrB);
+                                    break;
                                 }
                             }
-                            time_t dtA, dtB;
+                        }
+                        time_t dtA, dtB;
 
-                            if (!dtvr2epoch(dtA, strResA) || !dtvr2epoch(dtB, strResB))
-                            {
-                                return false;
-                            }
-                            rs = (int64_t) dtA - (int64_t) dtB;
-                            break;
-                        default:
-                            rs = strResA.compare(strResB);
-                    }
+                        if (!dtvr2epoch(dtA, *resStrA) || !dtvr2epoch(dtB, *resStrB))
+                        {
+                            return false;
+                        }
+                        rs = (int64_t) dtA - (int64_t) dtB;
+                        break;
+                    default:
+                        rs = resStrA->compare(*resStrB);
                 }
-                else
-                {
-                    rs = strResA.compare(strResB);
-                }
-                if (rs == 0)
-                    return false;
-                r = rs > 0;
             }
-            break;
-            case somi::data::object::morInteger:
-                //	    somiVLOG_DEBUG("%s field compare integers (%ld == %ld)", m_field_name.c_str(), intResA, intResB);
-                if (intResA == intResB)
-                    return false;
-                r = intResA > intResB;
-                break;
-            case somi::data::object::morDouble:
-                //	    somiVLOG_DEBUG("%s field compare real numbers (%f == %f)", m_field_name.c_str(), dblResA, dblResB);
-                if (dblResA == dblResB)
-                    return false;
-                r = dblResA > dblResB;
-                break;
-            case somi::data::object::morInt64:
-                //	    somiVLOG_DEBUG("%s field compare 64 bit numbers (%" PRIi64 " == %" PRIi64 ")", m_field_name.c_str(),
-                // i64ResA, i64ResB);
-                if (i64ResA == i64ResB)
-                    return false;
-                r = i64ResA > i64ResB;
-                break;
+            else
+            {
+                rs = resStrA->compare(*resStrB);
+            }
+            if (rs == 0)
+                return false;
+            r = rs > 0;
+        }
+        else if (auto* resI64A = std::get_if<int64_t>(&resA))
+        {
+            auto* resI64B = std::get_if<int64_t>(&resB);
+            if (!resI64B)
+            {
+                if (resB.index() > 0)
+                {
+                    somiVLOG_DEBUG("%s fields types mismatch ! (%zu <> %zu)", m_field_name.c_str(), resA.index(), resB.index());
+                }
+                return m_asc_order ? false : true;
+            }
+            if (*resI64A == *resI64B)
+                return false;
+            r = *resI64A > *resI64B;
+        }
+        else if (auto* resU64A = std::get_if<uint64_t>(&resA))
+        {
+            auto* resU64B = std::get_if<uint64_t>(&resB);
+            if (!resU64B)
+            {
+                if (resB.index() > 0)
+                {
+                    somiVLOG_DEBUG("%s fields types mismatch ! (%zu <> %zu)", m_field_name.c_str(), resA.index(), resB.index());
+                }
+                return m_asc_order ? false : true;
+            }
+            if (*resU64A == *resU64B)
+                return false;
+            r = *resU64A > *resU64B;
+        }
+        else if (auto* resDblA = std::get_if<double>(&resA))
+        {
+            auto* resDblB = std::get_if<double>(&resB);
+            if (!resDblB)
+            {
+                if (resB.index() > 0)
+                {
+                    somiVLOG_DEBUG("%s fields types mismatch ! (%zu <> %zu)", m_field_name.c_str(), resA.index(), resB.index());
+                }
+                return m_asc_order ? false : true;
+            }
+            if (*resDblA == *resDblB)
+                return false;
+            r = *resDblA > *resDblB;
+        }
+        else
+        {
+            if (resA.index() > 0)
+            {
+                somiVLOG_DEBUG("%s fields types mismatch ! (%zu <> %zu)", m_field_name.c_str(), resA.index(), resB.index());
+            }
+            return m_asc_order ? false : true;
         }
     }
 

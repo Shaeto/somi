@@ -68,12 +68,14 @@ std::string toHexString(const T& value, int width = 0);
 std::string toString(const bool& value);
 
 std::vector<std::string> split(std::string_view str, std::string_view delimiters);
+std::vector<std::string_view> split_sv(std::string_view str, std::string_view delimiters);
 
-std::string join(std::string delim, const std::list<std::string>& list);
-std::string join(std::string delim, const std::vector<std::string>& list);
+std::string join(std::string_view delim, const std::list<std::string>& list);
+std::string join(std::string_view delim, const std::vector<std::string>& list);
+std::string join(std::string_view delim, const std::vector<std::string_view>& list);
 
 template<typename T>
-std::string joinT(std::string delim, const std::vector<T>& list, std::function<std::string(const T&)> formatter)
+std::string joinT(std::string_view delim, const std::vector<T>& list, const std::function<std::string(const T&)>& formatter)
 {
     std::string res;
 
@@ -108,7 +110,7 @@ public:
 
     bool nextToken(bool skipEscaped = false);
     bool nextToken(std::string_view delimiters, bool skipEscaped = false);
-    const std::string& getToken() const;
+    std::string_view getToken() const;
 
     /**
      * to reset the tokenizer. After reset it, the tokenizer can get
@@ -118,9 +120,9 @@ public:
 
 protected:
     size_t m_Offset;
-    const std::string m_String;
-    std::string m_Token;
-    std::string m_Delimiters;
+    std::string_view m_String;
+    std::string_view m_Token;
+    std::string_view m_Delimiters;
     bool m_bLastDelimiter;
 };
 

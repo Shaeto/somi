@@ -18,4 +18,5 @@ target_link_libraries(base_tests
 add_test(
   NAME base_tests
   COMMAND base_tests
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
 )

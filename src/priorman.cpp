@@ -191,17 +191,17 @@ bool SomiPriorRequestParameters::validate()
     std::string qrLevel = m_req->getElementAsString(DCM_QueryRetrieveLevel);
     if (qrLevel.empty())
     {
-        m_req->setElement(DCM_QueryRetrieveLevel, -1, "STUDY");
+        m_req->setElement(DCM_QueryRetrieveLevel, "STUDY");
     }
 
     if (!m_req->checkExists(DCM_StudyInstanceUID))
     {
-        m_req->setElement(DCM_StudyInstanceUID, -1, "");
+        m_req->setElement(DCM_StudyInstanceUID, "");
     }
 
     if (!m_req->checkExists(DCM_StudyDate))
     {
-        m_req->setElement(DCM_StudyDate, -1, "");
+        m_req->setElement(DCM_StudyDate, "");
     }
 
     _somiVLOG_WARN("Prior request object:\n%s", m_req->toString().c_str());

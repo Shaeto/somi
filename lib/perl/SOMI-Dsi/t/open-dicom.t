@@ -14,6 +14,6 @@ my $tag = $x->get(0x0008,0x1010);
 ok($tag);
 ok($tag->getValue eq 'SOMI TEST');
 
-my $tag = $x->get(0x0002,0x0013);
+$tag = $x->get(0x0002,0x0013);
 ok($tag);
-ok($tag->getValue =~ /^NS_SOMI/);
+ok($tag->getValue =~ /^SOMI_4_5_0/);

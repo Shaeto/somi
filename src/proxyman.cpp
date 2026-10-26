@@ -132,7 +132,7 @@ bool SomiCMoveSynchronizedCallbackPostBox::getNextObject(unsigned int timeout_se
 
     somi::dsi::str_item* obj = box->get_str(0);
 
-    const somi::dsi::node* object = dsiStrItem2Object(obj);
+    const somi::dsi::node* object = itemToNode(obj);
     if (!object)
         return false;
 
@@ -176,10 +176,10 @@ void SomiCMoveSynchronizedCallbackPostBox::addObject(const somi::net::DicomSessi
 
     if (!box)
     {
-        box = m_box.addSubItem("box", true, true, 16);
+        box = m_box.setMap("box", true, true, 16);
     }
 
-    somi::dsi::node* object = box->addSubItem(fileName, true, true, 16, 256, 512);
+    somi::dsi::node* object = box->setMap(fileName, true, 16, 256, 512);
 
     object->add("sop", SOPClassUID);
     object->add("xfr", TransferSyntax);

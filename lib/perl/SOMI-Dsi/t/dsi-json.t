@@ -54,7 +54,7 @@ ok( defined($j) && ref($j) eq 'HASH', 'parse json' );
 ok( exists( $j->{"00280011"} ) && $j->{"00280011"}->{"Value"}->[0] == 256, "validate json" );
 ok( !exists( $j->{"sq1"} ), "validate json" );
 
-ok( $j->{ "00080070" }->{ "Value" }->[0] eq 'OOO N"ovoSc\'ript`', "check escaped field");
+ok( $j->{ "00080070" }->{ "Value" }->[0] eq 'N"ovoSc\'ript`', "check escaped field");
 
 my $ref = SOMI::Dsi::Dataset->new();
 ok($ref, "create ref object");
@@ -67,4 +67,4 @@ ok($str, "convert to JSON using ref object");
 $j = $json->decode($str);
 ok( defined($j) && ref($j) eq 'HASH', 'parse json' );
 ok(scalar(keys(%{$j})) == 1, "check num of fields");
-ok( $j->{ "00080070" }->{ "Value" }->[0] eq 'OOO N"ovoSc\'ript`', "check escaped field");
+ok( $j->{ "00080070" }->{ "Value" }->[0] eq 'N"ovoSc\'ript`', "check escaped field");

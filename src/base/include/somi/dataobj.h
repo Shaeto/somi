@@ -29,7 +29,7 @@
 #endif
 
 #include <somi/dicom/path.h>
-
+#include <variant>
 #include <stdint.h>
 
 class DcmElement;
@@ -91,39 +91,61 @@ public:
     {
         morNotFound = -1,
         morEmpty,
-        morString,
-        morInteger,
-        morDouble,
-        morInt64
+        morFound
     };
 
+    using get_result_type = std::variant<std::monostate, std::string, int64_t, uint64_t, double>;
+
     object() noexcept;
-    object(DcmFileFormat* dff, const char* storageName = NULL, bool free_at_exit = false) noexcept;
-    object(DcmDataset* dset, DcmMetaInfo* dmeta = NULL, const char* storageName = NULL, bool free_at_exit = false) noexcept;
+    object(DcmFileFormat* dff, const char* storageName = nullptr, bool free_at_exit = false) noexcept;
+    object(
+        DcmDataset* dset, DcmMetaInfo* dmeta = nullptr, const char* storageName = nullptr, bool free_at_exit = false) noexcept;
     object(DcmItem* item, bool free_at_exit = false) noexcept;
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    object(somi::dsi::node* dsi, const char* storageName = NULL, bool free_at_exit = false) noexcept;
+    object(somi::dsi::node* dsi, const char* storageName = nullptr, bool free_at_exit = false) noexcept;
 #endif
     object(const object& that) noexcept;
     object(object&& that) noexcept;
-    object(const DcmDataset& data) noexcept : object(new DcmDataset(data), NULL, NULL, true){};
+    object(const DcmDataset& data) noexcept : object(new DcmDataset(data), nullptr, nullptr, true) {};
 
     object& operator=(const object& that);
 
     virtual ~object();
 
-    // обход всех конечных узлов пути
-    OFCondition iterate(
-        const somi::dicom::Path& path, const std::function<void(object& obj, const somi::dicom::PathNode& node)>& func);
+    // обход всех конечных узлов пути с целью чтения
+    // @param path    - шаблон полного пути до конечного элемента
+    // @param cur_pos - текущее положение курсора корня пути
+    // @param create  - флаг разрешающий создавать цепочку при её отсутствии
+    // @param func    - функтор принимающий набор данных и полный путь до элемента
+    OFCondition iterate_ro(somi::dicom::Path& path,
+        size_t cur_pos,
+        const std::function<bool(const somi::dicom::Path& path, const object& dataset)>& func) const;
+
+    // обход всех конечных узлов пути с целью модификации
+    // @param path    - шаблон полного пути до конечного элемента
+    // @param cur_pos - текущее положение курсора корня пути
+    // @param create  - флаг разрешающий создавать цепочку при её отсутствии
+    // @param func    - функтор принимающий набор данных и полный путь до элемента
+    OFCondition iterate_rw(somi::dicom::Path& path,
+        size_t cur_pos,
+        const std::function<bool(const somi::dicom::Path& path, object& dataset)>& func);
 
     bool checkExists(const somi::dicom::Path& path) const;
+    bool checkExists(const somi::dicom::PathNode& node) const;
     bool checkExists(const DcmTag& tag) const;
 
-    unsigned int getNumElements(const somi::dicom::Path& path) const;
+    unsigned long getNumElements() const;
+    unsigned long getNumElements(const somi::dicom::Path& path) const;
+    unsigned long getNumElements(const somi::dicom::PathNode& node) const;
+    unsigned long getNumElements(std::string_view path) const
+    {
+        return getNumElements(somi::dicom::Path(path));
+    }
 
-    std::unique_ptr<element> getElement(unsigned int num) const;
+    std::unique_ptr<element> getElement(unsigned long num) const;
     std::unique_ptr<element> getElement(const somi::dicom::Path& path) const;
-    std::unique_ptr<element> getElement(const std::string& path) const;
+    std::unique_ptr<element> getElement(const somi::dicom::PathNode& node) const;
+    std::unique_ptr<element> getElement(std::string_view path) const;
 
     OFCondition getElementAsString(std::string& r, const somi::dicom::Path& path, long pos = -1) const;
     OFCondition getElementAsString(std::string& r, const DcmTag& tag, long pos = -1) const;
@@ -139,52 +161,52 @@ public:
         return s;
     }
 
-    match_result getElement(const std::string& path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = NULL) const;
-    match_result getElement(const somi::dicom::Path& path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        bool asString = false,
-        DcmEVR* evr = NULL) const;
     match_result getElement(
-        const DcmTag& tag, long pos, std::string& strRes, long int& intRes, double& dblRes, bool asString = false) const;
+        std::string_view path, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(
+        const somi::dicom::Path& path, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(
+        const somi::dicom::PathNode& node, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+    match_result getElement(const DcmTag& tag, get_result_type& out_result, bool asString = false, DcmEVR* evr = nullptr) const;
+
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    match_result getDsiNamedElement(const std::string& path,
-        std::string& strRes,
-        long int& intRes,
-        double& dblRes,
-        int64_t& llRes,
-        bool asString = false) const;
+    match_result getDsiNamedElement(const std::string& path, get_result_type& out_result, bool asString = false) const;
 #endif
 
-    static OFCondition setElement(DcmItem& item,
-        const somi::dicom::Path& path,
-        bool checkPrivateReservations,
-        const std::string& strRes,
-        DcmEVR evr = EVR_UNKNOWN);
     OFCondition setElement(const somi::dicom::Path& path,
         const std::string& strRes,
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition setElement(std::string_view path,
+        const std::string& value,
         DcmEVR evr = EVR_UNKNOWN,
-        bool checkPrivateReservations = false);
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition setElement(const somi::dicom::PathNode& node,
+        const std::string& value,
+        const bool* checkPrivateReservations = nullptr);
     OFCondition setElement(
-        const std::string& path, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
-    OFCondition setElement(
-        const DcmTag& tag, long pos, const std::string& value, DcmEVR evr = EVR_UNKNOWN, bool checkPrivateReservations = false);
+        const DcmTag& tag, const std::string& value, const bool* checkPrivateReservations = nullptr);
+
+    OFCondition insertElement(const somi::dicom::Path& path,
+        const std::string& strRes,
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition insertElement(std::string_view path,
+        const std::string& value,
+        DcmEVR evr = EVR_UNKNOWN,
+        const bool* checkPrivateReservations = nullptr);
+    OFCondition insertElement(const somi::dicom::PathNode& node,
+        const std::string& value,
+        const bool* checkPrivateReservations = nullptr);
 
     // cppcheck-suppress functionConst
-    OFCondition removeElement(long unsigned int, DcmObject** removedElement = NULL);
-    // cppcheck-suppress functionConst
-    OFCondition removeElement(const somi::dicom::Path& path, DcmObject** removedElement = NULL) const;
-    // cppcheck-suppress functionConst
-    OFCondition removeElement(const std::string& path, DcmObject** removedElement = NULL) const;
+    OFCondition removeElement(long unsigned int, DcmObject** removedElement = nullptr);
+    OFCondition removeElement(const somi::dicom::Path& path, DcmObject** removedElement = nullptr);
+    OFCondition removeElement(std::string_view path, DcmObject** removedElement = nullptr);
+    OFCondition removeElement(const somi::dicom::PathNode& node, DcmObject** removedElement = nullptr);
 
-    OFCondition setPixelData(const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
-    OFCondition setPixelData(const std::string& path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+    OFCondition setPixelData(const somi::dicom::Path& path, void* pixData, Uint32 length, E_TransferSyntax trsyn);
+    OFCondition setPixelData(std::string_view path, void* pixData, Uint32 length, E_TransferSyntax trsyn, DcmEVR evr);
+    OFCondition setPixelData(
+        const somi::dicom::PathNode& node, void* pixData, Uint32 length, E_TransferSyntax trsyn);
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
     // copy network parameters from another object
@@ -234,7 +256,7 @@ public:
     }
 
 #ifndef NSSOMI_DATA_OBJECT_EXCLUDE_DSI
-    // return dsi object, reference to m_index if create == false, can return NULL if source object is not dsi
+    // return dsi object, reference to m_index if create == false, can return nullptr if source object is not dsi
     // create new dsi object and return pointer if create == true, caller is responsible for deletion
     somi::dsi::node* getDSI(bool create = false) const;
 #endif
@@ -290,6 +312,9 @@ private:
 
     void freeDSet();
     void freeIndex();
+
+    // ссылка на объект подходящий для обращения к узлу
+    DcmItem* getDataset(const somi::dicom::PathNode& node) const;
 };
 
 }

@@ -9,7 +9,7 @@
 				[
 					{
 						"mimeType" : "application/dicom+json",
-						"url" : "data:application/dicom+json,{\"00080005\":{\"vr\":\"CS\",\"Value\":[\"ISO_IR 192\"]},\"00081070\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Operator1\"},{\"Alphabetic\":\"OperatorX\"}]},\"00640009\":{\"vr\":\"OD\",\"InlineBinary\":\"////////738=\"},\"7D730020\":{\"vr\":\"LO\",\"Value\":[\"Бендер Родригес\"]},\"7D732025\":{\"vr\":\"LO\",\"Value\":[\"Hello, World!\"]},\"7D73723B\":{\"vr\":\"DT\",\"Value\":[\"20230818120614\",\"20240818120614\",\"20250818120614\"]},\"7D73723E\":{\"vr\":\"LT\",\"Value\":[\"20260818120614\"]}}",
+						"url" : "data:application/dicom+json,{\"00080005\":{\"vr\":\"CS\",\"Value\":[\"ISO_IR 192\"]},\"00081070\":{\"vr\":\"PN\",\"Value\":[{\"Alphabetic\":\"Operator1\"},{\"Alphabetic\":\"OperatorX\"}]},\"00640009\":{\"vr\":\"OD\",\"InlineBinary\":\"////////738=\"},\"7D730020\":{\"vr\":\"LO\",\"Value\":[\"Бендер Родригес\"]},\"7D732025\":{\"vr\":\"LO\",\"Value\":[\"Hello, World!\"]},\"7D73723B\":{\"vr\":\"DT\",\"Value\":[\"20230818120616\",\"20240818120614\",\"20250818120615\"]},\"7D73723E\":{\"vr\":\"LT\",\"Value\":[\"20260818120617\"]}}",
 						"urn" : "urn:somi:dicom:part10:0"
 					}
 				],

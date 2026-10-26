@@ -30,6 +30,7 @@
 #include <ctype.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcfilefo.h>
+#include <dcmtk/dcmdata/dcmetinf.h>
 #include <dcmtk/dcmdata/dcobject.h>
 #include <dcmtk/dcmdata/dctypes.h>
 #include <dcmtk/dcmdata/dcvr.h>
@@ -55,104 +56,6 @@ static char rcsid[] = "somi: " DCM2DSI_CONSOLE_APPLICATION " v" DCM2DSI_VERSION 
 
 #define SHORTCOL 4
 #define LONGCOL 21
-
-void dumpdsi(const somi::dsi::node* dsi, bool showTags, bool showAUX, int level)
-{
-    // dump tags
-    if (showTags)
-        for (unsigned int i = 0; i < dsi->get_num_tags(); i++)
-        {
-            const somi::dsi::tag_item* item = dsi->get_tag(i);
-
-            if (level)
-            {
-                for (int l = 0; l < level; l++)
-                    printf(" ");
-            }
-            if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
-            {
-                printf("(%04x,%04x) {\n", item->name >> 16, item->name & 0xffff);
-                dumpdsi(item->subitem, showTags, showAUX, level + 1);
-                printf("}\n");
-            }
-            else
-            {
-                if (item->flags & DSI_FLAG_STRING)
-                {
-                    std::string_view sv = dsi->get_tag_string(item, "");
-                    printf(
-                        "(%04x,%04x) [%.*s]\n", item->name >> 16, item->name & 0xffff, static_cast<int>(sv.size()), sv.data());
-                }
-                else if (item->flags & DSI_FLAG_INTEGER)
-                {
-                    printf("(%04x,%04x) [%d]\n", item->name >> 16, item->name & 0xffff, dsi->get_tag_integer(item));
-                }
-                else if (item->flags & DSI_FLAG_DOUBLE)
-                {
-                    printf("(%04x,%04x) [%f]\n", item->name >> 16, item->name & 0xffff, dsi->get_tag_double(item));
-                }
-                else if (item->flags & DSI_FLAG_BINARY) {}
-                else if (item->flags & DSI_FLAG_SUBITEM)
-                {
-                    printf("BROKEN SUBITEM TAG [%u]\n", item->name);
-                }
-            }
-        }
-    // dump strs
-    if (showAUX)
-        for (unsigned int i = 0; i < dsi->get_num_strs(); i++)
-        {
-            const somi::dsi::str_item* item = dsi->get_str(i);
-
-            if (level)
-            {
-                for (int l = 0; l < level; l++)
-                    printf(" ");
-            }
-            if (item->subitem && ((item->flags & DSI_VALID_SUBITEM) == DSI_VALID_SUBITEM))
-            {
-                std::string_view sn = dsi->get_str_name(item);
-                printf("(%.*s) {\n", static_cast<int>(sn.size()), sn.data());
-                dumpdsi(item->subitem, showTags, showAUX, level + 1);
-                if (level)
-                {
-                    for (int l = 0; l < level; l++)
-                        printf(" ");
-                }
-                printf("}\n");
-            }
-            else
-            {
-                if (item->flags & DSI_FLAG_STRING)
-                {
-                    std::string_view sn = dsi->get_str_name(item);
-                    std::string_view sv = dsi->get_str_string(item);
-                    printf("(%.*s) [%.*s]\n", static_cast<int>(sn.size()), sn.data(), static_cast<int>(sv.size()), sv.data());
-                }
-                else if (item->flags & DSI_FLAG_INTEGER)
-                {
-                    std::string_view sn = dsi->get_str_name(item);
-                    printf("(%.*s) [%d]\n", static_cast<int>(sn.size()), sn.data(), dsi->get_str_integer(item));
-                }
-                else if (item->flags & DSI_FLAG_INT64)
-                {
-                    std::string_view sn = dsi->get_str_name(item);
-                    printf("(%.*s) [%" PRIi64 "]\n", static_cast<int>(sn.size()), sn.data(), dsi->getInt64(item));
-                }
-                else if (item->flags & DSI_FLAG_DOUBLE)
-                {
-                    std::string_view sn = dsi->get_str_name(item);
-                    printf("(%.*s) [%f]\n", static_cast<int>(sn.size()), sn.data(), dsi->get_str_double(item));
-                }
-                else if (item->flags & DSI_FLAG_BINARY) {}
-                else if (item->flags & DSI_FLAG_SUBITEM)
-                {
-                    std::string_view sn = dsi->get_str_name(item);
-                    printf("BROKEN SUBITEM str [%.*s]\n", static_cast<int>(sn.size()), sn.data());
-                }
-            }
-        }
-}
 
 int main(int argc, char* argv[])
 {
@@ -281,15 +184,14 @@ int main(int argc, char* argv[])
 
         std::string dsiname = somi::fsutil::extractFileName(current, false) + ".dsi";
 
-        if (opt_printDSInfo)
-        {
-            printf("CONVERT: %s->%s\n", current, dsiname.c_str());
-        }
-
+        bool update = false;
         somi::dsi::node dsi;
 
-        if (!dsi.read(dsiname).good())
-            dsi.create();
+        if (dsi.read(dsiname).good())
+        {
+            update = true;
+        }
+
 
         DcmFileFormat dfile;
 
@@ -301,19 +203,32 @@ int main(int argc, char* argv[])
             continue;
         }
 
-        DcmDataset* dset = dfile.getDataset();
-
-        if (dset != nullptr && dsi.updateFromDataset(dset).good())
+        if (update)
         {
-#if 0
-// test !
-            somi::dsi::node *s1 = dsi.addSubItem("sq1");
-            somi::dsi::node *s2 = s1->addSubItem("sq2");
-            s2->add("int", 123);
-            s2->add("double", 123.321);
-            s2->add("char", "test string");
-            s2->add64("int64", (int64_t) 1234567890123LL);
-#endif
+            if (opt_printDSInfo)
+                printf("\nupdate %s from %s\n", dsiname.c_str(), current);
+
+            DcmDataset* dset = dfile.getDataset();
+            DcmMetaInfo* dmeta = dfile.getMetaInfo();
+
+            cond = dsi.updateFromDataset(dset);
+            if (dmeta)
+                dsi.updateFromDataset(dmeta);
+        }
+        else
+        {
+            if (opt_printDSInfo)
+                printf("\ncreate %s from %s\n", dsiname.c_str(), current);
+
+            DcmDataset* dset = dfile.getDataset();
+            DcmMetaInfo* dmeta = dfile.getMetaInfo();
+            cond = dsi.createFromDataset(dset);
+            if (dmeta)
+                dsi.addFromDataset(dmeta);
+        }
+
+        if (cond.good())
+        {
             dsi.write(dsiname, true, true);
         }
         else
