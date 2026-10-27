@@ -257,7 +257,7 @@
          "description" : "Defines the storage type",
          "enum" : [
             "standard",
-            "vnapsql"
+            "vna"
          ],
          "subid" : 2,
          "title" : "Storage type",
