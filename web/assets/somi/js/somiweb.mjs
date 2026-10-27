@@ -23,7 +23,7 @@ import { SomiUrl } from "./url.mjs";
 
 class SomiWebApplication extends SomiApplication {
   constructor() {
-    var url = window.location.protocol + "//" + location.host.split(":")[0];
+    const url = window.location.origin;
     super(SomiWebApplication.getCookie("SomiToken"), url);
 
     window.setInterval(() => { this.gc() }, 30 * 1000);
