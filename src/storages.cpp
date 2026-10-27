@@ -200,7 +200,7 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& in
                 pStorage = new SomiStorageLocalStandard(index);
             }
             break;
-        case somi::props::StorageEntry::Type::kVnapsql:
+        case somi::props::StorageEntry::Type::kVna:
             _somiVLOG_INFO(
                 "Opening storage type=vna, '%s', path='%s'...", storageEntry.name.c_str(), storageEntry.path.c_str());
             {

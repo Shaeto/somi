@@ -1,4 +1,4 @@
-ackage SOMI::CLI::Module::Automation;
+package SOMI::CLI::Module::Automation;
 
 use strict;
 use warnings;

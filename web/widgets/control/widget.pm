@@ -280,7 +280,7 @@ sub draw_storage_type {
         $page,
         [
             'standard' => '{=!Standard!=}',
-            'vnapsql'  => '{=!VNA!=}'
+            'vna'  => '{=!VNA!=}'
         ]
     );
 }
@@ -327,7 +327,7 @@ sub draw_storage_unrouted {
         $page,
         [
             'default' => '{=!Standard auto remove!=}',
-            'vnapsql' => '{=!Put on hold!=}'
+            'vna' => '{=!Put on hold!=}'
         ]
     );
 }
