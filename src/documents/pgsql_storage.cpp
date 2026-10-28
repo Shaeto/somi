@@ -40,13 +40,13 @@ namespace document
 {
 
 // can throw exception !
-PgSQLStorage::PgSQLStorage(SomiPgSQLConnectionPool& pool) : m_pool(pool)
+PgSQLStorage::PgSQLStorage(SomiPgSQLConnectionPool& pool, std::string con_params) : m_pool(pool), m_con_params(con_params)
 {
 }
 
 std::unique_ptr<SomiPgSQLConnectionLocker> PgSQLStorage::getConnection()
 {
-    std::unique_ptr<SomiPgSQLConnectionLocker> sc = m_pool.getConnection();
+    std::unique_ptr<SomiPgSQLConnectionLocker> sc = m_pool.getConnection(m_con_params);
 
     if (sc)
     {

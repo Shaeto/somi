@@ -133,7 +133,7 @@ public:
     };
 
 public:
-    SomiStorageLocal(StorageType type, const SomiStorageManager::index_type& index);
+    SomiStorageLocal(StorageType type, const SomiStorageManager::index_type& index, std::string dbcon_params);
 
     ~SomiStorageLocal() override;
 
@@ -323,6 +323,7 @@ protected:
 
 private:
     SomiStorageManager::index_type m_entry_index;
+    std::string m_dbcon_params;
 
     bool m_opened;
 
@@ -422,13 +423,13 @@ private:
 class SomiStorageLocalStandard : public SomiStorageLocal
 {
 public:
-    SomiStorageLocalStandard(const SomiStorageManager::index_type& index);
+    SomiStorageLocalStandard(const SomiStorageManager::index_type& index, std::string dbcon_params);
 };
 
 class SomiStorageLocalVNA : public SomiStorageLocal
 {
 public:
-    SomiStorageLocalVNA(const SomiStorageManager::index_type& index);
+    SomiStorageLocalVNA(const SomiStorageManager::index_type& index, std::string dbcon_params);
 };
 
 #endif

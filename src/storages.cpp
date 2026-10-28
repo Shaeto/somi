@@ -191,22 +191,35 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& in
     std::shared_ptr<SomiStorage> storage;
     SomiStorageLocal* pStorage = nullptr;
 
+
     switch (storageEntry.type)
     {
         case somi::props::StorageEntry::Type::kStandard:
+        {
+            std::string storagesDatabaseConnection
+                = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+            if (storagesDatabaseConnection.empty())
+                storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
             _somiVLOG_INFO(
                 "Opening storage type=router, '%s', path='%s'...", storageEntry.name.c_str(), storageEntry.path.c_str());
             {
-                pStorage = new SomiStorageLocalStandard(index);
+                pStorage = new SomiStorageLocalStandard(index, storagesDatabaseConnection);
             }
-            break;
+        }
+        break;
         case somi::props::StorageEntry::Type::kVna:
+        {
+            std::string storagesDatabaseConnection
+                = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+            if (storagesDatabaseConnection.empty())
+                storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
             _somiVLOG_INFO(
                 "Opening storage type=vna, '%s', path='%s'...", storageEntry.name.c_str(), storageEntry.path.c_str());
             {
-                pStorage = new SomiStorageLocalVNA(index);
+                pStorage = new SomiStorageLocalVNA(index, storagesDatabaseConnection);
             }
-            break;
+        }
+        break;
         default:
             updateStatusMessage(index, "Unknown storage type", true);
             return storage;

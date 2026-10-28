@@ -89,11 +89,12 @@ using namespace experimental;
 
 using namespace std::literals;
 
-SomiDatabasePgSQL::SomiDatabasePgSQL(const std::string& storageName, SomiPgSQLConnectionPool& pool)
+SomiDatabasePgSQL::SomiDatabasePgSQL(const std::string& storageName, SomiPgSQLConnectionPool& pool, std::string con_params)
 : SomiDatabase(storageName)
+, m_storageId(-1)
 , m_con_pool(pool)
+, m_con_params(std::move(con_params))
 {
-    m_storageId = -1;
 }
 
 SomiDatabasePgSQL::~SomiDatabasePgSQL()
@@ -250,7 +251,7 @@ bool SomiDatabasePgSQL::isDbConnected([[maybe_unused]] bool waitDb)
 
 std::unique_ptr<SomiPgSQLConnectionLocker> SomiDatabasePgSQL::getConnection()
 {
-    std::unique_ptr<SomiPgSQLConnectionLocker> sc = m_con_pool.getConnection();
+    std::unique_ptr<SomiPgSQLConnectionLocker> sc = m_con_pool.getConnection(m_con_params);
 
     if (sc)
     {

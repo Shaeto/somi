@@ -447,6 +447,13 @@
          "type" : "string",
          "scope" : "somi"
       },
+      "storagesDatabaseConnection" : {
+         "description" : "A database connection string used for data storages engine",
+         "maxLength" : 512,
+         "title" : "Storages DB connection",
+         "type" : "string",
+         "scope" : "somi"
+      },
       "somiRestart" : {
          "default" : false,
          "description" : "Entering value 'true' into this field invokes the restart of the somi router application.",

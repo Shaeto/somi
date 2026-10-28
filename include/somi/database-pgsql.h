@@ -31,7 +31,9 @@ typedef SomiPgSQLConnection SomiSharedPGSQLConnection;
 class SomiDatabasePgSQL : public SomiDatabase
 {
 public:
-    SomiDatabasePgSQL(const std::string& storageName, SomiPgSQLConnectionPool& pool);
+    SomiDatabasePgSQL(const std::string& storageName,
+        SomiPgSQLConnectionPool& pool,
+        std::string con_params);
     ~SomiDatabasePgSQL(void) override;
 
     bool open(bool can_create) override;
@@ -115,6 +117,8 @@ private:
     int64_t m_storageId;
 
     SomiPgSQLConnectionPool& m_con_pool;
+
+    std::string m_con_params;
 
     int64_t getStorage(bool can_create, SomiSharedPGSQLConnection& db);
     int64_t getPatient(bool can_create, SomiSharedPGSQLConnection& db, int64_t storage_id, const somi::dsi::node& obj);

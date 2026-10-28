@@ -34,7 +34,7 @@ class PgSQLStorage : public Storage
 {
 public:
     /// constructor, pgsql document storage requires a connection pool
-    PgSQLStorage(SomiPgSQLConnectionPool& pool);
+    PgSQLStorage(SomiPgSQLConnectionPool& pool, std::string con_params);
 
     /** get the document url from storage
      * @param urn - input, string, the document URN
@@ -66,6 +66,9 @@ public:
 private:
     /// pointer to the postgresql connections pool
     SomiPgSQLConnectionPool& m_pool;
+
+    /// connection string parameters
+    std::string m_con_params;
 
     /** request new connection and prepare necessary statements
      * can throw exceptions

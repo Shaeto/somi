@@ -20,7 +20,6 @@
 #ifndef NSSOMI_DATABASE_PGSQL_CONNECTION_H
 #define NSSOMI_DATABASE_PGSQL_CONNECTION_H
 
-#include <somi/vendor.h>
 #include <memory>
 #include <string>
 
@@ -100,9 +99,7 @@ public:
      * https://www.postgresql.org/docs/15/libpq-connect.html
      * @return a temporary connection holder
      */
-    virtual std::unique_ptr<SomiPgSQLConnectionLocker> getConnection(
-        std::string conn_params = "dbname=" VENDOR_SPECIFIC_DATABASE)
-        = 0;
+    virtual std::unique_ptr<SomiPgSQLConnectionLocker> getConnection(std::string conn_params) = 0;
 
     /** destructor
      */
