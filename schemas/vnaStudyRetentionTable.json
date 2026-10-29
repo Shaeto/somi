@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/vnaStudyRetentionTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Study Retention",
    "confirmation" : [
       "name",
       "src-address",
@@ -9,7 +10,7 @@
       "enabled",
       "period"
    ],
-   "description" : "",
+   "description" : "Study retention parameter settings",
    "list" : [
       "name",
       "src-address",

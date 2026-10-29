@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/aeLocalTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "DICOM Local Devices",
    "description" : "List of local DICOM services",
    "properties" : {
       "uid" : {

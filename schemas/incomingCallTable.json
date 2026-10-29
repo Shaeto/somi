@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/incomingCallTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Incoming Requests",
    "confirmation" : [
       "cid",
       "started",

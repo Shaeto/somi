@@ -84,6 +84,8 @@ my $defaultResponse = {
     }
 };
 
+my %tags;
+
 # проходим по схемам и переносим их в openapi
 foreach my $schema (@$schemas) {
     my $id = $schema->{"\$id"};
@@ -105,6 +107,12 @@ foreach my $schema (@$schemas) {
         }
 
         my ( $get_schema_name, $put_schema_name, $post_schema_name );
+
+        # собираем компоненты для tags
+        my $tag = $schema->{'x-tag'};
+        if ( defined($tag) && length($tag) ) {
+            $tags{$tag} = $schema->{'description'} // '';
+        }
 
         # чтение таблицы разрешено ?
         if ( !$schema->{writeOnly} ) {
@@ -190,398 +198,430 @@ foreach my $schema (@$schemas) {
 
         my $actions = {};
 
-        $actions->{get} = {
-            'operationId' => "get$schema_id",
-            'description' => "Returns all entries from $id",
-            'summary'     => 'Returns all entries',
-            'responses'   => {
-                '200' => {
-                    'description' => 'A list of records',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                'allOf' => [
-                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
-                                    {
-                                        'type'  => 'object',
-                                        'properties' => {
-                                            'value' => {
-                                                'type'  => 'array',
-                                                'items' => {
-                                                    'allOf' => [
-                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
-                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
-                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
-                                                        {
-                                                            'type'       => 'object',
-                                                            'properties' => {
-                                                                'id'    => $id_schema,
-                                                                'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+        if ($get_schema_name) {
+            $actions->{get} = {
+                'operationId' => "get$schema_id",
+                'description' => "Returns all entries from $id",
+                'summary'     => 'Returns all entries',
+                'responses'   => {
+                    '200' => {
+                        'description' => 'A list of records',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    'allOf' => [
+                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                        {
+                                            'type'       => 'object',
+                                            'properties' => {
+                                                'value' => {
+                                                    'type'  => 'array',
+                                                    'items' => {
+                                                        'allOf' => [
+                                                            { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
+                                                            { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                                            { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
+                                                            {
+                                                                'type'       => 'object',
+                                                                'properties' => {
+                                                                    'id'    => $id_schema,
+                                                                    'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                                                }
                                                             }
-                                                        }
-                                                    ]
+                                                        ]
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                'default' => $defaultResponse
-            }
-          }
-          if $get_schema_name;
-
-        $actions->{post} = {
-            'operationId' => "add$entry_id",
-            'description' => 'Add a new record',
-            'summary'     => 'Add a new record',
-            'requestBody' => {
-                'required' => \1,
-                'content'  => {
-                    'application/json' => {
-                        'schema' => {
-                            'type'       => 'object',
-                            'properties' => {
-                                'value' => {
-                                    '$ref' => "#/components/schemas/$post_schema_name"
+                                    ]
                                 }
                             }
                         }
-                    }
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    'default' => $defaultResponse
                 }
-            },
-            'responses' => {
-                '201' => {
-                    'description' => 'CREATED',
-                    'content'     => {
+            };
+            $actions->{get}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
+
+        if ($post_schema_name) {
+            $actions->{post} = {
+                'operationId' => "add$entry_id",
+                'description' => 'Add a new record',
+                'summary'     => 'Add a new record',
+                'requestBody' => {
+                    'required' => \1,
+                    'content'  => {
                         'application/json' => {
                             'schema' => {
                                 'type'       => 'object',
                                 'properties' => {
-                                    'id'    => $id_schema,
                                     'value' => {
-                                        '$ref' => "#/components/schemas/$get_schema_name"
+                                        '$ref' => "#/components/schemas/$post_schema_name"
                                     }
                                 }
                             }
                         }
                     }
                 },
-                '400' => {
-                    'description' => 'Invalid ID supplied'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                '404' => {
-                    'description' => 'Entry not found'
-                },
-                '422' => {
-                    'description' => 'Data validation failed',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage'
+                'responses' => {
+                    '201' => {
+                        'description' => 'CREATED',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    'type'       => 'object',
+                                    'properties' => {
+                                        'id'    => $id_schema,
+                                        'value' => {
+                                            '$ref' => "#/components/schemas/$get_schema_name"
+                                        }
+                                    }
+                                }
                             }
                         }
-                    }
-                },
-                'default' => $defaultResponse
-            }
-          }
-          if $post_schema_name;
+                    },
+                    '400' => {
+                        'description' => 'Invalid ID supplied'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    '404' => {
+                        'description' => 'Entry not found'
+                    },
+                    '422' => {
+                        'description' => 'Data validation failed',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage'
+                                }
+                            }
+                        }
+                    },
+                    'default' => $defaultResponse
+                }
+            };
+            $actions->{post}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
 
-        $actions->{'delete'} = {
-            'operationId' => "delete$table_id",
-            'description' => 'Delete all records',
-            'summary'     => 'Delete all records',
-            'responses'   => {
-                '204' => {
-                    'description' => 'DELETED'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                'default' => $defaultResponse
-            }
-        };
+        {
+            $actions->{'delete'} = {
+                'operationId' => "delete$table_id",
+                'description' => 'Delete all records',
+                'summary'     => 'Delete all records',
+                'responses'   => {
+                    '204' => {
+                        'description' => 'DELETED'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    'default' => $defaultResponse
+                }
+            };
+            $actions->{delete}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
 
         $res->{paths}->{"/$id"} = $actions;
 
         $actions = {};
 
-        $actions->{get} = {
-            'operationId' => "get$entry_id",
-            'summary'     => "Finds $entry_id by ID",
-            'description' => "Returns a single $entry_id",
-            'responses'   => {
-                '200' => {
-                    'description' => 'record',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                'allOf' => [
-                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
-                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
-                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
-                                    {
-                                        'type'       => 'object',
-                                        'properties' => {
-                                            'id'    => $id_schema,
-                                            'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+        {
+            $actions->{get} = {
+                'operationId' => "get$entry_id",
+                'summary'     => "Finds $entry_id by ID",
+                'description' => "Returns a single $entry_id",
+                'responses'   => {
+                    '200' => {
+                        'description' => 'record',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    'allOf' => [
+                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
+                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
+                                        {
+                                            'type'       => 'object',
+                                            'properties' => {
+                                                'id'    => $id_schema,
+                                                'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+                                            }
                                         }
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                '400' => {
-                    'description' => 'Invalid ID supplied'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                '404' => {
-                    'description' => 'Entry not found'
-                },
-                'default' => $defaultResponse
-            },
-            'parameters' => [
-                {
-                    'name'        => 'id',
-                    'in'          => 'path',
-                    'description' => 'ID of entry that needs to be fetched',
-                    'required'    => \1,
-                    'schema'      => $id_schema
-                }
-            ]
-        };
-
-        $actions->{put} = {
-            'operationId' => "update$entry_id",
-            'description' => 'Update an existing entry by Id',
-            'summary'     => 'Update an existing entry',
-            'requestBody' => {
-                'required' => \1,
-                'content'  => {
-                    'application/json' => {
-                        'schema' => {
-                            'type'       => 'object',
-                            'properties' => {
-                                'value' => {
-                                    '$ref' => "#/components/schemas/$put_schema_name"
+                                    ]
                                 }
                             }
                         }
+                    },
+                    '400' => {
+                        'description' => 'Invalid ID supplied'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    '404' => {
+                        'description' => 'Entry not found'
+                    },
+                    'default' => $defaultResponse
+                },
+                'parameters' => [
+                    {
+                        'name'        => 'id',
+                        'in'          => 'path',
+                        'description' => 'ID of entry that needs to be fetched',
+                        'required'    => \1,
+                        'schema'      => $id_schema
                     }
-                }
-            },
-            'responses' => {
-                '200' => {
-                    'description' => 'UPDATED',
-                    'content'     => {
+                ]
+            };
+            $actions->{get}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
+
+        if ($put_schema_name) {
+            $actions->{put} = {
+                'operationId' => "update$entry_id",
+                'description' => 'Update an existing entry by Id',
+                'summary'     => 'Update an existing entry',
+                'requestBody' => {
+                    'required' => \1,
+                    'content'  => {
                         'application/json' => {
                             'schema' => {
                                 'type'       => 'object',
                                 'properties' => {
-                                    'id'    => $id_schema,
                                     'value' => {
-                                        '$ref' => "#/components/schemas/$get_schema_name"
+                                        '$ref' => "#/components/schemas/$put_schema_name"
                                     }
                                 }
                             }
                         }
                     }
                 },
-                '400' => {
-                    'description' => 'Invalid ID supplied'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                '404' => {
-                    'description' => 'Entry not found'
-                },
-                '422' => {
-                    'description' => 'Data validation failed',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage'
+                'responses' => {
+                    '200' => {
+                        'description' => 'UPDATED',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    'type'       => 'object',
+                                    'properties' => {
+                                        'id'    => $id_schema,
+                                        'value' => {
+                                            '$ref' => "#/components/schemas/$get_schema_name"
+                                        }
+                                    }
+                                }
                             }
                         }
+                    },
+                    '400' => {
+                        'description' => 'Invalid ID supplied'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    '404' => {
+                        'description' => 'Entry not found'
+                    },
+                    '422' => {
+                        'description' => 'Data validation failed',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage'
+                                }
+                            }
+                        }
+                    },
+                    'default' => $defaultResponse
+                },
+                'parameters' => [
+                    {
+                        'name'        => 'id',
+                        'in'          => 'path',
+                        'description' => 'ID of entry that needs to be changed',
+                        'required'    => \1,
+                        'schema'      => $id_schema
                     }
-                },
-                'default' => $defaultResponse
-            },
-            'parameters' => [
-                {
-                    'name'        => 'id',
-                    'in'          => 'path',
-                    'description' => 'ID of entry that needs to be changed',
-                    'required'    => \1,
-                    'schema'      => $id_schema
-                }
-            ]
-          }
-          if $put_schema_name;
+                ]
+            };
+            $actions->{put}->{tags} = [$tag]
+              if defined($tag) && length($tag);
+        }
 
-        $actions->{'delete'} = {
-            'operationId' => "delete$entry_id",
-            'description' => 'Delete entry',
-            'summary'     => 'Delete entry by ID',
-            'responses'   => {
-                '204' => {
-                    'description' => 'DELETED'
+        {
+            $actions->{'delete'} = {
+                'operationId' => "delete$entry_id",
+                'description' => 'Delete entry',
+                'summary'     => 'Delete entry by ID',
+                'responses'   => {
+                    '204' => {
+                        'description' => 'DELETED'
+                    },
+                    '400' => {
+                        'description' => 'Invalid ID supplied'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    '404' => {
+                        'description' => 'Entry not found'
+                    },
+                    'default' => $defaultResponse
                 },
-                '400' => {
-                    'description' => 'Invalid ID supplied'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                '404' => {
-                    'description' => 'Entry not found'
-                },
-                'default' => $defaultResponse
-            },
-            'parameters' => [
-                {
-                    'name'        => 'id',
-                    'in'          => 'path',
-                    'description' => 'ID of entry that needs to be deleted',
-                    'required'    => \1,
-                    'schema'      => $id_schema
-                }
-            ]
-        };
+                'parameters' => [
+                    {
+                        'name'        => 'id',
+                        'in'          => 'path',
+                        'description' => 'ID of entry that needs to be deleted',
+                        'required'    => \1,
+                        'schema'      => $id_schema
+                    }
+                ]
+            };
+            $actions->{delete}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
 
         $res->{paths}->{"/$id/{id}"} = $actions;
 
         $actions = {};
 
-        $actions->{get} = {
-            'operationId' => "get${entry_id}Batch",
-            'summary'     => "Gets a bunch of $entries_id by IDs",
-            'description' => "Returns a set of $entries_id",
-            'responses'   => {
-                '200' => {
-                    'description' => 'record',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                'allOf' => [
-                                    { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
-                                    {
-                                        'type' => 'object',
-                                        'properties' => {
-                                            'value' => {
-                                                'type'  => 'array',
-                                                'items' => {
-                                                    'anyOf' => [
-                                                        {
-                                                            'allOf' => [
-                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceDateTime' },
-                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
-                                                                { '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors' },
-                                                                {
-                                                                    'type'       => 'object',
-                                                                    'properties' => {
-                                                                        'id'    => $id_schema,
-                                                                        'value' => { '$ref' => "#/components/schemas/$get_schema_name" }
+        {
+            $actions->{get} = {
+                'operationId' => "get${entry_id}Batch",
+                'summary'     => "Gets a bunch of $entries_id by IDs",
+                'description' => "Returns a set of $entries_id",
+                'responses'   => {
+                    '200' => {
+                        'description' => 'record',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    'allOf' => [
+                                        { '$ref' => '../../schemas/common.yaml#/$defs/ResourceIdentifier' },
+                                        {
+                                            'type'       => 'object',
+                                            'properties' => {
+                                                'value' => {
+                                                    'type'  => 'array',
+                                                    'items' => {
+                                                        'anyOf' => [
+                                                            {
+                                                                'allOf' => [
+                                                                    {
+                                                                        '$ref' =>
+                                                                          '../../schemas/common.yaml#/$defs/ResourceDateTime'
+                                                                    },
+                                                                    {
+                                                                        '$ref' =>
+                                                                          '../../schemas/common.yaml#/$defs/ResourceIdentifier'
+                                                                    },
+                                                                    {
+                                                                        '$ref' => '../../schemas/common.yaml#/$defs/ResourceAuthors'
+                                                                    },
+                                                                    {
+                                                                        'type'       => 'object',
+                                                                        'properties' => {
+                                                                            'id'    => $id_schema,
+                                                                            'value' =>
+                                                                              { '$ref' => "#/components/schemas/$get_schema_name" }
+                                                                        }
                                                                     }
-                                                                }
-                                                            ]
-                                                        },
-                                                        { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
-                                                    ]
+                                                                ]
+                                                            },
+                                                            { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
+                                                        ]
+                                                    }
                                                 }
                                             }
                                         }
-                                    }
-                                ]
-                            }
-                        }
-                    }
-                },
-                '400' => {
-                    'description' => 'Invalid ID supplied'
-                },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                '404' => {
-                    'description' => 'Entry not found'
-                },
-                'default' => $defaultResponse
-            },
-            'parameters' => [
-                {
-                    'name'        => 'id',
-                    'in'          => 'query',
-                    'style'       => 'form',
-                    'explode'     => \0,
-                    'description' => 'ID of entry that needs to be fetched',
-                    'required'    => \1,
-                    'schema'      => {
-                        'type'  => 'array',
-                        'items' => $id_schema
-                    }
-                }
-            ]
-        };
-
-        $actions->{'delete'} = {
-            'operationId' => "delete${entry_id}Batch",
-            'summary'     => "Deletes a bunch of $entries_id by IDs",
-            'description' => "Deletes a set of $entries_id",
-            'responses'   => {
-                '200' => {
-                    'description' => 'Batch status',
-                    'content'     => {
-                        'application/json' => {
-                            'schema' => {
-                                'type'  => 'array',
-                                'items' => {
-                                    'anyOf' => [
-                                        { '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage' },
-                                        { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
                                     ]
                                 }
                             }
                         }
-                    }
+                    },
+                    '400' => {
+                        'description' => 'Invalid ID supplied'
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    '404' => {
+                        'description' => 'Entry not found'
+                    },
+                    'default' => $defaultResponse
                 },
-                '403' => {
-                    'description' => 'Forbidden'
-                },
-                'default' => $defaultResponse
-            },
-            'parameters' => [
-                {
-                    'name'        => 'id',
-                    'in'          => 'query',
-                    'style'       => 'form',
-                    'explode'     => \0,
-                    'description' => 'ID of entry that needs to be deleted',
-                    'required'    => \1,
-                    'schema'      => {
-                        'type'  => 'array',
-                        'items' => $id_schema
+                'parameters' => [
+                    {
+                        'name'        => 'id',
+                        'in'          => 'query',
+                        'style'       => 'form',
+                        'explode'     => \0,
+                        'description' => 'ID of entry that needs to be fetched',
+                        'required'    => \1,
+                        'schema'      => {
+                            'type'  => 'array',
+                            'items' => $id_schema
+                        }
                     }
-                }
-            ]
-        };
+                ]
+            };
+            $actions->{get}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
+
+        {
+            $actions->{'delete'} = {
+                'operationId' => "delete${entry_id}Batch",
+                'summary'     => "Deletes a bunch of $entries_id by IDs",
+                'description' => "Deletes a set of $entries_id",
+                'responses'   => {
+                    '200' => {
+                        'description' => 'Batch status',
+                        'content'     => {
+                            'application/json' => {
+                                'schema' => {
+                                    '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage',
+                                }
+                            }
+                        }
+                    },
+                    '403' => {
+                        'description' => 'Forbidden'
+                    },
+                    'default' => $defaultResponse
+                },
+                'parameters' => [
+                    {
+                        'name'        => 'id',
+                        'in'          => 'query',
+                        'style'       => 'form',
+                        'explode'     => \0,
+                        'description' => 'ID of entry that needs to be deleted',
+                        'required'    => \1,
+                        'schema'      => {
+                            'type'  => 'array',
+                            'items' => $id_schema
+                        }
+                    }
+                ]
+            };
+            $actions->{delete}->{tags} = [$tag] if defined($tag) && length($tag);
+        }
 
         $res->{paths}->{"/$id:batch"} = $actions;
 
+        my @tag_names = sort { $a cmp $b } keys %tags;
+        if ( scalar(@tag_names) ) {
+            $res->{tags} = [];
+            foreach my $tag (@tag_names) {
+                push @{ $res->{tags} }, { name => $tag, description => $tags{$tag} };
+            }
+        }
     }
     elsif ( $id =~ /scalars$/ ) {
         foreach my $sn ( keys %{ $schema->{properties} } ) {

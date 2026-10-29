@@ -188,7 +188,7 @@
       },
       "aeReceiveTime" : {
          "format" : "uint64",
-         "default" : 0,
+         "default" : "0",
          "description" : "Total time in seconds for all the local devices to receive all the Dicom data since the router was started.",
          "memOnly" : true,
          "readAllowed" : true,

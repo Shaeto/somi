@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/oauthAccessTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Access Tokens",
    "confirmation" : [
       "access_token",
       "refresh_token",

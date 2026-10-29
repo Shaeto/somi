@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/vnaStudyCompressionTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Study Compression",
    "confirmation" : [
       "name",
       "src-address",
@@ -9,7 +10,7 @@
       "enabled",
       "comment"
    ],
-   "description" : "",
+   "description" : "Study compression parameter settings",
    "list" : [
       "name",
       "src-address",

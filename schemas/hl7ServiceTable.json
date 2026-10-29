@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/hl7ServiceTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "HL7 Local Devices",
    "confirmation" : [
       "address",
       "storage-name",
