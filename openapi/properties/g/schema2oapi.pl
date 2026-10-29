@@ -585,7 +585,14 @@ foreach my $schema (@$schemas) {
                         'content'     => {
                             'application/json' => {
                                 'schema' => {
-                                    '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage',
+                                    'type'  => 'array',
+                                        'items' => {
+                                            'anyOf' => [
+                                                { '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage' },
+                                                { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
+                                            ]
+                                        }
+                                    }
                                 }
                             }
                         }

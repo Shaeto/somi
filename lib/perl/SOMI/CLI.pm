@@ -180,7 +180,7 @@ sub _resolve_schema {
         my $object = { type => 'object', properties => {} };
         $is_ok = 1;
         for ( my $i = 0 ; $i < scalar(@$allOf) ; $i++ ) {
-            my $obj = $allOf->[1];
+            my $obj = $allOf->[$i];
 
             # удаляем пустые описания, возможно это неразрешенные внешние ссылки
             next if !%$obj;
@@ -215,15 +215,15 @@ sub _get_cmd_rsp_schema {
     my $openapi    = shift;
     my $cmd_schema = shift;
 
-    return undef unless exists( $cmd_schema->{responses}->{200}->{content}->{'application/json'}->{schema}->{items} );
+    return undef unless exists( $cmd_schema->{responses}->{200}->{content}->{'application/json'}->{schema} );
 
     my $rsp_body_schema =
-      $self->_resolve_schema( $openapi, $cmd_schema->{responses}->{200}->{content}->{'application/json'}->{schema}->{items} );
+      $self->_resolve_schema( $openapi, $cmd_schema->{responses}->{200}->{content}->{'application/json'}->{schema} );
 
     return $rsp_body_schema;
 }
 
-# превращает openapi схему запроса в описание параметрав команды CLI
+# превращает openapi схему запроса в описание параметров команды CLI
 sub _cmd_props_to_defs {
     my $self       = shift;
     my $properties = shift;
@@ -362,7 +362,7 @@ sub _add_entry {
         return ( 0, undef );
     }
 
-    return ( 1, [ $new_entry->{ id } ] );
+    return ( 1, [ $new_entry->{id} ] );
 }
 
 sub _print_entries {
@@ -443,17 +443,36 @@ sub _find_entries {
     $ids = [];
     foreach my $entry (@$table) {
         my $match = 1;
-        foreach my $pname (keys %$match_entry) {
-            if ($entry->{value}->{$pname} ne $match_entry->{ $pname }) {
+        foreach my $pname ( keys %$match_entry ) {
+            if ( $entry->{value}->{$pname} ne $match_entry->{$pname} ) {
                 $match = 0;
                 last;
             }
         }
-        push(@$ids, $entry->{ id }) if $match;
+        push( @$ids, $entry->{id} ) if $match;
     }
 
-    return (0, undef) if scalar(@$ids) == 0;
-    return (1, $ids);
+    return ( 0, undef ) if scalar(@$ids) == 0;
+    return ( 1, $ids );
+}
+
+# список имён всех скалярных величин свойств конфигурации SOMI
+sub scalars_list {
+    my $self = shift;
+
+    my $schema = $self->_somi_schema();
+    my @names =
+      sort { $a cmp $b } grep { $_ =~ /^\w+$/ && $_ !~ /Table(?=$|[:\/])/ } map { substr( $_, 1 ) } keys %{ $schema->{paths} };
+    return \@names;
+}
+
+# список имён всех табличных величин свойств конфигурации SOMI
+sub tables_list {
+    my $self = shift;
+
+    my $schema = $self->_somi_schema();
+    my @names  = sort { $a cmp $b } grep { $_ =~ /^\w+$/ && $_ =~ /Table$/ } map { substr( $_, 1 ) } keys %{ $schema->{paths} };
+    return \@names;
 }
 
 # импортирует данные о ресурсе из SOMI OpenAPI схемы и создаёт описание меню
@@ -479,8 +498,31 @@ sub make_menu {
         return $self;
     }
 
+    if ( $path !~ /Table(?=$|[:\/])/ ) {
+        ## формирование элементов меню для скалярных величин
+        my $cmd_get = $path_node->{'get'};
+        if ( defined($cmd_get) ) {
+            my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
+
+            # добавляем команду
+            my @cmd = ( 'print', { -handler => sub { _print_scalar( $path, @_ ); } } );
+
+            # добавляем описание данных
+            my $defs = $self->_cmd_props_to_defs( { value => $cmd_rsp_schema->{properties}->{value} } );
+            while ( my ( $pname, $pdef ) = each %$defs ) {
+                $cmd[1]->{$pname} = $pdef;
+            }
+
+            push @$dest, @cmd;
+        }
+        return $self;
+    }
+
+    ## формирование элементов меню для табличных величин
     my $cmd_delete = $path_node->{'delete'};
     if ( defined($cmd_delete) ) {
+
+        # добавляем команду
         my @cmd = ( 'remove', { -handler => sub { _remove_entries( $path, @_ ); } } );
         if ( exists( $schema->{paths}->{"/$path/{id}"}->{'delete'} ) ) {
 
@@ -494,6 +536,7 @@ sub make_menu {
     if ( defined($cmd_get) ) {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
 
+        # добавляем команду
         my @cmd = ( 'print', { -handler => sub { _print_entries( $path, @_ ); } } );
         if ( exists( $schema->{paths}->{"/$path/{id}"}->{'get'} ) ) {
 
@@ -501,7 +544,9 @@ sub make_menu {
             $cmd[1]->{''} = { -type => 'string' };
         }
 
-        my $defs = $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{properties} );
+        # добавляем описание данных
+        my $defs =
+          $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{items}->{properties}->{value}->{properties} );
         while ( my ( $pname, $pdef ) = each %$defs ) {
             $cmd[1]->{$pname} = $pdef;
         }
@@ -514,7 +559,8 @@ sub make_menu {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_find );
 
         my @cmd = ( 'find', { '' => { -type => 'string' }, -handler => sub { _find_entries( $path, @_ ); } } );
-        my $defs = $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{properties} );
+        my $defs =
+          $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{items}->{properties}->{value}->{properties} );
         while ( my ( $pname, $pdef ) = each %$defs ) {
             $cmd[1]->{$pname} = $pdef;
         }
@@ -522,8 +568,8 @@ sub make_menu {
         push @$dest, @cmd;
     }
 
-    if ( exists( $schema->{paths}->{"/$path"}->{'post'} ) ) {
-        my $cmd_post       = $schema->{paths}->{"/$path"}->{'post'};
+    if ( exists( $path_node->{'post'} ) ) {
+        my $cmd_post       = $path_node->{'post'};
         my $cmd_req_schema = $self->_get_cmd_req_schema( $schema, $cmd_post );
 
         my @cmd  = ( 'add', { -handler => sub { _add_entry( $path, @_ ); } } );
@@ -706,13 +752,13 @@ sub run {
 
         if ( defined($cmd_output) ) {
             $cmd_output = $self->format_output($cmd_output);
-            $cmd_output = encode("UTF-8", $cmd_output);
+            $cmd_output = encode( "UTF-8", $cmd_output );
             my $do_less = 0;
             if ( open( my $fh, '<', \$cmd_output ) ) {
                 my $num_lines = 0;
-                while ( <$fh> ) {
+                while (<$fh>) {
                     $num_lines++;
-                    if ($num_lines >= 80) {
+                    if ( $num_lines >= 80 ) {
                         $do_less = 1;
                         last;
                     }
@@ -1023,9 +1069,9 @@ sub _fix_param_value {
 }
 
 sub execute {
-    my $self      = shift;
-    my $command   = shift;
-    my $cpath     = shift;
+    my $self    = shift;
+    my $command = shift;
+    my $cpath   = shift;
 
     my ( $command_result, $command_output ) = ( 0, '' );
 
@@ -1048,10 +1094,11 @@ sub execute {
     }
 
     # append current path if command is not starting with /
-    if (substr( $s, 0, 1 ) ne '/') {
-        if (ref($cpath) eq 'ARRAY') {
+    if ( substr( $s, 0, 1 ) ne '/' ) {
+        if ( ref($cpath) eq 'ARRAY' ) {
             @p = @$cpath;
-        } else {
+        }
+        else {
             @p = @{ $self->{_cli_path} };
         }
     }
@@ -1141,14 +1188,15 @@ sub execute {
                 my $param_name  = $sub_params->[$i]->[1];
                 my $param_value = $sub_params->[$i]->[2];
                 my $param_start = $sub_params->[$i]->[3];
-                my $param_stop = $sub_params->[$i]->[4];
+                my $param_stop  = $sub_params->[$i]->[4];
 
-                if ($param_type eq 'sub') {
-                    my ($cmd_res, $cmd_value) = $self->execute($param_value, \@p);
-                    return ($cmd_res, $cmd_value) unless $cmd_res;
+                if ( $param_type eq 'sub' ) {
+                    my ( $cmd_res, $cmd_value ) = $self->execute( $param_value, \@p );
+                    return ( $cmd_res, $cmd_value ) unless $cmd_res;
+
                     # под-команда может вернуть только тип 'value'
-                    $param_type = 'value';
-                    $param_name = '';
+                    $param_type  = 'value';
+                    $param_name  = '';
                     $param_value = $cmd_value;
                 }
 
@@ -1452,12 +1500,12 @@ sub _format_table_field {
 }
 
 sub format_output {
-    my $self    = shift;
-    my $output  = shift;
+    my $self   = shift;
+    my $output = shift;
 
-    if (ref($output) eq 'ARRAY') {
+    if ( ref($output) eq 'ARRAY' ) {
         my $buf = '';
-        for(my $i = 0; $i < scalar(@$output); $i++) {
+        for ( my $i = 0 ; $i < scalar(@$output) ; $i++ ) {
             $buf .= $output->[$i] . "\n";
         }
         return $buf;
