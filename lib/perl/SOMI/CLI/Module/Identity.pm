@@ -5,60 +5,24 @@ use warnings;
 
 my $lex = [
     identity => [
-        user => [
-            print => {
-                -handler => \&print_users
-            },
-            'add' => {
-                -handler              => \&add_user,
-                name                  => { -type => 'string', required => 1 },
-                enabled               => { -type => 'boolean' },
-                locale                => { -type => 'string' },
-                fullname              => { -type => 'string' },
-                email                 => { -type => 'string' },
-                password              => { -type => 'string', required => 1 },
-                'req-change-password' => { -type => 'boolean' }
-            },
-            'set' => {
-                -handler              => \&update_user,
-                id                    => { -type => 'string' },
-                name                  => { -type => 'string' },
-                enabled               => { -type => 'boolean' },
-                locale                => { -type => 'string' },
-                fullname              => { -type => 'string' },
-                email                 => { -type => 'string' },
-                password              => { -type => 'string' },
-                'req-change-password' => { -type => 'boolean' }
-            },
-            'remove' => {
-                -handler => \&remove_user,
-                id       => { -type => 'string' },
-                name     => { -type => 'string' }
-            }
-        ],
+        user  => [],
         group => [
-            print => {
-                -handler => \&print_groups
-            },
             'add' => {
                 -handler => \&add_group,
-                name     => { -type => 'string', required => 1 },
-                enabled  => { -type => 'boolean' },
+                name     => { -type   => 'string', required => 1 },
+                comment  => { -type   => 'string' },
+                enabled  => { -type   => 'boolean' },
                 members  => { -format => 'string', -type => 'array' },
                 roles    => { -format => 'string', -type => 'array' }
             },
             'set' => {
                 -handler => \&update_group,
-                id       => { -type => 'string' },
-                name     => { -type => 'string' },
-                enabled  => { -type => 'boolean' },
+                ''       => { -type   => 'integer' },
+                name     => { -type   => 'string' },
+                comment  => { -type   => 'string' },
+                enabled  => { -type   => 'boolean' },
                 members  => { -format => 'string', -type => 'array' },
                 roles    => { -format => 'string', -type => 'array' }
-            },
-            'remove' => {
-                -handler => \&remove_group,
-                id       => { -type => 'string' },
-                name     => { -type => 'string' }
             },
             member => [
                 print => {
@@ -94,16 +58,16 @@ my $lex = [
                 },
                 'add' => {
                     -handler     => \&add_group_role,
-                    group        => { -type => 'string' },
-                    'group-name' => { -type => 'string' },
-                    role         => { -type => 'string' },
+                    group        => { -type   => 'string' },
+                    'group-name' => { -type   => 'string' },
+                    role         => { -type   => 'string' },
                     roles        => { -format => 'string', -type => 'array' }
                 },
                 'remove' => {
                     -handler     => \&remove_group_role,
-                    group        => { -type => 'string' },
-                    'group-name' => { -type => 'string' },
-                    role         => { -type => 'string' },
+                    group        => { -type   => 'string' },
+                    'group-name' => { -type   => 'string' },
+                    role         => { -type   => 'string' },
                     roles        => { -format => 'string', -type => 'array' }
                 },
                 'clear' => {
@@ -117,27 +81,13 @@ my $lex = [
 ];
 
 sub getlex {
+    my $mod = shift;
+    my $cli = shift;
+
+    $cli->make_menu( 'userAccountTable', $lex->[ 2 * 0 + 1 ]->[ 2 * 0 + 1 ] );
+    $cli->make_menu( 'groupAccessTable', $lex->[ 2 * 0 + 1 ]->[ 2 * 1 + 1 ] );
+
     return $lex;
-}
-
-sub _get_user_id {
-    my $cli  = shift;
-    my $name = shift;
-
-    my ( $id, $config ) = ( undef, $cli->config );
-
-    my ( $users, $users_cond ) = $config->get_table('userAccountTable');
-    $cli->warn("failed to load list of users : $users_cond") unless defined($users);
-    if ( defined($users) ) {
-        foreach (@$users) {
-            if ( $name eq $_->{value}->{'name'} ) {
-                $id = $_->{id};
-                last;
-            }
-        }
-    }
-
-    return $id;
 }
 
 sub _get_user_uid {
@@ -160,136 +110,42 @@ sub _get_user_uid {
     return $uid;
 }
 
-sub _get_group_id {
-    my $cli  = shift;
-    my $name = shift;
+sub _get_group_ids {
+    my $cli    = shift;
+    my $params = shift;
 
-    my ( $id, $config ) = ( undef, $cli->config );
+    my $ids = $cli->get_param_ids($params);
+    if ( defined($ids) ) {
+        return $ids;
+    }
+
+    my $config = $cli->config;
+    my $name   = $params->{name} // '';
+    return undef unless length($name);
 
     my ( $groups, $groups_cond ) = $config->get_table('groupAccessTable');
     $cli->warn("failed to load list of groups : $groups_cond") unless defined($groups);
-    if ( defined($groups) ) {
-        foreach (@$groups) {
-            if ( $name eq $_->{value}->{'name'} ) {
-                $id = $_->{id};
-                last;
-            }
+    return undef                                               unless defined($groups);
+
+    my @rids;
+
+    foreach (@$groups) {
+        if ( $name eq $_->{value}->{'name'} ) {
+            push @rids, $_->{id};
         }
     }
 
-    return $id;
+    return \@rids;
 }
 
-sub add_user {
+sub _get_group_id {
     my $cli    = shift;
-    my $params = shift || {};
+    my $params = shift;
 
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
+    my $ids = _get_group_ids( $cli, $params );
+    return undef unless defined($ids) && scalar(@$ids);
 
-    my $name = $params->{name} // '';
-    if ( !length($name) ) {
-        $cli->error('name parameter is empty');
-        return (0, undef);
-    }
-
-    my $rec = { 'name' => $name };
-
-    $rec->{'enabled'}               = ( $params->{enabled} ? \1 : \0 ) if exists( $params->{enabled} );
-    $rec->{'locale'}                = $params->{locale}                if exists( $params->{locale} );
-    $rec->{'fullname'}              = $params->{fullname}              if exists( $params->{fullname} );
-    $rec->{'email'}                 = $params->{email}                 if exists( $params->{email} );
-    $rec->{'password'}              = $params->{password}              if exists( $params->{password} );
-    $rec->{'require-change-password'} = ( $params->{'req-change-password'} ? \1 : \0 )
-      if exists( $params->{'req-change-password'} );
-
-    my ( $new_rec, $cond ) = $config->add_record( 'userAccountTable', $rec );
-
-    if ( !defined($new_rec) ) {
-        $cli->error("failed to create new user: $cond");
-        return (0, undef);
-    }
-
-    return (1, '');
-}
-
-sub update_user {
-    my $cli    = shift;
-    my $params = shift || {};
-
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
-
-    my ( $id, $name ) = ( $params->{id} // '', $params->{name} // '' );
-    if ( !length($id) && length($name) ) {
-        $id = _get_user_id( $cli, $name );
-        if ( !defined($id) || !length($id) ) {
-            $cli->error("unknown user $name");
-            return (0, undef);
-        }
-    }
-
-    if ( !length($id) ) {
-        $cli->error('set correct id or name parameter');
-        return (0, undef);
-    }
-
-    my $rec = {};
-
-    $rec->{'enabled'}               = ( $params->{enabled} ? \1 : \0 ) if exists( $params->{enabled} );
-    $rec->{'locale'}                = $params->{locale}                if exists( $params->{locale} );
-    $rec->{'fullname'}              = $params->{fullname}              if exists( $params->{fullname} );
-    $rec->{'email'}                 = $params->{email}                 if exists( $params->{email} );
-    $rec->{'password'}              = $params->{password}              if exists( $params->{password} );
-    $rec->{'require-change-password'} = ( $params->{'req-change-password'} ? \1 : \0 )
-      if exists( $params->{'req-change-password'} );
-
-    my ( $new_rec, $cond ) = $config->set_record( 'userAccountTable', $id, $rec );
-    if ( !defined($new_rec) ) {
-        $cli->error("failed to update user $id: $cond");
-        return (0, undef);
-    }
-
-    return (1, '');
-}
-
-sub remove_user {
-    my $cli    = shift;
-    my $params = shift || {};
-
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
-
-    my ( $id, $name ) = ( $params->{id} // '', $params->{name} // '' );
-    if ( !length($id) && length($name) ) {
-        $id = _get_user_id( $cli, $name );
-        if ( !defined($id) || !length($id) ) {
-            $cli->error("unknown user $name");
-            return (0, undef);
-        }
-    }
-
-    if ( !length($id) ) {
-        $cli->error('set correct id or name parameter');
-        return (0, undef);
-    }
-
-    my ( $c_id, $cond ) = $config->delete_record( 'userAccountTable', $id );
-    if ( !defined($c_id) ) {
-        $cli->error("failed to remove user $id: $cond");
-        return (0, undef);
-    }
-
-    return (1, '');
+    return $ids->[0];
 }
 
 sub add_group {
@@ -299,13 +155,13 @@ sub add_group {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $name = $params->{name} // '';
     if ( !length($name) ) {
         $cli->error('name parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $rec = { 'name' => $name };
@@ -330,17 +186,17 @@ sub add_group {
         }
     }
     $rec->{'members'} = $members if defined($members);
-
     $rec->{'roles'} = $params->{roles} if exists( $params->{roles} );
+    $rec->{'comment'} = $params->{comment} if exists( $params->{comment} );
 
     my ( $new_rec, $cond ) = $config->add_record( 'groupAccessTable', $rec );
 
     if ( !defined($new_rec) ) {
         $cli->error("failed to create new group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, [ $new_rec->{id} ] );
 }
 
 sub update_group {
@@ -350,21 +206,13 @@ sub update_group {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    my ( $id, $name ) = ( $params->{id} // '', $params->{name} // '' );
-    if ( !length($id) && length($name) ) {
-        $id = _get_group_id( $cli, $name );
-        if ( !defined($id) || !length($id) ) {
-            $cli->error("unknown group $name");
-            return (0, undef);
-        }
-    }
-
-    if ( !length($id) ) {
+    my $id = _get_group_id( $cli, $params );
+    if ( !defined($id) && !length($id) ) {
         $cli->error('set correct id or name parameter');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $rec = {};
@@ -389,86 +237,17 @@ sub update_group {
         }
     }
     $rec->{'members'} = $members if defined($members);
-
     $rec->{'roles'} = $params->{roles} if exists( $params->{roles} );
+    $rec->{'comment'} = $params->{comment} if exists( $params->{comment} );
 
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $id, $rec );
 
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
-}
-
-sub remove_group {
-    my $cli    = shift;
-    my $params = shift || {};
-
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
-
-    my ( $id, $name ) = ( $params->{id} // '', $params->{name} // '' );
-    if ( !length($id) && length($name) ) {
-        $id = _get_group_id( $cli, $name );
-        if ( !defined($id) || !length($id) ) {
-            $cli->error("unknown group $name");
-            return (0, undef);
-        }
-    }
-
-    if ( !length($id) ) {
-        $cli->error('set correct id or name parameter');
-        return (0, undef);
-    }
-
-    my ( $c_id, $cond ) = $config->delete_record( 'groupAccessTable', $id );
-    if ( !defined($c_id) ) {
-        $cli->error("failed to remove group $id: $cond");
-        return (0, undef);
-    }
-
-    return (1, '');
-}
-
-sub print_users {
-    my $cli    = shift;
-    my $params = shift // {};
-    my $defs   = shift // {};
-
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
-
-    # load current list of local users
-    my ( $table, $cond ) = $config->get_table('userAccountTable');
-    $cli->warn("failed to load local users: $cond") unless $table;
-
-    return (1, $cli->print_table( $table, $defs ));
-}
-
-sub print_groups {
-    my $cli    = shift;
-    my $params = shift // {};
-    my $defs   = shift // {};
-
-    my $config = $cli->config;
-    if ( !defined($config) ) {
-        $cli->error('failed to connect to configuration');
-        return (0, undef);
-    }
-
-    # load current list of local users
-    my ( $table, $cond ) = $config->get_table('groupAccessTable');
-    $cli->warn("failed to load local users: $cond") unless $table;
-
-    return (1, $cli->print_table( $table, $defs ));
+    return ( 1, '' );
 }
 
 sub print_group_members {
@@ -478,7 +257,7 @@ sub print_group_members {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -486,27 +265,27 @@ sub print_group_members {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # load list of users
     my ( $users, $users_cond ) = $config->get_table('userAccountTable');
     if ( !defined($users) ) {
         $cli->error("failed to load local users: $users_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my @data;
@@ -529,7 +308,7 @@ sub print_group_members {
         push @data, { uid => $uid, name => $name, type => $type };
     }
 
-    return (1, $cli->print_data( \@data, [ [ 'uid', 'uid' ], [ 'name', 'name' ], [ 'type', 'type' ] ] ));
+    return ( 1, $cli->print_data( \@data, [ [ 'uid', 'uid' ], [ 'name', 'name' ], [ 'type', 'type' ] ] ) );
 }
 
 sub print_group_roles {
@@ -539,7 +318,7 @@ sub print_group_roles {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -547,20 +326,20 @@ sub print_group_roles {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my @data;
@@ -568,7 +347,7 @@ sub print_group_roles {
         push @data, { role => $_ };
     }
 
-    return (1, $cli->print_data( \@data, [ [ 'role', 'role' ] ] ));
+    return ( 1, $cli->print_data( \@data, [ [ 'role', 'role' ] ] ) );
 }
 
 sub add_group_member {
@@ -578,7 +357,7 @@ sub add_group_member {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -586,13 +365,13 @@ sub add_group_member {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $uid, $user_name ) = ( $params->{uid} // '', $params->{'user-name'} // '' );
@@ -601,26 +380,26 @@ sub add_group_member {
         $uid = _get_user_uid( $cli, $user_name );
         if ( !defined($uid) || !length($uid) ) {
             $cli->error("unknown user $user_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($uid) ) {
         $cli->error('set correct uid or user-name parameter');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $members = $entry->{'members'};
     for ( my $i = 0 ; $i < scalar(@$members) ; $i++ ) {
         my $member = $members->[$i];
-        return (1, '') if $member eq $uid;
+        return ( 1, '' ) if $member eq $uid;
     }
 
     push @$members, $uid;
@@ -630,10 +409,10 @@ sub add_group_member {
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 sub remove_group_member {
@@ -643,7 +422,7 @@ sub remove_group_member {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -651,13 +430,13 @@ sub remove_group_member {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $uid, $user_name ) = ( $params->{uid} // '', $params->{'user-name'} // '' );
@@ -666,20 +445,20 @@ sub remove_group_member {
         $uid = _get_user_uid( $cli, $user_name );
         if ( !defined($uid) || !length($uid) ) {
             $cli->error("unknown user $user_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($uid) ) {
         $cli->error('set correct uid or user-name parameter');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $changed = 0;
@@ -694,17 +473,17 @@ sub remove_group_member {
         $i++;
     }
 
-    return (1, '') unless $changed;
+    return ( 1, '' ) unless $changed;
 
     my $rec = { 'members' => $members };
 
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 sub clear_group_members {
@@ -714,7 +493,7 @@ sub clear_group_members {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -722,20 +501,20 @@ sub clear_group_members {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $changed = 0;
@@ -745,17 +524,17 @@ sub clear_group_members {
         $changed = 1;
     }
 
-    return (1, '') unless $changed;
+    return ( 1, '' ) unless $changed;
 
     my $rec = { 'members' => $members };
 
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 sub add_group_role {
@@ -765,7 +544,7 @@ sub add_group_role {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -773,13 +552,13 @@ sub add_group_role {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $role, $roles ) = ( $params->{role} // '', $params->{roles} // [] );
@@ -788,7 +567,7 @@ sub add_group_role {
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $new_roles = {};
@@ -807,10 +586,10 @@ sub add_group_role {
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 sub remove_group_role {
@@ -820,7 +599,7 @@ sub remove_group_role {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -828,13 +607,13 @@ sub remove_group_role {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $role, $roles ) = ( $params->{role} // '', $params->{roles} // [] );
@@ -843,7 +622,7 @@ sub remove_group_role {
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $new_roles = {};
@@ -862,10 +641,10 @@ sub remove_group_role {
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 sub clear_group_roles {
@@ -875,7 +654,7 @@ sub clear_group_roles {
     my $config = $cli->config;
     if ( !defined($config) ) {
         $cli->error('failed to connect to configuration');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
@@ -883,20 +662,20 @@ sub clear_group_roles {
         $group = _get_group_id( $cli, $group_name );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
-            return (0, undef);
+            return ( 0, undef );
         }
     }
 
     if ( !length($group) ) {
         $cli->error('group parameter is empty');
-        return (0, undef);
+        return ( 0, undef );
     }
 
     # get entry
     my ( $entry, $entry_cond ) = $config->get_record( 'groupAccessTable', $group );
     if ( !defined($entry) ) {
         $cli->error("failed to load group $group: $entry_cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
     my $changed = 0;
@@ -906,17 +685,17 @@ sub clear_group_roles {
         $changed = 1;
     }
 
-    return (1, '') unless $changed;
+    return ( 1, '' ) unless $changed;
 
     my $rec = { 'roles' => $roles };
 
     my ( $new_rec, $cond ) = $config->set_record( 'groupAccessTable', $group, $rec );
     if ( !defined($new_rec) ) {
         $cli->error("failed to update group $group: $cond");
-        return (0, undef);
+        return ( 0, undef );
     }
 
-    return (1, '');
+    return ( 1, '' );
 }
 
 1;

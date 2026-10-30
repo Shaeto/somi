@@ -8,7 +8,7 @@ use parent 'SOMI::Base';
 use Mojo::Loader qw(find_modules data_section load_class);
 use Term::ReadLine;
 use POSIX;    #  for sigaction below
-use Encode qw(encode);
+use Encode qw(encode decode_utf8);
 use JSON;
 
 use SOMI::Const;
@@ -333,7 +333,7 @@ sub _set_entry {
             return ( 0, undef );
         }
     }
-    return ( 1, "" );
+    return ( 1, '' );
 }
 
 sub _add_entry {
@@ -377,7 +377,7 @@ sub _print_entries {
         return ( 0, undef );
     }
 
-    my $ids = $cli->get_param_ids($params);
+    my $ids = $cli->get_param_ids( $params, $defs );
     if ( defined($ids) ) {
         my @entries;
 
@@ -421,7 +421,7 @@ sub _find_entries {
         return ( 0, undef );
     }
 
-    my $ids = $cli->get_param_ids($params);
+    my $ids = $cli->get_param_ids( $params, $defs );
     if ( defined($ids) && scalar(@$ids) ) {
         return ( 1, $ids );
     }
@@ -532,6 +532,20 @@ sub tables_list {
     return \@names;
 }
 
+# собираем данные о существующих пунктах меню
+sub _menu_cmd_exists {
+    my $menu = shift;
+
+    my $h = {};
+
+    return $h if !defined($menu) || ref($menu) ne 'ARRAY';
+
+    for (my $i = 0; $i < scalar(@$menu); $i += 2) {
+        $h->{ $menu->[ $i ] } = $menu->[ $i + 1];
+    }
+    return $h;
+}
+
 # импортирует данные о ресурсе из SOMI OpenAPI схемы и создаёт описание меню
 sub make_menu {
     my $self = shift;
@@ -555,10 +569,12 @@ sub make_menu {
         return $self;
     }
 
+    my $emenu = _menu_cmd_exists($dest);
+
     if ( $path !~ /Table(?=$|[:\/])/ ) {
         ## формирование элементов меню для скалярных величин
         my $cmd_get = $path_node->{'get'};
-        if ( defined($cmd_get) ) {
+        if ( defined($cmd_get) && !exists($emenu->{ print }) ) {
             my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
 
             # добавляем команду
@@ -571,7 +587,7 @@ sub make_menu {
             push @$dest, @cmd;
         }
         my $cmd_put = $path_node->{'put'};
-        if ( defined($cmd_put) ) {
+        if ( defined($cmd_put) && !exists($emenu->{ set }) ) {
             my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_put );
 
             # добавляем команду
@@ -589,7 +605,7 @@ sub make_menu {
 
     ## формирование элементов меню для табличных величин
     my $cmd_delete = $path_node->{'delete'};
-    if ( defined($cmd_delete) ) {
+    if ( defined($cmd_delete) && !exists($emenu->{ remove }) ) {
 
         # добавляем команду
         my @cmd = ( 'remove', { -handler => sub { _remove_entries( $path, @_ ); } } );
@@ -602,7 +618,7 @@ sub make_menu {
     }
 
     my $cmd_get = $path_node->{'get'};
-    if ( defined($cmd_get) ) {
+    if ( defined($cmd_get) && !exists($emenu->{ print }) ) {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
 
         # добавляем команду
@@ -624,7 +640,7 @@ sub make_menu {
     }
 
     my $cmd_find = $path_node->{'get'};
-    if ( defined($cmd_find) ) {
+    if ( defined($cmd_find) && !exists($emenu->{ find }) ) {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_find );
 
         my @cmd = ( 'find', { '' => { -type => 'string' }, -handler => sub { _find_entries( $path, @_ ); } } );
@@ -637,7 +653,7 @@ sub make_menu {
         push @$dest, @cmd;
     }
 
-    if ( exists( $path_node->{'post'} ) ) {
+    if ( exists( $path_node->{'post'} ) && !exists($emenu->{ add }) ) {
         my $cmd_post       = $path_node->{'post'};
         my $cmd_req_schema = $self->_get_cmd_req_schema( $schema, $cmd_post );
 
@@ -650,7 +666,7 @@ sub make_menu {
         push @$dest, @cmd;
     }
 
-    if ( exists( $schema->{paths}->{"/$path/{id}"}->{'put'} ) ) {
+    if ( exists( $schema->{paths}->{"/$path/{id}"}->{'put'} ) && !exists($emenu->{ set }) ) {
         my $cmd_put        = $schema->{paths}->{"/$path/{id}"}->{'put'};
         my $cmd_req_schema = $self->_get_cmd_req_schema( $schema, $cmd_put );
 
@@ -814,9 +830,10 @@ sub run {
 
     my $num_errors = 0;
 
-    my ($command);
+    my ($command_raw);
 
-    while ( defined( $command = $self->reader ) ) {
+    while ( defined( $command_raw = $self->reader ) ) {
+        my $command = decode_utf8($command_raw);
         my ( $cmd_res, $cmd_output ) = $self->execute($command);
 
         if ( defined($cmd_output) ) {
@@ -840,11 +857,11 @@ sub run {
                     close $fh;
                 }
                 else {
-                    print "$cmd_output\n";
+                    $self->term->OUT->print("$cmd_output\n");
                 }
             }
             else {
-                print "$cmd_output\n";
+                $self->term->OUT->print("$cmd_output\n");
             }
         }
 
