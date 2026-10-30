@@ -586,12 +586,11 @@ foreach my $schema (@$schemas) {
                             'application/json' => {
                                 'schema' => {
                                     'type'  => 'array',
-                                        'items' => {
-                                            'anyOf' => [
-                                                { '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage' },
-                                                { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
-                                            ]
-                                        }
+                                    'items' => {
+                                        'anyOf' => [
+                                            { '$ref' => '../../schemas/common.yaml#/$defs/SuccessMessage' },
+                                            { '$ref' => '../../schemas/common.yaml#/$defs/ErrorMessage' }
+                                        ]
                                     }
                                 }
                             }

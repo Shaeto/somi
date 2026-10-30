@@ -456,6 +456,63 @@ sub _find_entries {
     return ( 1, $ids );
 }
 
+sub _print_scalar {
+    my $path   = shift;
+    my $cli    = shift;
+    my $params = shift // {};
+    my $defs   = shift // {};
+
+    my $config = $cli->config;
+    if ( !defined($config) ) {
+        $cli->error('failed to connect to configuration');
+        return ( 0, undef );
+    }
+
+    # читаем содержимое скаляра
+    my ( $scalar, $cond ) = $config->get_scalar($path);
+
+    if ( !defined($scalar) ) {
+        $cli->error("failed to read scalar for $path: $cond") unless defined($scalar);
+        return ( 0, undef );
+    }
+
+    return ( 1, $cli->print_scalar( $scalar, $defs ) );
+}
+
+sub _set_scalar {
+    my $path   = shift;
+    my $cli    = shift;
+    my $params = shift // {};
+    my $defs   = shift // {};
+
+    my $config = $cli->config;
+    if ( !defined($config) ) {
+        $cli->error('failed to connect to configuration');
+        return ( 0, undef );
+    }
+
+    my ( $new_value, $entry, $cond );
+
+    ( $entry, $cond ) = $cli->get_param_entry( $params, $defs );
+    if ( !defined($entry) ) {
+        $cli->error("no parameters: $cond");
+        return ( 0, undef );
+    }
+
+    my $value = $entry->{value};
+    if ( !defined($value)) {
+        $cli->error('no scalar value provided');
+        return ( 0, undef );
+    }
+
+    ( $new_value, $cond ) = $config->set_scalar( $path, $value );
+    if ( !defined($new_value) ) {
+        $cli->error("failed to change scalar $path: $cond");
+        return ( 0, undef );
+    }
+    return ( 1, "" );
+}
+
 # список имён всех скалярных величин свойств конфигурации SOMI
 sub scalars_list {
     my $self = shift;
@@ -509,12 +566,24 @@ sub make_menu {
 
             # добавляем описание данных
             my $defs = $self->_cmd_props_to_defs( { value => $cmd_rsp_schema->{properties}->{value} } );
-            while ( my ( $pname, $pdef ) = each %$defs ) {
-                $cmd[1]->{$pname} = $pdef;
-            }
+            $cmd[1]->{'value'} = $defs->{value};
 
             push @$dest, @cmd;
         }
+        my $cmd_put = $path_node->{'put'};
+        if ( defined($cmd_put) ) {
+            my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_put );
+
+            # добавляем команду
+            my @cmd = ( 'set', { -handler => sub { _set_scalar( $path, @_ ); } } );
+
+            # добавляем описание данных
+            my $defs = $self->_cmd_props_to_defs( { value => $cmd_rsp_schema->{properties}->{value} } );
+            $cmd[1]->{'value'} = $defs->{value};
+
+            push @$dest, @cmd;
+        }
+
         return $self;
     }
 
@@ -1512,6 +1581,24 @@ sub format_output {
     }
 
     return $output;
+}
+
+sub print_scalar {
+    my $self    = shift;
+    my $scalar  = shift;
+    my $defs    = shift;
+    my $mapping = shift;
+
+    return '' unless defined($scalar);
+
+    my $v = _format_table_field( $scalar, 'value', $defs->{ 'value' } );
+    if ( ref($v) eq 'ARRAY' ) {
+        $v = join ',', @$v;
+    }
+
+    return '' unless defined($v);
+
+    return "$v\n";
 }
 
 sub print_table {
