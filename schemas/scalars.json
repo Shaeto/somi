@@ -188,7 +188,7 @@
       },
       "aeReceiveTime" : {
          "format" : "uint64",
-         "default" : 0,
+         "default" : "0",
          "description" : "Total time in seconds for all the local devices to receive all the Dicom data since the router was started.",
          "memOnly" : true,
          "readAllowed" : true,
@@ -444,6 +444,13 @@
          "description" : "A database connection string used for key values stores engine",
          "maxLength" : 512,
          "title" : "Key Values connection",
+         "type" : "string",
+         "scope" : "somi"
+      },
+      "storagesDatabaseConnection" : {
+         "description" : "A database connection string used for data storages engine",
+         "maxLength" : 512,
+         "title" : "Storages DB connection",
          "type" : "string",
          "scope" : "somi"
       },

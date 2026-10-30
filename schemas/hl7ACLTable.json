@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/hl7ACLTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "HL7 ACL Rules",
    "confirmation" : [
       "remote-address",
       "local-address",

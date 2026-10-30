@@ -90,11 +90,12 @@ using namespace std::literals;
 
 #define ONDISK_STUDY (reinterpret_cast<SomiStorageStudy*>(-1))
 
-SomiStorageLocal::SomiStorageLocal(StorageType type, const SomiStorageManager::index_type& index)
+SomiStorageLocal::SomiStorageLocal(StorageType type, const SomiStorageManager::index_type& index, std::string dbcon_params)
 : SomiStorageDisk(type)
 , somi::parallel::worker(0)
 , somi::parallel::waiting(5000)
 , m_entry_index(index)
+, m_dbcon_params(std::move(dbcon_params))
 {
     m_opened = false;
     m_overfilled = false;
@@ -790,7 +791,8 @@ bool SomiStorageLocal::openStudyDatabase()
             _somiVLOG_INFO("Removing %s", dbFilePath.c_str());
             somi::fsutil::removeFileDir(dbFilePath);
         }
-        m_db = new SomiDatabasePgSQL(m_name, *(GetPgSQLPool()));
+
+        m_db = new SomiDatabasePgSQL(m_name, *(GetPgSQLPool()), m_dbcon_params);
         (reinterpret_cast<SomiDatabasePgSQL*>(m_db))->open(true);
 
         int num_tries = 1;
@@ -4100,12 +4102,12 @@ bool SomiStorageStudyLocal::unlink(unsigned int* count, uint64_t* size)
     return true;
 }
 
-SomiStorageLocalStandard::SomiStorageLocalStandard(const SomiStorageManager::index_type& index)
-: SomiStorageLocal(StorageType::standard, index)
+SomiStorageLocalStandard::SomiStorageLocalStandard(const SomiStorageManager::index_type& index, std::string dbcon_params)
+: SomiStorageLocal(StorageType::standard, index, dbcon_params)
 {
 }
 
-SomiStorageLocalVNA::SomiStorageLocalVNA(const SomiStorageManager::index_type& index)
-: SomiStorageLocal(StorageType::vna, index)
+SomiStorageLocalVNA::SomiStorageLocalVNA(const SomiStorageManager::index_type& index, std::string dbcon_params)
+: SomiStorageLocal(StorageType::vna, index, dbcon_params)
 {
 }

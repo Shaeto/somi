@@ -2,6 +2,7 @@
 % use genutils;
 % my ($schemas) = @_;
 % use POSIX qw(strftime);
+% use Time::Piece;
 <%
   # в данном шаблоне нас интересует только одна схема
   my $schema = $schemas->[0];
@@ -118,7 +119,7 @@
           # вообще это признак ошибки в модели
             $default = $props->{ $pn }->{enum}->[0] if (exists($props->{ $pn }->{enum}));
           } elsif ($subtype eq 'datetime') {
-            $default = '0';
+            $default = '1970-01-01T00:00:00+00:00';
           } elsif ($subtype eq 'int64') {
             $default = '0';
           } elsif ($subtype eq 'uint64') {
@@ -137,8 +138,9 @@
         if ($subtype eq 'enum') {
           $defaults{$pn} = $entry_id . '::' . $gt->get_property_enum_type_name($pn) . '::' . $gt->get_property_enum_name($default);
         } elsif ($subtype eq 'datetime') {
-# todo: convert default date to time_t
-          $defaults{$pn} = $default;
+          # убираем двоеточие в зоне если есть
+          $default =~ s/:(\d{2})$/$1/;
+          $defaults{$pn} = Time::Piece->strptime($default, '%FT%T%z')->epoch;
         } elsif ($subtype eq 'int64') {
           $defaults{$pn} = $default;
         } elsif ($subtype eq 'uint64') {

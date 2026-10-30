@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/certificateTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Certificates",
    "confirmation" : [
      "subject",
      "issuer",

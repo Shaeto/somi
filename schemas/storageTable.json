@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/storageTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Storages",
    "confirmation" : [
       "type",
       "name",

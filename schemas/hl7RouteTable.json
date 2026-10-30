@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/hl7RouteTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "HL7 Routing Rules",
    "confirmation" : [
       "src-address",
       "local-address",

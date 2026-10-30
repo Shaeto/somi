@@ -460,9 +460,13 @@ int main(int argc, char* argv[])
 
     somi::data::InitSequences(getDBPath() + "sequence1");
 
+    std::string storagesDatabaseConnection = g_propertiesManager->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+    if (storagesDatabaseConnection.empty())
+        storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
+
     /// UDT repository based on PSQL storage and memory cached registry (64MB, 24H, 60 seconds revalidation)
     somi::data::InitUDT(getDBPath() + "tables/",
-        std::make_shared<somi::document::PgSQLStorage>(*(GetPgSQLPool())),
+        std::make_shared<somi::document::PgSQLStorage>(*(GetPgSQLPool()), storagesDatabaseConnection),
         std::make_shared<somi::document::MemoryCachedRegistry>(64 * 1024 * 1024, 24 * 60 * 60, 60),
         60);
 

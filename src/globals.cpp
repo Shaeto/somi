@@ -480,8 +480,12 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
 
     somi::data::InitSequences(getDBPath() + "sequence0");
 
+    std::string storagesDatabaseConnection = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+    if (storagesDatabaseConnection.empty())
+        storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
+
     somi::data::InitUDT(getDBPath() + "tables/",
-        std::make_shared<somi::document::PgSQLStorage>(*(GetPgSQLPool())),
+        std::make_shared<somi::document::PgSQLStorage>(*(GetPgSQLPool()), storagesDatabaseConnection),
         std::make_shared<somi::document::Registry>(),
         60);
 

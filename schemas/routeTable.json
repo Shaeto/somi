@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/routeTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "DICOM Routing Rules",
    "confirmation" : [
       "type",
       "src-address",

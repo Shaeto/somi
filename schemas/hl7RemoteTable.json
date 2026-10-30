@@ -1,6 +1,7 @@
 {
    "$id" : "https://www.novoscript.ru/somi/hl7RemoteTable",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "HL7 Remote Devices",
    "confirmation" : [
       "address",
       "enabled",
