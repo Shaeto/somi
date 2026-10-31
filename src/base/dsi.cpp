@@ -1953,7 +1953,7 @@ bool node::findis(unsigned int name, int& value, int def) const
 
     if (m_tags[pos].config.bits.data_type == somi::dsi::data_type_t::STRING)
     {
-        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[pos].offset), m_strs[pos].len);
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_tags[pos].offset), m_tags[pos].len);
         auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
         if (ec != std::errc())
             return false;
@@ -2023,7 +2023,7 @@ double node::findd(unsigned int name, double def) const
     if (m_tags[pos].config.bits.data_type == somi::dsi::data_type_t::STRING)
     {
         double value;
-        std::string_view sv(reinterpret_cast<const char*>(m_values + m_strs[pos].offset), m_strs[pos].len);
+        std::string_view sv(reinterpret_cast<const char*>(m_values + m_tags[pos].offset), m_tags[pos].len);
         auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value);
         if (ec != std::errc())
             return def;
