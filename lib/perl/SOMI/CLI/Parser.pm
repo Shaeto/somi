@@ -293,7 +293,7 @@ sub _parse_value {
                 $value .= '"';
                 return ( $value, $i );
             }
-            if ( $c =~ /[\w\.,\-:\/\@ <>!]/u ) {
+            if ( $c =~ /[\w\.,\-:\/\@\* <>!]/u ) {
                 $value .= $c;
                 next;
             }

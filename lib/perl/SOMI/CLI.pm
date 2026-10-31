@@ -1437,7 +1437,6 @@ sub completion {
                         }
                         elsif ( $pformat eq 'storage-name' ) {
                             my $storages = SOMI::Model::Storages->new;
-
                             if ( defined($storages) ) {
                                 for ( my $i = 0 ; $i < $storages->num ; $i++ ) {
                                     my $storage = $storages->storage($i);
