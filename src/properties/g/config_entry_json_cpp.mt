@@ -78,6 +78,12 @@ namespace props
 {
 OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, EntryReadMode mode)
 {
+    <%= $entry_class_name %>::ChangeMask change_mask;
+    return from_json(value, e, change_mask, mode);
+}
+
+OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%= $entry_class_name %>::ChangeMask& change_mask, EntryReadMode mode)
+{
     // not used for now
     // cppcheck-suppress variableScope
     bool require_all_rw_fields = false;
@@ -85,6 +91,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
     if (!value.isObject())
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "JSON object is required");
 
+    <%= $entry_class_name %>::ChangeMask r_change_mask;
     <%= $entry_class_name %> r = e;
 
     try {
@@ -130,6 +137,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
             auto <%= $gt->get_property_name($pn) %>_opt = <%= $entry_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(c.asCString());
             if (!<%= $gt->get_property_name($pn) %>_opt.has_value())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid value");
+            r_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>_opt.value();
 %      } elsif ($subtype eq 'datetime') {
             if (!c.isString())
@@ -271,6 +279,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
 
 %   }
     e = std::move(r);
+    change_mask = std::move(r_change_mask);
 
     } catch (const std::exception & ex) {
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, ex.what());
@@ -282,6 +291,11 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, Ent
 #pragma GCC diagnostic ignored "-Wunused-parameter"
 
 Json::Value to_json(const <%= $entry_class_name %>& e, bool storage_operation)
+{
+    return to_json(e, <%= $entry_class_name %>::all_fields_mask, storage_operation);
+}
+
+Json::Value to_json(const <%= $entry_class_name %>& e, const <%= $entry_class_name %>::ChangeMask& fields_mask, bool storage_operation)
 {
     Json::Value r = Json::objectValue;
 
@@ -302,6 +316,7 @@ Json::Value to_json(const <%= $entry_class_name %>& e, bool storage_operation)
   // cppcheck-suppress duplicateCondition
   if (!storage_operation) {
 % }
+  if (fields_mask.test(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>)) {
 % if ($form eq 'scalar') {
 %   if ($type eq 'string') {
 %     if ($subtype eq 'enum') {
@@ -378,6 +393,7 @@ Json::Value to_json(const <%= $entry_class_name %>& e, bool storage_operation)
 % if (!$readAllowed || $props->{$pn}->{memOnly}) {
   }
 % }
+  }
 % }
     return r;
 } // <%= $entry_class_name %>_to_json

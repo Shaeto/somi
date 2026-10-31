@@ -280,10 +280,12 @@ bool SomiWebOAuthTokenHandler::waPost(
 
         if (m_persistence.get_userAccountTable()
                 .update(acc_index,
-                    [&acc_curLoginTime](const auto& index, auto& entry) -> bool
+                    [&acc_curLoginTime](const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
+                        using EntryType = std::remove_cvref_t<decltype(entry)>;
+                        change_mask.set(EntryType::FieldIndex::LastSignIn);
                         return true;
                     })
                 .bad())

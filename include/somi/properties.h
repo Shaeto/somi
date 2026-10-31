@@ -99,14 +99,14 @@ public:
     }
 
     // обновление записи таблицы по индексу
-    bool updateEntry(const index_type& index, const std::function<bool(const index_type& index, entry_type& entry)>& updater)
+    bool updateEntry(const index_type& index, const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
     {
         return m_table.update(index, updater).good();
     }
 
     // обновление записи таблицы по опциональному индексу
     bool updateEntry(
-        const std::optional<index_type>& index, const std::function<bool(const index_type& index, entry_type& entry)>& updater)
+        const std::optional<index_type>& index, const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
     {
         if (!index.has_value())
             return true;

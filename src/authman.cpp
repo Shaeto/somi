@@ -71,54 +71,54 @@ public:
         const std::string& refresh_token,
         somi::props::OauthAccessTable& table)
     : somi::EphemeralTableEntry<somi::props::OauthAccessTable>(table,
-        [&life_time, &access_token, &refresh_token](auto& entry)
-        {
-            // меньше 5 минут не может быть
-            life_time = std::max(300u, life_time);
-            entry.issuer = "somi"sv;
+          [&life_time, &access_token, &refresh_token](auto& entry)
+          {
+              // меньше 5 минут не может быть
+              life_time = std::max(300u, life_time);
+              entry.issuer = "somi"sv;
 
-            entry.client_id = "somi"sv;
-            entry.auth_id = "somi"sv;
-            entry.auth_role = "supervisor"sv;
-            entry.auth_name = "somi"sv;
-            entry.auth_addr = "127.0.0.1"sv;
+              entry.client_id = "somi"sv;
+              entry.auth_id = "somi"sv;
+              entry.auth_role = "supervisor"sv;
+              entry.auth_name = "somi"sv;
+              entry.auth_addr = "127.0.0.1"sv;
 
-            entry.access_token = access_token;
-            entry.issued = std::time(nullptr);
-            entry.expires = entry.issued + life_time;
+              entry.access_token = access_token;
+              entry.issued = std::time(nullptr);
+              entry.expires = entry.issued + life_time;
 
-            entry.refresh_token = refresh_token;
-            entry.rt_issued = entry.issued;
-            entry.rt_expires = entry.rt_issued + life_time;
+              entry.refresh_token = refresh_token;
+              entry.rt_issued = entry.issued;
+              entry.rt_expires = entry.rt_issued + life_time;
 
-            // выдаём максимальные права на весь функционал СОМИ
-            somi::access::Scopes scopes;
-            scopes.assign(somi::access::Scope{
-                std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
-            entry.scopes = scopes.list();
+              // выдаём максимальные права на весь функционал СОМИ
+              somi::access::Scopes scopes;
+              scopes.assign(somi::access::Scope{
+                  std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
+              entry.scopes = scopes.list();
 
-            std::string file_name = getDBPath() + "access_token";
-            std::filebuf fb;
-            if (fb.open(file_name, std::ios::out))
-            {
-                fb.sputn(entry.access_token.data(), entry.access_token.size());
-                fb.close();
-            }
-            else
-                throw std::runtime_error("unable to open " + file_name);
+              std::string file_name = getDBPath() + "access_token";
+              std::filebuf fb;
+              if (fb.open(file_name, std::ios::out))
+              {
+                  fb.sputn(entry.access_token.data(), entry.access_token.size());
+                  fb.close();
+              }
+              else
+                  throw std::runtime_error("unable to open " + file_name);
 
-            somiVLOG_AUDIT(
-                "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
-                entry.access_token.c_str(),
-                epoch2localtime_str(entry.issued).c_str(),
-                epoch2localtime_str(entry.expires).c_str(),
-                entry.refresh_token.c_str(),
-                epoch2localtime_str(entry.rt_issued).c_str(),
-                epoch2localtime_str(entry.rt_expires).c_str(),
-                somi::access::to_string(entry.scopes).c_str(),
-                entry.auth_id.c_str(),
-                entry.auth_addr.c_str());
-        })
+              somiVLOG_AUDIT(
+                  "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
+                  entry.access_token.c_str(),
+                  epoch2localtime_str(entry.issued).c_str(),
+                  epoch2localtime_str(entry.expires).c_str(),
+                  entry.refresh_token.c_str(),
+                  epoch2localtime_str(entry.rt_issued).c_str(),
+                  epoch2localtime_str(entry.rt_expires).c_str(),
+                  somi::access::to_string(entry.scopes).c_str(),
+                  entry.auth_id.c_str(),
+                  entry.auth_addr.c_str());
+          })
     , m_access_token(access_token)
     {
         // время валидности не может быть < 30 секунд
@@ -294,7 +294,7 @@ void AuthorisationManager::run()
                 // при удалении пользователя нужно убрать его из всех групп
                 std::list<std::string> groups;
                 auto num = getPropertiesManager()->persistence().get_groupAccessTable().updateEach(
-                    [&uid = entry.uid, &groups](const auto& index, auto& entry)
+                    [&uid = entry.uid, &groups](const auto& index, auto& entry, auto& change_mask)
                     {
                         bool removed = false;
                         auto it = entry.members.begin();
@@ -308,6 +308,11 @@ void AuthorisationManager::run()
                             }
                             else
                                 it++;
+                        }
+                        if (removed)
+                        {
+                            using EntryType = std::remove_cvref_t<decltype(entry)>;
+                            change_mask.set(EntryType::FieldIndex::Members);
                         }
                         return removed;
                     });
@@ -333,7 +338,7 @@ void AuthorisationManager::run()
                 // при удалении клиента нужно убрать его из всех групп
                 std::list<std::string> groups;
                 auto num = getPropertiesManager()->persistence().get_groupAccessTable().updateEach(
-                    [&uid = entry.uid, &groups](const auto& index, auto& entry)
+                    [&uid = entry.uid, &groups](const auto& index, auto& entry, auto& change_mask)
                     {
                         bool removed = false;
                         auto it = entry.members.begin();
@@ -347,6 +352,11 @@ void AuthorisationManager::run()
                             }
                             else
                                 it++;
+                        }
+                        if (removed)
+                        {
+                            using EntryType = std::remove_cvref_t<decltype(entry)>;
+                            change_mask.set(EntryType::FieldIndex::Members);
                         }
                         return removed;
                     });
@@ -732,10 +742,12 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                 ->persistence()
                 .get_clientAccountTable()
                 .update(client_index.value(),
-                    [](const auto& index, auto& entry) -> bool
+                    [](const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
+                        using EntryType = std::remove_cvref_t<decltype(entry)>;
+                        change_mask.set(EntryType::FieldIndex::LastSignIn);
                         return true;
                     })
                 .bad())
@@ -751,10 +763,12 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                 ->persistence()
                 .get_userAccountTable()
                 .update(user_index.value(),
-                    [](const auto& index, auto& entry) -> bool
+                    [](const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
+                        using EntryType = std::remove_cvref_t<decltype(entry)>;
+                        change_mask.set(EntryType::FieldIndex::LastSignIn);
                         return true;
                     })
                 .bad())
@@ -947,10 +961,12 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                 ->persistence()
                 .get_clientAccountTable()
                 .update(client_index.value(),
-                    [](const auto& index, auto& entry) -> bool
+                    [](const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
+                        using EntryType = std::remove_cvref_t<decltype(entry)>;
+                        change_mask.set(EntryType::FieldIndex::LastSignIn);
                         return true;
                     })
                 .bad())
@@ -966,10 +982,12 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                 ->persistence()
                 .get_userAccountTable()
                 .update(user_index.value(),
-                    [](const auto& index, auto& entry) -> bool
+                    [](const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
+                        using EntryType = std::remove_cvref_t<decltype(entry)>;
+                        change_mask.set(EntryType::FieldIndex::LastSignIn);
                         return true;
                     })
                 .bad())
@@ -1127,7 +1145,8 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
     somi::props::OauthAccessEntry tokens;
 
     cond = m_table.set(rt_index,
-        [this, access_token_expires_in, refresh_token_expires_in, &tokens](const auto& index, auto& entry, auto& updater) -> OFCondition
+        [this, access_token_expires_in, refresh_token_expires_in, &tokens](
+            const auto& index, auto& entry, auto& updater) -> OFCondition
         {
             // формируем новые токены
             entry.access_token = make_token();

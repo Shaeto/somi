@@ -44,11 +44,13 @@ CallEntry CallManager::makeEntry()
 void CallManager::updateDescription(const index_type& index, std::string_view value)
 {
     m_table.update(index,
-        [&value](const auto& index, auto& entry) -> bool
+        [&value](const auto& index, auto& entry, auto& change_mask) -> bool
         {
             if (entry.description == value)
                 return false;
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.description = value;
+            change_mask.set(EntryType::FieldIndex::Description);
             return true;
         });
 }
@@ -56,14 +58,17 @@ void CallManager::updateDescription(const index_type& index, std::string_view va
 void CallManager::updateExpectedData(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry) mutable -> bool
+        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.data_expected;
 
             if (entry.data_expected == value)
                 return false;
+
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.data_expected = value;
+            change_mask.set(EntryType::FieldIndex::Data_expected);
             return true;
         });
 }
@@ -71,14 +76,17 @@ void CallManager::updateExpectedData(const index_type& index, uint64_t value, bo
 void CallManager::updateProcessedData(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry) mutable -> bool
+        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.data_processed;
 
             if (entry.data_processed == value)
                 return false;
+
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.data_processed = value;
+            change_mask.set(EntryType::FieldIndex::Data_processed);
             return true;
         });
 }
@@ -86,14 +94,17 @@ void CallManager::updateProcessedData(const index_type& index, uint64_t value, b
 void CallManager::updateExpectedObjects(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry) mutable -> bool
+        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.objects_expected;
 
             if (entry.objects_expected == value)
                 return false;
+
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.objects_expected = value;
+            change_mask.set(EntryType::FieldIndex::Objects_expected);
             return true;
         });
 }
@@ -101,14 +112,17 @@ void CallManager::updateExpectedObjects(const index_type& index, uint64_t value,
 void CallManager::updateProcessedObjects(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry) mutable -> bool
+        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.objects_processed;
 
             if (entry.objects_processed == value)
                 return false;
+
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.objects_processed = value;
+            change_mask.set(EntryType::FieldIndex::Objects_processed);
             return true;
         });
 }

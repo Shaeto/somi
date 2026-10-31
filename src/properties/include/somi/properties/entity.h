@@ -55,7 +55,8 @@ public:
     }
 
 public:
-    using Handler = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&, const EntryMeta&)>;
+    using Handler
+        = std::function<void(EventType, const typename T::index_type&, const typename T::entry_type&, const EntryMeta&)>;
 
     void addEventListener(EventType et, std::string listener_id, Handler handler)
     {
@@ -135,10 +136,12 @@ protected:
         events_.emplace(EventType::kSet, index, entry, entry_meta);
     }
 
-    void eventUpdate(
-        const typename T::index_type& index, const typename T::entry_type& entry, const EntryMeta& entry_meta) override
+    void eventUpdate(const typename T::index_type& index,
+        const typename T::entry_type& entry,
+        const typename T::entry_type::ChangeMask& change_mask,
+        const EntryMeta& entry_meta) override
     {
-        T::eventUpdate(index, entry, entry_meta);
+        T::eventUpdate(index, entry, change_mask, entry_meta);
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);

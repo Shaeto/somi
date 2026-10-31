@@ -162,12 +162,17 @@ void SomiHL7RemoteManager::updateTableNetworkStatistics(
     unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
 {
     m_table.update(entry_index,
-        [=](const auto& index, auto& entry) -> bool
+        [=](const auto& index, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
+            change_mask.set(EntryType::FieldIndex::TransmitTime);
             entry.receiveTime += receive_time;
+            change_mask.set(EntryType::FieldIndex::ReceiveTime);
             entry.bytesReceived += received;
+            change_mask.set(EntryType::FieldIndex::BytesReceived);
             entry.bytesSent += sent;
+            change_mask.set(EntryType::FieldIndex::BytesSent);
             // entry.hl7RemoteBytesOriginated += sent_orig;
             return true;
         });
@@ -180,18 +185,24 @@ void SomiHL7RemoteManager::updateHL7Received(const index_type& index,
     unsigned int failed_messages)
 {
     m_table.update(index,
-        [=](const auto& index, auto& entry) -> bool
+        [=](const auto& index, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.inRequests++;
+            change_mask.set(EntryType::FieldIndex::InRequests);
             entry.messagesReceived += received_messages;
+            change_mask.set(EntryType::FieldIndex::MessagesReceived);
 
             std::time_t t = std::time(nullptr);
-            entry.inRequests = t;
+            entry.lastInRequestDate = t;
+            change_mask.set(EntryType::FieldIndex::LastInRequestDate);
 
             if (!request_processed)
             {
                 entry.inErrors++;
+                change_mask.set(EntryType::FieldIndex::InErrors);
                 entry.lastInErrorDate = t;
+                change_mask.set(EntryType::FieldIndex::LastInErrorDate);
             }
             return true;
         });

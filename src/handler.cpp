@@ -299,13 +299,15 @@ void RequestHandlerWorker::run()
     globalStatUpdater.start(getAES());
 
     getIncomingCallManager()->updateEntry(m_aeicProgressStatus.index(),
-        [this](const auto& index, auto& entry) -> bool
+        [this](const auto& index, auto& entry, auto& change_mask) -> bool
         {
-            entry.cid = m_session.cid();
-            entry.caller = m_session.callingAddress();
-            entry.callee = m_session.calledAddress();
-            entry.started = time(0);
-            entry.type = somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet;
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
+            entry.template set_and_track<EntryType::FieldIndex::Cid>(entry.cid, m_session.cid(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Caller>(entry.caller, m_session.callingAddress(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Callee>(entry.callee, m_session.calledAddress(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Started>(entry.started, time(0), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Type>(
+                entry.type, somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet, change_mask);
             somi::strutil::format(entry.protocol_details,
                 512,
                 "PDU %u, Caller Class UID: %s, Caller Impl Version: %s",
@@ -771,11 +773,15 @@ cleanup2:
 
     if (m_aeRemoteIndex.has_value())
         getPropertiesManager()->persistence().get_aeRemoteTable().update(m_aeRemoteIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry) -> bool
+            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += m_nImagesReceived;
+                change_mask.set(EntryType::FieldIndex::ImagesReceived);
                 entry.studiesReceived += m_nStudiesReceived;
+                change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 entry.inRequests++;
+                change_mask.set(EntryType::FieldIndex::InRequests);
                 return true;
             });
 
@@ -784,17 +790,22 @@ cleanup2:
 
     if (m_aeLocalIndex.has_value())
         getPropertiesManager()->persistence().get_aeLocalTable().update(m_aeLocalIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry) -> bool
+            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.inRequests++;
+                change_mask.set(EntryType::FieldIndex::InRequests);
                 if (requestProcessed)
                 {
                     entry.imagesReceived += m_nImagesReceived;
                     entry.studiesReceived += m_nStudiesReceived;
+                    change_mask.set(EntryType::FieldIndex::ImagesReceived);
+                    change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 }
                 else
                 {
                     entry.inRequestsRejected++;
+                    change_mask.set(EntryType::FieldIndex::InRequestsRejected);
                 }
                 return true;
             });
@@ -2814,9 +2825,9 @@ OFCondition RequestHandlerWorker::negotiateAssociation()
 
     if (!m_assoc->params
         || getSOPClassManager()
-               ->acceptAllRoles(
-                   m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
-               .bad())
+            ->acceptAllRoles(
+                m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
+            .bad())
     {
     }
 

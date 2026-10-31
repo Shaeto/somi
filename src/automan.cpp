@@ -146,10 +146,12 @@ void Manager::updateExecutionStats(
     typename somi::props::AutomationTable::index_type index, [[maybe_unused]] const OFCondition& rc)
 {
     updateEntry(index,
-        [](const auto& entry_index, auto& entry) -> bool
+        [](const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             entry.numStarts++;
             entry.lastStart = std::time(nullptr);
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
+            change_mask.set(EntryType::FieldIndex::LastStart);
             return true;
         });
 }

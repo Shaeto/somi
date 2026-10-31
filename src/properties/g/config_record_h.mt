@@ -168,6 +168,7 @@
 /* Этот шаблон сгенерирован автоматически [<%= strftime "%d-%m-%Y %H:%M:%S", localtime %>]
    любые изменения внесенные в данный файл будут потеряны */
 
+#include <bitset>
 % foreach my $header (sort { my $c = $includes{$a} <=> $includes{$b}; return ($c == 0) ? ($a cmp $b) : $c } keys %includes) {
 %   if ($includes{$header} == 1) {
 #include <<%= $header %>>
@@ -183,9 +184,9 @@ namespace props
 {
 
 class <%= $entry_class_name %> {
+% my $start_public;
 % foreach my $pn (@properties) {
 %   next if $props->{ $pn }->{ hide };
-%   my $start_public;
 %   my ($form, $type, $subtype) = $gt->get_property_type($props->{ $pn });
 %   if ($type eq 'string' && $subtype eq 'enum') {
 %     if (!$start_public) {
@@ -237,6 +238,28 @@ static constexpr std::string_view <%= $gt->get_property_enum_type_name($pn) %>_t
 }
 %   }
 % }
+public:
+    struct FieldIndex {
+% my $field_index = 0;
+% foreach my $pn (@properties) {
+%   next if $props->{ $pn }->{ hide };
+        static inline constexpr size_t <%= ucfirst $gt->get_property_name($pn) %> = <%= $field_index++ %>;
+% }
+        static inline constexpr size_t count = <%= $field_index %>;
+    };
+
+    using ChangeMask = std::bitset<FieldIndex::count>;
+
+    static inline constexpr ChangeMask all_fields_mask = ChangeMask((FieldIndex::count >= 64) ? ~0ULL : (1ULL << FieldIndex::count) - 1);
+
+    template<size_t FieldIdx, typename T, typename U>
+    constexpr void set_and_track(T& field, U&& new_value, ChangeMask& mask) {
+        if (field != new_value) {
+            field = std::forward<U>(new_value);
+            mask.set(FieldIdx);
+        }
+    }
+
 public:
     <%= $entry_class_name %>()
 %   my $init_count = 0;
