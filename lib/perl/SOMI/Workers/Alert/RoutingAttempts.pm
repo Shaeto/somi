@@ -106,7 +106,7 @@ sub run {
         $self->status( 'Error', 'error' );
     }
 
-    my $route_queue_table = $config->get_table('routeQueueTable');
+    my ($route_queue_table, $cond) = $config->get_table('routeQueueTable');
 
     foreach my $entry (@{$route_queue_table}) {
         my ( $key, $item ) = ($entry->{ id }, $entry->{ value });

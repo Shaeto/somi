@@ -49,7 +49,7 @@ sub run {
     # get maximum number of failed tries before we send alert
     my $max_tries = $self->params->{value}->{value};
 
-    my $remotes = $config->get_table('aeRemoteTable');
+    my ($remotes, $cond) = $config->get_table('aeRemoteTable');
     if (defined($remotes)) {
         my $num_of_died = 0;
         my $num_remotes = 0;

@@ -11,9 +11,9 @@ BEGIN {
     @EXPORT_OK = qw(load_storage);
 }
 
-use XML::LibXML;
 use SOMI::Const;
 use SOMI::Model::Storage;
+use SOMI::Model::Router;
 
 #### Class Methods ####
 
@@ -31,36 +31,38 @@ sub new {
     return $self;
 }
 
-# load storages from storageTable.xml
+sub somi {
+    my $self = shift;
+
+    return SOMI::Model::Router->new( { scopes => ['somi.write'] } );
+}
+
+# load storages from storageTable
 sub config {
     my $self = shift;
 
     return $self->{storages} if exists $self->{storages} && $self->{storages};
 
-    my $x = XML::LibXML->new;
-    return undef unless $x;
+    my $x = $self->somi->config;
+    return undef unless defined($x);
 
-    my $d;
-    eval { $d = $x->parse_file( SOMI::Const::CONF_PATH . '/storageTable.xml' ); };
-    return undef unless $d;
+    my ($entries, $cond) = $x->get_table('storageTable');
+    return undef unless defined($entries) && ref($entries) eq 'ARRAY';
 
-    $self->{storages} = $d;
+    $self->{storages} = $entries;
 
-    return $d;
+    return $entries;
 }
 
 # write storages config to the xml file
 sub write_config {
     my $self     = shift;
-    my $filename = shift;
-
-    return 0 unless defined $filename;
 
     my $x = $self->config;
 
     return 0 unless $x;
 
-    $x->toFile( $filename, 0 );
+    # $x->toFile( $filename, 0 );
 
     return 1;
 }
@@ -70,28 +72,9 @@ sub num {
     my $self = shift;
 
     my $c = $self->config;
+    return 0 unless defined($c);
 
-    return $c->findvalue('count(//record)');
-}
-
-# load storage from XML node
-sub _load_storage_node {
-    my $node = shift;
-
-    my $name   = $node->findvalue('name');
-    my $config = {
-        'dataset-path'        => $node->findvalue('dataset-path'),
-        'metadata-path'       => $node->findvalue('metadata-path'),
-        'how-long-keep-studies' => $node->findvalue('how-long-keep-studies'),
-        'how-long-keep-orders'  => $node->findvalue('how-long-keep-orders'),
-        'how-long-keep-hl7'     => $node->findvalue('how-long-keep-hl7'),
-        'quota-size'          => $node->findvalue('quota-size'),
-        'type'               => $node->findvalue('type'),
-        uid                       => $node->findvalue('uid'),
-        storageIndex              => $node->findvalue('storageIndex')
-    };
-
-    return SOMI::Model::Storage->new( $name, $config );
+    return scalar(@$c);
 }
 
 # load storage by name
@@ -100,17 +83,16 @@ sub load_storage {
 
     $name = 'default' unless defined($name);
 
-    my $x = XML::LibXML->new;
-    return undef unless $x;
+    my $c = SOMI::Model::Storages->new->config;
+    return undef unless defined($c);
 
-    my $d;
-    eval { $d = $x->parse_file( SOMI::Const::CONF_PATH . '/storageTable.xml' ); };
-    return undef unless $d;
-
-    my $n = $d->findnodes( '//record[name=\'' . $name . '\']' );
-    return undef unless $n;
-
-    return _load_storage_node( $n->get_node(1) );
+    foreach my $entry (@$c) {
+        my ( $index, $node ) = ($entry->{ id }, $entry->{ value });
+        if ( $node->{name} eq $name) {
+            return SOMI::Model::Storage->new( $name, $node );
+        }
+    }
+    return undef;
 }
 
 # get storage class SOMI::Model::Storage by index
@@ -119,23 +101,13 @@ sub storage {
     my $index = shift;
 
     my $c = $self->config;
-    my $n;
+    return undef unless defined($c);
 
-    if ( ref($index) eq 'HASH' ) {
-        if ( exists( $index->{name} ) ) {
-            $n = $c->findnodes( '//record[name=\'' . $index->{name} . '\']' );
-        }
-        elsif ( exists( $index->{index} ) ) {
-            $n = $c->findnodes( '//record[index=' . $index->{index} . ']' );
-        }
-    }
-    else {
-        $n = $c->findnodes( '//record[' . ( $index + 1 ) . ']' );
-    }
+    return undef unless $index < scalar(@$c);
 
-    return undef unless $n && $n->size() == 1;
+    my ( $id, $node ) = ($c->[ $index ]->{ id }, $c->[ $index ]->{ value });
 
-    return _load_storage_node( $n->get_node(1) );
+    return SOMI::Model::Storage->new( $node->{name}, $node );
 }
 
 # return shared (for all storages) work path (temp folder)
