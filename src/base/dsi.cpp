@@ -767,10 +767,10 @@ OFCondition node::read(FILE* file, bool lock_file)
     }
     locker.unlock();
 
-    return read(data, static_cast<int>(len), true);
+    return read(data, len, true);
 }
 
-OFCondition node::read(unsigned char* ptr, int len, bool need_free)
+OFCondition node::read(unsigned char* ptr, size_t len, bool need_free)
 {
     close();
 
@@ -788,6 +788,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             (std::string("read, bad item length = ") + std::to_string(len)).c_str());
     }
 
+    unsigned char* end_ptr = ptr + len;
     m_num_tags = (reinterpret_cast<uint32_t*>(ptr))[1];
     if (m_num_tags > DSI_MAX_RECORDS)
     {
@@ -818,12 +819,18 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             somi::dsi::tag_item& tag_ = m_tags[t];
 
             unsigned char* data_ = chunk_ptr + t * TAG_DISK_SIZE;
+            if ((data_ + TAG_DISK_SIZE) > end_ptr)
+                return EC_MemoryExhausted;
             tag_.config = tag_item_flags_t(std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[0])));
             tag_.name = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[4]));
             tag_.offset = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[8]));
             tag_.len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[12]));
             tag_.multiplicy = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[16]));
             tag_.container = nullptr;
+
+            if ((tag_.offset + tag_.len) > len)
+                // выход значения за массив входных данных
+                return EC_MemoryExhausted;
         }
         m_free_tags = true;
     }
@@ -847,6 +854,8 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             somi::dsi::str_item& str_ = m_strs[t];
 
             unsigned char* data_ = chunk_ptr + t * STR_DISK_SIZE;
+            if ((data_ + STR_DISK_SIZE) > end_ptr)
+                return EC_MemoryExhausted;
             str_.config = str_item_flags_t(std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[0])));
             str_.name_off = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[4]));
             str_.name_len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[8]));
@@ -854,6 +863,9 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
             str_.len = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[16]));
             str_.multiplicy = std::bit_cast<uint32_t>(*reinterpret_cast<const uint32_t*>(&data_[20]));
             str_.container = nullptr;
+            if ((str_.offset + str_.len) > len || (str_.name_off + str_.name_len) > len)
+                // выход значения или имени за массив входных данных
+                return EC_MemoryExhausted;
         }
         m_free_strs = true;
     }
@@ -909,7 +921,8 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
     m_values_size = 0;
     for (unsigned int i = 0; i < m_num_tags; i++)
     {
-        if (isScalar(m_tags[i]))
+
+        if (somi::dsi::isScalar(m_tags[i]))
         {
             if (m_values)
             {
@@ -919,16 +932,17 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
                 m_values_size += s;
             }
         }
-        else
+        else if (somi::dsi::isMap(m_tags[i]) || somi::dsi::isArray(m_tags[i]))
         {
             node* dsi = new node(m_tags[i].config.bits.item_type);
             // printf("read TAG SUBOBJ from %08x, %d, %08x to %08x\n", m_values+m_tags[i].offset, m_tags[i].len, 0, dsi);
-            if (!dsi->read(chunk_ptr + m_tags[i].offset, static_cast<int>(m_tags[i].len), false).good())
+            if (!dsi->read(chunk_ptr + m_tags[i].offset, m_tags[i].len, false).good())
             {
                 // somiVLOG_ERR("Can't allocated tag container [%d]", m_tags[i].name);
                 delete dsi;
-                remove(m_tags[i].name);
-                //				return nullptr;
+                // снимаем права контейнера с испорченного тэга
+                m_tags[i].config.bits.item_type = item_type_t::NONE;
+                m_tags[i].config.bits.data_type = data_type_t::NONE;
             }
             else
             {
@@ -956,7 +970,7 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
                 m_strs[i].name_off = m_values_size;
                 m_values_size += s2;
             }
-            else
+            else if (somi::dsi::isMap(m_strs[i]) || somi::dsi::isArray(m_strs[i]))
             {
                 unsigned int s = m_strs[i].name_len;
 
@@ -968,12 +982,13 @@ OFCondition node::read(unsigned char* ptr, int len, bool need_free)
                 node* dsi = new node(m_strs[i].config.bits.item_type);
                 // somiVLOG_DEBUG("read STR SUBOBJ from %08x, %d, %08x", m_values+m_strs[i].offset, m_strs[i].len,
                 // GetCurrentThreadId());
-                if (!dsi->read(chunk_ptr + m_strs[i].offset, static_cast<int>(m_strs[i].len), false).good())
+                if (!dsi->read(chunk_ptr + m_strs[i].offset, m_strs[i].len, false).good())
                 {
                     // somiVLOG_ERR("Can't allocated str container [off:%d]", m_strs[i].name_off);
                     delete dsi;
-                    remove(get_str_name(&m_strs[i]));
-                    //				return nullptr;
+                    // снимаем права контейнера с испорченного значения
+                    m_strs[i].config.bits.item_type = item_type_t::NONE;
+                    m_strs[i].config.bits.data_type = data_type_t::NONE;
                 }
                 else
                 {
@@ -3423,12 +3438,12 @@ somi::dsi::tag_item* node::get_tag(unsigned int pos) const
     if (pos >= m_num_tags)
         return nullptr;
 
-    if (!isScalar(m_tags[pos]) && !hasContainer(m_tags[pos]))
+    if ((somi::dsi::isMap(m_tags[pos]) || somi::dsi::isArray(m_tags[pos])) && !hasContainer(m_tags[pos]))
     {
         node* dsi = new node(m_tags[pos].config.bits.item_type);
         //		somiVLOG_DEBUG("read TAG SUBOBJ from %08x, %d, %08x", m_values+m_tags[pos].offset, m_tags[pos].len,
         // GetCurrentThreadId());
-        if (!dsi->read(m_values + m_tags[pos].offset, static_cast<int>(m_tags[pos].len), false).good())
+        if (!dsi->read(m_values + m_tags[pos].offset, m_tags[pos].len, false).good())
         {
             // somiVLOG_ERR("Can't allocated tag container [%d]", m_tags[pos].name);
             delete dsi;
@@ -3444,12 +3459,12 @@ somi::dsi::str_item* node::get_str(unsigned int pos) const
     if (pos >= m_num_strs)
         return nullptr;
 
-    if (!isScalar(m_strs[pos]) && !hasContainer(m_strs[pos]))
+    if ((somi::dsi::isMap(m_strs[pos]) || somi::dsi::isArray(m_strs[pos])) && !hasContainer(m_strs[pos]))
     {
         node* dsi = new node(m_tags[pos].config.bits.item_type);
         //		somiVLOG_DEBUG("read STR SUBOBJ from %08x, %d, %08x", m_values+m_strs[pos].offset, m_strs[pos].len,
         // GetCurrentThreadId());
-        if (!dsi->read(m_values + m_strs[pos].offset, static_cast<int>(m_strs[pos].len), false).good())
+        if (!dsi->read(m_values + m_strs[pos].offset, m_strs[pos].len, false).good())
         {
             // somiVLOG_ERR("Can't allocated str container [off:%d]", m_strs[pos].name_off);
             delete dsi;
@@ -3577,14 +3592,14 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
                     }
                     // sequence
                     node* subItem = somi::dsi::isMap(refItem) ? setMap(isMap() ? srcItem->name : i,
-                                                                    true,
-                                                                    srcItem->container->m_tags_size,
-                                                                    srcItem->container->m_strs_size,
-                                                                    srcItem->container->m_values_size)
+                                        true,
+                                        srcItem->container->m_tags_size,
+                                        srcItem->container->m_strs_size,
+                                        srcItem->container->m_values_size)
                                                               : setArray(isMap() ? srcItem->name : i,
-                                                                    true,
-                                                                    srcItem->container->m_tags_size,
-                                                                    srcItem->container->m_values_size);
+                                                                  true,
+                                                                  srcItem->container->m_tags_size,
+                                                                  srcItem->container->m_values_size);
                     if (!subItem)
                     {
                         // somiVLOG_ERR("Can't add container %d", srcItem->name);
@@ -3707,15 +3722,14 @@ void node::copy(const node& src, const node* ref, bool onlyTags, bool cloneRefTr
             if (hasContainer(srcItem))
             {
                 // sequence
-                node* subItem = somi::dsi::isMap(srcItem) ? setMap(isMap() ? srcItem->name : i,
-                                                                true,
-                                                                srcItem->container->m_tags_size,
-                                                                srcItem->container->m_strs_size,
-                                                                srcItem->container->m_values_size)
-                                                          : setArray(isMap() ? srcItem->name : i,
-                                                                true,
-                                                                srcItem->container->m_tags_size,
-                                                                srcItem->container->m_values_size);
+                node* subItem = somi::dsi::isMap(srcItem)
+                    ? setMap(isMap() ? srcItem->name : i,
+                        true,
+                        srcItem->container->m_tags_size,
+                        srcItem->container->m_strs_size,
+                        srcItem->container->m_values_size)
+                    : setArray(
+                        isMap() ? srcItem->name : i, true, srcItem->container->m_tags_size, srcItem->container->m_values_size);
                 if (!subItem)
                 {
                     // somiVLOG_ERR("Can't add container %d", srcItem->name);

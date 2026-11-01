@@ -453,7 +453,7 @@ public:
 
     OFCondition read(const std::string& fileName, bool lock_file = false);
     virtual OFCondition read(FILE* file, bool lock_file = false);
-    virtual OFCondition read(unsigned char* ptr, int len, bool need_free);
+    virtual OFCondition read(unsigned char* ptr, size_t len, bool need_free);
 
     bool create(unsigned int tag_buf_size = 2048, unsigned int str_buf_size = 2048, unsigned int val_buf_size = 2048);
 
