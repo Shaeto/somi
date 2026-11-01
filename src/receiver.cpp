@@ -296,7 +296,11 @@ void RequestReceiver::open()
 
     getPropertiesManager()->persistence().get_aeLocalTable().addEventListener(TableEntity<AeLocalTable>::EventType::kAny,
         "somi::dicom::RequestReceiver",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {

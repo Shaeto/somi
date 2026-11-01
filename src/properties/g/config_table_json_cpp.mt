@@ -116,7 +116,7 @@ Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation)
     return value;
 }
 
-OFCondition entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)
+OFCondition entry_to_json(Json::Value& entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)
 {
     entry = Json::objectValue;
     OFCondition cond = t.getMeta(index, [&entry](const auto& idx, const auto& e, const EntryMeta& m) {
@@ -129,13 +129,18 @@ OFCondition entry_to_json(Json::Value & entry, const <%= $table_class_name %>& t
     return cond;
 }
 
-OFCondition entry_to_json(Json::Value & entry, const <%= $entry_class_name %>& e, const EntryMeta& m, const <%= $table_class_name %>::index_type index)
+OFCondition entry_to_json(Json::Value& entry, const <%= $entry_class_name %>& e, const EntryMeta& m, const <%= $table_class_name %>::index_type index)
+{
+    return entry_to_json(entry, e, <%= $entry_class_name %>::all_fields_mask, m, index);
+}
+
+OFCondition entry_to_json(Json::Value& entry, const <%= $entry_class_name %>& e, const <%= $entry_class_name %>::ChangeMask& change_mask, const EntryMeta& m, const <%= $table_class_name %>::index_type index)
 {
     entry = Json::objectValue;
     TableEntryMeta_to_json(entry, m);
     entry["id"] = <%= $table_class_name %>::index_type::data_type(index);
     entry["urn"] = std::string{<%= $table_class_name %>::urn()} + ":" + std::to_string(index);
-    entry["value"] = to_json(e, false);
+    entry["value"] = to_json(e, change_mask, false);
 
     return EC_Normal;
 }

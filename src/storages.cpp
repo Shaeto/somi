@@ -66,14 +66,22 @@ bool SomiStorageManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAdd,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             // пока не реагируем на это событие
         });
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kSet,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             auto storage = getStorage(index);
             if (storage)
@@ -90,7 +98,11 @@ bool SomiStorageManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kRemove,
         "SomiStorageManager",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             std::unique_lock wlock(mutex_rw_);
             m_storages.erase(index);
@@ -125,10 +137,13 @@ bool SomiStorageManager::entryExistsByName(const std::string& name) const
 OFCondition SomiStorageManager::updateStatusMessage(const index_type& index, const std::string& msg, bool failed)
 {
     return m_table.update(index,
-        [&msg, failed](auto, auto& entry) -> bool
+        [&msg, failed](auto, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.state = failed ? somi::props::StorageEntry::State::kFAIL : somi::props::StorageEntry::State::kACTIVE;
+            change_mask.set(EntryType::FieldIndex::State);
             entry.status = msg;
+            change_mask.set(EntryType::FieldIndex::Status);
             return true;
         });
 }
@@ -420,33 +435,39 @@ void SomiStorageManager::updateStatistics()
 
         if (update_indexes.find(i) != update_indexes.end())
             m_table.update(i,
-                [&](auto, auto& entry) -> bool
+                [&](auto, auto& entry, auto& change_mask) -> bool
                 {
+                    using EntryType = std::remove_cvref_t<decltype(entry)>;
                     bool f = false;
 
                     if (numImages != entry.objects)
                     {
                         entry.objects = numImages;
+                        change_mask.set(EntryType::FieldIndex::Objects);
                         f = true;
                     }
                     if (numStudies != entry.studies)
                     {
                         entry.studies = numStudies;
+                        change_mask.set(EntryType::FieldIndex::Studies);
                         f = true;
                     }
                     if (size != entry.size)
                     {
                         entry.size = size;
+                        change_mask.set(EntryType::FieldIndex::Size);
                         f = true;
                     }
                     if (nrr != entry.readRequests)
                     {
                         entry.readRequests = nrr;
+                        change_mask.set(EntryType::FieldIndex::ReadRequests);
                         f = true;
                     }
                     if (nwr != entry.writeRequests)
                     {
                         entry.writeRequests = nwr;
+                        change_mask.set(EntryType::FieldIndex::WriteRequests);
                         f = true;
                     }
                     return f;

@@ -179,7 +179,11 @@ void HostMonitor::workBegin()
 
     getPropertiesManager()->persistence().get_aeRemoteTable().addEventListener(TableEntity<AeRemoteTable>::EventType::kAny,
         "somi::dicom::HostMonitor",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {
@@ -193,8 +197,8 @@ void HostMonitor::workBegin()
                         auto it = m_tasks.find(index);
                         if (it == m_tasks.end())
                         {
-                            m_tasks.insert({ index,
-                                { true, entry.checkConnection, getUpTimeSeconds() + entry.checkConnection } });
+                            m_tasks.insert(
+                                { index, { true, entry.checkConnection, getUpTimeSeconds() + entry.checkConnection } });
                         }
                         else
                         {

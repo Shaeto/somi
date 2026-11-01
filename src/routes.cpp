@@ -396,10 +396,13 @@ void SomiRouteManager::updateNumErrors(const index_type& index, int value)
     if (value != 0)
     {
         getPropertiesManager()->persistence().get_routeTable().update(index,
-            [value](const auto& index, auto& entry) -> bool
+            [value](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.errors += value;
+                change_mask.set(EntryType::FieldIndex::Errors);
                 entry.lastErrorDate = std::time(nullptr);
+                change_mask.set(EntryType::FieldIndex::LastErrorDate);
                 return true;
             });
 
@@ -423,10 +426,13 @@ void SomiRouteManager::updateDICOMRouted(const index_type& index, int studies, i
 {
     if (studies != 0 || images != 0)
         getPropertiesManager()->persistence().get_routeTable().update(index,
-            [studies, images](const auto& index, auto& entry) -> bool
+            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.objectsRouted += images;
+                change_mask.set(EntryType::FieldIndex::ObjectsRouted);
                 entry.studiesRouted += studies;
+                change_mask.set(EntryType::FieldIndex::StudiesRouted);
                 return true;
             });
 
@@ -451,13 +457,19 @@ void SomiRouteManager::updateTableNetworkStatistics(
     unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
 {
     getPropertiesManager()->persistence().get_routeTable().update(entry_index,
-        [=](const auto& index, auto& entry) -> bool
+        [=](const auto& index, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
+            change_mask.set(EntryType::FieldIndex::TransmitTime);
             entry.receiveTime += receive_time;
+            change_mask.set(EntryType::FieldIndex::ReceiveTime);
             entry.bytesReceived += received;
+            change_mask.set(EntryType::FieldIndex::BytesReceived);
             entry.bytesSent += sent;
+            change_mask.set(EntryType::FieldIndex::BytesSent);
             entry.bytesOriginated += sent_orig;
+            change_mask.set(EntryType::FieldIndex::BytesOriginated);
             return true;
         });
 }

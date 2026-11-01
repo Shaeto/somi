@@ -38,6 +38,7 @@ OFCondition from_json(const Json::Value& value, <%= $table_class_name %>& t, boo
 Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation);
 OFCondition entry_to_json(Json::Value& entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index);
 OFCondition entry_to_json(Json::Value& entry, const <%= $entry_class_name %>& e, const EntryMeta& m, const <%= $table_class_name %>::index_type index);
+OFCondition entry_to_json(Json::Value& entry, const <%= $entry_class_name %>& e, const <%= $entry_class_name %>::ChangeMask& change_mask, const EntryMeta& m, const <%= $table_class_name %>::index_type index);
 
 }
 }

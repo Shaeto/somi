@@ -214,7 +214,11 @@ void AuthorisationManager::run()
         // и можно было бы ограничиться периодической проверкой в основном цикле но пока так
         m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kAdd,
             "AuthManTokens::Add",
-            [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+            [this](auto event,
+                const auto& index,
+                const auto& entry,
+                [[maybe_unused]] const auto& change_mask,
+                [[maybe_unused]] const auto& entry_meta)
             {
                 // ставим ограничение на количество активных токенов группируя по адресу клиента и идентификатору
                 // это защита от переполнения таблицы токенов
@@ -276,7 +280,11 @@ void AuthorisationManager::run()
 
         m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kRemove,
             "AuthManTokens::Remove",
-            [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+            [this](auto event,
+                const auto& index,
+                const auto& entry,
+                [[maybe_unused]] const auto& change_mask,
+                [[maybe_unused]] const auto& entry_meta)
             {
                 if (entry.auth_role == "supervisor"sv)
                 {
@@ -289,7 +297,11 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_userAccountTable().addEventListener(
             TableEntity<UserAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+            [this](auto event,
+                const auto& index,
+                const auto& entry,
+                [[maybe_unused]] const auto& change_mask,
+                [[maybe_unused]] const auto& entry_meta)
             {
                 // при удалении пользователя нужно убрать его из всех групп
                 std::list<std::string> groups;
@@ -333,7 +345,11 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_clientAccountTable().addEventListener(
             TableEntity<ClientAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+            [this](auto event,
+                const auto& index,
+                const auto& entry,
+                [[maybe_unused]] const auto& change_mask,
+                [[maybe_unused]] const auto& entry_meta)
             {
                 // при удалении клиента нужно убрать его из всех групп
                 std::list<std::string> groups;

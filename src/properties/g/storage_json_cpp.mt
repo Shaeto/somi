@@ -236,7 +236,8 @@ bool JsonStorage::open(bool readOnly)
 
     properties_.get_<%= $t %>().addEventListener(TableEntity<<%= ucfirst $t %>>::EventType::kAny, "<%= ucfirst $t %>_JSON_storage",
                [this]([[maybe_unused]] TableEntity<<%= ucfirst $t %>>::EventType event,
-               [[maybe_unused]] const auto& index, [[maybe_unused]] const auto& entry, [[maybe_unused]] const auto& entry_meta)
+               [[maybe_unused]] const auto& index, [[maybe_unused]] const auto& entry, [[maybe_unused]] const auto& change_mask,
+               [[maybe_unused]] const auto& entry_meta)
     {
         if (event != TableEntity<<%= ucfirst $t %>>::EventType::kLoad)
             write<%= ucfirst $t %>();

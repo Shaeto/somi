@@ -250,6 +250,8 @@ public:
 
     using ChangeMask = std::bitset<FieldIndex::count>;
 
+    // временная защита, если количество полей станет > 64 нужно переделывать инициализацию all_fields_mask
+    static_assert(FieldIndex::count <= 64, "Error: FieldIndex::count must be <= 64!");
     static inline constexpr ChangeMask all_fields_mask = ChangeMask((FieldIndex::count >= 64) ? ~0ULL : (1ULL << FieldIndex::count) - 1);
 
     template<size_t FieldIdx, typename T, typename U>

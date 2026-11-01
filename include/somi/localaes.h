@@ -51,11 +51,10 @@ public:
 
     void close();
 
-    bool findEntry(
-        const somi::net::Address& address, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
+    bool findEntry(const somi::net::Address& address, std::function<void(const index_type&, const entry_type&)> reader) const;
 
-    bool updateEntry(
-        const somi::net::Address& address, std::function<bool(const index_type& index, entry_type& entry)> updater);
+    bool updateEntry(const somi::net::Address& address,
+        std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)> updater);
 
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
