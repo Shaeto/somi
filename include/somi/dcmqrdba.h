@@ -91,9 +91,9 @@ public:
      */
     virtual OFCondition storeRequest(const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
-        const std::string& imageFileName,
         std::unique_ptr<DcmFileFormat> dff,
-        DcmQueryRetrieveDatabaseStatus* status,
+        uint64_t data_size,
+        const somi::list& dataParams,
         bool& isNewImage,
         bool& isNewStudy,
         std::string& studyUID,

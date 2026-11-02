@@ -41,7 +41,6 @@
       "tcp-window-size",
       "pdu-scaling-mode",
       "pdu-size",
-      "bit-preserving",
       "accept-unknown-sopclasses",
       "log-level",
       "allow-update-host-name",
@@ -134,14 +133,6 @@
          "title" : "Allowed incoming syntaxes",
          "type" : "object",
          "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
-      },
-      "bit-preserving" : {
-         "default" : false,
-         "description" : "Defines the saving mode of the original dicom data structure objects on the current storage\n\n\t\t'true' - save dicom data objects in the same format as they were received\n\t\t'false' - save dicom data object according to dicom standard and application configuration.",
-         "subid" : 33,
-         "title" : "Bit preserving mode",
-         "type" : "boolean",
-         "widget" : "somi.widgets.control.bool"
       },
       "bytes-originated" : {
          "format" : "uint64",

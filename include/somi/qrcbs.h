@@ -38,30 +38,21 @@ class DcmFileFormat;
 class SomiQueryRetrieveStoreContext : public SomiLogger
 {
 public:
+    using DataHandler = std::function<OFCondition(uint64_t, uint64_t, uint64_t, DcmDataset**, DcmQueryRetrieveDatabaseStatus&)>;
+
     /** constructor
      *  @param handle reference to database handle
      *  @param options options for the Q/R service
      *  @param ff pointer to DcmFileformat object to be used for storing the dataset
      *  @param correctuidpadding flag indicating whether space padded UIDs should be silently corrected
      */
-    SomiQueryRetrieveStoreContext(const std::string& storageName,
-        DcmQueryRetrieveDatabaseHandle& handle,
-        std::unique_ptr<DcmFileFormat> ff,
-        bool correctuidpadding,
+    SomiQueryRetrieveStoreContext(DataHandler saver,
         bool ignoreStoreData,
+        bool correctuidpadding,
         bool hasAccess,
-        int completeStudyMode,
         std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus = std::nullopt);
 
     ~SomiQueryRetrieveStoreContext() override;
-
-    /** set file name under which the image should be stored
-     *  @param fn file name. String is not copied.
-     */
-    void setFileName(std::string fn)
-    {
-        m_fileName = fn;
-    }
 
     /** set DIMSE status
      *  param status new status
@@ -74,6 +65,21 @@ public:
     DIC_US getStatus() const
     {
         return m_dimse_status;
+    }
+
+    uint64_t getTransferBeginTime() const
+    {
+        return m_transferBeginTime;
+    }
+
+    uint64_t getTansferEndTime() const
+    {
+        return m_transferEndTime;
+    }
+
+    uint64_t getTransferBytes() const
+    {
+        return m_transferBytes;
     }
 
     /** callback handler called by the DIMSE_storeProvider callback function.
@@ -91,69 +97,25 @@ public:
         T_DIMSE_C_StoreRSP* rsp,
         DcmDataset** stDetail);
 
-    void putImageParams(somi::list&& params)
-    {
-        m_image_params = std::move(params);
-    }
-
-    somi::list& imageParams()
-    {
-        return m_image_params;
-    }
-
-    int getNumNewImages() const
-    {
-        return m_newImages;
-    }
-    int getNumDupImages() const
-    {
-        return m_dupImages;
-    }
-    int getNumNewStudies() const
-    {
-        return m_newStudies;
-    }
-
-    std::set<std::string>& getStudiesUIDs()
-    {
-        return m_studies;
-    }
-
 private:
     void updateDisplay(T_DIMSE_StoreProgress* progress);
 
-    OFCondition saveImageToDB(const T_DIMSE_C_StoreRQ* req, /* original store request */
-        const std::string& imageFileName,
-        std::unique_ptr<DcmFileFormat> dff,
-        /* out */
-        T_DIMSE_C_StoreRSP* rsp, /* final store response */
-        DcmQueryRetrieveDatabaseStatus& dbStatus);
-
     void checkRequestAgainstDataset(const T_DIMSE_C_StoreRQ* req, /* original store request */
-        const char* fname,                                        /* filename of dataset */
-        DcmDataset* dataSet,                                      /* dataset to check */
+        DcmDataset& dataSet,                                      /* dataset to check */
         T_DIMSE_C_StoreRSP* rsp,                                  /* final store response */
         bool uidPadding);                                         /* correct UID padding */
 
-    /// storage name, we need to for complete mode handler
-    std::string m_storageName;
-
-    /// reference to database handle
-    DcmQueryRetrieveDatabaseHandle& m_dbHandle;
-
-    /// file name under which the incoming image should be stored
-    std::string m_fileName;
-
-    /// DICOM file format into which the image is received
-    std::unique_ptr<DcmFileFormat> m_dcmff;
+    /// data handler function
+    const DataHandler m_saver;
 
     /// current DIMSE status
     DIC_US m_dimse_status;
 
+    /// should we ignore received data ?
+    bool m_ignoreStoreData;
+
     /// flag indicating whether space padded UIDs should be silently corrected
     bool m_correctUIDPadding;
-
-    bool m_ignoreStoreData;
 
     /// sequence encoding when writing DICOM files
     E_EncodingType m_sequenceType;
@@ -170,26 +132,20 @@ private:
     /// block size for item padding, pad DICOM files to multiple of this value
     OFCmdUnsignedInt m_itempad;
 
-    /// write DICOM files with DICOM metaheader
-    bool m_useMetaheader;
-
-    somi::list m_image_params;
-
-    int m_newImages;
-    int m_dupImages;
-    int m_newStudies;
-
-    /// list of stored studies
-    std::set<std::string> m_studies;
-
     /// true if requestor has access permissions for this service
     bool m_hasAccessPermissions;
 
-    /// content of aeLocalCompleteStudyMode field from the receiving local device
-    int m_completeStudyMode;
-
     /// C_Store progress handler
     std::optional<somi::incoming::CallManager::index_type> m_aeicProgressStatus;
+
+    /// transfer start unix epoch (ms)
+    uint64_t m_transferBeginTime;
+
+    /// transfer end unix epoch (ms)
+    uint64_t m_transferEndTime;
+
+    /// data transferred (bytes)
+    uint64_t m_transferBytes;
 };
 
 #endif

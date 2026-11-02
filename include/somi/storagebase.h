@@ -584,7 +584,8 @@ public:
     virtual bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const = 0;
     virtual bool getRoutingInfo(std::list<SomiStorageRouteParams>& params) const = 0;
 
-    virtual bool getConnectionInfo(const std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)>& reader) const
+    virtual bool getConnectionInfo(
+        const std::function<void(uint64_t cid, const somi::storage::ConnectionInfo& info)>& reader) const
         = 0;
 
     virtual bool getObjectReceiveInfo(const std::function<void(const std::string& instanceUID,
@@ -891,14 +892,12 @@ public:
     virtual bool saveBadFileForSupportTeam(const std::string& filename, DcmDataset* imageDataSet) = 0;
 
     virtual OFCondition newObject(const somi::net::DicomSession& session,
-        const std::string& path,
         std::unique_ptr<somi::data::object> dataset,
         const somi::list& data_params,
-        uint64_t size = 0,
-        bool* isNewImage = NULL,
-        bool* isNewStudy = NULL,
-        std::string* objStudyUID = NULL,
-        std::string* objDescription = NULL)
+        bool* isNewImage = nullptr,
+        bool* isNewStudy = nullptr,
+        std::string* objStudyUID = nullptr,
+        std::string* objDescription = nullptr)
         = 0;
 
     virtual OFCondition replaceImage(bool register_duplicate,

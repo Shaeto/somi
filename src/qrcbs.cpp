@@ -44,32 +44,25 @@
 #include <string>
 #include <utility>
 
-SomiQueryRetrieveStoreContext::SomiQueryRetrieveStoreContext(const std::string& storageName,
-    DcmQueryRetrieveDatabaseHandle& handle,
-    std::unique_ptr<DcmFileFormat> ff,
-    bool correctuidpadding,
+SomiQueryRetrieveStoreContext::SomiQueryRetrieveStoreContext(DataHandler saver,
     bool ignoreStoreData,
+    bool correctuidpadding,
     bool hasAccess,
-    int completeStudyMode,
     std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus)
-: m_storageName(storageName)
-, m_dbHandle(handle)
-, m_dcmff(std::move(ff))
+: m_saver(std::move(saver))
+, m_ignoreStoreData(ignoreStoreData)
 , m_dimse_status(STATUS_Success)
 , m_correctUIDPadding(correctuidpadding)
-, m_ignoreStoreData(ignoreStoreData)
 , m_sequenceType(EET_ExplicitLength)
 , m_groupLength(EGL_recalcGL)
 , m_paddingType(EPD_withoutPadding)
 , m_filepad(0)
 , m_itempad(0)
-, m_useMetaheader(true)
-, m_newImages(0)
-, m_dupImages(0)
-, m_newStudies(0)
 , m_hasAccessPermissions(hasAccess)
-, m_completeStudyMode(completeStudyMode)
 , m_aeicProgressStatus(aeicProgressStatus)
+, m_transferBeginTime(0)
+, m_transferEndTime(0)
+, m_transferBytes(0)
 {
 }
 
@@ -90,9 +83,7 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
             {
                 getIncomingCallManager()->updateExpectedData(*m_aeicProgressStatus, progress->totalBytes, false);
             }
-            {
-                imageParams().Add64("t1", getTimeMilliseconds());
-            }
+            m_transferBeginTime = getTimeMilliseconds();
             break;
         case DIMSE_StoreEnd:
             _somiVLOG_INFO(
@@ -101,10 +92,8 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
             {
                 getIncomingCallManager()->updateExpectedData(*m_aeicProgressStatus, progress->totalBytes, false);
             }
-            {
-                imageParams().Add64("t2", getTimeMilliseconds());
-                imageParams().Add64("s1", (uint64_t) progress->progressBytes);
-            }
+            m_transferEndTime = getTimeMilliseconds();
+            m_transferBytes = static_cast<uint64_t>(progress->progressBytes);
             break;
         default:
             break;
@@ -116,106 +105,30 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
     }
 }
 
-OFCondition SomiQueryRetrieveStoreContext::saveImageToDB(const T_DIMSE_C_StoreRQ* req, /* original store request */
-    const std::string& imageFileName,
-    std::unique_ptr<DcmFileFormat> dff,
-    /* out */
-    T_DIMSE_C_StoreRSP* rsp /* final store response */,
-    DcmQueryRetrieveDatabaseStatus& dbStatus)
-{
-    /* Store image */
-    if (m_ignoreStoreData)
-    {
-        // *stDetail = NULL;
-        return EC_Normal; /* nothing else to do */
-    }
-
-    dbStatus.putDataParams(std::move(imageParams()));
-
-    bool isNewImage, isNewStudy;
-    std::string objDescription, studyUID;
-
-    OFCondition cond = m_dbHandle.storeRequest(req->AffectedSOPClassUID,
-        req->AffectedSOPInstanceUID,
-        imageFileName,
-        std::move(dff),
-        &dbStatus,
-        isNewImage,
-        isNewStudy,
-        studyUID,
-        objDescription);
-    if (cond.bad())
-    {
-        std::string temp_str;
-        _somiVLOG_ERR("storeSCP: Database: storeRequest Failed (%s): %s",
-            DU_cstoreStatusString(dbStatus.status()),
-            DimseCondition::dump(temp_str, cond).c_str());
-
-        return cond;
-    }
-
-    if (isNewImage)
-        m_newImages++;
-    else
-        m_dupImages++;
-
-    if (isNewStudy)
-    {
-        m_newStudies++;
-        m_studies.insert(studyUID);
-    }
-    else
-    {
-        m_studies.insert(studyUID);
-    }
-
-    if (m_aeicProgressStatus.has_value())
-        getIncomingCallManager()->updateDescription(*m_aeicProgressStatus, objDescription);
-
-    if (m_completeStudyMode > 0 && m_storageName.length())
-    {
-        // use 1 hour interval as protection against accidental triggering
-        // association handler will set real time period at end of the session
-        getDataProcessor()->taskCompleteStudy(m_storageName, studyUID, "", 60 * 60);
-    }
-
-    // *stDetail = dbStatus.extractStatusDetail();
-
-    return EC_Normal;
-}
-
 void SomiQueryRetrieveStoreContext::checkRequestAgainstDataset(const T_DIMSE_C_StoreRQ* req, /* original store request */
-    const char* fname,                                                                       /* filename of dataset */
-    DcmDataset* dataSet,                                                                     /* dataset to check */
+    DcmDataset& dataSet,                                                                     /* dataset to check */
     T_DIMSE_C_StoreRSP* rsp,                                                                 /* final store response */
     bool uidPadding)                                                                         /* correct UID passing */
 {
-    DcmFileFormat ff;
-
-    if (dataSet == NULL)
-    {
-        ff.loadFile(fname);
-        dataSet = ff.getDataset();
-    }
-
     /* which SOP class and SOP instance ? */
     DIC_UI sopClass;
     DIC_UI sopInstance;
 
-    if (!DU_findSOPClassAndInstanceInDataSet(dataSet, sopClass, sizeof(sopClass), sopInstance, sizeof(sopInstance), uidPadding))
+    if (!DU_findSOPClassAndInstanceInDataSet(
+            &dataSet, sopClass, sizeof(sopClass), sopInstance, sizeof(sopInstance), uidPadding))
     {
-        _somiVLOG_ERR("Bad image file: %s", fname);
+        _somiLOG_ERR("Can not get sop class from dataset");
         rsp->DimseStatus = STATUS_STORE_Error_CannotUnderstand;
     }
     else if (strcmp(sopClass, req->AffectedSOPClassUID) != 0)
     {
         rsp->DimseStatus = STATUS_STORE_Error_DataSetDoesNotMatchSOPClass;
-        _somiVLOG_ERR("DataSet does not match sop class, file: %s", fname);
+        _somiVLOG_ERR("DataSet does not match sop class (%s <=> %s)", sopClass, req->AffectedSOPClassUID);
     }
     else if (strcmp(sopInstance, req->AffectedSOPInstanceUID) != 0)
     {
         rsp->DimseStatus = STATUS_STORE_Error_DataSetDoesNotMatchSOPClass;
-        _somiVLOG_ERR("DataSet does not match sop class, file: %s", fname);
+        _somiVLOG_ERR("DataSet does not match sop class (%s <=> %s)", sopInstance, req->AffectedSOPInstanceUID);
     }
 }
 
@@ -270,27 +183,26 @@ void SomiQueryRetrieveStoreContext::callbackHandler(
 
     if (progress->state == DIMSE_StoreEnd)
     {
-        if (!m_ignoreStoreData)
+        // задана функция сохранения данных ?
+        if (!m_ignoreStoreData && m_saver)
         {
-            if (rsp->DimseStatus == STATUS_Success)
+            // данные в наличии ?
+            if (!imageDataSet || !*imageDataSet)
             {
-                if ((imageDataSet) && (*imageDataSet))
-                {
-                    checkRequestAgainstDataset(req, NULL, *imageDataSet, rsp, m_correctUIDPadding);
-                }
-                else
-                {
-                    checkRequestAgainstDataset(req, imageFileName, NULL, rsp, m_correctUIDPadding);
-                }
+                dbStatus.setStatus(STATUS_STORE_Error_CannotUnderstand);
+                dbStatus.putErrorComments("Null Dataset.");
+                return;
             }
 
             if (rsp->DimseStatus == STATUS_Success)
             {
-                OFCondition cond = saveImageToDB(req,
-                    m_fileName,
-                    (imageDataSet && *imageDataSet) ? std::move(m_dcmff) : std::unique_ptr<DcmFileFormat>(),
-                    rsp,
-                    dbStatus);
+                checkRequestAgainstDataset(req, **imageDataSet, rsp, m_correctUIDPadding);
+            }
+
+            if (rsp->DimseStatus == STATUS_Success)
+            {
+                // вызываем функция сохранения принятых данных
+                OFCondition cond = m_saver(m_transferBeginTime, m_transferEndTime, m_transferBytes, imageDataSet, dbStatus);
                 if (cond.bad() && dbStatus.status() == STATUS_Success)
                 {
                     dbStatus.setStatus(STATUS_STORE_Error_CannotUnderstand);
