@@ -281,12 +281,24 @@
         }
       }
 
+      updateTableRow(entry) {
+        var row = table.row('#' + entry.id);
+        if (row !== undefined) {
+          // доступ до предыдущих данных
+          var rowData = row.data();
+          // обновляем запись используя новые поля
+          rowData.update(entry.value);
+          // перерисовываем
+          row.invalidate().draw(false);
+        }
+      }
+
       init() {
         <%= $table_id %>_init();
         somi.properties.table("<%= $table_id %>").subscribe({
           onvalue: (data) => { this.loadTableData(data); },
           onset: (data) => { this.setTableRow(data); },
-          onupdate: (data) => { this.setTableRow(data); },
+          onupdate: (data) => { this.updateTableRow(data); },
           onerror: (error) => { if (error.status === 401) somi.logout(); }
         });
       }

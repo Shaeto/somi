@@ -17,15 +17,12 @@
  * along with this program. If not, see <https://gnu.org>.
  */
 
+import { SomiDataEntry } from "#somi/data/entry.mjs";
+
 // базовый класс для записи
-
-class entry {
-  rec = {};
-
+class entry extends SomiDataEntry {
   constructor(rec) {
-    if (rec !== undefined && rec !== null) {
-      this.rec = rec;
-    }
+    super(rec);
   }
 
   view_x509v3extensions(locale) {
