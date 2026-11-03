@@ -880,25 +880,33 @@ void SomiStorageLocal::processIncomingImages()
             imgParams.Add64("t1", fileMTime, true);
         }
 
-        newObject(somi::net::DicomSession(0,
-                      somi::net::Address(somi::net::Scheme::Type::http,
-                          somi::net::Host("127.0.0.1"),
-                          somi::net::Port(-1),
-                          somi::net::Path("somi.uploader")),
-                      somi::net::Address(somi::net::Scheme::Type::http,
-                          somi::net::Host(""),
-                          somi::net::Port(-1),
-                          somi::net::Path("upload.processor"))),
-            fileName,
-            NULL,
-            imgParams,
-            -1,
-            NULL,
-            NULL,
-            &objStudyUID);
+        auto dataset = std::make_unique<somi::data::object>(new DcmFileFormat(), m_name.c_str(), true);
+        OFCondition cond = dataset->getDff()->loadFile(fileName, EXS_Unknown, EGL_noChange, 4096, ERM_autoDetect);
+        if (cond.good())
+        {
+            newObject(somi::net::DicomSession(0,
+                          somi::net::Address(somi::net::Scheme::Type::http,
+                              somi::net::Host("127.0.0.1"),
+                              somi::net::Port(-1),
+                              somi::net::Path("somi.uploader")),
+                          somi::net::Address(somi::net::Scheme::Type::http,
+                              somi::net::Host(""),
+                              somi::net::Port(-1),
+                              somi::net::Path("upload.processor"))),
+                std::move(dataset),
+                imgParams,
+                NULL,
+                NULL,
+                &objStudyUID);
 
-        if (getDataProcessor() && objStudyUID.length())
-            getDataProcessor()->taskCompleteStudy(m_name, objStudyUID, "", completeMode /*for now complete in 60 sec*/);
+            if (getDataProcessor() && objStudyUID.length())
+                getDataProcessor()->taskCompleteStudy(m_name, objStudyUID, "", completeMode /*for now complete in 60 sec*/);
+        }
+        else
+        {
+            _somiVLOG_ERR("Can't open dicom file '%s', %s", fileName.c_str(), cond.text());
+        }
+
 
         if (!somi::fsutil::removeFileDir(fileName, true))
         {
@@ -1232,9 +1240,7 @@ OFCondition SomiStorageLocal::updateHL7Message(const std::string& uid, const som
                 return EC_InternalError;
             }
         }
-        else
-        {
-        }
+        else {}
     }
     catch (const std::exception& e)
     {
@@ -1320,10 +1326,8 @@ bool SomiStorageLocal::updateStudyDbRouteInfo(
 }
 
 OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
-    const std::string& path,
     std::unique_ptr<somi::data::object> dataset,
     const somi::list& data_params,
-    [[maybe_unused]] uint64_t size,
     bool* isNewImage,
     bool* isNewStudy,
     std::string* objStudyUID,
@@ -1338,25 +1342,9 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     chainLog(LOCAL_LOG(cid_log));
     LOCAL_LOG(cid_log).addLogMetainfo("CID", std::to_string(session.cid()));
 
-    // проверяем основные параметры метода2
+    // проверяем основные параметры метода
     if (dataset == nullptr || dataset->getDff() == nullptr)
-    {
-        // если данных нет и файл не указан - ошибка
-        if (path.empty())
-            return EC_IllegalParameter;
-
-        // если набор DICOM данных передан в виде пути до файла - грузим в память
-        dataset = std::make_unique<somi::data::object>(new DcmFileFormat(), m_name.c_str(), true);
-        if (dataset == nullptr || dataset->getDff() == nullptr)
-            return EC_MemoryExhausted;
-        cond = dataset->getDff()->loadFile(path, EXS_Unknown, EGL_noChange, 4096, ERM_autoDetect);
-        if (cond.bad())
-        {
-            _somiVLLOG_ERR(cid_log, "Can't open dicom file '%s', %s", path.c_str(), cond.text());
-            saveBadFileForSupportTeam(path, NULL);
-            return cond;
-        }
-    }
+        return EC_IllegalParameter;
 
     DcmDataset* dset = dataset->getDset();
     if (dset == nullptr)
@@ -1389,7 +1377,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
             _xfer_name = "U";
         _somiVLLOG_WARN(cid_log,
             "Incoming image %s:%.*s study %s, uid %s, sop %s, from %s to %s",
-            (path.empty() ? "DATASET" : path.c_str()),
+            "DATASET",
             SOMI_FMT_SV(_xfer_name),
             _studyUID ? _studyUID : "U",
             _instanceUID ? _instanceUID : "U",
@@ -1557,7 +1545,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
                 cid_log, "Overwrite duplicate image %s, study %s:%s", instanceUID.c_str(), m_name.c_str(), studyUID.c_str());
         }
 
-        cond = replaceImage(true, session, study, instanceUID, filterApplied ? "" : path, dataset->getDff(), data_params);
+        cond = replaceImage(true, session, study, instanceUID, nullptr, dataset->getDff(), data_params);
 
         if (cond.bad())
         {
@@ -1586,15 +1574,8 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     uint64_t image_size = 0, dsi_size = 0;
 
     if (!duplicated_image
-        && !study->addImage(session,
-            filterApplied ? nullptr : path.c_str(),
-            sopClassUID,
-            instanceUID,
-            dataset->getDff(),
-            data_params,
-            &image_dsi,
-            &image_size,
-            &dsi_size))
+        && !study->addImage(
+            session, nullptr, sopClassUID, instanceUID, dataset->getDff(), data_params, &image_dsi, &image_size, &dsi_size))
     {
         return EC_InvalidValue;
     }

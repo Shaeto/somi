@@ -160,8 +160,7 @@ bool SomiAeRemoteManager::findEntry(MatchType match_type,
                         if ((schema == somi::net::Scheme::Type::dicom || schema == somi::net::Scheme::Type::dicoms
                                 || schema == somi::net::Scheme::Type::dicomweb || schema == somi::net::Scheme::Type::dicomwebs)
                             && e.address.path().matches(address.path())
-                            && (e.address.host().matches(address.host())
-                                || e.address.port().matches(address.port())))
+                            && (e.address.host().matches(address.host()) || e.address.port().matches(address.port())))
                         {
                             if (reader)
                                 reader(idx, e);
@@ -326,8 +325,8 @@ somi::net::Addresses SomiAeRemoteManager::resolve(const somi::net::Address& addr
     return ra;
 }
 
-bool SomiAeRemoteManager::updateEntry(
-    const somi::net::Address& address, std::function<bool(const index_type& index, entry_type& entry)> updater)
+bool SomiAeRemoteManager::updateEntry(const somi::net::Address& address,
+    std::function<bool(const index_type& index, entry_type& entry, typename entry_type::ChangeMask& change_mask)> updater)
 {
     index_type update_index;
 
@@ -343,9 +342,9 @@ bool SomiAeRemoteManager::updateEntry(
     {
         return m_table
             .update(update_index,
-                [&updater](const auto& index, auto& entry) -> bool
+                [&updater](const auto& index, auto& entry, auto& change_mask) -> bool
                 {
-                    return updater(index, entry);
+                    return updater(index, entry, change_mask);
                 })
             .good();
     }
@@ -356,10 +355,13 @@ void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned int 
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry) -> bool
+            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesSent += images;
+                change_mask.set(EntryType::FieldIndex::ImagesSent);
                 entry.studiesSent += studies;
+                change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
@@ -368,10 +370,13 @@ void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned 
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry) -> bool
+            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += images;
+                change_mask.set(EntryType::FieldIndex::ImagesReceived);
                 entry.studiesReceived += studies;
+                change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });
 }
@@ -380,19 +385,24 @@ void SomiAeRemoteManager::updateTableNetworkStatistics(
     unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
 {
     m_table.update(entry_index,
-        [=](const auto& index, auto& entry) -> bool
+        [=](const auto& index, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
+            change_mask.set(EntryType::FieldIndex::TransmitTime);
             entry.receiveTime += receive_time;
+            change_mask.set(EntryType::FieldIndex::ReceiveTime);
             entry.bytesReceived += received;
+            change_mask.set(EntryType::FieldIndex::BytesReceived);
             entry.bytesSent += sent;
+            change_mask.set(EntryType::FieldIndex::BytesSent);
             entry.bytesOriginated += sent_orig;
+            change_mask.set(EntryType::FieldIndex::BytesOriginated);
             return true;
         });
 }
 
-DcmTLSSecurityProfile SomiAeRemoteManager::tlsProfile(
-    somi::props::AeRemoteEntry::SecureTransportConnectionProfile value)
+DcmTLSSecurityProfile SomiAeRemoteManager::tlsProfile(somi::props::AeRemoteEntry::SecureTransportConnectionProfile value)
 {
     switch (value)
     {

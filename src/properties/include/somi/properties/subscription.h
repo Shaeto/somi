@@ -111,9 +111,9 @@ public:
     {
         entity_.addEventListener(T::EventType::kAny,
             get_listener_id(),
-            [this](const auto event, const auto& index, const auto& entry, const auto& entry_meta)
+            [this](const auto event, const auto& index, const auto& entry, const auto& change_mask, const auto& entry_meta)
             {
-                process_event(event, index, entry, entry_meta);
+                process_event(event, index, entry, change_mask, entry_meta);
             });
     }
 
@@ -161,6 +161,7 @@ private:
     void process_event(const typename T::EventType event_type,
         const typename T::index_type& index,
         const typename T::entry_type& entry,
+        const typename T::entry_type::ChangeMask& change_mask,
         const EntryMeta& entry_meta) const
     {
         switch (event_type)
@@ -168,7 +169,7 @@ private:
             case T::EventType::kAdd:
             {
                 Json::Value doc;
-                OFCondition cond = entry_to_json(doc, entry, entry_meta, index);
+                OFCondition cond = entry_to_json(doc, entry, change_mask, entry_meta, index);
                 if (cond.good())
                     add(std::move(doc));
             }
@@ -176,7 +177,7 @@ private:
             case T::EventType::kSet:
             {
                 Json::Value doc;
-                OFCondition cond = entry_to_json(doc, entry, entry_meta, index);
+                OFCondition cond = entry_to_json(doc, entry, change_mask, entry_meta, index);
                 if (cond.good())
                     set(std::move(doc));
             }
@@ -184,7 +185,7 @@ private:
             case T::EventType::kUpdate:
             {
                 Json::Value doc;
-                OFCondition cond = entry_to_json(doc, entry, entry_meta, index);
+                OFCondition cond = entry_to_json(doc, entry, change_mask, entry_meta, index);
                 if (cond.good())
                     update(std::move(doc));
             }
@@ -192,7 +193,7 @@ private:
             case T::EventType::kRemove:
             {
                 Json::Value doc;
-                OFCondition cond = entry_to_json(doc, entry, entry_meta, index);
+                OFCondition cond = entry_to_json(doc, entry, change_mask, entry_meta, index);
                 if (cond.good())
                     remove(std::move(doc));
             }

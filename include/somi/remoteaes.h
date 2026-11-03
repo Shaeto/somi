@@ -60,8 +60,8 @@ public:
         const somi::net::Address& address,
         std::function<void(const index_type& index, const entry_type& entry)> reader) const;
 
-    bool updateEntry(
-        const somi::net::Address& address, std::function<bool(const index_type& index, entry_type& entry)> updater);
+    bool updateEntry(const somi::net::Address& address,
+        std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)> updater);
 
     bool entryExists(const somi::net::Address& address) const;
 

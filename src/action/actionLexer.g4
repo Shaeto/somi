@@ -6,6 +6,18 @@ lexer grammar actionLexer;
  * FYI: Lexer rule names must begin with an uppercase letter, which distinguishes them from parser rule names
  */
 
+STRING : '"' ( ESC | ~["\\\r\n] )* '"' ;
+fragment ESC
+    : '\\' .
+    | '\\' DIG DIG DIG
+    | '\\u' HEX HEX HEX HEX
+    ;
+fragment DIG: [0-9] ;
+fragment HEX: [0-9a-fA-F] ;
+
+COMMENT: '#' ~[\r\n]* -> skip ;
+WHITESPACE: [ \r\n\t]+ -> skip ;
+
 COMMA: ',' ;
 
 ASSIGN: '=' ;
@@ -23,15 +35,6 @@ OPSET: ('S' | 'SET') ;
 OPREMOVE: ('R' | 'REMOVE') ;
 OPMODIFY: ('M' | 'MODIFY') ;
 OPINSERT: ('I' | 'INSERT') ;
-
-STRING : '"' ( ESC | ~["\\\r\n] )* '"' ;
-fragment ESC
-    : '\\' .
-    | '\\' DIG DIG DIG
-    | '\\u' HEX HEX HEX HEX
-    ;
-fragment DIG: [0-9] ;
-fragment HEX: [0-9a-fA-F] ;
 
 HEX_NUMBER
     : '0' [xX] [0-9a-fA-F]+
@@ -52,11 +55,7 @@ ORDER: 'ORDER' ;
 KEYVALUE: 'KEYVALUE' ;
 SEQUENCE: 'SEQUENCE' ;
 
-WHITESPACE: [ \r\n\t]+ -> skip;
 
-COMMENT
-    : '#' ~[\r\n]* '\r'? '\n' -> skip
-    ;
 
 FUNC_DATE: 'DICOM_DATE' ;
 FUNC_TIME: 'DICOM_TIME' ;

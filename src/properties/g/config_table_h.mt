@@ -154,9 +154,9 @@ protected:
 %>
     }
 
-    inline void eventUpdate(const index_type& index, const entry_type& entry, const EntryMeta& entry_meta) override
+    inline void eventUpdate(const index_type& index, const entry_type& entry, const entry_type::ChangeMask& change_mask, const EntryMeta& entry_meta) override
     {
-        <%= $base_class_name %>::eventUpdate(index, entry, entry_meta);
+        <%= $base_class_name %>::eventUpdate(index, entry, change_mask, entry_meta);
 <%
   for my $pn (@$uniqueKeys) {
     my $prop = $props->{ $pn };

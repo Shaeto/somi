@@ -15,11 +15,12 @@ fragment ESC
 fragment DIG: [0-9] ;
 fragment HEX: [0-9a-fA-F] ;
 
+COMMENT: '#' ~[\r\n]* -> skip ;
+WHITESPACE: [ \r\n\t]+ -> skip ;
+
 NUMBER: INT | FLOAT ;
 INT: [0-9]+ ;
 FLOAT: [0-9]+ '.' [0-9]* ;
-WHITESPACE: [ \r\n\t]+ -> skip ;
-COMMENT: '#' ~[\r\n]* '\r'? '\n' -> skip ;
 LRBRACE: '(' ;
 RRBRACE: ')' ;
 LSBRACE: '[' ;

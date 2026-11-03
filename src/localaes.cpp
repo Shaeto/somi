@@ -44,9 +44,12 @@
 #include <utility>
 #include <vector>
 
-namespace somi {
-namespace crypto {
-namespace x509 {
+namespace somi
+{
+namespace crypto
+{
+namespace x509
+{
 class Certificate;
 }  // namespace x509
 }  // namespace crypto
@@ -82,7 +85,11 @@ bool SomiAeLocalManager::open()
     // удаление или изменение свойств устройства должно приводить к сбросу TLayer записи в кэше
     getPropertiesManager()->persistence().get_aeLocalTable().addEventListener(TableEntity<AeLocalTable>::EventType::kAny,
         "somi::dicom::SomiAeLocalManager",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {
@@ -246,8 +253,8 @@ bool SomiAeLocalManager::findEntry(
     return false;
 }
 
-bool SomiAeLocalManager::updateEntry(
-    const somi::net::Address& address, std::function<bool(const index_type& index, entry_type& entry)> updater)
+bool SomiAeLocalManager::updateEntry(const somi::net::Address& address,
+    std::function<bool(const index_type& index, entry_type& entry, typename entry_type::ChangeMask& change_mask)> updater)
 {
     if (!updater)
         return false;
@@ -262,9 +269,9 @@ bool SomiAeLocalManager::updateEntry(
     {
         return m_table
             .update(update_index,
-                [&updater](const auto& index, auto& entry) -> bool
+                [&updater](const auto& index, auto& entry, auto& change_mask) -> bool
                 {
-                    return updater(index, entry);
+                    return updater(index, entry, change_mask);
                 })
             .good();
     }
@@ -568,7 +575,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 OFCondition SomiAeLocalManager::updateStatusMessage(const index_type& index, const std::string& msg, bool failed)
 {
     return m_table.update(index,
-        [&msg, failed](const auto& index, auto& entry) -> bool
+        [&msg, failed](const auto& index, auto& entry, auto& change_mask) -> bool
         {
             if (failed)
             {
@@ -580,6 +587,10 @@ OFCondition SomiAeLocalManager::updateStatusMessage(const index_type& index, con
                     = entry.enabled ? somi::props::AeLocalEntry::State::kLISTEN : somi::props::AeLocalEntry::State::kINACTIVE;
             }
             entry.status = msg;
+
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
+            change_mask.set(EntryType::FieldIndex::Status);
+            change_mask.set(EntryType::FieldIndex::State);
             return true;
         });
 }
@@ -588,10 +599,13 @@ void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned int s
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry) -> bool
+            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesSent += images;
+                change_mask.set(EntryType::FieldIndex::ImagesSent);
                 entry.studiesSent += studies;
+                change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
@@ -600,10 +614,13 @@ void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned i
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry) -> bool
+            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += images;
+                change_mask.set(EntryType::FieldIndex::ImagesReceived);
                 entry.studiesReceived += studies;
+                change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });
 }
@@ -612,13 +629,19 @@ void SomiAeLocalManager::updateTableNetworkStatistics(
     unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
 {
     m_table.update(entry_index,
-        [=](const auto& index, auto& entry) -> bool
+        [=](const auto& index, auto& entry, auto& change_mask) -> bool
         {
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
+            change_mask.set(EntryType::FieldIndex::TransmitTime);
             entry.receiveTime += receive_time;
+            change_mask.set(EntryType::FieldIndex::ReceiveTime);
             entry.bytesReceived += received;
+            change_mask.set(EntryType::FieldIndex::BytesReceived);
             entry.bytesSent += sent;
+            change_mask.set(EntryType::FieldIndex::BytesSent);
             entry.bytesOriginated += sent_orig;
+            change_mask.set(EntryType::FieldIndex::BytesOriginated);
             return true;
         });
 }

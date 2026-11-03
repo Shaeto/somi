@@ -180,7 +180,6 @@ private:
     bool m_aeRemoteEnabled;
     bool m_aeRemoteAcceptUnknownSOPClasses;
     somi::net::Address m_aeRemoteAddress;
-    bool m_aeRemoteBitPreserving;
     std::optional<unsigned int> m_aeRemoteIndex;
     enum_somiLogLevel m_aeRemoteLogLevel;
     std::string m_aeRemoteSupportedCharacterSet;

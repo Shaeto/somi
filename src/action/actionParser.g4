@@ -7,7 +7,7 @@ options { tokenVocab=actionLexer; }
  */
 
 somiactions
-    : somiaction* EOF
+    : somiaction* EOF                              #EmptyOrActions
     ;
 
 somiaction
@@ -24,7 +24,6 @@ somiaction
     | OPSET contextdoc ASSIGN expression           #SetContextDocAction
     | OPREMOVE contextdoc                          #RemoveContextDocAction
     | script                                       #ScriptAction
-    | COMMENT                                      #CommentAction
     ;
 
 field

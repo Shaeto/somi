@@ -275,7 +275,11 @@ void RequestReceiver::open()
 
     getPropertiesManager()->persistence().get_hl7ServiceTable().addEventListener(TableEntity<Hl7ServiceTable>::EventType::kAny,
         "somi::hl7::RequestReceiver",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {

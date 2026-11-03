@@ -284,7 +284,7 @@ public:
         return EC_Normal;
     }
 
-    OFCondition update(const I& index, const std::function<bool(const I&, T&)>& updater)
+    OFCondition update(const I& index, const std::function<bool(const I&, T&, typename T::ChangeMask&)>& updater)
     {
         if (updater == nullptr)
             return EC_IllegalParameter;
@@ -303,14 +303,15 @@ public:
         /// std::lock_guard lock2(mutex_u_);
 
         const EntryMeta& m = r->second.second;
+        typename T::ChangeMask change_mask;
 
-        if (updater(index, r->second.first))
-            eventUpdate(index, r->second.first, m);
+        if (updater(index, r->second.first, change_mask))
+            eventUpdate(index, r->second.first, change_mask, m);
 
         return EC_Normal;
     }
 
-    size_t updateEach(const std::function<bool(const I&, T&)>& updater)
+    size_t updateEach(const std::function<bool(const I&, T&, typename T::ChangeMask&)>& updater)
     {
         if (updater == nullptr)
             return 0;
@@ -324,10 +325,11 @@ public:
         {
             /// std::lock_guard lock2(mutex_u_);
 
-            if (updater(it->first, it->second.first))
+            typename T::ChangeMask change_mask;
+            if (updater(it->first, it->second.first, change_mask))
             {
                 const EntryMeta& m = it->second.second;
-                eventUpdate(it->first, it->second.first, m);
+                eventUpdate(it->first, it->second.first, change_mask, m);
                 num++;
             }
         }
@@ -424,7 +426,7 @@ protected:
     {
     }
 
-    virtual void eventUpdate(const I&, const T&, const EntryMeta&)
+    virtual void eventUpdate(const I&, const T&, const T::ChangeMask&, const EntryMeta&)
     {
     }
 

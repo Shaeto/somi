@@ -68,6 +68,7 @@
 #include <dcmtk/dcmnet/dicom.h>
 #include <dcmtk/dcmnet/dimse.h>
 #include <dcmtk/dcmnet/dul.h>
+#include <dcmtk/dcmnet/diutil.h>
 #include <dcmtk/ofstd/ofstd.h>
 #include <inttypes.h>
 #include <stdio.h>
@@ -151,7 +152,6 @@ RequestHandlerWorker::RequestHandlerWorker(uint64_t worker_id)
     /// default calling device settings (copy from AeRemoteEntry)
     m_aeRemoteEnabled = false;
     m_aeRemoteAcceptUnknownSOPClasses = false;
-    m_aeRemoteBitPreserving = false;
     m_aeRemoteLogLevel = DELL_default;
     m_aeRemoteTimeout = 0;
     m_aeRemoteIgnoreCStoreData = false;
@@ -194,7 +194,6 @@ void RequestHandlerWorker::capture_aeRemoteFields(unsigned int index, const somi
     m_aeRemoteEnabled = entry.enabled;
     m_aeRemoteAcceptUnknownSOPClasses = entry.acceptUnknownSopclasses;
     m_aeRemoteAddress = entry.address;
-    m_aeRemoteBitPreserving = entry.bitPreserving;
     m_aeRemoteLogLevel = SomiAeRemoteManager::logLevel(entry.logLevel);
     m_aeRemoteSupportedCharacterSet = entry.supportedCharacterSet;
     m_aeRemoteTimeout = entry.timeout;
@@ -299,13 +298,15 @@ void RequestHandlerWorker::run()
     globalStatUpdater.start(getAES());
 
     getIncomingCallManager()->updateEntry(m_aeicProgressStatus.index(),
-        [this](const auto& index, auto& entry) -> bool
+        [this](const auto& index, auto& entry, auto& change_mask) -> bool
         {
-            entry.cid = m_session.cid();
-            entry.caller = m_session.callingAddress();
-            entry.callee = m_session.calledAddress();
-            entry.started = time(0);
-            entry.type = somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet;
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
+            entry.template set_and_track<EntryType::FieldIndex::Cid>(entry.cid, m_session.cid(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Caller>(entry.caller, m_session.callingAddress(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Callee>(entry.callee, m_session.calledAddress(), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Started>(entry.started, time(0), change_mask);
+            entry.template set_and_track<EntryType::FieldIndex::Type>(
+                entry.type, somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet, change_mask);
             somi::strutil::format(entry.protocol_details,
                 512,
                 "PDU %u, Caller Class UID: %s, Caller Impl Version: %s",
@@ -771,11 +772,15 @@ cleanup2:
 
     if (m_aeRemoteIndex.has_value())
         getPropertiesManager()->persistence().get_aeRemoteTable().update(m_aeRemoteIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry) -> bool
+            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += m_nImagesReceived;
+                change_mask.set(EntryType::FieldIndex::ImagesReceived);
                 entry.studiesReceived += m_nStudiesReceived;
+                change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 entry.inRequests++;
+                change_mask.set(EntryType::FieldIndex::InRequests);
                 return true;
             });
 
@@ -784,17 +789,22 @@ cleanup2:
 
     if (m_aeLocalIndex.has_value())
         getPropertiesManager()->persistence().get_aeLocalTable().update(m_aeLocalIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry) -> bool
+            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
             {
+                using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.inRequests++;
+                change_mask.set(EntryType::FieldIndex::InRequests);
                 if (requestProcessed)
                 {
                     entry.imagesReceived += m_nImagesReceived;
                     entry.studiesReceived += m_nStudiesReceived;
+                    change_mask.set(EntryType::FieldIndex::ImagesReceived);
+                    change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 }
                 else
                 {
                     entry.inRequestsRejected++;
+                    change_mask.set(EntryType::FieldIndex::InRequestsRejected);
                 }
                 return true;
             });
@@ -1123,11 +1133,9 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
 {
     OFCondition cond = EC_Normal;
     std::string temp_str;
-    OFCondition dbcond = EC_Normal;
-    std::string imageFileName;
+    somi::list params;
     // заготовка для сохранения принятого объекта
     std::unique_ptr<DcmFileFormat> dcmff = std::make_unique<DcmFileFormat>();
-    somi::list params;
 
     getIncomingCallManager()->updateDescription(
         m_aeicProgressStatus.index(), std::string("C-STORE, SOP Class UID: ") + req->AffectedSOPClassUID);
@@ -1146,17 +1154,56 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
         dcmff->getMetaInfo()->putAndInsertOFStringArray(DCM_ReceivingPresentationAddress, m_aeLocalAddress.toString());
     }
 
-    // мы отдадим владение dcmff в класс контекста но сохраним указатель на основной DcmDataset
-    DcmDataset* dset = dcmff->getDataset();
+    bool isNewImage = false, isNewStudy = false;
+    std::string objDescription, studyUID;
 
-    SomiQueryRetrieveStoreContext context(m_aeLocalStorageName,
-        db,
-        std::move(dcmff),
-        correctUIDPadding,
+    // заказываем приём данных в уже подготовленный для этого контейнер!
+    DcmDataset* dataSet = dcmff->getDataset();
+
+    // лямбда сохранения полученных данных
+    SomiQueryRetrieveStoreContext::DataHandler saver
+        = [this, req, &db, &dcmff, &params, &isNewImage, &isNewStudy, &objDescription, &studyUID](uint64_t transferBeginTime,
+              uint64_t transferEndTime,
+              uint64_t dataSize,
+              DcmDataset** dataSet,
+              DcmQueryRetrieveDatabaseStatus& dbStatus) -> OFCondition
+    {
+        if (!dataSet || !*dataSet)
+            return EC_IllegalParameter;
+
+        params.Add64("t1", transferBeginTime);
+        params.Add64("t2", transferEndTime);
+        params.Add64("s1", dataSize);
+
+        OFCondition cond = db.storeRequest(req->AffectedSOPClassUID,
+            req->AffectedSOPInstanceUID,
+            std::move(dcmff),
+            dataSize,
+            params,
+            isNewImage,
+            isNewStudy,
+            studyUID,
+            objDescription);
+
+        if (cond.bad())
+        {
+            std::string temp_str;
+            _somiVLOG_ERR("storeSCP: Database: storeRequest Failed (%s): %s",
+                DU_cstoreStatusString(dbStatus.status()),
+                DimseCondition::dump(temp_str, cond).c_str());
+            dbStatus.putErrorComments(cond.text());
+            dbStatus.setStatus(STATUS_STORE_Error_CannotUnderstand);
+            return cond;
+        }
+
+        return cond;
+    };
+
+    SomiQueryRetrieveStoreContext context(std::move(saver),
         m_aeRemoteIgnoreCStoreData,
+        correctUIDPadding,
         m_aeclAccessMode == somi::props::AeACLEntry::AccessMode::kWriteOnly
             || m_aeclAccessMode == somi::props::AeACLEntry::AccessMode::kReadWrite,
-        m_aeLocalCompleteStudyMode,
         m_aeicProgressStatus.index());
 
     chainLog(&context);
@@ -1180,8 +1227,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
     if (m_aeLocalCompleteStudyMode != -1)
         params.Add("complete_mode"sv, m_aeLocalCompleteStudyMode, true);
 
-    context.putImageParams(std::move(params));
-
+    std::string imageFileName;
     if (!acceptUnknownSOPClasses() && !dcmIsaStorageSOPClassUID(req->AffectedSOPClassUID))
     {
         /* callback will send back sop class not supported status */
@@ -1193,80 +1239,48 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
     {
         imageFileName = NULL_DEVICE_NAME;
     }
-    else
-    {
-        dbcond = db.makeNewStoreFileName(req->AffectedSOPClassUID, req->AffectedSOPInstanceUID, imageFileName);
-        if (dbcond.bad())
-        {
-            _somiVLOG_ERR("storeSCP: Database: makeNewStoreFileName Failed, %s", dbcond.text());
-            /* must still receive data */
-            imageFileName = NULL_DEVICE_NAME;
-            /* callback will send back out of resources status */
-            context.setStatus(STATUS_STORE_Refused_OutOfResources);
-        }
-    }
 
-    context.setFileName(imageFileName);
-
-    /* we must still retrieve the data set even if some error has occured */
-
-    if (m_aeRemoteBitPreserving) /* the bypass option can be set on the command line */
-    {
-        cond = DIMSE_storeProvider(m_assoc,
-            presID,
-            req,
-            imageFileName.c_str(),
-            1,
-            NULL,
-            storeCallback,
-            reinterpret_cast<void*>(&context),
-            DIMSE_NONBLOCKING,
-            m_timeout);
-    }
-    else
-    {
-        cond = DIMSE_storeProvider(m_assoc,
-            presID,
-            req,
-            reinterpret_cast<char*>(NULL),
-            1,
-            &dset,
-            storeCallback,
-            reinterpret_cast<void*>(&context),
-            DIMSE_NONBLOCKING,
-            m_timeout);
-
-        if (cond.bad())
-        {
-            _somiVLOG_ERR("Store SCP Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
-
-            if (dset && dset->card())
-            {
-                db.logCorruptedData(NULL, dset);
-            }
-        }
-    }
+    cond = DIMSE_storeProvider(m_assoc,
+        presID,
+        req,
+        imageFileName.empty() ? nullptr : imageFileName.c_str(),
+        OFTrue,
+        imageFileName.empty() ? &dataSet : nullptr,
+        storeCallback,
+        reinterpret_cast<void*>(&context),
+        DIMSE_NONBLOCKING,
+        m_timeout);
 
     if (cond.good())
     {
-        getIncomingCallManager()->updateProcessedObjects(
-            m_aeicProgressStatus.index(), context.getNumNewImages() + context.getNumDupImages(), false);
+        if (isNewImage)
+            ++m_nImagesReceived;
+        else
+            ++m_nImagesDuplicatesReceived;
 
-        m_nImagesReceived += context.getNumNewImages();
-        m_nImagesDuplicatesReceived += context.getNumDupImages();
-        m_nStudiesReceived += context.getNumNewStudies();
+        if (isNewStudy)
+            ++m_nStudiesReceived;
 
-        if (studiesUIDs)
-            studiesUIDs->merge(context.getStudiesUIDs());
-    }
+        if (studiesUIDs && !studyUID.empty())
+            studiesUIDs->insert(studyUID);
 
-    if (!m_aeRemoteIgnoreCStoreData && (cond.bad() || (context.getStatus() != STATUS_Success)))
-    {
-        /* remove file */
-        if (imageFileName != NULL_DEVICE_NAME)  // don't try to delete /dev/null
+        getIncomingCallManager()->updateDescription(m_aeicProgressStatus.index(), objDescription);
+
+        if (m_aeLocalCompleteStudyMode > 0 && !studyUID.empty())
         {
-            _somiVLOG_INFO("Store SCP: Deleting Image File: %s", imageFileName.c_str());
-            unlink(imageFileName.c_str());
+            // use 1 hour interval as protection against accidental triggering
+            // association handler will set real time period at end of the session
+            getDataProcessor()->taskCompleteStudy(m_aeLocalStorageName, studyUID, "", 60 * 60);
+        }
+
+        getIncomingCallManager()->updateProcessedObjects(m_aeicProgressStatus.index(), 1, false);
+    }
+    else
+    {
+        _somiVLOG_ERR("Store SCP Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
+        if (dcmff && dcmff->getDataset() && dcmff->getDataset()->card())
+        {
+            db.logCorruptedData(NULL, dcmff->getDataset());
         }
     }
 

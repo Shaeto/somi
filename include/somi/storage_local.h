@@ -155,14 +155,12 @@ public:
     void cancel() override;
 
     OFCondition newObject(const somi::net::DicomSession& session,
-        const std::string& path,
         std::unique_ptr<somi::data::object> dataset,
         const somi::list& data_params,
-        uint64_t size = 0,
-        bool* isNewImage = NULL,
-        bool* isNewStudy = NULL,
-        std::string* objStudyUID = NULL,
-        std::string* objDescription = NULL) override;
+        bool* isNewImage = nullptr,
+        bool* isNewStudy = nullptr,
+        std::string* objStudyUID = nullptr,
+        std::string* objDescription = nullptr) override;
 
     void setLogStorage(SomiLogStorageInterface* log) override;
 

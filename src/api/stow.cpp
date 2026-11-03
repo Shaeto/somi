@@ -75,7 +75,9 @@ namespace somi
 namespace api
 {
 
-SomiWebSTOWhandler::SomiWebSTOWhandler() : SomiLogger(getLogStorageFactory(), SOMI_WEBAPI_LOG), m_scopes(somi::access::SCOPE_STUDY)
+SomiWebSTOWhandler::SomiWebSTOWhandler()
+: SomiLogger(getLogStorageFactory(), SOMI_WEBAPI_LOG)
+, m_scopes(somi::access::SCOPE_STUDY)
 {
     char hostname[1024] = { 0 };
     gethostname(hostname, 1024);
@@ -1315,7 +1317,22 @@ bool SomiWebSTOWhandler::handleDICOM(somi::net::DicomSession session,
     somi::list imgParams = params;
     uint64_t fileSize = 0;
 
-    if (dataset != nullptr)
+    if (!dataset)
+    {
+        dataset = std::make_unique<somi::data::object>(new DcmFileFormat(), nullptr, true);
+        OFCondition cond = dataset->getDff()->loadFile(item.pathData, EXS_Unknown, EGL_noChange, 4096, ERM_autoDetect);
+        if (cond.bad())
+        {
+            _somiVLOG_ERR("Invalid DICOM file %s: %s", item.pathData.c_str(), cond.text());
+            return false;
+        }
+
+        if (somi::fsutil::getFileSize(item.pathData, &fileSize))
+        {
+            imgParams.Add64("s1", fileSize, true);
+        }
+    }
+    else
     {
         E_EncodingType encodingType = EET_ExplicitLength;
         E_TransferSyntax xfer = dataset->getDset()->getOriginalXfer();
@@ -1326,18 +1343,9 @@ bool SomiWebSTOWhandler::handleDICOM(somi::net::DicomSession session,
         }
         fileSize = dataset->getDff()->calcElementLength(xfer, encodingType);
         imgParams.Add64("s1", fileSize, true);
-
-        bRet = storage.newObject(session, "", std::move(dataset), imgParams, -1, nullptr, nullptr, &objStudyUID).good();
     }
-    else
-    {
-        if (somi::fsutil::getFileSize(item.pathData, &fileSize))
-        {
-            imgParams.Add64("s1", fileSize, true);
-        }
 
-        bRet = storage.newObject(session, item.pathData, nullptr, imgParams, -1, nullptr, nullptr, &objStudyUID).good();
-    }
+    bRet = storage.newObject(session, std::move(dataset), imgParams, nullptr, nullptr, &objStudyUID).good();
 
     if (getDataProcessor() && objStudyUID.length())
     {

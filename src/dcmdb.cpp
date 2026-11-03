@@ -206,17 +206,15 @@ OFCondition SomiDcmDb::makeNewStoreFileName(
 
 OFCondition SomiDcmDb::storeRequest(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
-    const std::string& imageFileName,
     std::unique_ptr<DcmFileFormat> dff,
-    DcmQueryRetrieveDatabaseStatus* status,
+    [[maybe_unused]] uint64_t dataSize,
+    const somi::list& dataParams,
     bool& isNewImage,
     bool& isNewStudy,
     std::string& studyUID,
     std::string& objDescription)
 {
-    OFCondition cond;
-
-    if (imageFileName.empty() && dff == nullptr)
+    if (dff == nullptr)
     {
         _somiLOG_ERR("storeRequest failed, imageFileName==NULL and imageDataSet==NULL");
         return EC_IllegalParameter;
@@ -229,50 +227,29 @@ OFCondition SomiDcmDb::storeRequest(const std::string& SOPClassUID,
         snprintf(buf, sizeof(buf) - 1, "cannot get storage '%s'", m_storageName.c_str());
         buf[sizeof(buf) - 1] = 0;
 
-        cond = makeDcmnetCondition(DIMSEC_OUTOFRESOURCES, OF_error, buf);
-
-        goto failed;
+        return makeDcmnetCondition(DIMSEC_OUTOFRESOURCES, OF_error, buf);
     }
 
-    if (storage
-            ->newObject(m_session,
-                imageFileName,
-                std::make_unique<somi::data::object>(dff.release(), m_storageName.c_str(), true),
-                status->getDataParams(),
-                0,
-                &isNewImage,
-                &isNewStudy,
-                &studyUID,
-                &objDescription)
-            .bad())
+    OFCondition cond = storage->newObject(m_session,
+        std::make_unique<somi::data::object>(dff.release(), m_storageName.c_str(), true),
+        dataParams,
+        &isNewImage,
+        &isNewStudy,
+        &studyUID,
+        &objDescription);
+
+    if (cond.bad())
     {
-        char buf[4096];  // file names could be long!
+        char buf[4096];
         snprintf(buf,
             sizeof(buf) - 1,
-            "cannot register file '%s' SOP Class: '%s' SOP UID: '%s'",
-            imageFileName.c_str(),
+            "cannot register dataset SOP Class: '%s' SOP UID: '%s', %s",
             SOPClassUID.c_str(),
-            SOPInstanceUID.c_str());
+            SOPInstanceUID.c_str(),
+            cond.text());
         buf[sizeof(buf) - 1] = 0;
 
-        cond = makeDcmnetCondition(DIMSEC_OUTOFRESOURCES, OF_error, buf);
-
-        goto failed;
-    }
-
-    ::unlink(imageFileName.c_str());
-
-    return EC_Normal;
-
-failed:
-    if (!imageFileName.empty())
-        ::unlink(imageFileName.c_str());
-
-    if (status)
-    {
-        status->setStatus(STATUS_STORE_Error_CannotUnderstand);
-        if (cond.bad())
-            status->putErrorComments(cond.text());
+        return makeDcmnetCondition(DIMSEC_OUTOFRESOURCES, OF_error, buf);
     }
 
     return cond;
@@ -3309,9 +3286,7 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                         storage->getName().c_str(),
                                         study->getUID().c_str());
                                 }
-                                else
-                                {
-                                }
+                                else {}
                             }
                         }
 
@@ -3465,9 +3440,7 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                         storage->getName().c_str(),
                                         study->getUID().c_str());
                                 }
-                                else
-                                {
-                                }
+                                else {}
                             }
                         }
 

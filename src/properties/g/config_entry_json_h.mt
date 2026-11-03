@@ -31,7 +31,10 @@ namespace somi
 namespace props
 {
 OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, EntryReadMode mode);
+OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%= $entry_class_name %>::ChangeMask& change_mask, EntryReadMode mode);
+
 Json::Value to_json(const <%= $entry_class_name %>& e, bool storage_operation);
+Json::Value to_json(const <%= $entry_class_name %>& e, const <%= $entry_class_name %>::ChangeMask& fields_mask, bool storage_operation);
 }
 }
 #endif // <%= $header_define_id %>

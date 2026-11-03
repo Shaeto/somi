@@ -7,21 +7,21 @@ options { tokenVocab=conditionLexer; }
  */
 
 start
-    : exp EOF
+    : exp? EOF                  #EmptyOrExpression
     ;
 
 // ANTLR4 : Left recursion!
 // Operator precedence matches order of definition
 
-exp: NOT exp			#NotOperatorExpression
-    | LRBRACE exp RRBRACE		#ExpressionBlock
-    | exp AND exp		#AndOperatorExpression
-    | exp OR exp		#OrOperatorExpression
-    | data matchop data		#DataComparison
-    | data likeop MREGEX	#DataLike
+exp: NOT exp                    #NotOperatorExpression
+    | LRBRACE exp RRBRACE       #ExpressionBlock
+    | exp AND exp               #AndOperatorExpression
+    | exp OR exp                #OrOperatorExpression
+    | data matchop data         #DataComparison
+    | data likeop MREGEX        #DataLike
     | data rangeop range        #RangeOperatorExpression
-    | existop addr		#ExistOperatorExpression
-    | script			#ScriptableExpression
+    | existop addr              #ExistOperatorExpression
+    | script                    #ScriptableExpression
     ;
 
 data: number

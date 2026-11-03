@@ -79,7 +79,11 @@ bool Manager::open()
 
     getPropertiesManager()->persistence().get_automationTable().addEventListener(TableEntity<AutomationTable>::EventType::kAny,
         "somi::automation::Manager",
-        [this](auto event, const auto& index, const auto& entry, [[maybe_unused]] const auto& entry_meta)
+        [this](auto event,
+            const auto& index,
+            const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
         {
             switch (event)
             {
@@ -146,10 +150,12 @@ void Manager::updateExecutionStats(
     typename somi::props::AutomationTable::index_type index, [[maybe_unused]] const OFCondition& rc)
 {
     updateEntry(index,
-        [](const auto& entry_index, auto& entry) -> bool
+        [](const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             entry.numStarts++;
             entry.lastStart = std::time(nullptr);
+            using EntryType = std::remove_cvref_t<decltype(entry)>;
+            change_mask.set(EntryType::FieldIndex::LastStart);
             return true;
         });
 }

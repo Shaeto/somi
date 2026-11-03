@@ -410,9 +410,9 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
 {
     OFCondition cond = EC_Normal;
     std::string temp_str;
-    OFCondition dbcond = EC_Normal;
     std::string imageFileName;
     std::unique_ptr<DcmFileFormat> dcmff = std::make_unique<DcmFileFormat>();
+    somi::list params;
     DIC_AE callingTitle;
     DIC_AE calledTitle;
     DIC_AE respondingTitle;
@@ -459,10 +459,53 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
     // store SourceApplicationEntityTitle in metaheader
     dcmff->getMetaInfo()->putAndInsertOFStringArray(DCM_SourceApplicationEntityTitle, m_srcAddress.path().toString());
 
-    DcmDataset* dset = dcmff->getDataset();
+    bool isNewImage = false, isNewStudy = false;
+    std::string objDescription, studyUID;
 
-    SomiQueryRetrieveStoreContext context(storageName, *dbHandle, std::move(dcmff), false, false, true, completeMode, NULL);
+    // заказываем приём данных в уже подготовленный для этого контейнер!
+    DcmDataset* dataSet = dcmff->getDataset();
 
+    // лямбда сохранения полученных данных
+    SomiQueryRetrieveStoreContext::DataHandler saver
+        = [this, request, &dbHandle, &dcmff, &params, &isNewImage, &isNewStudy, &objDescription, &studyUID](
+              uint64_t transferBeginTime,
+              uint64_t transferEndTime,
+              uint64_t dataSize,
+              DcmDataset** dataSet,
+              DcmQueryRetrieveDatabaseStatus& dbStatus) -> OFCondition
+    {
+        if (!dataSet || !*dataSet || !dbHandle)
+            return EC_IllegalParameter;
+
+        params.Add64("t1", transferBeginTime);
+        params.Add64("t2", transferEndTime);
+        params.Add64("s1", dataSize);
+
+        OFCondition cond = dbHandle->storeRequest(request->AffectedSOPClassUID,
+            request->AffectedSOPInstanceUID,
+            std::move(dcmff),
+            dataSize,
+            params,
+            isNewImage,
+            isNewStudy,
+            studyUID,
+            objDescription);
+
+        if (cond.bad())
+        {
+            std::string temp_str;
+            _somiVLOG_ERR("storeSCP: Database: storeRequest Failed (%s): %s",
+                DU_cstoreStatusString(dbStatus.status()),
+                DimseCondition::dump(temp_str, cond).c_str());
+            dbStatus.putErrorComments(cond.text());
+            dbStatus.setStatus(STATUS_STORE_Error_CannotUnderstand);
+            return cond;
+        }
+
+        return cond;
+    };
+
+    SomiQueryRetrieveStoreContext context(saver, false, false, true);
     chainLog(&context);
 
     if (infoLevelVerbosity())
@@ -471,30 +514,25 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
             "Received C-Store Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
     }
 
+    params.Add("caller", m_srcAddress.toString(), true);
+    params.Add("callee", m_dstAddress.toString(), true);
+
+    if (completeMode != -1)
+        params.Add("complete_mode", completeMode, true);
+
+    if (m_moveMsgID > 0)
     {
-        somi::list params;
-        params.Add("caller", m_srcAddress.toString(), true);
-        params.Add("callee", m_dstAddress.toString(), true);
+        params.Add("mo_id", m_moveMsgID);
+    }
 
-        if (completeMode != -1)
-            params.Add("complete_mode", completeMode, true);
+    if (m_moveOrigAE.length())
+    {
+        params.Add("mo_ae", m_moveOrigAE);
+    }
 
-        if (m_moveMsgID > 0)
-        {
-            params.Add("mo_id", m_moveMsgID);
-        }
-
-        if (m_moveOrigAE.length())
-        {
-            params.Add("mo_ae", m_moveOrigAE);
-        }
-
-        if (getLogChainId() > 0)
-        {
-            params.Add64("cid", getLogChainId());
-        }
-
-        context.putImageParams(std::move(params));
+    if (getLogChainId() > 0)
+    {
+        params.Add64("cid", getLogChainId());
     }
 
     if (!dcmIsaStorageSOPClassUID(request->AffectedSOPClassUID))
@@ -504,95 +542,36 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
         /* must still receive data */
         imageFileName = NULL_DEVICE_NAME;
     }
-    else
-    {
-        dbcond = dbHandle->makeNewStoreFileName(request->AffectedSOPClassUID, request->AffectedSOPInstanceUID, imageFileName);
-        if (dbcond.bad())
-        {
-            _somiLOG_ERR("storeSCP: Database: makeNewStoreFileName Failed");
-            /* must still receive data */
-            imageFileName = NULL_DEVICE_NAME;
-            /* callback will send back out of resources status */
-            context.setStatus(STATUS_STORE_Refused_OutOfResources);
-        }
-    }
-
-    context.setFileName(imageFileName);
-
 
     /* we must still retrieve the data set even if some error has occured */
+    cond = DIMSE_storeProvider(assoc,
+        presID,
+        request,
+        imageFileName.empty() ? nullptr : imageFileName.c_str(),
+        OFTrue,
+        imageFileName.empty() ? &dataSet : nullptr,
+        storeCallback,
+        reinterpret_cast<void*>(&context),
+        DIMSE_NONBLOCKING,
+        m_timeout);
 
-    if (m_bitpreserving) /* the bypass option can be set on the command line */
+    if (cond.good())
     {
-        cond = DIMSE_storeProvider(assoc,
-            presID,
-            request,
-            imageFileName.c_str(),
-            true,
-            NULL,
-            storeCallback,
-            reinterpret_cast<void*>(&context),
-            DIMSE_NONBLOCKING,
-            m_timeout);
+        m_nImagesReceived++;
+
+        if (completeMode >= 0 && !storageName.empty() && !studyUID.empty())
+        {
+            getDataProcessor()->taskCompleteStudy(storageName, studyUID, "", completeMode);
+        }
     }
     else
-    {
-        cond = DIMSE_storeProvider(assoc,
-            presID,
-            request,
-            reinterpret_cast<char*>(NULL),
-            true,
-            &dset,
-            storeCallback,
-            reinterpret_cast<void*>(&context),
-            DIMSE_NONBLOCKING,
-            m_timeout);
-    }
-
-    if (cond.bad())
     {
         _somiVLOG_ERR("Store SCP Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
-
-        if (dset && dset->card())
+        if (dcmff && dcmff->getDataset() && dcmff->getDataset()->card())
         {
-            dbHandle->logCorruptedData(NULL, dset);
+            dbHandle->logCorruptedData(NULL, dcmff->getDataset());
         }
     }
-    else
-    {
-        m_nImagesReceived += context.getNumNewImages();
-
-        if (completeMode >= 0 && storageName.length())
-        {
-            for (const auto& uid : context.getStudiesUIDs())
-            {
-                getDataProcessor()->taskCompleteStudy(storageName, uid, "", completeMode);
-            }
-        }
-    }
-
-    if (cond.bad() || (context.getStatus() != STATUS_Success))
-    {
-        /* remove file */
-        if (imageFileName != NULL_DEVICE_NAME)  // don't try to delete /dev/null
-        {
-            if (infoLevelVerbosity())
-            {
-                _somiVLOG_WARN("Store SCP: Deleting Image File: %s", imageFileName.c_str());
-            }
-            unlink(imageFileName.c_str());
-        }
-        dbHandle->pruneInvalidRecords();
-    }
-
-#ifdef LOCK_IMAGE_FILES
-    /* unlock image file */
-    if (lockfd >= 0)
-    {
-        dcmtk_flock(lockfd, LOCK_UN);
-        close(lockfd);
-    }
-#endif
 }
 
 // small proxy helper
