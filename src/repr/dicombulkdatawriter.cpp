@@ -269,7 +269,7 @@ static Uint32 computeNumberOfFragments(
                         }
                         else
                             break; /* something went wrong, break out of while loop */
-                    } /* while */
+                    }              /* while */
                 }
             }
         }
@@ -366,18 +366,20 @@ OFCondition DicomBulkDataWriter::writeUncompressedPixelData(DcmDataset* dataset,
 
     if (el->getUncompressedFrameSize(dataset, frameSize, false).good() && frameSize > 0)
     {
-        char* buffer = new char[frameSize];
+        auto buffer = std::make_unique_for_overwrite<char[]>(frameSize);
+        if (!buffer)
+            return EC_MemoryExhausted;
+
         unsigned int startFragment = 0;
         std::string colorModel;
 
-        if (buffer == nullptr)
-            return EC_MemoryExhausted;
-
-        OFCondition cond = el->getUncompressedFrame(dataset, m_current_frame, startFragment, buffer, frameSize, colorModel);
+        OFCondition cond = el->getUncompressedFrame(dataset, m_current_frame, startFragment, buffer.get(), frameSize, colorModel);
         if (cond.bad())
+        {
             return cond;
+        }
 
-        if (output.write(buffer, frameSize).bad())
+        if (output.write(buffer.get(), frameSize).bad())
         {
             return makeOFCondition(OFM_somirepr,
                 ERepresentationCond_FailedWriteData,
@@ -386,7 +388,6 @@ OFCondition DicomBulkDataWriter::writeUncompressedPixelData(DcmDataset* dataset,
                     + std::to_string(m_current_frame))
                     .c_str());
         }
-        delete[] buffer;
     }
     else
         return makeOFCondition(OFM_somirepr, ERepresentationCond_InvalidParam, OF_error, "Failed to get frame size");
@@ -399,29 +400,27 @@ OFCondition DicomBulkDataWriter::writeOtherData(DcmDataset* dataset, DcmElement*
     (void) dataset;
 
     unsigned long size = el->getLength();
-    char* buffer = new char[size];
+    if (size == 0)
+        return EC_Normal;
 
-    if (buffer == nullptr)
+    auto buffer = std::make_unique_for_overwrite<char[]>(size);
+    if (!buffer)
         return EC_MemoryExhausted;
 
-    OFCondition cond = el->getPartialValue(buffer, 0, size);
+    OFCondition cond = el->getPartialValue(buffer.get(), 0, size);
 
     if (cond.bad())
     {
-        delete[] buffer;
         return cond;
     }
 
-    if (output.write(buffer, size).bad())
+    if (output.write(buffer.get(), size).bad())
     {
-        delete[] buffer;
         return makeOFCondition(OFM_somirepr,
             ERepresentationCond_FailedWriteData,
             OF_error,
             ("Failed to write octet binary data (" + std::to_string(size) + " bytes)").c_str());
     }
-
-    delete[] buffer;
 
     return EC_Normal;
 }
