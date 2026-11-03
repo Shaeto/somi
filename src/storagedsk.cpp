@@ -2523,6 +2523,9 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
     DcmFileFormat fileformat;
     if (!dff)
     {
+        if (fileName.empty())
+            return EC_IllegalParameter;
+
         OFCondition cond = fileformat.loadFile(fileName.c_str(), EXS_Unknown, EGL_noChange, DCM_MaxReadLength, ERM_autoDetect);
         if (cond.bad())
         {

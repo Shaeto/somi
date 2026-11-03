@@ -1545,7 +1545,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
                 cid_log, "Overwrite duplicate image %s, study %s:%s", instanceUID.c_str(), m_name.c_str(), studyUID.c_str());
         }
 
-        cond = replaceImage(true, session, study, instanceUID, nullptr, dataset->getDff(), data_params);
+        cond = replaceImage(true, session, study, instanceUID, "", dataset->getDff(), data_params);
 
         if (cond.bad())
         {
