@@ -476,7 +476,7 @@ void SomiStorageManager::updateStatistics()
 
     auto storageNumber = entry_indexes.size();
 
-    getPropertiesManager()->persistence().get_storageNumber().set(
+    getPropertiesManager()->persistence().get_storageNumber().update(
         [&storageNumber](auto& scalar) -> bool
         {
             if (scalar.storageNumber != storageNumber)
@@ -487,7 +487,7 @@ void SomiStorageManager::updateStatistics()
             return false;
         });
 
-    getPropertiesManager()->persistence().get_storagesObjects().set(
+    getPropertiesManager()->persistence().get_storagesObjects().update(
         [&s_numImages](auto& scalar) -> bool
         {
             if (scalar.storagesObjects != s_numImages)
@@ -498,7 +498,7 @@ void SomiStorageManager::updateStatistics()
             return false;
         });
 
-    getPropertiesManager()->persistence().get_storagesStudies().set(
+    getPropertiesManager()->persistence().get_storagesStudies().update(
         [&s_numStudies](auto& scalar) -> bool
         {
             if (scalar.storagesStudies != s_numStudies)
@@ -509,7 +509,7 @@ void SomiStorageManager::updateStatistics()
             return false;
         });
 
-    getPropertiesManager()->persistence().get_storagesSize().set(
+    getPropertiesManager()->persistence().get_storagesSize().update(
         [&s_size](auto& scalar) -> bool
         {
             if (scalar.storagesSize != s_size)

@@ -137,7 +137,7 @@ public:
 
         std::unique_lock lock(mutex_rw_);
 
-        if (writer(item_))
+        if (updater(item_))
             eventUpdate(item_, meta_);
 
         return EC_Normal;

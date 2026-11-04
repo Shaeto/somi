@@ -145,6 +145,8 @@ protected:
         const EntryMeta& entry_meta) override
     {
         T::eventUpdate(index, entry, change_mask, entry_meta);
+        if (change_mask.none())
+            return;
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
