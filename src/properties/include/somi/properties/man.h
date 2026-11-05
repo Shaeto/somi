@@ -23,6 +23,7 @@
 #include <somi/properties/entities.h>
 #include <somi/properties/subscription.h>
 #include <somi/parallel/worker.h>
+#include <chrono>
 #include <atomic>
 #include <condition_variable>
 #include <mutex>
@@ -38,7 +39,7 @@ namespace props
 class Manager final : public somi::parallel::worker, public somi::parallel::waiting
 {
 public:
-    Manager();
+    Manager(std::chrono::milliseconds update_event_freq);
 
     virtual ~Manager() override;
 

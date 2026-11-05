@@ -37,6 +37,8 @@
 #include <somi/properties/entity.h>
 #include <somi/properties/error.h>
 
+#include <chrono>
+
 namespace somi
 {
 
@@ -45,18 +47,23 @@ namespace props
 
 class Persistence {
 public:
-    Persistence()<%
+    Persistence(std::chrono::milliseconds update_event_freq)<%
   my $bc_ = 0;
   foreach my $schema (@table_schemas) {
     my $uniqueKeys = $schema->{ 'uniqueKeys' } // [];
-    if (scalar(@$uniqueKeys)) {
+    if (1) {
       my $id = $schema->{'$id'};
       $id =~ s/^.*\/([^\/]+)$/$1/g;
       my $t = ucfirst $id;
 %><%= ($bc_ == 0 ? ':' : ',') %>
-    <%= $id %>_()<%
+    <%= $id %>_(update_event_freq)<%
       $bc_ = 1;
     }
+  }
+  foreach my $s (@scalar_names) {
+%><%= ($bc_ == 0 ? ':' : ',') %>
+    <%= $s %>_(update_event_freq)<%
+      $bc_ = 1;
   }
 %> {
     }

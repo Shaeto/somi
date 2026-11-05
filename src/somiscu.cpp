@@ -58,6 +58,7 @@
 #include <somi/classes.h>
 #include <somi/dicom/scuweb.h>
 #include <somi/global_path.h>
+#include <somi/properties/library.h>
 #include <somi/properties/man.h>
 #include <somi/properties/json_storage.h>
 
@@ -115,14 +116,6 @@ OFLogger somiGetLogger()
 SomiLogStorageFactory* getLogStorageFactory()
 {
     return somi::log::getFactory();
-}
-
-static somi::props::Manager* g_propertiesManager = NULL;
-static somi::props::JsonStorage* g_propertiesStorage = NULL;
-
-somi::props::Manager* getPropertiesManager()
-{
-    return g_propertiesManager;
 }
 
 #ifdef HAVE_EMPTY_ARGC_ARGV
@@ -714,13 +707,11 @@ int main(int argc, char* argv[])
 
     somi::log::getFactory()->setFilter(DELL_debug);
 
-    g_propertiesManager = new somi::props::Manager();
-    g_propertiesManager->start();
+    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{0})) {
+        exit(1);
+    }
 
-    g_propertiesStorage = new somi::props::JsonStorage(g_propertiesManager->persistence(), getConfPath());
-    g_propertiesStorage->open(true);
-
-    g_propertiesStorage->read();
+    somi::props::start();
 
     // fix parameters for echo mode
     if (opt_service == "echo")
@@ -754,22 +745,7 @@ int main(int argc, char* argv[])
         fprintf(stderr, "ERROR - %s\n", cond.text());
     }
 
-    if (g_propertiesManager)
-    {
-        g_propertiesManager->stop();
-    }
-
-    if (g_propertiesManager)
-    {
-        delete g_propertiesManager;
-        g_propertiesManager = NULL;
-    }
-
-    if (g_propertiesStorage)
-    {
-        delete g_propertiesStorage;
-        g_propertiesStorage = NULL;
-    }
+    somi::props::free();
 
 #ifdef HAVE_WINSOCK_H
     WSACleanup();

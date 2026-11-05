@@ -33,6 +33,7 @@ namespace somi
 namespace props
 {
 
+// абстрактный класс подписки одного клиента на события
 class subscription
 {
 public:
@@ -101,6 +102,7 @@ inline std::string to_string(subscription::Event event)
     return std::string{ to_string_view(event) };
 }
 
+// класс обеспечивающий подписку одного клиента на события происходящие в таблице
 template<typename T>
 class table_subscription : public subscription
 {

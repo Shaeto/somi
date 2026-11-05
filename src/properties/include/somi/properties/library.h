@@ -21,6 +21,7 @@
 #define NSSOMI_PROPERTIES_LIBRARY_H
 
 #include <string>
+#include <chrono>
 
 namespace somi
 {
@@ -32,7 +33,7 @@ class Manager;
 class JsonStorage;
 
 // инициализация библиотеки
-bool init(const std::string& conf_path);
+bool init(const std::string& conf_path, bool read_only, std::chrono::milliseconds update_event_freq);
 
 // запуск процессов хранилища и менеджера свойств
 bool start();

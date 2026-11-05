@@ -368,7 +368,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
 #ifdef HAVE_SYSLOG
     openlog("somid", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_USER);
 #endif
-    if (!somi::props::init(getConfPath()))
+    if (!somi::props::init(getConfPath(), false, std::chrono::milliseconds{2000}))
         return false;
 
     somi::props::start();
