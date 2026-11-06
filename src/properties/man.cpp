@@ -31,7 +31,10 @@ namespace props
 
 static constexpr unsigned MAN_SLEEP_CYCLE_TIME_MS = 300;
 
-Manager::Manager() : somi::parallel::worker(0), somi::parallel::waiting(MAN_SLEEP_CYCLE_TIME_MS)
+Manager::Manager(std::chrono::milliseconds update_event_freq)
+: somi::parallel::worker(0)
+, somi::parallel::waiting(MAN_SLEEP_CYCLE_TIME_MS)
+, persistence_(update_event_freq)
 {
 }
 

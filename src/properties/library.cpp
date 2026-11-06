@@ -33,14 +33,14 @@ namespace somi
 namespace props
 {
 
-bool init(const std::string& conf_path)
+bool init(const std::string& conf_path, bool read_only, std::chrono::milliseconds update_event_freq)
 {
     try
     {
-        g_propertiesManager = std::make_unique<somi::props::Manager>();
+        g_propertiesManager = std::make_unique<somi::props::Manager>(update_event_freq);
 
         g_propertiesStorage = std::make_unique<somi::props::JsonStorage>(g_propertiesManager->persistence(), conf_path);
-        g_propertiesStorage->open(false);
+        g_propertiesStorage->open(read_only);
     }
     catch (const std::exception&)
     {

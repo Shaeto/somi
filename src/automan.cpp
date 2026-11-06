@@ -152,9 +152,10 @@ void Manager::updateExecutionStats(
     updateEntry(index,
         [](const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
-            entry.numStarts++;
-            entry.lastStart = std::time(nullptr);
             using EntryType = std::remove_cvref_t<decltype(entry)>;
+            entry.numStarts++;
+            change_mask.set(EntryType::FieldIndex::NumStarts);
+            entry.lastStart = std::time(nullptr);
             change_mask.set(EntryType::FieldIndex::LastStart);
             return true;
         });

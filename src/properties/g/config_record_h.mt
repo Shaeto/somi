@@ -262,6 +262,23 @@ public:
         }
     }
 
+    // переносит или копирует из entry все поля отмеченные в change_mask
+    template<typename TE>
+    void update(ChangeMask& dest_change_mask, TE&& src_entry, const typename TE::ChangeMask& src_change_mask)
+      requires std::same_as<std::remove_cvref_t<TE>, <%= $entry_class_name %>>
+    {
+% foreach my $pn (@properties) {
+%   next if $props->{ $pn }->{ hide };
+      if (src_change_mask.test(FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>)) {
+        if constexpr (std::is_lvalue_reference_v<TE> || std::is_trivially_copyable_v<decltype(<%= $gt->get_property_name($pn) %>)>) {
+          <%= $gt->get_property_name($pn) %> = src_entry.<%= $gt->get_property_name($pn) %>;
+        } else {
+          <%= $gt->get_property_name($pn) %> = std::move(src_entry.<%= $gt->get_property_name($pn) %>);
+        }
+        dest_change_mask.set(FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
+      }
+% }
+    }
 public:
     <%= $entry_class_name %>()
 %   my $init_count = 0;

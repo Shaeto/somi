@@ -67,6 +67,7 @@
 #include <somi/documents/cached_registry.h>
 #include <somi/global_path.h>
 #include <somi/utils/fsutils.h>
+#include <somi/properties/library.h>
 #include <somi/properties/man.h>
 #include <somi/properties/json_storage.h>
 #include <openssl/rand.h>
@@ -130,14 +131,6 @@ static std::string g_strConfigPath;
 SomiLogStorageFactory* getLogStorageFactory()
 {
     return somi::log::getFactory();
-}
-
-static somi::props::Manager* g_propertiesManager = NULL;
-static somi::props::JsonStorage* g_propertiesStorage = NULL;
-
-somi::props::Manager* getPropertiesManager()
-{
-    return g_propertiesManager;
 }
 
 unsigned int getTimeoutUpperLimit()
@@ -423,13 +416,11 @@ int main(int argc, char* argv[])
 
     somi::dicom::InitSOMIDefaultConformance();
 
-    g_propertiesManager = new somi::props::Manager();
-    g_propertiesManager->start();
+    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{0})) {
+        exit(1);
+    }
 
-    g_propertiesStorage = new somi::props::JsonStorage(g_propertiesManager->persistence(), getConfPath());
-    g_propertiesStorage->open(true);
-
-    g_propertiesStorage->read();
+    somi::props::start();
 
     auto _ActiveScriptingModules = somi::lua::CoreScriptingModules(
         std::make_shared<somi::lua::DiskRegistry>(
@@ -460,7 +451,7 @@ int main(int argc, char* argv[])
 
     somi::data::InitSequences(getDBPath() + "sequence1");
 
-    std::string storagesDatabaseConnection = g_propertiesManager->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+    std::string storagesDatabaseConnection = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
     if (storagesDatabaseConnection.empty())
         storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
 
@@ -559,23 +550,7 @@ int main(int argc, char* argv[])
     }
 
 cleanup:
-    if (g_propertiesManager)
-    {
-        g_propertiesManager->stop();
-    }
-
-    if (g_propertiesManager)
-    {
-        delete g_propertiesManager;
-        g_propertiesManager = NULL;
-    }
-
-    if (g_propertiesStorage)
-    {
-        delete g_propertiesStorage;
-        g_propertiesStorage = NULL;
-    }
-
+    somi::props::free();
     somi::lua::Free();
     cleanupCodecs();
 
