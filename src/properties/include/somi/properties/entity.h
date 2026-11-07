@@ -406,6 +406,8 @@ public:
 
             // забираем событие
             event = std::move(events_);
+            // сбрасываем состояние хранилища
+            events_.reset();
         }
 
         if (event.has_value())

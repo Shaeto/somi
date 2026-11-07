@@ -29,7 +29,6 @@
 #include <somi/properties/error.h>
 #include <somi/properties/scalars.h>
 #include <somi/properties/useraccountentry.h>
-#include <regex>
 #include <ctime>
 #include <string>
 
@@ -52,14 +51,13 @@ OFCondition UserAccount::audit(
         return EC_Normal;
 
     // проверяем качество нового пароля, если он предоставлен либо если это новая запись
-    const Json::Value c = json["password"];
-    if (mode == EntryReadMode::kAdd || c.type() != Json::nullValue)
+    const Json::Value psw = json["password"];
+    if (mode == EntryReadMode::kAdd || psw.type() != Json::nullValue)
     {
-        if (!c.isString())
-            return makeOFCondition(
-                OFM_somiprops, EPropCond_InvalidValue, OF_error, "property password has invalid type");
+        if (!psw.isString())
+            return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property password has invalid type");
 
-        std::string userAccountPassword = c.asString();
+        std::string userAccountPassword = psw.asString();
 
         if (userAccountPassword.length())
         {
@@ -71,9 +69,21 @@ OFCondition UserAccount::audit(
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kMin8_1l_1n:
                     // минимум 8 символов из них минимум 1 буква 1 цифра
                     {
-                        const std::regex complexity_regex(R"(^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$)", std::regex::ECMAScript);
+                        bool ok_len = userAccountPassword.length() >= 8;
+                        bool has_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isalpha(c);
+                            });
+                        bool has_digit = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isdigit(c);
+                            });
 
-                        if (!std::regex_match(userAccountPassword, complexity_regex))
+                        if (!ok_len || !has_letter || !has_digit)
                             return makeOFCondition(OFM_somiprops,
                                 EPropCond_InvalidValue,
                                 OF_error,
@@ -83,10 +93,27 @@ OFCondition UserAccount::audit(
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kMin8_1l_1n_1s:
                     // минимум 8 символов из них минимум 1 буква 1 цифра 1 спец символ
                     {
-                        const std::regex complexity_regex(
-                            R"(^(?=.*[A-Za-z])(?=.*\d)(?=.*[@$!%*#?&])[A-Za-z\d@$!%*#?&]{8,}$)", std::regex::ECMAScript);
-
-                        if (!std::regex_match(userAccountPassword, complexity_regex))
+                        bool ok_len = userAccountPassword.length() >= 8;
+                        bool has_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isalpha(c);
+                            });
+                        bool has_digit = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isdigit(c);
+                            });
+                        constexpr std::string_view special_chars = "!@#$%^&*()-_=+[]{}|;:',.<>/?`~";
+                        bool has_special = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [special_chars](char c)
+                            {
+                                return special_chars.find(c) != std::string_view::npos;
+                            });
+                        if (!ok_len || !has_letter || !has_digit || !has_special)
                             return makeOFCondition(OFM_somiprops,
                                 EPropCond_InvalidValue,
                                 OF_error,
@@ -96,10 +123,26 @@ OFCondition UserAccount::audit(
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kMin8_1ul_1ll_1n:
                     // минимум 8 символов из них минимум 1 буква заглавная 1 буква прописная 1 цифра
                     {
-                        const std::regex complexity_regex(
-                            R"(^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$)", std::regex::ECMAScript);
-
-                        if (!std::regex_match(userAccountPassword, complexity_regex))
+                        bool ok_len = userAccountPassword.length() >= 8;
+                        bool has_upper_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isupper(c);
+                            });
+                        bool has_lower_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::islower(c);
+                            });
+                        bool has_digit = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isdigit(c);
+                            });
+                        if (!ok_len || !has_upper_letter || !has_lower_letter || !has_digit)
                             return makeOFCondition(OFM_somiprops,
                                 EPropCond_InvalidValue,
                                 OF_error,
@@ -109,11 +152,33 @@ OFCondition UserAccount::audit(
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kMin8_1ul_1ll_1n_1s:
                     // минимум 8 символов из них минимум 1 буква заглавная 1 буква прописная 1 цифра 1 спец символ
                     {
-                        const std::regex complexity_regex(
-                            R"(^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,10}$)",
-                            std::regex::ECMAScript);
-
-                        if (!std::regex_match(userAccountPassword, complexity_regex))
+                        bool ok_len = userAccountPassword.length() >= 8;
+                        bool has_upper_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isupper(c);
+                            });
+                        bool has_lower_letter = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::islower(c);
+                            });
+                        bool has_digit = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [](unsigned char c)
+                            {
+                                return std::isdigit(c);
+                            });
+                        constexpr std::string_view special_chars = "!@#$%^&*()-_=+[]{}|;:',.<>/?`~";
+                        bool has_special = std::any_of(userAccountPassword.begin(),
+                            userAccountPassword.end(),
+                            [special_chars](char c)
+                            {
+                                return special_chars.find(c) != std::string_view::npos;
+                            });
+                        if (!ok_len || !has_upper_letter || !has_lower_letter || !has_digit || !has_special)
                             return makeOFCondition(OFM_somiprops,
                                 EPropCond_InvalidValue,
                                 OF_error,
