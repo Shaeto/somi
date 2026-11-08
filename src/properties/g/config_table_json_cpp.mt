@@ -109,11 +109,11 @@ Json::Value to_json(const <%= $table_class_name %>& t, bool storage_operation)
         return true;
     });
 
-    Json::Value value = Json::objectValue;
-    value["urn"] = std::string{<%= $table_class_name %>::urn()};
-    value["value"] = std::move(entries);
+    Json::Value value_ = Json::objectValue;
+    value_["urn"] = std::string{<%= $table_class_name %>::urn()};
+    value_["value"] = std::move(entries);
 
-    return value;
+    return value_;
 }
 
 OFCondition entry_to_json(Json::Value& entry, const <%= $table_class_name %>& t, const <%= $table_class_name %>::index_type index)

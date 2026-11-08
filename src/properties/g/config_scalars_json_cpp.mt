@@ -402,11 +402,11 @@ Json::Value to_json(const <%= $property_name %>& s)
 
 Json::Value to_json(const <%= $property_name %>& s, const ScalarMeta& m)
 {
-    Json::Value value = Json::objectValue;
-    ScalarMeta_to_json(value, m);
-    value["urn"] = std::string{<%= $scalar_class_name %>::urn()};
-    value["value"] = to_json(s);
-    return value;
+    Json::Value value_ = Json::objectValue;
+    ScalarMeta_to_json(value_, m);
+    value_["urn"] = std::string{<%= $scalar_class_name %>::urn()};
+    value_["value"] = to_json(s);
+    return value_;
 }
 
 OFCondition from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar, bool storage_operation)
@@ -435,15 +435,15 @@ OFCondition from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar
 
 Json::Value to_json(const <%= $scalar_class_name %>& scalar)
 {
-    Json::Value value;
-    scalar.getMeta([&value](const <%= $property_name %>& s, const ScalarMeta& m) {
-        value = Json::objectValue;
-        ScalarMeta_to_json(value, m);
-        value["urn"] = std::string{<%= $scalar_class_name %>::urn()};
-        value["value"] = to_json(s);
+    Json::Value value_;
+    scalar.getMeta([&value_](const <%= $property_name %>& s, const ScalarMeta& m) {
+        value_ = Json::objectValue;
+        ScalarMeta_to_json(value_, m);
+        value_["urn"] = std::string{<%= $scalar_class_name %>::urn()};
+        value_["value"] = to_json(s);
     });
 
-    return value;
+    return value_;
 }
 % }
 }
