@@ -49,5 +49,6 @@
    "title" : "metricValuesTable",
    "type" : "object",
    "scope" : "somi:metric:values",
-   "memOnly" : true
+   "memOnly" : true,
+   "readOnly" : true
 }
