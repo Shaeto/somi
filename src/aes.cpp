@@ -95,7 +95,7 @@ bool SomiAES::open(void)
 
     getPropertiesManager()->persistence().get_aeTCPNagleDelay().addEventListener(
         somi::props::ScalarEntity<somi::props::AeTCPNagleDelayScalar>::EventType::kAny,
-        "AES_onchange",
+        "AES_onchange_aeTCPNagleDelay",
         [this](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (scalar.aeTCPNagleDelay)
@@ -115,7 +115,7 @@ bool SomiAES::open(void)
 
     getPropertiesManager()->persistence().get_aeDefaultLoadPrivateDict().addEventListener(
         somi::props::ScalarEntity<somi::props::AeDefaultLoadPrivateDictScalar>::EventType::kSet,
-        "AES_onchange",
+        "AES_onchange_aeDefaultLoadPrivateDict",
         [this](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (scalar.aeDefaultLoadPrivateDict)
@@ -149,6 +149,13 @@ void SomiAES::close()
 {
     if (!m_opened)
         return;
+
+    getPropertiesManager()->persistence().get_aeTCPNagleDelay().removeEventListener(
+        somi::props::ScalarEntity<somi::props::AeTCPNagleDelayScalar>::EventType::kAny, "AES_onchange_aeTCPNagleDelay");
+
+    getPropertiesManager()->persistence().get_aeDefaultLoadPrivateDict().removeEventListener(
+        somi::props::ScalarEntity<somi::props::AeDefaultLoadPrivateDictScalar>::EventType::kAny,
+        "AES_onchange_aeDefaultLoadPrivateDict");
 
     if (m_remote_aes)
     {

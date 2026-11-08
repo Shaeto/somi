@@ -117,6 +117,31 @@ bool SomiAeLocalManager::open()
                 default:
                     break;
             }
+
+            switch (event)
+            {
+                case somi::props::TableEntity<AeLocalTable>::EventType::kLoad:
+                case somi::props::TableEntity<AeLocalTable>::EventType::kAdd:
+                    getPropertiesManager()->persistence().get_aeLocalNumber().update(
+                        [](auto& scalar)
+                        {
+                            scalar.aeLocalNumber++;
+                            return true;
+                        });
+                    break;
+                case TableEntity<AeLocalTable>::EventType::kRemove:
+                    getPropertiesManager()->persistence().get_aeLocalNumber().update(
+                        [](auto& scalar)
+                        {
+                            if (scalar.aeLocalNumber == 0)
+                                return false;
+                            scalar.aeLocalNumber--;
+                            return true;
+                        });
+                    break;
+                default:
+                    break;
+            }
         });
 
     m_opened = true;
