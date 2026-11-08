@@ -6,7 +6,8 @@ CONFIG_TABLES = aeLocalTable.json aeRemoteTable.json aeACLTable.json storageTabl
     statKeyTable.json \
     scalars.json \
     userAccountTable.json groupAccessTable.json oauthAccessTable.json clientAccountTable.json \
-    workerTable.json certificateTable.json cryptoKeyTable.json incomingCallTable.json
+    workerTable.json certificateTable.json cryptoKeyTable.json incomingCallTable.json \
+    metricCatalogTable.json metricValuesTable.json
 
 test: $(CONFIG_TABLES)
 	@$(foreach TBL,$(CONFIG_TABLES), \

@@ -1,0 +1,50 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/metricCatalogTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Metrics Reference",
+   "confirmation" : [
+     "key",
+     "name",
+     "unit"
+   ],
+   "description" : "Metric Catalog Table",
+   "list" : [
+     "key",
+     "name",
+     "unit"
+   ],
+   "order" : [
+     "key",
+     "name",
+     "unit"
+   ],
+   "properties" : {
+      "key" : {
+         "description" : "Unique text ID",
+         "maxLength" : 512,
+         "title" : "Key",
+         "type" : "string"
+      },
+      "name" : {
+         "description" : "A clear name for an interface",
+         "maxLength" : 512,
+         "title" : "Name",
+         "type" : "string"
+      },
+      "unit" : {
+         "description" : "Unit of measurement",
+         "maxLength" : 16,
+         "title" : "Unit",
+         "type" : "string"
+      }
+   },
+   "required" : [
+      "key"
+   ],
+   "uniqueKeys" : [
+      "key"
+   ],
+   "title" : "metricCatalogTable",
+   "type" : "object",
+   "scope" : "somi:metric:catalog"
+}

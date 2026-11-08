@@ -1,6 +1,6 @@
 package SOMI::Scopes;
 
-# Этот файл был сгенерирован [24-09-2025 22:39:03] из шаблона schemas/g/Scopes.pm.mt
+# Этот файл был сгенерирован [08-11-2026 17:21:48] из шаблона schemas/g/Scopes.pm.mt
 # и схемы schemas/scopes.yaml
 # рекомендуется вносить изменения через редактирование исходных данных
 
@@ -37,6 +37,7 @@ use constant USERS => 'somi:identity:user';
 use constant INFO => 'somi:info';
 use constant LOG => 'somi:log';
 use constant LOG_VERBOSITY => 'somi:log:verbosity';
+use constant METRIC => 'somi:metric';
 use constant STAT => 'somi:stat';
 use constant STORAGES => 'somi:storage';
 use constant STORAGE_CONFIG => 'somi:storage:config';

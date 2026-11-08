@@ -23,27 +23,27 @@ sub run {
         return $self;
     }
 
-    my $stmt = $dbh->prepare('insert into statistics.sensor_data (time, name, reading) values (?, ?, ?)');
+    my $stmt = $dbh->prepare('insert into statistics.metric_values (metric_time, metric_id, metric_value) values (?, ?, ?)');
 
     foreach my $m ( values( %{$metrics} ) ) {
-        my $sensor_name    = $m->{name};
-        my $sensor_type    = $m->{type};
-        my $sensor_reading = $m->{value};
+        my $metric_id      = $m->{id};
+        my $metric_type    = $m->{type};
+        my $metric_value   = $m->{value};
 
-        if ( $sensor_type eq 'counter' ) {
-            my $prev_sensor_reading = $self->stash->{"sensor_name_last_reading"} || $sensor_reading;
-            if ( $prev_sensor_reading > $sensor_reading ) {
-                $sensor_reading = 0.0;
+        if ( $metric_type eq 'counter' ) {
+            my $prev_metric_value = $self->stash->{"metric_name_last_value"} || $metric_value;
+            if ( $prev_metric_value > $metric_value ) {
+                $metric_value = 0.0;
             }
             else {
-                $sensor_reading = $sensor_reading - $prev_sensor_reading;
+                $metric_value = $metric_value - $prev_metric_value;
             }
         }
         else {
             # gauge ?
             # nothing to do
         }
-        $stmt->execute( POSIX::strftime( '%Y-%m-%d %T', localtime ), $sensor_name, $sensor_reading );
+        $stmt->execute( POSIX::strftime( '%Y-%m-%d %T', localtime ), $metric_id, $metric_value );
     }
 
     $dbh->disconnect;

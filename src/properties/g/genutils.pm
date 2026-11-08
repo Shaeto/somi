@@ -41,7 +41,8 @@ sub get_property_type {
         return ( 'scalar', 'string', $class, $class );
     }
     elsif ( $type eq 'integer' ) {
-        my ( $min, $max ) = ( $prop->{minimum}, $prop->{maximum} );
+        my ( $min, $min_ex, $max, $max_ex ) =
+          ( $prop->{minimum}, $prop->{exclusiveMinimum}, $prop->{maximum}, $prop->{exclusiveMaximum} );
 
         if ( defined($format) && $format eq 'uint64' ) {
             return ( 'scalar', 'integer', 'uint64', $class );
@@ -55,7 +56,7 @@ sub get_property_type {
             return ( 'scalar', 'integer', 'int64', $class );
         }
 
-        if ( defined($min) && $min >= 0 ) {
+        if ( ( defined($min) && $min >= 0 ) || ( defined($min_ex) && $min_ex >= 0 ) ) {
             return ( 'scalar', 'integer', 'unsigned', $class );
         }
 
@@ -226,23 +227,35 @@ sub build_conds_ {
             }
         }
         elsif ( $type eq 'integer' || $type eq 'number' ) {
-            my ( $const, $minimum, $maximum ) = ( $prop->{const}, $prop->{minimum}, $prop->{maximum} );
+            my ( $const, $minimum, $minimum_ex, $maximum, $maximum_ex ) =
+              ( $prop->{const}, $prop->{minimum}, $prop->{exclusiveMinimum}, $prop->{maximum}, $prop->{exclusiveMaximum} );
             my $is_large    = index( $subtype, '64' ) >= 0;
             my $is_unsigned = index( $subtype, 'u' ) == 0;
             my @conds;
             if ( defined($const) ) {
                 push @conds, "$varname != $const";
             }
-            if ( defined($minimum) || defined($maximum) ) {
+            if ( defined($minimum) || defined($minimum_ex) || defined($maximum) || defined($maximum_ex) ) {
                 my $cc = '';
-                if ( defined($minimum) && ( $minimum > 0 || !$is_unsigned ) ) {
-                    $cc .= "($varname < $minimum" . ( $is_large ? 'LL' : '' ) . ")";
+                if ( defined($minimum) ) {
+                    if ( $minimum > 0 || !$is_unsigned ) {
+                        $cc .= "($varname < $minimum" . ( $is_large ? 'LL' : '' ) . ")";
+                    }
                 }
-                if ($maximum) {
+                elsif ( defined($minimum_ex) ) {
+                    if ( $minimum_ex > -1 || !$is_unsigned ) {
+                        $cc .= "($varname <= $minimum_ex" . ( $is_large ? 'LL' : '' ) . ")";
+                    }
+                }
+                if ( defined($maximum) ) {
                     $cc .= ' || ' if length($cc);
                     $cc .= "($varname > $maximum" . ( $is_large ? 'LL' : '' ) . ")";
                 }
-                push @conds, "$cc";
+                elsif ( defined($maximum_ex) ) {
+                    $cc .= ' || ' if length($cc);
+                    $cc .= "($varname >= $maximum_ex" . ( $is_large ? 'LL' : '' ) . ")";
+                }
+                push( @conds, "$cc" ) if length($cc);
             }
             foreach my $c (@conds) {
                 $cond .= ' || ' if length($cond);

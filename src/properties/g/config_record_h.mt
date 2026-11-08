@@ -127,7 +127,7 @@
           }
         } elsif ($type eq 'integer') {
           $default = '0';
-        } elsif ($type eq 'numeric') {
+        } elsif ($type eq 'number') {
           $default = '0';
         }
       }
