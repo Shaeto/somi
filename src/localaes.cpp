@@ -83,6 +83,7 @@ bool SomiAeLocalManager::open()
     using namespace somi::props;
 
     // удаление или изменение свойств устройства должно приводить к сбросу TLayer записи в кэше
+    // также следим за состоянием некоторых скаляров связанных с локальными устройствами
     getPropertiesManager()->persistence().get_aeLocalTable().addEventListener(TableEntity<AeLocalTable>::EventType::kAny,
         "somi::dicom::SomiAeLocalManager",
         [this](auto event,
@@ -650,8 +651,12 @@ void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned i
             });
 }
 
-void SomiAeLocalManager::updateTableNetworkStatistics(
-    unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
+void SomiAeLocalManager::updateTableNetworkStatistic(unsigned int entry_index,
+    uint64_t received,
+    uint64_t receive_time,
+    uint64_t sent,
+    uint64_t sent_orig,
+    uint64_t transmit_time)
 {
     m_table.update(entry_index,
         [=](const auto& index, auto& entry, auto& change_mask) -> bool

@@ -119,14 +119,43 @@ public:
         return EC_Normal;
     }
 
+    OFCondition update(T::value_type value_)
+    {
+        std::unique_lock lock(mutex_rw_);
+
+        if constexpr (std::equality_comparable<T>)
+        {
+            if (item_ != value_)
+            {
+                item_ = T(std::move(value_));
+                eventUpdate(item_, meta_);
+            }
+        }
+        else
+        {
+            item_ = T(std::move(value_));
+            eventUpdate(item_, meta_);
+        }
+        return EC_Normal;
+    }
+
     OFCondition update(T item)
     {
         std::unique_lock lock(mutex_rw_);
 
-        item_ = std::move(item);
-
-        eventUpdate(item_, meta_);
-
+        if constexpr (std::equality_comparable<T>)
+        {
+            if (item_ != item)
+            {
+                item_ = std::move(item);
+                eventUpdate(item_, meta_);
+            }
+        }
+        else
+        {
+            item_ = std::move(item);
+            eventUpdate(item_, meta_);
+        }
         return EC_Normal;
     }
 

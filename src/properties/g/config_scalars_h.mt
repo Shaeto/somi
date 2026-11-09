@@ -193,7 +193,19 @@ public:
     {
     }
 
-    <%= $cpp_type %> <%= $pn %>;
+    using value_type = <%= $cpp_type %>;
+
+    <%= $property_name %>(value_type value_)
+        : <%= "$pn(std::move(value_))" %>
+    {
+    }
+
+% if (!$ext_class) {
+    bool operator==(const value_type& value_) const {
+        return <%= $pn %> == value_;
+    }
+% }
+    value_type <%= $pn %>;
 };
 %    }
 

@@ -15,6 +15,7 @@ add_library(sominet
   layer_tcp.cpp
   layer_ssl.cpp
   utils.cpp
+  statistic.cpp
 )
 
 target_include_directories(sominet

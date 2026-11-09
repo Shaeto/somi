@@ -24,10 +24,10 @@
 #include <somi/dsi.h>
 #include <somi/dataobj.h>
 #include <somi/logfactory.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/properties/routetable.h>
 
-class SomiRouteManager : public SomiLogger, public SomiNetworkStatistics, public SomiNetworkTableStatistics
+class SomiRouteManager : public SomiLogger, public somi::net::Statistic, public somi::net::TableStatistic
 {
 public:
     typedef somi::props::RouteTable::index_type index_type;
@@ -52,12 +52,12 @@ public:
 
     void updateNumErrors(const index_type& index, int value);
 
-    void updateTableNetworkStatistics(unsigned int entry_index,
-        int64_t received,
-        int64_t receive_time,
-        int64_t sent,
-        int64_t sent_orig,
-        int64_t transmit_time) override;
+    void updateTableNetworkStatistic(unsigned int entry_index,
+        uint64_t received,
+        uint64_t receive_time,
+        uint64_t sent,
+        uint64_t sent_orig,
+        uint64_t transmit_time) override;
 };
 
 #endif  // NSSOMI_DICOM_ROUTING_RULES_H

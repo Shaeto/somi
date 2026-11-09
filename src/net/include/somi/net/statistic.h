@@ -17,8 +17,8 @@
  * along with this program.  If not, see <https://gnu.org>.
  */
 
-#ifndef NSSOMI_STATISTICS_H
-#define NSSOMI_STATISTICS_H
+#ifndef NSSOMI_NETWORK_STATISTIC_H
+#define NSSOMI_NETWORK_STATISTIC_H
 
 #ifdef HAVE_INTTYPES_H
 #include <inttypes.h>
@@ -27,16 +27,26 @@
 #include <stdint.h>
 #include <mutex>
 
-class SomiNetworkStatistics
+namespace somi
+{
+
+namespace net
+{
+
+class Statistic
 {
 public:
-    SomiNetworkStatistics()
+    Statistic() noexcept
     {
         m_networkBytesReceived = 0;
         m_networkBytesSent = 0;
         m_networkBytesSentOriginated = 0;
         m_networkReceiveTime = 0;
         m_networkTransmitTime = 0;
+    }
+
+    virtual ~Statistic()
+    {
     }
 
     uint64_t getNetworkTransmitTime() const
@@ -64,12 +74,12 @@ public:
         return m_networkBytesSentOriginated;
     }
 
-    virtual void updateNetworkStatistics(
-        int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time);
+    virtual void updateNetworkStatistic(
+        uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time);
 
 protected:
 private:
-    std::mutex m_networkStatisticsMutex;
+    std::mutex m_networkStatisticMutex;
 
     uint64_t m_networkBytesReceived;
     uint64_t m_networkBytesSent;
@@ -78,61 +88,63 @@ private:
     uint64_t m_networkTransmitTime;
 };
 
-class SomiNetworkTableStatistics
+class TableStatistic
 {
 public:
-    virtual void updateTableNetworkStatistics(unsigned int entry_index,
-        int64_t received,
-        int64_t receive_time,
-        int64_t sent,
-        int64_t sent_orig,
-        int64_t transmit_time)
+    virtual void updateTableNetworkStatistic(unsigned int entry_index,
+        uint64_t received,
+        uint64_t receive_time,
+        uint64_t sent,
+        uint64_t sent_orig,
+        uint64_t transmit_time)
         = 0;
+
+    virtual ~TableStatistic()
+    {
+    }
 };
 
-class SomiNetworkStatisticsStopWatch
+class StatisticStopWatch
 {
 public:
-    SomiNetworkStatisticsStopWatch();
+    StatisticStopWatch();
 
-    SomiNetworkStatisticsStopWatch(SomiNetworkStatistics* client) : SomiNetworkStatisticsStopWatch()
+    StatisticStopWatch(Statistic* client) : StatisticStopWatch()
     {
         m_client = client;
     }
 
-    SomiNetworkStatisticsStopWatch(unsigned int index, SomiNetworkTableStatistics* table_client)
-    : SomiNetworkStatisticsStopWatch()
+    StatisticStopWatch(unsigned int index, TableStatistic* table_client) : StatisticStopWatch()
     {
         m_table_index = index;
         m_table_client = table_client;
     }
 
-    SomiNetworkStatisticsStopWatch(SomiNetworkStatistics* client, unsigned int index, SomiNetworkTableStatistics* table_client)
-    : SomiNetworkStatisticsStopWatch()
+    StatisticStopWatch(Statistic* client, unsigned int index, TableStatistic* table_client) : StatisticStopWatch()
     {
         m_client = client;
         m_table_index = index;
         m_table_client = table_client;
     }
 
-    ~SomiNetworkStatisticsStopWatch();
+    ~StatisticStopWatch();
 
     void start();
 
-    void start(SomiNetworkStatistics* client)
+    void start(Statistic* client)
     {
         m_client = client;
         start();
     }
 
-    void start(unsigned int index, SomiNetworkTableStatistics* table_client)
+    void start(unsigned int index, TableStatistic* table_client)
     {
         m_table_index = index;
         m_table_client = table_client;
         start();
     }
 
-    void update(int64_t received, int64_t sent, int64_t sent_orig);
+    void update(uint64_t received, uint64_t sent, uint64_t sent_orig);
 
     void stop();
 
@@ -173,9 +185,12 @@ private:
 
     uint64_t m_networkActivityStartTime, m_networkActivityLastFinishTime;
 
-    SomiNetworkStatistics* m_client;
+    Statistic* m_client;
     unsigned int m_table_index;
-    SomiNetworkTableStatistics* m_table_client;
+    TableStatistic* m_table_client;
 };
+
+}  // namespace net
+}  // namespace somi
 
 #endif

@@ -962,6 +962,8 @@ public:
 
     virtual unsigned int getNumStudies(void) const = 0;
 
+    virtual unsigned int getNumHL7() const = 0;
+
     virtual unsigned int getNumReadRequests(void) const = 0;
 
     virtual unsigned int getNumWriteRequests(void) const = 0;

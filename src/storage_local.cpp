@@ -101,6 +101,7 @@ SomiStorageLocal::SomiStorageLocal(StorageType type, const SomiStorageManager::i
     m_overfilled = false;
     m_numStudies = 0;
     m_numImages = 0;
+    m_numHL7 = 0;
     m_size = 0;
     m_max_size = 0;
     m_max_images = 0;
@@ -234,7 +235,7 @@ OFCondition SomiStorageLocal::open(const std::string& path,
         dicom_storage_size,
         other_storage_size);
 
-    changeSizes(numStudies, numImages, dicom_storage_size + other_storage_size);
+    changeSizes(numStudies, numImages, 0, dicom_storage_size + other_storage_size);
 
     checkStorageSize(0);
 
@@ -332,7 +333,7 @@ bool SomiStorageLocal::find_lost_studies(unsigned int limit)
                         }
                     }
 
-                    changeSizes(1, study_num_objects, study_dicom_size + study_other_size);
+                    changeSizes(1, study_num_objects, 0, study_dicom_size + study_other_size);
 
                     studies_migrated++;
                 }
@@ -918,22 +919,23 @@ void SomiStorageLocal::processIncomingImages()
     }
 }
 
-void SomiStorageLocal::changeSizes(int delta_studies, int delta_images, int64_t delta_size)
+void SomiStorageLocal::changeSizes(int delta_studies, int delta_images, int delta_hl7, int64_t delta_size)
 {
     if (!m_opened)
         return;
 
     std::unique_lock locker(m_mutexState);
 
-    if (debugLevelVerbosity() && (delta_studies || delta_images || delta_size))
+    if (debugLevelVerbosity() && (delta_studies || delta_images || delta_hl7 || delta_size))
     {
         _somiVLOG_DEBUG("Change storage statistics studies=%u, images=%u, size=%" PRIu64
-                        ", delta-studies=%d, delta-images=%d delta-size=%" PRIi64,
+                        ", delta-studies=%d, delta-images=%d, delta-hl7=%d delta-size=%" PRIi64,
             m_numStudies,
             m_numImages,
             m_size,
             delta_studies,
             delta_images,
+            delta_hl7,
             delta_size);
     }
 
@@ -974,7 +976,21 @@ void SomiStorageLocal::changeSizes(int delta_studies, int delta_images, int64_t 
         }
     }
 
-    if (delta_studies || delta_images || delta_size)
+    if (delta_hl7)
+    {
+        if (delta_hl7 < 0 && (unsigned int) (-delta_hl7) > m_numHL7)
+        {
+            m_numHL7 = 0;
+            _somiVLOG_WARN(
+                "Alarm, known number of HL7 is < 0, num = %lu, delta = %d", (unsigned long) m_numHL7, (int) delta_hl7);
+        }
+        else
+        {
+            m_numHL7 = m_numHL7 + delta_hl7;
+        }
+    }
+
+    if (delta_studies || delta_images || delta_hl7 || delta_size)
         getStorageManager()->updateEntryStatistics(m_entry_index);
 
 #if 0
@@ -1008,6 +1024,13 @@ unsigned int SomiStorageLocal::getNumStudies(void) const
     std::shared_lock locker(m_mutexState);
 
     return m_numStudies;
+}
+
+unsigned int SomiStorageLocal::getNumHL7(void) const
+{
+    std::shared_lock locker(m_mutexState);
+
+    return m_numHL7;
 }
 
 unsigned int SomiStorageLocal::getNumImages(void) const
@@ -1599,7 +1622,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
         study->routeStudy(/*true*/);
     }
 
-    changeSizes(new_study ? 1 : 0, new_image ? 1 : 0, image_size + dsi_size);
+    changeSizes(new_study ? 1 : 0, new_image ? 1 : 0, 0, image_size + dsi_size);
 
     askToCheckStorageSize(0 /*image_size + dsi_size*/);
 
@@ -2067,7 +2090,7 @@ void SomiStorageLocal::run()
         if (!cancelled() && (getUpTimeSeconds() - last_check_storage_size) >= STORAGE_CHECK_STORAGE_SIZE_TIME)
         {
 #ifdef _DEBUG
-            changeSizes(0, 0, 0);
+            changeSizes(0, 0, 0, 0);
 #endif
             checkStorageSize(requestedSize);
             last_check_storage_size = getUpTimeSeconds();
@@ -2452,11 +2475,11 @@ bool SomiStorageLocal::unlinkStudy(SomiStorageStudyLocal* study, const std::stri
 
     if (size_available)
     {
-        changeSizes(-1, -(int) num_objects, -((int64_t) (dicom_size + other_size)));
+        changeSizes(-1, -(int) num_objects, 0, -((int64_t) (dicom_size + other_size)));
     }
     else
     {
-        changeSizes(-1, -(int) count, -(int64_t) studySize);
+        changeSizes(-1, -(int) count, 0, -(int64_t) studySize);
     }
 
     if (study)
@@ -2680,7 +2703,7 @@ bool SomiStorageLocal::removeImage(const std::string& studyUid, const std::strin
             {
                 m_db->removeObject(*image_->getDSI(), image_size, dsi_size);
             }
-            changeSizes(0, -1, -((int64_t) (image_size + dsi_size)));
+            changeSizes(0, -1, 0, -((int64_t) (image_size + dsi_size)));
 
             return true;
         }
@@ -2756,7 +2779,7 @@ OFCondition SomiStorageLocal::replaceImage(bool register_duplicate,
         {
             _somiVLOG_DEBUG("Object %s db record is not replaced", imageUid.c_str());
         }
-        changeSizes(0, 0, delta_size);
+        changeSizes(0, 0, 0, delta_size);
 
         return EC_Normal;
     }

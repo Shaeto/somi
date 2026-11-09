@@ -21,7 +21,7 @@
 #define NSSOMI_DICOM_AES_H
 
 #include <somi/logfactory.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 
 #ifndef AES_ONLY_REMOTES
 class SomiAeLocalManager;
@@ -30,7 +30,7 @@ class SomiAeACLManager;
 
 class SomiAeRemoteManager;
 
-class SomiAES : public SomiLogger, public SomiNetworkStatistics
+class SomiAES : public SomiLogger, public somi::net::Statistic
 {
 public:
     SomiAES();

@@ -165,6 +165,7 @@ public:
     void setLogStorage(SomiLogStorageInterface* log) override;
 
     unsigned int getNumStudies(void) const override;
+    unsigned int getNumHL7(void) const override;
 
     unsigned int getNumImages(void) const override;
 
@@ -317,7 +318,7 @@ protected:
     // unload oldest studies for memory
     void unloadOldest(int max_lag_sec);
 
-    void changeSizes(int delta_studies, int delta_images, int64_t delta_size);
+    void changeSizes(int delta_studies, int delta_images, int delta_hl7, int64_t delta_size);
 
 private:
     SomiStorageManager::index_type m_entry_index;
@@ -341,6 +342,7 @@ private:
     // lets assume that writes to ints being atomic
     volatile unsigned int m_numStudies;
     volatile unsigned int m_numImages;
+    volatile unsigned int m_numHL7;
 
     volatile unsigned int m_max_images;
     volatile unsigned int m_max_studies;

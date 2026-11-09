@@ -393,8 +393,12 @@ OFCondition SomiHl7ServiceManager::updateStatusMessage(const index_type& index, 
         });
 }
 
-void SomiHl7ServiceManager::updateTableNetworkStatistics(
-    unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
+void SomiHl7ServiceManager::updateTableNetworkStatistic(unsigned int entry_index,
+    uint64_t received,
+    uint64_t receive_time,
+    uint64_t sent,
+    uint64_t sent_orig,
+    uint64_t transmit_time)
 {
     m_table.update(entry_index,
         [=](const auto& index, auto& entry, auto& change_mask) -> bool

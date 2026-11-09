@@ -21,7 +21,7 @@
 #define SOMI_HL7_H
 
 #include <somi/net/session.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/logfactory.h>
 
 class SomiHl7ServiceManager;
@@ -29,7 +29,7 @@ class SomiHL7ACLManager;
 class SomiHL7RemoteManager;
 class SomiHL7RouteManager;
 
-class SomiHL7 : public SomiLogger, public SomiNetworkStatistics
+class SomiHL7 : public SomiLogger, public somi::net::Statistic
 {
 public:
     SomiHL7();

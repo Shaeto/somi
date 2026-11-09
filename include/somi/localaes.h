@@ -22,7 +22,7 @@
 
 #include <somi/lru.h>
 #include <somi/net/address.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/logfactory.h>
 #include <somi/properties.h>
 #include <somi/properties/aelocaltable.h>
@@ -40,7 +40,7 @@
 class SomiAeLocalManager : public somi::TableManager<somi::props::AeLocalTable>,
                            public SomiLogger,
                            public somi::net::AddressResolver,
-                           public SomiNetworkTableStatistics
+                           public somi::net::TableStatistic
 {
 public:
     SomiAeLocalManager(somi::props::AeLocalTable& table);
@@ -85,12 +85,12 @@ public:
 
     void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
 
-    void updateTableNetworkStatistics(unsigned int entry_index,
-        int64_t received,
-        int64_t receive_time,
-        int64_t sent,
-        int64_t sent_orig,
-        int64_t transmit_time) override;
+    void updateTableNetworkStatistic(unsigned int entry_index,
+        uint64_t received,
+        uint64_t receive_time,
+        uint64_t sent,
+        uint64_t sent_orig,
+        uint64_t transmit_time) override;
 
 private:
     bool m_opened;
