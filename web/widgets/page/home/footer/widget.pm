@@ -14,7 +14,7 @@ sub new {
 }
 
 # метод отрисовки элемента
-sub draw {
+sub draw_home_footer {
     my $self    = shift;
     my $page    = shift;
 

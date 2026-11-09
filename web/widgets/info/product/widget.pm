@@ -23,11 +23,11 @@ sub draw {
 
     if ( $page->user->roles->canRead(SOMI::Scopes::STAT) ) {
         my $info = {
-            sysUpTime    => $page->config->get_scalar('sysUpTime', 0, 0),
-            somiUpTime => $page->config->get_scalar('somiUpTime', 0, 0),
-            platform     => $page->config->get_scalar('platform', 0, ''),
-            serialNumber => $page->config->get_scalar('serialNumber', 0, ''),
-            hardwareId   => $page->config->get_scalar('hardwareId', 0, ''),
+            sysUpTime    => $page->config->get_scalar( 'sysUpTime',    0, 0 ),
+            somiUpTime   => $page->config->get_scalar( 'somiUpTime',   0, 0 ),
+            platform     => $page->config->get_scalar( 'platform',     0, '' ),
+            serialNumber => $page->config->get_scalar( 'serialNumber', 0, '' ),
+            hardwareId   => $page->config->get_scalar( 'hardwareId',   0, '' ),
             version      => SOMI::Model::Router->version
         };
 
@@ -42,6 +42,22 @@ sub draw {
     }
 
     return $r;
+}
+
+sub draw_product_info_line {
+    my $self = shift;
+    my $page = shift;
+
+    my $info = {
+        sysUpTime    => $page->config->get_scalar( 'sysUpTime',    0, 0 ),
+        somiUpTime   => $page->config->get_scalar( 'somiUpTime',   0, 0 ),
+        platform     => $page->config->get_scalar( 'platform',     0, '' ),
+        serialNumber => $page->config->get_scalar( 'serialNumber', 0, '' ),
+        hardwareId   => $page->config->get_scalar( 'hardwareId',   0, '' ),
+        version      => SOMI::Model::Router->version
+    };
+
+    return $self->template('product_info.mt')->process( $page, $self, $info );
 }
 
 1;

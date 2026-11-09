@@ -74,7 +74,7 @@ target_link_libraries(somid
   PRIVATE somiscripting_core somiscripting_net somiscripting_automation
   PRIVATE somiaction sqlite3x
   PRIVATE somibase somiapi somiutils somilogger somidcmnet
-  PRIVATE somiwebapi somiapi somiproperties somiwamp
+  PRIVATE somiwebapi somiapi somiproperties somiwamp somimetrics
   PRIVATE ${SOMIPQXX_LIBRARIES}
   PRIVATE ${OPENSSL_LIBRARIES}
   PRIVATE ${ZLIB_LIBRARIES} ${ZIP_LIBRARY}

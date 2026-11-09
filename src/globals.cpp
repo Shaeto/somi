@@ -70,6 +70,7 @@ const unsigned int maxNumberOfStudyPullerRequestManagerWorkers = 5;
 const unsigned int maxNumberOfProxyRequestManagerWorkers = 10;
 const unsigned int maxNumberOfStudyCompressorWorkers = 3;
 const unsigned int maxNumberOfDataProcessorWorkers = 3;
+const unsigned int maxNumberOfStatisticianWorkers = 3;
 
 const unsigned int maxNumberOfDICOMRouterSenders = 100;
 
@@ -368,7 +369,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
 #ifdef HAVE_SYSLOG
     openlog("somid", LOG_CONS | LOG_PID | LOG_NDELAY, LOG_USER);
 #endif
-    if (!somi::props::init(getConfPath(), false, std::chrono::milliseconds{2000}))
+    if (!somi::props::init(getConfPath(), false, std::chrono::milliseconds{ 2000 }))
         return false;
 
     somi::props::start();
@@ -480,7 +481,8 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
 
     somi::data::InitSequences(getDBPath() + "sequence0");
 
-    std::string storagesDatabaseConnection = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+    std::string storagesDatabaseConnection
+        = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
     if (storagesDatabaseConnection.empty())
         storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
 
@@ -603,7 +605,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     g_automationManager->open();
     somiVLOG_NOTICE("DICOM stream filters manager is started [%u]", deGetHeapSize(true));
 
-    g_statKeyManager = new SomiStatKeyManager();
+    g_statKeyManager = new SomiStatKeyManager(somi::conf::maxNumberOfStatisticianWorkers);
     g_statKeyManager->open();
     somiVLOG_NOTICE("Statistics manager is created [%u]", deGetHeapSize(true));
 
@@ -696,6 +698,9 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     g_commitReportQueue->start();
     somiVLOG_NOTICE("Commitment N-Report queue manager is started [%u]", deGetHeapSize(true));
 
+    g_statKeyManager->start();
+    somiVLOG_NOTICE("Statistics manager is started [%u]", deGetHeapSize(true));
+
     g_priorManager->start();
     somiVLOG_NOTICE("Scheduled priors puller manager is started [%u]", deGetHeapSize(true));
 
@@ -768,6 +773,7 @@ bool GlobalFree()
         g_queueManager->cancel();
         g_monitor->cancel();
         g_priorManager->cancel();
+        g_statKeyManager->cancel();
         g_proxyRequestManager->cancel();
         g_dicomStudyPullerRequestManager->cancel();
         g_priorRequestManager->cancel();
@@ -815,6 +821,11 @@ bool GlobalFree()
     {
         somiVLOG_NOTICE("Stopping Scheduled priors puller manager...[%u]", deGetHeapSize(true));
         g_priorManager->join();
+    }
+    if (g_statKeyManager)
+    {
+        somiVLOG_NOTICE("Stopping statistics manager...[%u]", deGetHeapSize(true));
+        g_statKeyManager->join();
     }
     if (g_dicomStudyPullerRequestManager)
     {

@@ -12,4 +12,5 @@ widget:
   view:
     # список ресурсов необходимых элементу для работы
     assets:
-      - bootstrap
+      - name: bootstrap
+      - name: d3

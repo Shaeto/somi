@@ -2,6 +2,31 @@
    "$id" : "https://www.novoscript.ru/somi/scalars",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
    "properties" : {
+      "memoryProcessUsage" : {
+         "format" : "uint64",
+         "default" : 0,
+         "description" : "Amount of memory used",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "type" : "string",
+         "scope" : "somi:stat"
+      },
+      "cpuLoad" : {
+         "default" : 0,
+         "description" : "CPU load",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "type" : "number",
+         "scope" : "somi:stat"
+      },
+      "cpuProcessLoad" : {
+         "default" : 0,
+         "description" : "SOMI usage by the SOMI",
+         "memOnly" : true,
+         "readAllowed" : true,
+         "type" : "number",
+         "scope" : "somi:stat"
+      },
       "aeBytesReceived" : {
          "format" : "uint64",
          "description" : "Data size received in bytes by all local devices since the router was started.",
@@ -687,7 +712,15 @@
          "scope" : "somi:stat:storage"
       },
       "storagesObjects" : {
-         "description" : "Number of dicom objects registered in all data storages.",
+         "description" : "Number of DICOM objects registered in all data storages.",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "type" : "integer",
+         "scope" : "somi:stat:storage"
+      },
+      "storagesHL7" : {
+         "description" : "Number of HL7 messages registered in all data storages.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,

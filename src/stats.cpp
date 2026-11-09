@@ -25,9 +25,15 @@
 #include <somi/properties/entities.h>
 #include <somi/properties/entity.h>
 #include <somi/properties/statkeytable.h>
+#include <somi/net/address.h>
+#include <somi/metrics/system.h>
 #include <string_view>
 
-SomiStatKeyManager::SomiStatKeyManager() : SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG)
+SomiStatKeyManager::SomiStatKeyManager(unsigned int max_workers)
+: somi::parallel::activemanager(max_workers, 500)
+, SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG)
+, update_system_last_time_{}
+, update_system_freq_{ std::chrono::milliseconds{ 5000 } }
 {
 }
 
@@ -37,7 +43,60 @@ SomiStatKeyManager::~SomiStatKeyManager()
 
 bool SomiStatKeyManager::open()
 {
+    m_system = std::make_unique<somi::metrics::System>();
+
     return true;
+}
+
+void SomiStatKeyManager::manage()
+{
+    if (m_system && getUpdateSystem())
+    {
+        auto [vmem, rss] = m_system->get_memory_usage();
+        double global_cpu = m_system->get_cpu_load();
+        double process_cpu = m_system->get_process_cpu_load();
+
+        getPropertiesManager()->persistence().get_cpuLoad().update(global_cpu);
+        getPropertiesManager()->persistence().get_cpuProcessLoad().update(process_cpu);
+        getPropertiesManager()->persistence().get_memoryProcessUsage().update(rss);
+    }
+
+    // вызываем этап обработки завершённых задач и генерации новых
+    somi::parallel::activemanager::manage();
+}
+
+bool SomiStatKeyManager::getUpdateSystem()
+{
+    // вычисляем нужно ли обновлять метрики
+    if (update_system_freq_ == std::chrono::milliseconds::zero())
+        // интервал не задан, всегда обновляем
+        return true;
+
+    // интервал задан
+    if (update_system_last_time_ == std::chrono::steady_clock::time_point{})
+    {
+        // последнее время посылки неизвестно, обновляем
+        update_system_last_time_ = std::chrono::steady_clock::now();
+        return true;
+    }
+
+    auto currentTime = std::chrono::steady_clock::now();
+    auto delta = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime - update_system_last_time_);
+
+    if (delta < update_system_freq_)
+    {
+        // время не пришло
+        return false;
+    }
+
+    update_system_last_time_ = currentTime;
+
+    return true;
+}
+
+std::unique_ptr<somi::worker> SomiStatKeyManager::makeNextWorker(somi::worker::worker_id_t)
+{
+    return nullptr;
 }
 
 unsigned int SomiStatKeyManager::getCount() const
