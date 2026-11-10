@@ -232,7 +232,7 @@ protected:
         if (!has_any_handler_.load(std::memory_order_relaxed))
             return;
         std::lock_guard lock(mutex_e_);
-        incoming_.emplace_back(index, EventType::kUpdate, entry, T::entry_type::all_fields_mask, entry_meta);
+        incoming_.emplace_back(index, EventType::kUpdate, entry, change_mask, entry_meta);
     }
 
     void eventRemove(
