@@ -213,14 +213,14 @@ bool JsonStorage::read()
 % foreach my $s (@scalar_names) {
 %   next if $scalars->{ $s }->{ hide };
 %   if ($scalars->{ $s }->{ memOnly }) {
-    properties_.get_<%= $s %>().set();
+    properties_.get_<%= $s %>().init();
 %   } else {
     cond = read<%= ucfirst $s %>Scalar();
     if (cond.bad()) {
         if (cond != EC_PropNoData) {
             somiVLOG_ERR("read<%= ucfirst $s %>Scalar: %s", cond.text());
         }
-        properties_.get_<%= $s %>().set();
+        properties_.get_<%= $s %>().init();
     }
 %   }
 % }
