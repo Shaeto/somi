@@ -133,29 +133,56 @@ my $props = $schema->{ properties };
         this.#recid = recid;
       }
 
-      init() {
-        somi.properties.table("<%= $table_id %>").entry(this.#recid).subscribe(
-          { onvalue: (data) =>
-            {
-              this.#entry = new <%= $entry_id %>(this.#recid, data);
-              let field_controller;
+      setTableRow(entry) {
+        this.#entry = new <%= $entry_id %>(this.#recid, entry);
+
+        let field_controller;
 %  foreach my $pn (sort { $weight->{ $a } <=> $weight->{ $b } } keys %$props) {
 %    next if $props->{ $pn }->{ hide };
 %    my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
 %    next unless $readAllowed;
-              field_controller = somi.controls.get("<%%= $formId %>.<%= $pn %>");
-              if (field_controller) {
-                field_controller.load(this.#entry.rec[<%= "\"$pn\"" %>]);
-              } else {
+        field_controller = somi.controls.get("<%%= $formId %>.<%= $pn %>");
+        if (field_controller) {
+          field_controller.load(this.#entry.rec[<%= "\"$pn\"" %>]);
+        } else {
 % if ($props->{ $pn }->{ type } eq 'boolean') {
-                SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry.rec['<%= $pn %>']);
+          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry.rec['<%= $pn %>']);
 % } else {
-                SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry['view_<%= $pn %>'](somi.locale));
+          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry['view_<%= $pn %>'](somi.locale));
 % }
-              }
+        }
 %  }
-              somi.stash.spawn('value', '<%%= $formId %>', this.#entry);
-            },
+        somi.stash.spawn('value', '<%%= $formId %>', this.#entry);
+      }
+
+      updateTableRow(entry) {
+        // обновляем запись используя новые поля
+        this.#entry.update(entry.value);
+        // перерисовываем
+        let field_controller;
+%  foreach my $pn (sort { $weight->{ $a } <=> $weight->{ $b } } keys %$props) {
+%    next if $props->{ $pn }->{ hide };
+%    my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
+%    next unless $readAllowed;
+        field_controller = somi.controls.get("<%%= $formId %>.<%= $pn %>");
+        if (field_controller) {
+          field_controller.load(this.#entry.rec[<%= "\"$pn\"" %>]);
+        } else {
+% if ($props->{ $pn }->{ type } eq 'boolean') {
+          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry.rec['<%= $pn %>']);
+% } else {
+          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry['view_<%= $pn %>'](somi.locale));
+% }
+        }
+%  }
+        somi.stash.spawn('value', '<%%= $formId %>', this.#entry);
+      }
+
+      init() {
+        somi.properties.table("<%= $table_id %>").entry(this.#recid).subscribe(
+          { onvalue: (data) => { this.setTableRow(data); },
+            onset: (data) => { this.setTableRow(data); },
+            onupdate: (data) => { this.updateTableRow(data); },
             onerror: (error) => {
               if (error.status === 401) {
                 somi.logout();
