@@ -80,16 +80,62 @@ class SomiClient {
 
   // подписаться на события таблицы свойств и
   // отправлять их observable
-  table(name, observable) {
+  table(name, events) {
+    // формируем имя темы
     const topic = this.#prefix_props + SomiWampTopic.table(name);
-    if (this.#subs.has(topic)) return this.#subs.get(topic).event_sub;
-
-//    const event_sub = new SomiClientSubscription();
-    const event_sub = observable;
-    const wamp_sub = this.#wamp_subscribe(topic);
+    // WAMP подписка уже есть ?
+    if (this.#subs.has(topic)) {
+      // да, добавляем структуру нового слушателя событий в теме
+      return this.#subs.get(topic).event_sub.subscribe(events);
+    }
+    // подписки ещё нет, создаём основного подписчика на тему в WAMP
+    const event_sub = new SomiClientSubscription();
+    // подписываемся
+    const wamp_sub = this.#wamp_subscribe(topic, event_sub);
+    // сохраняем подписку в кэше
     this.#subs.set(topic, { event_sub: event_sub, wamp_sub: wamp_sub });
+    // добавляем структуру нового слушателя событий в теме
+    return event_sub.subscribe(events);
+  }
 
-    return event_sub;
+  // подписаться на события записи таблицы свойств и
+  // отправлять их в events
+  entry(name, id, events) {
+    // формируем имя темы
+    const topic = this.#prefix_props + SomiWampTopic.table(name) + "." + id;
+    // WAMP подписка уже есть ?
+    if (this.#subs.has(topic)) {
+      // да, добавляем структуру нового слушателя событий в теме
+      return this.#subs.get(topic).event_sub.subscribe(events);
+    }
+    // подписки ещё нет, создаём основного подписчика на тему в WAMP
+    const event_sub = new SomiClientSubscription();
+    // подписываемся
+    const wamp_sub = this.#wamp_subscribe(topic, event_sub);
+    // сохраняем подписку в кэше
+    this.#subs.set(topic, { event_sub: event_sub, wamp_sub: wamp_sub });
+    // добавляем структуру нового слушателя событий в теме
+    return event_sub.subscribe(events);
+  }
+
+  // подписаться на события скаляра свойств и
+  // отправлять их в events
+  scalar(name, events) {
+    // формируем имя темы
+    const topic = this.#prefix_props + SomiWampTopic.scalar(name);
+    // WAMP подписка уже есть ?
+    if (this.#subs.has(topic)) {
+      // да, добавляем структуру нового слушателя событий в теме
+      return this.#subs.get(topic).event_sub.subscribe(events);
+    }
+    // подписки ещё нет, создаём основного подписчика на тему в WAMP
+    const event_sub = new SomiClientSubscription();
+    // подписываемся
+    const wamp_sub = this.#wamp_subscribe(topic, event_sub);
+    // сохраняем подписку в кэше
+    this.#subs.set(topic, { event_sub: event_sub, wamp_sub: wamp_sub });
+    // добавляем структуру нового слушателя событий в теме
+    return event_sub.subscribe(events);
   }
 
   #wamp_subscribe(topic, observable) {

@@ -63,9 +63,9 @@ class SomiApplication {
   }
 
   init() {
+    this.#client.init();
     this.#ui_registry.init();
     this.#stash.init();
-    this.#client.init();
   }
 
   get base_url() {
