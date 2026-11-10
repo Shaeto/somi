@@ -83,11 +83,22 @@ public:
         return EC_Normal;
     }
 
-    OFCondition set()
+    OFCondition init()
     {
         std::unique_lock lock(mutex_rw_);
 
         item_ = T();
+
+        eventInit(item_, meta_);
+
+        return EC_Normal;
+    }
+
+    OFCondition init(T item)
+    {
+        std::unique_lock lock(mutex_rw_);
+
+        item_ = std::move(item);
 
         eventInit(item_, meta_);
 
@@ -168,6 +179,20 @@ public:
 
         if (updater(item_))
             eventUpdate(item_, meta_);
+
+        return EC_Normal;
+    }
+
+    OFCondition initMeta(const std::function<void(T&, ScalarMeta& m)>& writer)
+    {
+        if (writer == nullptr)
+            return EC_IllegalParameter;
+
+        std::unique_lock lock(mutex_rw_);
+
+        writer(item_, meta_);
+
+        eventInit(item_, meta_);
 
         return EC_Normal;
     }
