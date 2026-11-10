@@ -204,6 +204,9 @@ public:
     bool operator==(const value_type& value_) const {
         return <%= $pn %> == value_;
     }
+    bool operator==(const <%= $property_name %>& other) const {
+        return <%= $pn %> == other.<%= $pn %>;
+    }
 % }
     value_type <%= $pn %>;
 };
