@@ -36,7 +36,8 @@ public:
 
     virtual void async_read(void* data, size_t length, const read_handler& handler) override;
 
-    virtual void write(const void* data, size_t length, boost::system::error_code& error_code) override;
+    virtual void write(
+        const void* data, size_t length, std::chrono::milliseconds timeout, boost::system::error_code& error_code) override;
 
     std::future<void> async_close() override;
 
@@ -69,7 +70,8 @@ inline void tcp_connection::async_read(void* data, size_t length, const read_han
     boost::asio::async_read(m_socket, boost::asio::buffer(data, length), handler);
 }
 
-inline void tcp_connection::write(const void* data, size_t length, boost::system::error_code& error_code)
+inline void tcp_connection::write(
+    const void* data, size_t length, std::chrono::milliseconds timeout, boost::system::error_code& error_code)
 {
     boost::asio::write(m_socket, boost::asio::buffer(data, length), error_code);
 }
