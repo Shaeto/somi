@@ -164,7 +164,7 @@ protected:
     my $prop_name = $gt->get_property_name($pn);
     my $uk_map_name = $prop_name . '_indexes_';
 %>
-        {
+        if (change_mask.test(entry_type::FieldIndex::<%= ucfirst $prop_name %>)) {
             auto it = <%= $uk_map_name %>.right.find(index);
             if (it != <%= $uk_map_name %>.right.end()) {
                 <%= $uk_map_name %>.right.replace_data(it, entry.<%= $prop_name %>);

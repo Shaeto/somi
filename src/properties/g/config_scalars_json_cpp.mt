@@ -415,14 +415,26 @@ OFCondition from_json(const Json::Value& node, <%= $scalar_class_name %>& scalar
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "scalar node has invalid type");
 
     try {
-        OFCondition cond = scalar.setMeta([storage_operation, &node](<%= $property_name %>& s, ScalarMeta& m) {
+        OFCondition cond;
+        if (storage_operation) {
+            cond = scalar.initMeta([storage_operation, &node](<%= $property_name %>& s, ScalarMeta& m) {
               OFCondition cond_ = from_json(node["value"], s, storage_operation);
               if (cond_.bad())
                   throw std::invalid_argument(std::string("scalar value : ") + cond_.text());
               cond_ = ScalarMeta_from_json(node, m);
               if (cond_.bad())
                   throw std::invalid_argument(std::string("scalar meta : ") + cond_.text());
-        });
+            });
+        } else {
+            cond = scalar.setMeta([storage_operation, &node](<%= $property_name %>& s, ScalarMeta& m) {
+              OFCondition cond_ = from_json(node["value"], s, storage_operation);
+              if (cond_.bad())
+                  throw std::invalid_argument(std::string("scalar value : ") + cond_.text());
+              cond_ = ScalarMeta_from_json(node, m);
+              if (cond_.bad())
+                  throw std::invalid_argument(std::string("scalar meta : ") + cond_.text());
+            });
+        }
 
         if (cond.bad()) {
             return cond;
