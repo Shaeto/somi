@@ -21,6 +21,7 @@
 #define NSSOMI_BASE_UNIQUE_LIST_H
 
 #include <concepts>
+#include <cstddef>
 #include <functional>
 #include <list>
 #include <stdexcept>
@@ -105,21 +106,35 @@ public:
         m_data_list.clear();
     }
 
+    // Базовая вставка / замена без коллбэка
     template<typename K = Key, typename V = T>
         requires std::constructible_from<Key, K&&> && std::constructible_from<T, V&&>
-    void push_back(K&& key, V&& value, std::function<void(const Key&, const T&)> reader = nullptr)
+    void push_back(K&& key, V&& value)
     {
         auto it = find_in_map(key);
         if (it != m_data_map.end())
         {
-            if (reader)
-                reader(it->second->first, it->second->second);
             it->second->second = std::forward<V>(value);
             return;
         }
 
-        auto list_it = m_data_list.emplace(m_data_list.end(), std::forward<K>(key), std::forward<V>(value));
-        m_data_map.emplace(std::cref(list_it->first), list_it);
+        insert_new(std::forward<K>(key), std::forward<V>(value));
+    }
+
+    // Вставка / замена с чтением старого элемента перед перезаписью
+    template<typename K = Key, typename V = T, std::invocable<const Key&, const T&> Reader>
+        requires std::constructible_from<Key, K&&> && std::constructible_from<T, V&&>
+    void push_back(K&& key, V&& value, Reader&& reader)
+    {
+        auto it = find_in_map(key);
+        if (it != m_data_map.end())
+        {
+            std::invoke(std::forward<Reader>(reader), it->second->first, it->second->second);
+            it->second->second = std::forward<V>(value);
+            return;
+        }
+
+        insert_new(std::forward<K>(key), std::forward<V>(value));
     }
 
     reference front()
@@ -167,7 +182,7 @@ public:
         m_data_list.pop_front();
     }
 
-    // Поиск элемента по ключу за O(1)
+    // Поиск элемента по ключу
     template<typename K = Key>
     iterator find(const K& key)
     {
@@ -175,6 +190,7 @@ public:
         return (it != m_data_map.end()) ? it->second : m_data_list.end();
     }
 
+    // Поиск элемента по ключу
     template<typename K = Key>
     const_iterator find(const K& key) const
     {
@@ -182,14 +198,14 @@ public:
         return (it != m_data_map.end()) ? it->second : m_data_list.cend();
     }
 
-    // Проверка наличия ключа за O(1)
+    // Проверка на наличие ключа
     template<typename K = Key>
     bool contains(const K& key) const
     {
         return find_in_map(key) != m_data_map.end();
     }
 
-    // Удаление по ключу. Возвращает true, если элемент был найден и удалён
+    // Удаление по ключу. Возвращает признак успеха удаления
     template<typename K = Key>
     bool erase(const K& key)
     {
@@ -219,7 +235,6 @@ public:
         return m_data_list.empty();
     }
 
-    // Итераторы
     iterator begin() noexcept
     {
         return m_data_list.begin();
@@ -273,6 +288,13 @@ public:
     }
 
 private:
+    template<typename K, typename V>
+    void insert_new(K&& key, V&& value)
+    {
+        auto list_it = m_data_list.emplace(m_data_list.end(), std::forward<K>(key), std::forward<V>(value));
+        m_data_map.emplace(std::cref(list_it->first), list_it);
+    }
+
     template<typename K>
     auto find_in_map(const K& key)
     {
