@@ -64,7 +64,7 @@ public:
     , update_event_last_time_{}
     , update_event_freq_(update_event_freq)
     , clean_events_last_time_{}
-    , clean_events_freq_(std::chrono::milliseconds{10000})
+    , clean_events_freq_(std::chrono::milliseconds{ 10000 })
     {
     }
 
@@ -101,6 +101,38 @@ public:
     // из очереди сообщения удаляет только этот метод!
     void dispatchEvents()
     {
+        // переносим события из incoming_ в рабочую карту событий
+        {
+            std::lock_guard<std::mutex> lock(mutex_e_);
+            for (auto& r : incoming_)
+            {
+                // по идентификатору записи находим или создаём очередь в карте
+                auto [it, inserted] = events_.try_emplace(std::move(std::get<0>(r)));
+                if (std::get<1>(r) == EventType::kUpdate)
+                {
+                    // событие update может находиться в очереди только если других типов событий в ней нет
+                    if (!it->second.empty())
+                    {
+                        // есть другие события, обновляем у последнего в очереди данные по маске
+                        std::get<1>(it->second.back())
+                            .update(std::get<2>(it->second.back()), std::move(std::get<2>(r)), std::get<3>(r));
+                        continue;
+                    }
+                }
+                else
+                {
+                    // все прочие события при нахождении update в конце очереди убирают его
+                    if (!it->second.empty() && std::get<0>(it->second.back()) == EventType::kUpdate)
+                    {
+                        it->second.pop_back();
+                    }
+                }
+                it->second.emplace_back(
+                    std::get<1>(r), std::move(std::get<2>(r)), std::move(std::get<3>(r)), std::move(std::get<4>(r)));
+            }
+            incoming_.clear();
+        }
+
         std::optional<bool> send_update_events;
 
         // обходим карту индексов записей для которых есть зарегистрированные события
@@ -155,37 +187,6 @@ public:
             }
         }
 
-        // переносим события из incoming_ в рабочую карту событий
-        {
-            std::lock_guard<std::mutex> lock(mutex_e_);
-            for (auto& r : incoming_)
-            {
-                // по идентификатору записи находим или создаём очередь в карте
-                auto [it, inserted] = events_.try_emplace(std::move(std::get<0>(r)));
-                if (std::get<1>(r) == EventType::kUpdate)
-                {
-                    // событие update может находиться в очереди только если других типов событий в ней нет
-                    if (!it->second.empty())
-                    {
-                        // есть другие события, обновляем у последнего в очереди данные по маске
-                        std::get<1>(it->second.back())
-                            .update(std::get<2>(it->second.back()), std::move(std::get<2>(r)), std::get<3>(r));
-                        continue;
-                    }
-                }
-                else
-                {
-                    // все прочие события при нахождении update в конце очереди убирают его
-                    if (!it->second.empty() && std::get<0>(it->second.back()) == EventType::kUpdate)
-                    {
-                        it->second.pop_back();
-                    }
-                }
-                it->second.emplace_back(
-                    std::get<1>(r), std::move(std::get<2>(r)), std::move(std::get<3>(r)), std::move(std::get<4>(r)));
-            }
-            incoming_.clear();
-        }
         // периодически очищаем карту от пустых очередей
         cleanEvents();
     }

@@ -3,6 +3,7 @@ add_executable(properties_tests
   tests.cpp
   certificates.cpp
   cryptokeys.cpp
+  entity.cpp
 )
 
 target_link_libraries(properties_tests
