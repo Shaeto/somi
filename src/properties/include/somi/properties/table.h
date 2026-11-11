@@ -21,14 +21,19 @@
 #define NSSOMI_PROPERTIES_TABLE_H
 
 #include <stddef.h>
+#include <concepts>
 #include <ctime>
 #include <functional>
-#include <mutex>
 #include <memory>
+#include <mutex>
 #include <shared_mutex>
+#include <string>
+#include <type_traits>
 #include <unordered_map>
+#include <utility>
 
 #include <somi/error.h>
+#include <somi/concepts.h>
 #include <somi/properties/error.h>
 #include <somi/properties/entry.h>
 #include <somi/properties/index.h>
@@ -67,10 +72,10 @@ public:
 
     void set_cur_index(I index)
     {
-        index_ = index;
+        index_ = std::move(index);
     }
 
-    OFCondition get(const I& index, const std::function<void(const I&, const T&)>& reader) const
+    OFCondition get(const I& index, OptionalInvocableR<void, const I&, const T&> auto&& reader = nullptr) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -82,13 +87,13 @@ public:
                 OF_error,
                 (std::string("Entry index ") + std::string(index) + " not found").c_str());
 
-        if (reader)
-            reader(index, r->second.first);
+        somi::tryInvoke(std::forward<decltype(reader)>(reader), index, r->second.first);
 
         return EC_Normal;
     }
 
-    OFCondition getMeta(const I& index, const std::function<void(const I&, const T&, const EntryMeta&)>& reader) const
+    OFCondition getMeta(
+        const I& index, OptionalInvocableR<void, const I&, const T&, const EntryMeta&> auto&& reader = nullptr) const
     {
         std::shared_lock lock(mutex_rw_);
 
@@ -100,28 +105,27 @@ public:
                 OF_error,
                 (std::string("Entry index ") + std::string(index) + " not found").c_str());
 
-        if (reader)
-            reader(index, r->second.first, r->second.second);
+        somi::tryInvoke(std::forward<decltype(reader)>(reader), index, r->second.first, r->second.second);
 
         return EC_Normal;
     }
 
-    size_t getEach(const std::function<bool(const I&, const T&)>& reader) const
+    size_t getEach(OptionalInvocableR<bool, const I&, const T&> auto&& reader = nullptr) const
     {
-        if (reader == nullptr)
-            return items_.size();
-
         std::shared_lock lock(mutex_rw_);
 
-        return getEach_nolock(reader);
+        if (isNullCallable(reader))
+            return items_.size();
+
+        return getEach_nolock(std::forward<decltype(reader)>(reader));
     }
 
-    size_t getEachMeta(const std::function<bool(const I&, const T&, const EntryMeta&)>& reader) const
+    size_t getEachMeta(OptionalInvocableR<bool, const I&, const T&, const EntryMeta&> auto&& reader = nullptr) const
     {
-        if (reader == nullptr)
-            return items_.size();
-
         std::shared_lock lock(mutex_rw_);
+
+        if (isNullCallable(reader))
+            return items_.size();
 
         size_t num = 0;
 
@@ -129,16 +133,16 @@ public:
         {
             num++;
 
-            if (!reader(key, value.first, value.second))
+            if (!std::invoke(reader, key, value.first, value.second))
                 break;
         }
 
         return num;
     }
 
-    OFCondition load(const I& index, const std::function<void(const I&, T&, EntryMeta&)>& loader)
+    OFCondition load(const I& index, InvocableR<void, const I&, T&, EntryMeta&> auto&& loader)
     {
-        if (loader == nullptr)
+        if (isNullCallable(loader))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
@@ -155,7 +159,7 @@ public:
         T r;
         EntryMeta m;
 
-        loader(index, r, m);
+        std::invoke(std::forward<decltype(loader)>(loader), index, r, m);
 
         OFCondition cond = validate(index, r);
         if (cond.bad())
@@ -165,16 +169,16 @@ public:
         if (cond.bad())
             return cond;
 
-        items_[index] = { r, m };
+        auto [it, inserted] = items_.try_emplace(index, std::move(r), std::move(m));
 
-        eventLoad(index, r, m);
+        eventLoad(index, it->second.first, it->second.second);
 
         return EC_Normal;
     }
 
-    OFCondition add(const std::function<OFCondition(const I&, T&, std::string&)>& adder)
+    OFCondition add(InvocableR<OFCondition, const I&, T&, std::string&> auto&& adder)
     {
-        if (adder == nullptr)
+        if (isNullCallable(adder))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
@@ -193,7 +197,7 @@ public:
         T r;
         EntryMeta m;
 
-        OFCondition cond = adder(index, r, m.creator);
+        OFCondition cond = std::invoke(std::forward<decltype(adder)>(adder), index, r, m.creator);
         if (cond.bad())
             return cond;
 
@@ -206,16 +210,16 @@ public:
             return cond;
 
         m.create_date = std::time(nullptr);
-        items_[index] = { r, m };
+        auto [it, inserted] = items_.try_emplace(index, std::move(r), std::move(m));
 
-        eventAdd(index, r, m);
+        eventAdd(index, it->second.first, it->second.second);
 
         return EC_Normal;
     }
 
-    OFCondition add(const I& index, const std::function<OFCondition(const I&, T&, EntryMeta&)>& adder)
+    OFCondition add(const I& index, InvocableR<OFCondition, const I&, T&, EntryMeta&> auto&& adder)
     {
-        if (adder == nullptr)
+        if (isNullCallable(adder))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
@@ -232,7 +236,7 @@ public:
         T r;
         EntryMeta m;
 
-        OFCondition cond = adder(index, r, m);
+        OFCondition cond = std::invoke(std::forward<decltype(adder)>(adder), index, r, m);
         if (cond.bad())
             return cond;
 
@@ -244,16 +248,16 @@ public:
         if (cond.bad())
             return cond;
 
-        items_[index] = { r, m };
+        auto [it, inserted] = items_.try_emplace(index, std::move(r), std::move(m));
 
-        eventAdd(index, r, m);
+        eventAdd(index, it->second.first, it->second.second);
 
         return EC_Normal;
     }
 
-    OFCondition set(const I& index, const std::function<OFCondition(const I&, T&, std::string&)>& writer)
+    OFCondition set(const I& index, InvocableR<OFCondition, const I&, T&, std::string&> auto&& writer)
     {
-        if (writer == nullptr)
+        if (isNullCallable(writer))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
@@ -269,7 +273,7 @@ public:
         T& r = it->second.first;
         EntryMeta& m = it->second.second;
 
-        OFCondition cond = writer(index, r, m.updater);
+        OFCondition cond = std::invoke(std::forward<decltype(writer)>(writer), index, r, m.updater);
         if (cond.bad())
             return cond;
 
@@ -284,12 +288,11 @@ public:
         return EC_Normal;
     }
 
-    OFCondition update(const I& index, const std::function<bool(const I&, T&, typename T::ChangeMask&)>& updater)
+    OFCondition update(const I& index, InvocableR<bool, const I&, T&, typename T::ChangeMask&> auto&& updater)
     {
-        if (updater == nullptr)
+        if (isNullCallable(updater))
             return EC_IllegalParameter;
 
-        /// std::shared_lock lock(mutex_rw_);
         std::unique_lock lock(mutex_rw_);
 
         const auto& r = items_.find(index);
@@ -300,92 +303,70 @@ public:
                 OF_error,
                 (std::string("Entry index ") + std::string(index) + " not found").c_str());
 
-        /// std::lock_guard lock2(mutex_u_);
-
         const EntryMeta& m = r->second.second;
         typename T::ChangeMask change_mask;
 
-        if (updater(index, r->second.first, change_mask))
+        if (std::invoke(std::forward<decltype(updater)>(updater), index, r->second.first, change_mask))
             eventUpdate(index, r->second.first, change_mask, m);
 
         return EC_Normal;
     }
 
-    size_t updateEach(const std::function<bool(const I&, T&, typename T::ChangeMask&)>& updater)
+    size_t updateEach(InvocableR<bool, const I&, T&, typename T::ChangeMask&> auto&& updater)
     {
-        if (updater == nullptr)
+        if (isNullCallable(updater))
             return 0;
-
-        /// std::shared_lock lock(mutex_rw_);
         std::unique_lock lock(mutex_rw_);
-
         size_t num = 0;
-
         for (auto it = items_.begin(); it != items_.end(); it++)
         {
-            /// std::lock_guard lock2(mutex_u_);
-
             typename T::ChangeMask change_mask;
-            if (updater(it->first, it->second.first, change_mask))
+            if (std::invoke(updater, it->first, it->second.first, change_mask))
             {
                 const EntryMeta& m = it->second.second;
                 eventUpdate(it->first, it->second.first, change_mask, m);
                 num++;
             }
         }
-
         return num;
     }
 
-    OFCondition remove(const I& index, const std::function<void(const I&, const T&)>& reader)
+    OFCondition remove(const I& index, OptionalInvocableR<void, const I&, const T&> auto&& reader = nullptr)
     {
         std::unique_lock lock(mutex_rw_);
-
         auto it = items_.find(index);
-
         if (it == items_.end())
             return makeOFCondition(OFM_somiprops,
                 EPropCond_EntryNotFound,
                 OF_error,
                 (std::string("Entry index ") + std::string(index) + " not found").c_str());
 
-        if (reader)
-            reader(index, it->second.first);
+        somi::tryInvoke(std::forward<decltype(reader)>(reader), index, it->second.first);
 
         const EntryMeta& m = it->second.second;
-
         eventRemove(index, it->second.first, m);
-
         items_.erase(it);
-
         return EC_Normal;
     }
 
-    size_t removeEach(const std::function<bool(const I&, const T&)>& condition)
+    size_t removeEach(OptionalInvocableR<bool, const I&, const T&> auto&& condition)
     {
-        if (condition == nullptr)
+        if (isNullCallable(condition))
             return 0;
-
         std::unique_lock lock(mutex_rw_);
-
         size_t num = 0;
-
         for (auto it = items_.begin(); it != items_.end();)
         {
-            if (!condition(it->first, it->second.first))
+            if (!std::invoke(condition, it->first, it->second.first))
             {
                 it++;
                 continue;
             }
-
             const EntryMeta& m = it->second.second;
-
             eventRemove(it->first, it->second.first, m);
-
             it = items_.erase(it);
             num++;
         }
-
         return num;
     }
 
@@ -401,13 +382,9 @@ public:
     size_t size() const
     {
         std::shared_lock lock(mutex_rw_);
-
         return items_.size();
     }
 
-    // опциональный метод создание вычисляемых полей записи, автоматически не вызывается
-    // метод предназначен для использования на этапе подготовки данных
-    // например в adder
     virtual OFCondition create([[maybe_unused]] T& entry) const
     {
         return EC_Normal;
@@ -426,7 +403,7 @@ protected:
     {
     }
 
-    virtual void eventUpdate(const I&, const T&, const T::ChangeMask&, const EntryMeta&)
+    virtual void eventUpdate(const I&, const T&, const typename T::ChangeMask&, const EntryMeta&)
     {
     }
 
@@ -434,7 +411,6 @@ protected:
     {
     }
 
-    /// инициализация полей записи (уникальный идентификаторы и тп) после успешного прохождения проверки через validate()
     virtual OFCondition init([[maybe_unused]] T& entry)
     {
         return EC_Normal;
@@ -445,21 +421,17 @@ protected:
         return EC_Normal;
     }
 
-    size_t getEach_nolock(const std::function<bool(const I&, const T&)>& reader) const
+    size_t getEach_nolock(OptionalInvocableR<bool, const I&, const T&> auto&& reader) const
     {
-        if (reader == nullptr)
+        if (isNullCallable(reader))
             return items_.size();
-
         size_t num = 0;
-
         for (const auto& [key, value] : items_)
         {
             num++;
-
-            if (!reader(key, value.first))
+            if (!std::invoke(reader, key, value.first))
                 break;
         }
-
         return num;
     }
 
@@ -467,9 +439,8 @@ private:
     std::unordered_map<I, std::pair<T, EntryMeta>> items_;
     I index_;
     mutable std::shared_mutex mutex_rw_;
-    /// std::mutex mutex_u_;
 };
 
-}
-}
+}  // namespace props
+}  // namespace somi
 #endif  // NSSOMI_PROPERTIES_TABLE_H

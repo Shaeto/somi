@@ -27,6 +27,7 @@
 #include <shared_mutex>
 
 #include <somi/error.h>
+#include <somi/concepts.h>
 #include <somi/properties/error.h>
 
 namespace somi
@@ -63,22 +64,20 @@ public:
         return item_;
     }
 
-    OFCondition get(const std::function<void(const T&)>& reader) const
+    OFCondition get(OptionalInvocableR<void, const T&> auto&& reader = nullptr) const
     {
         std::shared_lock lock(mutex_rw_);
 
-        if (reader)
-            reader(item_);
+        somi::tryInvoke(std::forward<decltype(reader)>(reader), item_);
 
         return EC_Normal;
     }
 
-    OFCondition getMeta(const std::function<void(const T&, const ScalarMeta&)>& reader) const
+    OFCondition getMeta(OptionalInvocableR<void, const T&, const ScalarMeta&> auto&& reader = nullptr) const
     {
         std::shared_lock lock(mutex_rw_);
 
-        if (reader)
-            reader(item_, meta_);
+        somi::tryInvoke(std::forward<decltype(reader)>(reader), item_, meta_);
 
         return EC_Normal;
     }
@@ -116,14 +115,14 @@ public:
         return EC_Normal;
     }
 
-    OFCondition set(const std::function<bool(T&)>& writer)
+    OFCondition set(somi::InvocableR<bool, T&> auto&& writer)
     {
-        if (writer == nullptr)
+        if (somi::isNullCallable(writer))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
 
-        if (writer(item_))
+        if (std::invoke(std::forward<decltype(writer)>(writer), item_))
             eventSet(item_, meta_);
 
         // meta_.update_date = std::time(nullptr);
@@ -170,41 +169,41 @@ public:
         return EC_Normal;
     }
 
-    OFCondition update(const std::function<bool(T&)>& updater)
+    OFCondition update(somi::InvocableR<bool, T&> auto&& updater)
     {
-        if (updater == nullptr)
+        if (somi::isNullCallable(updater))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
 
-        if (updater(item_))
+        if (std::invoke(std::forward<decltype(updater)>(updater), item_))
             eventUpdate(item_, meta_);
 
         return EC_Normal;
     }
 
-    OFCondition initMeta(const std::function<void(T&, ScalarMeta& m)>& writer)
+    OFCondition initMeta(somi::InvocableR<void, T&, ScalarMeta&> auto&& writer)
     {
-        if (writer == nullptr)
+        if (somi::isNullCallable(writer))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
 
-        writer(item_, meta_);
+        std::invoke(std::forward<decltype(writer)>(writer), item_, meta_);
 
         eventInit(item_, meta_);
 
         return EC_Normal;
     }
 
-    OFCondition setMeta(const std::function<void(T&, ScalarMeta& m)>& writer)
+    OFCondition setMeta(somi::InvocableR<void, T&, ScalarMeta&> auto&& writer)
     {
-        if (writer == nullptr)
+        if (somi::isNullCallable(writer))
             return EC_IllegalParameter;
 
         std::unique_lock lock(mutex_rw_);
 
-        writer(item_, meta_);
+        std::invoke(std::forward<decltype(writer)>(writer), item_, meta_);
 
         eventSet(item_, meta_);
 
