@@ -427,7 +427,7 @@ OFCondition SomiAeLocalManager::allocTransportLayer(
 
         // добавляем в кэш
         m_tlayer_cache.set(find_addr,
-            { entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+            std::make_pair(entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
             [this](const auto& key, const auto& value)
             {
                 // может помочь с настройкой размера кэша
@@ -538,7 +538,7 @@ OFCondition SomiAeLocalManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(find_addr,
-        { entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+        std::make_pair(entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
@@ -588,7 +588,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 
     // добавляем в кэш
     m_config_cache.set(find_addr,
-        { entry_index, _SomiAeLocalConfig{ getUpTimeSeconds(), maxReceivePDULength } },
+        std::make_pair(entry_index, _SomiAeLocalConfig{ getUpTimeSeconds(), maxReceivePDULength }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша

@@ -92,7 +92,7 @@ OFCondition MLLP::write(std::ostream& io, const somi::hl7::Message& msg, const s
 OFCondition MLLP::send(somi::net::Connection& con,
     const somi::hl7::Message& msg,
     const somi::hl7::MessageConfig& config,
-    std::function<void(std::string_view)> fRawDataReader) const
+    const std::function<void(std::string_view)>& fRawDataReader) const
 {
     std::string out;
 
@@ -120,7 +120,7 @@ OFCondition MLLP::send(somi::net::Connection& con,
 
 OFCondition MLLP::recv(somi::net::Connection& con,
     std::unique_ptr<somi::hl7::Message>& rsp,
-    std::function<void(bool, std::string_view)> fRawDataReader) const
+    const std::function<void(bool, std::string_view)>& fRawDataReader) const
 {
     OFCondition cond;
     Context ctx;

@@ -215,7 +215,7 @@ OFCondition SomiHl7ServiceManager::allocTransportLayer(
 
         // добавляем в кэш
         m_tlayer_cache.set(find_addr,
-            { entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+            std::make_pair(entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
             [this](const auto& key, const auto& value)
             {
                 // может помочь с настройкой размера кэша
@@ -311,7 +311,7 @@ OFCondition SomiHl7ServiceManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(find_addr,
-        { entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+        std::make_pair(entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша

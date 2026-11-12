@@ -21,16 +21,15 @@
 #define NSSOMI_BASE_LRU_H
 
 #include <list>
-#include <functional>
 #include <unordered_map>
 #include <mutex>
 #include <shared_mutex>
-#include <concepts>
+#include <somi/concepts.h>
 
 namespace somi
 {
 
-// LRU кэш V по K без блокировки доступа (MT-небезопасен)
+// LRU кэш V по K, MT-безопасен если EnabledMutex == true
 template<typename K, typename V, bool EnableMutex, typename H = std::hash<K>>
     requires std::equality_comparable<K>
 class LRUCache
@@ -42,15 +41,15 @@ public:
 
 public:
     // получение V по ключу K
-    bool get(const K& key, std::function<void(const V& value)> reader) const
+    bool get(const K& key, OptionalInvocableR<void, const V&> auto&& reader) const
     {
         std::shared_lock lock(m_mutex);
         auto it = m_map.find(key);
         if (it == m_map.end())
             return false;
 
-        if (reader)
-            reader(it->second->second);
+        tryInvoke(std::forward<decltype(reader)>(reader), it->second->second);
+
         return true;
     }
 
@@ -63,31 +62,29 @@ public:
 
     // установка V для ключа K
     // @param reader - опциональная функция получающая данные об удаляемом из кэша элементе
-    void set(const K& key, const V& value, std::function<void(const K& key, const V& value)> reader = nullptr)
+    template<typename KeyArg, typename ValueArg, OptionalInvocableR<void, const K&, const V&> Reader = std::nullptr_t>
+        requires std::constructible_from<K, KeyArg&&> && std::constructible_from<V, ValueArg&&>
+        && std::assignable_from<V&, ValueArg&&>
+    void set(KeyArg&& key, ValueArg&& value, Reader&& reader = nullptr)
     {
         std::unique_lock lock(m_mutex);
 
         auto it = m_map.find(key);
         if (it == m_map.end())
         {
-            // новый ключ
             if (m_max_size != 0 && m_list.size() == m_max_size)
             {
-                // кэш переполнился, удаляем самый старый элемент
-                if (reader)
-                    reader(m_list.back().first, m_list.back().second);
+                tryInvoke(std::forward<Reader>(reader), m_list.back().first, m_list.back().second);
                 m_map.erase(m_list.back().first);
                 m_list.pop_back();
             }
-            // новое значение помещаем в начало списка
-            m_list.emplace_front(key, value);
-            m_map.insert_or_assign(key, m_list.begin());
+            m_list.emplace_front(std::forward<KeyArg>(key), std::forward<ValueArg>(value));
+            m_map.insert_or_assign(m_list.front().first, m_list.begin());
         }
         else
         {
-            // изменение значения существующего
             m_list.splice(m_list.begin(), m_list, it->second);
-            it->second->second = value;
+            it->second->second = std::forward<ValueArg>(value);
         }
     }
 
@@ -95,56 +92,61 @@ public:
     // @param check - функция получающая данные ключе, значениях и возвращающая true если установка разрешена
     // @param reader - опциональная функция получающая данные об удаляемом из кэша элементе
     // @return true если установка произошла успешно
-    bool set_if(const K& key,
-        const V& value,
-        std::function<bool(const K& key, const V& value, const V* valueCur)> check,
-        std::function<void(const K& key, const V& value)> reader = nullptr)
+    template<typename KeyArg,
+        typename ValueArg,
+        InvocableR<bool, const K&, const V&, const V*> Check,
+        OptionalInvocableR<void, const K&, const V&> Reader = std::nullptr_t>
+        requires std::constructible_from<K, KeyArg&&> && std::constructible_from<V, ValueArg&&>
+        && std::assignable_from<V&, ValueArg&&>
+    bool set_if(KeyArg&& key, ValueArg&& value, Check&& check, Reader&& reader = nullptr)
     {
+        if (somi::isNullCallable(check))
+            return false;
+
         std::unique_lock lock(m_mutex);
 
         auto it = m_map.find(key);
         if (it == m_map.end())
         {
-            // новый ключ
-            if (check != nullptr && !check(key, value, nullptr))
+            if (!std::invoke(std::forward<Check>(check), key, value, static_cast<const V*>(nullptr)))
                 return false;
+
             if (m_max_size != 0 && m_list.size() == m_max_size)
             {
-                // кэш переполнился, удаляем самый старый элемент
-                if (reader)
-                    reader(m_list.back().first, m_list.back().second);
+                tryInvoke(std::forward<Reader>(reader), m_list.back().first, m_list.back().second);
                 m_map.erase(m_list.back().first);
                 m_list.pop_back();
             }
-            // новое значение помещаем в начало списка
-            m_list.emplace_front(key, value);
-            m_map.insert_or_assign(key, m_list.begin());
+            m_list.emplace_front(std::forward<KeyArg>(key), std::forward<ValueArg>(value));
+            m_map.insert_or_assign(m_list.front().first, m_list.begin());
         }
         else
         {
-            // изменение значения существующего
-            if (check != nullptr && !check(key, value, &it->second->second))
+            if (!std::invoke(std::forward<Check>(check), key, value, &it->second->second))
                 return false;
+
             m_list.splice(m_list.begin(), m_list, it->second);
-            it->second->second = value;
+            it->second->second = std::forward<ValueArg>(value);
         }
         return true;
     }
 
     // удаление из хранилища всех элементов подходящих под критерий выбора
-    void invalidate(std::function<bool(const K& key, const V& value)> matcher,
-        std::function<void(const K& key, const V& value)> reader = nullptr)
+    void invalidate(InvocableR<bool, const K&, const V&> auto&& matcher,
+        OptionalInvocableR<void, const K&, const V&> auto&& reader = nullptr)
     {
+        if (somi::isNullCallable(matcher))
+            return;
+
         std::vector<std::pair<typename decltype(m_list)::iterator, typename decltype(m_map)::iterator>> keys;
         {
             std::shared_lock lock(m_mutex);
             for (auto it = m_list.begin(); it != m_list.end(); ++it)
             {
-                if (matcher(it->first, it->second))
+                if (std::invoke(std::forward<decltype(matcher)>(matcher), it->first, it->second))
                 {
                     keys.emplace_back(it, m_map.find(it->first));
-                    if (reader)
-                        reader(it->first, it->second);
+                    tryInvoke(std::forward<decltype(reader)>(reader), it->first, it->second);
                 }
             }
         }
@@ -158,14 +160,14 @@ public:
     }
 
     // удаление из хранилища записи по ключу K
-    void erase(const K& key, std::function<void(const V& value)> reader = nullptr)
+    template<OptionalInvocableR<void, const V&> Reader = std::nullptr_t>
+    void erase(const K& key, Reader&& reader = nullptr)
     {
         std::unique_lock lock(m_mutex);
         auto it = m_map.find(key);
         if (it == m_map.end())
             return;
-        if (reader)
-            reader(it->second->second);
+        tryInvoke(std::forward<Reader>(reader), it->second->second);
         m_list.erase(it->second);
         m_map.erase(it);
     }
@@ -181,10 +183,12 @@ public:
     // очистка содержимого кэша с предварительным согласованием
     // @param check - функция разрешающая очистку кэша
     // @return true если очистка произошла успешно
-    bool clear_if(std::function<bool()> check)
+    bool clear_if(InvocableR<bool> auto&& check)
     {
+        if (somi::isNullCallable(check))
+            return false;
         std::unique_lock lock(m_mutex);
-        if (check != nullptr && !check())
+        if (!std::invoke(std::forward<decltype(check)>(check)))
             return false;
         m_list.clear();
         m_map.clear();
