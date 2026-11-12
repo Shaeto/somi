@@ -20,18 +20,27 @@
 #ifndef NSSOMI_STATISTICS_MANAGER_H
 #define NSSOMI_STATISTICS_MANAGER_H
 
-#include <somi/net/address.h>
+#include <chrono>
+#include <somi/parallel/worker.h>
 #include <somi/logfactory.h>
 #include <somi/interface/statistics.h>
 #include <somi/properties/statkeytable.h>
 
-class SomiStatKeyManager : public SomiLogger, public somi::stats::IStatistician
+namespace somi
+{
+namespace metrics
+{
+class System;
+}
+}
+
+class SomiStatKeyManager : public somi::parallel::activemanager, public SomiLogger, public somi::stats::IStatistician
 {
 public:
     typedef somi::props::StatKeyTable::index_type index_type;
     typedef somi::props::StatKeyTable::entry_type entry_type;
 
-    SomiStatKeyManager();
+    SomiStatKeyManager(unsigned int max_workers);
 
     ~SomiStatKeyManager() override;
 
@@ -40,6 +49,19 @@ public:
     bool analyze(std::string_view trigger_id, const somi::data::object& mo) const override;
 
     unsigned int getCount() const;
+
+private:
+    std::unique_ptr<somi::metrics::System> m_system;
+    std::chrono::steady_clock::time_point update_system_last_time_;
+    std::chrono::milliseconds update_system_freq_;
+
+    // вычисляет нужно ли обновлять состояние системных метрик
+    bool getUpdateSystem();
+
+private:
+    void manage() override final;
+
+    std::unique_ptr<somi::worker> makeNextWorker(somi::worker::worker_id_t) override final;
 };
 
 #endif  // NSSOMI_STATISTICS_MANAGER_H

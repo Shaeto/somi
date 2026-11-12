@@ -3,13 +3,10 @@
 # административного интерфейса НС-СОМИ
 ---
 widget:
-  # идентификатор, на основе него формируется uid
-  name: somi.widgets.page.home.footer
-  # имя perl модуля который реализует логику данного элемента
-  package: SOMI::Widgets::Page::Home::Footer
-  # параметры отображения
-  view:
-    # список ресурсов необходимых элементу для работы
-    assets:
-      # нужна последняя версия bootstrap
-      - bootstrap
+  # подвал страницы
+  - name: somi.widgets.page.home.footer
+    package: SOMI::Widgets::Page::Home::Footer
+    view:
+      handler: draw_home_footer
+      assets:
+        - bootstrap

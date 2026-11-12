@@ -252,10 +252,10 @@ CREATE TABLE statistics.logs (
     num_debug integer
 );
 
-CREATE TABLE statistics.sensor_data (
-    "time" timestamp without time zone NOT NULL,
-    name text NOT NULL,
-    reading double precision
+CREATE TABLE statistics.metric_values (
+    metric_time timestamp with time zone NOT NULL,
+    metric_id integer NOT NULL,
+    metric_value double precision NOT NULL
 );
 
 ALTER TABLE ONLY somi.document
@@ -405,9 +405,11 @@ CREATE INDEX idx_workitem_status_u ON somi.worklist USING btree (upper(sps_statu
 
 CREATE INDEX idx_workitem_uid ON somi.worklist USING btree (uid);
 
-CREATE INDEX sensor_data_name_idx ON statistics.sensor_data USING btree (name);
+-- BRIN-индекс для последовательных временных данных метрик
+CREATE INDEX idx_metric_values_time_brin ON statistics.metric_values USING brin (metric_time);
 
-CREATE INDEX sensor_data_time_idx ON statistics.sensor_data USING brin ("time");
+-- составной B-Tree индекс для мгновенной фильтрации конкретных метрик внутри временного окна
+CREATE INDEX idx_metric_values_id_time ON statistics.metric_values (metric_id, metric_time DESC);
 
 ALTER TABLE ONLY somi.hl7_messages
     ADD CONSTRAINT hl7_messages_fk_storage_fkey FOREIGN KEY (fk_storage) REFERENCES somi.storage(recid) ON UPDATE CASCADE ON DELETE CASCADE;

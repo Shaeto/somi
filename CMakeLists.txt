@@ -182,6 +182,7 @@ set(SOMI_PROPERTIES_TABLE_LIST
   automationTable priorTable proxyTable vnaStudyRetentionTable vnaStudyCompressionTable
   userAccountTable groupAccessTable routeTable statKeyTable hl7RouteTable oauthAccessTable
   clientAccountTable workerTable certificateTable cryptoKeyTable incomingCallTable
+  metricCatalogTable metricValuesTable
 )
 
 add_subdirectory(bin)

@@ -1,6 +1,6 @@
 package SOMI::Scopes::List;
 
-# Этот файл был сгенерирован [24-09-2025 22:39:04] из шаблона schemas/g/ScopesList.pm.mt
+# Этот файл был сгенерирован [08-11-2026 17:21:48] из шаблона schemas/g/ScopesList.pm.mt
 # и схемы schemas/scopes.yaml
 # рекомендуется вносить изменения через редактирование исходных данных
 
@@ -143,6 +143,11 @@ our $List = {
       group => 'Logs',
       description => 'Manage logs verbosity'
   },
+  SOMI::Scopes::METRIC => {
+      name => 'METRIC',
+      group => 'Metrics',
+      description => 'Metric time series'
+  },
   SOMI::Scopes::STAT => {
       name => 'STAT',
       group => 'Statistics',
@@ -185,6 +190,7 @@ our $View = [
 
   ['Global', SOMI::Scopes::SOMI],
   ['Statistics', SOMI::Scopes::STAT],
+  ['Metrics', SOMI::Scopes::METRIC],
   ['Product', SOMI::Scopes::INFO],
   ['Storage', SOMI::Scopes::STORAGES, SOMI::Scopes::STORAGE_CONFIG, SOMI::Scopes::HL7LIST, SOMI::Scopes::WORKLIST, SOMI::Scopes::STUDYLIST],
   ['Automation', SOMI::Scopes::AUTOMATION, SOMI::Scopes::AUTOMATION_EVENT, SOMI::Scopes::AUTOMATION_PROCESS],

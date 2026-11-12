@@ -24,6 +24,11 @@ class SomiWampTopic {
   static table(name) {
     return "properties." + name;
   }
+
+  // генерация имени темы для скаляра свойств конфигурации
+  static scalar(name) {
+    return "properties." + name;
+  }
 }
 
 export { SomiWampTopic };

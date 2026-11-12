@@ -115,7 +115,7 @@ class SomiAddress {
       // разбираем authority - username@hostname:port
       // hostname - полный IPv6 в обязательных квадратных скобках
       // или IPv4-адрес (c опт префиксом ::ffff:) или DNS/доменное имя
-      regExp = /^((([a-z0-9\-]+)(:([a-z0-9\-]+))?)@)?((\[[a-f0-9:]+\])|(?:::ffff:)?(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9\-]+(\.[a-z0-9\-]+)*|\*)(:(\d+|\*))?$/i;
+      regExp = /^((([a-z0-9\-]+)(:([a-z0-9\-]+))?)@)?((\[[a-f0-9:\.]+\])|(?:::ffff:)?(?:\d{1,3}\.){3}\d{1,3}|[a-z0-9\-]+(\.[a-z0-9\-]+)*|\*)(:(\d+|\*))?$/i;
       const result = regExp.exec(authority_);
       if (result === null) throw new TypeError("Wrong authority");
 

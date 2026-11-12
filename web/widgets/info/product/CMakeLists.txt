@@ -1,5 +1,5 @@
 install(
-  FILES widget.yaml widget.pm noaccess.mt view.mt
+  FILES widget.yaml widget.pm noaccess.mt view.mt product_info.mt
   DESTINATION ${SOMI_DATADIR}/web/widgets/info/product
   PERMISSIONS OWNER_WRITE OWNER_READ GROUP_READ WORLD_READ
 )

@@ -7,6 +7,7 @@
       "name",
       "studies",
       "objects",
+      "hl7",
       "size"
    ],
    "description" : "Table consists of information about all the local data storages configuration for HL7 and Dicom.",
@@ -43,6 +44,7 @@
       "unrouted-study",
       "studies",
       "objects",
+      "hl7",
       "size",
       "read-requests",
       "write-requests",
@@ -115,6 +117,15 @@
          "readAllowed" : true,
          "subid" : 17,
          "title" : "Number of DICOMs",
+         "type" : "integer"
+      },
+      "hl7" : {
+         "default" : 0,
+         "description" : "Number of HL7 messages in the data storage",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "title" : "Number of HL7s",
          "type" : "integer"
       },
       "last-request-date" : {

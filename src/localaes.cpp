@@ -83,6 +83,7 @@ bool SomiAeLocalManager::open()
     using namespace somi::props;
 
     // удаление или изменение свойств устройства должно приводить к сбросу TLayer записи в кэше
+    // также следим за состоянием некоторых скаляров связанных с локальными устройствами
     getPropertiesManager()->persistence().get_aeLocalTable().addEventListener(TableEntity<AeLocalTable>::EventType::kAny,
         "somi::dicom::SomiAeLocalManager",
         [this](auto event,
@@ -112,6 +113,31 @@ bool SomiAeLocalManager::open()
                         [this](const auto& cache_key, const auto& cache_value)
                         {
                             _somiVLOG_DEBUG("Invalidate DICOM Net configuration cache entry %s", cache_key.toString().c_str());
+                        });
+                    break;
+                default:
+                    break;
+            }
+
+            switch (event)
+            {
+                case somi::props::TableEntity<AeLocalTable>::EventType::kLoad:
+                case somi::props::TableEntity<AeLocalTable>::EventType::kAdd:
+                    getPropertiesManager()->persistence().get_aeLocalNumber().update(
+                        [](auto& scalar)
+                        {
+                            scalar.aeLocalNumber++;
+                            return true;
+                        });
+                    break;
+                case TableEntity<AeLocalTable>::EventType::kRemove:
+                    getPropertiesManager()->persistence().get_aeLocalNumber().update(
+                        [](auto& scalar)
+                        {
+                            if (scalar.aeLocalNumber == 0)
+                                return false;
+                            scalar.aeLocalNumber--;
+                            return true;
                         });
                     break;
                 default:
@@ -401,7 +427,7 @@ OFCondition SomiAeLocalManager::allocTransportLayer(
 
         // добавляем в кэш
         m_tlayer_cache.set(find_addr,
-            { entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+            std::make_pair(entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
             [this](const auto& key, const auto& value)
             {
                 // может помочь с настройкой размера кэша
@@ -512,7 +538,7 @@ OFCondition SomiAeLocalManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(find_addr,
-        { entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() } },
+        std::make_pair(entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
@@ -562,7 +588,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 
     // добавляем в кэш
     m_config_cache.set(find_addr,
-        { entry_index, _SomiAeLocalConfig{ getUpTimeSeconds(), maxReceivePDULength } },
+        std::make_pair(entry_index, _SomiAeLocalConfig{ getUpTimeSeconds(), maxReceivePDULength }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
@@ -625,8 +651,12 @@ void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned i
             });
 }
 
-void SomiAeLocalManager::updateTableNetworkStatistics(
-    unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
+void SomiAeLocalManager::updateTableNetworkStatistic(unsigned int entry_index,
+    uint64_t received,
+    uint64_t receive_time,
+    uint64_t sent,
+    uint64_t sent_orig,
+    uint64_t transmit_time)
 {
     m_table.update(entry_index,
         [=](const auto& index, auto& entry, auto& change_mask) -> bool

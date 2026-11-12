@@ -50,8 +50,8 @@ SomiQueryRetrieveStoreContext::SomiQueryRetrieveStoreContext(DataHandler saver,
     bool hasAccess,
     std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus)
 : m_saver(std::move(saver))
-, m_ignoreStoreData(ignoreStoreData)
 , m_dimse_status(STATUS_Success)
+, m_ignoreStoreData(ignoreStoreData)
 , m_correctUIDPadding(correctuidpadding)
 , m_sequenceType(EET_ExplicitLength)
 , m_groupLength(EGL_recalcGL)

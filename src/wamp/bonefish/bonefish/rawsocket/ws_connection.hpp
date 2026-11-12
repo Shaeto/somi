@@ -42,7 +42,8 @@ public:
 
     virtual void async_read(void* data, size_t length, const read_handler& handler) override;
 
-    virtual void write(const void* data, size_t length, boost::system::error_code& error_code) override;
+    virtual void write(
+        const void* data, size_t length, std::chrono::milliseconds timeout, boost::system::error_code& error_code) override;
 
     virtual bool send_message(const char* message, size_t length) override;
     virtual bool send_handshake(uint32_t capabilities) override;
@@ -282,7 +283,8 @@ std::future<void> ws_connection<T>::async_close()
 }
 
 template<typename T>
-void ws_connection<T>::write(const void* data, size_t length, boost::system::error_code& error_code)
+void ws_connection<T>::write(
+    const void* data, size_t length, std::chrono::milliseconds timeout, boost::system::error_code& error_code)
 {
     if (m_selected_serializer == wamp_serializer_type::MSGPACK)
     {
@@ -301,7 +303,7 @@ bool ws_connection<T>::send_message(const char* message, size_t length)
     boost::system::error_code error_code;
 
     // write the message
-    write(message, length, error_code);
+    write(message, length, m_send_timeout, error_code);
     if (error_code)
     {
         handle_system_error(error_code);

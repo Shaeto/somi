@@ -59,5 +59,29 @@ namespace props
     }
   }
 %>
+
+namespace {
+template<typename TE>
+void update_impl(<%= $entry_class_name %>& dest, <%= $entry_class_name %>::ChangeMask& dest_change_mask, TE&& src_entry, const <%= $entry_class_name %>::ChangeMask& src_change_mask) {
+% foreach my $pn (@properties) {
+%   next if $props->{ $pn }->{ hide };
+      if (src_change_mask.test(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>)) {
+        dest.<%= $gt->get_property_name($pn) %> = std::forward<TE>(src_entry).<%= $gt->get_property_name($pn) %>;
+        dest_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
+      }
+% }
+}
+}
+
+void <%= $entry_class_name %>::update(<%= $entry_class_name %>::ChangeMask& dest_change_mask, const <%= $entry_class_name %>& src_entry, const <%= $entry_class_name %>::ChangeMask& src_change_mask)
+{
+    update_impl(*this, dest_change_mask, src_entry, src_change_mask);
+}
+
+void <%= $entry_class_name %>::update(<%= $entry_class_name %>::ChangeMask& dest_change_mask, <%= $entry_class_name %>&& src_entry, const <%= $entry_class_name %>::ChangeMask& src_change_mask)
+{
+    update_impl(*this, dest_change_mask, std::move(src_entry), src_change_mask);
+}
+
 }
 }

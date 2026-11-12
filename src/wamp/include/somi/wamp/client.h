@@ -26,7 +26,6 @@
 #include <somi/net/address.h>
 #include <somi/wamp/session.h>
 #include <somi/wamp/publication.h>
-#include <somi/uniqlist.h>
 
 #include <boost/asio/io_context.hpp>
 #include <boost/thread/future.hpp>
@@ -34,6 +33,7 @@
 
 #include <autobahn/autobahn.hpp>
 
+#include <deque>
 #include <atomic>
 #include <memory>
 #include <chrono>
@@ -154,10 +154,7 @@ public:
     // публикация документа
     somi::app::IMessaging::pub_id_t publish(
         const std::string& topic, const std::string& event, const std::string& urn, const std::string& message) override;
-    somi::app::IMessaging::pub_id_t publish(
-        const std::string& topic, const std::string& event, const Json::Value& document) override;
-    somi::app::IMessaging::pub_id_t publish(
-        const std::string& topic, const std::string& event, Json::Value&& document) override;
+    somi::app::IMessaging::pub_id_t publish(const std::string& topic, const std::string& event, Json::Value document) override;
 
     somi::app::IMessaging::sub_id_t subscribe(const std::string& topic, somi::app::IMessaging::event_handler handler) override;
     bool is_subscribed(const sub_id_t& id) const override;
@@ -247,6 +244,15 @@ private:
     // поддержка состояний активных подписок
     void subscribing();
 
+    // сигнал о начале отправки wamp публикации
+    void wamp_publish_begin();
+
+    // сигнал об окончании отправки wamp публикации
+    void wamp_publish_end(bool succ);
+
+    // есть активная передача WAMP публикации ?
+    bool is_wamp_publishing() const;
+
     // флаг разрешения поддерживать соединение с маршрутизатором
     std::atomic<bool> m_enable_connection;
     // состояние подключенности клиента к WAMP
@@ -285,10 +291,8 @@ private:
     std::mutex m_pub_queue_mutex;
     // генератор идентификаторов запросов на публикацию
     somi::app::IMessaging::pub_id_t m_pub_request_id;
-    // текущий список активных публикаций
-    std::unordered_map<somi::app::IMessaging::pub_id_t, somi::wamp::publication> m_publications;
-    // очередь документов на публикацию
-    somi::UniqueList<std::string, somi::app::IMessaging::pub_id_t> m_pub_queue;
+    // очередь публикаций
+    std::deque<std::pair<somi::app::IMessaging::pub_id_t, somi::wamp::publication>> m_pub_queue;
     // есть активная публикация ?
     std::atomic<bool> m_pub_active;
 

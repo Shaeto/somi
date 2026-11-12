@@ -17,13 +17,19 @@
  * along with this program.  If not, see <https://gnu.org>.
  */
 
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/utils/utils.h>
 
-void SomiNetworkStatistics::updateNetworkStatistics(
-    int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
+namespace somi
 {
-    std::unique_lock locker(m_networkStatisticsMutex);
+
+namespace net
+{
+
+void Statistic::updateNetworkStatistic(
+    uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
+{
+    std::unique_lock locker(m_networkStatisticMutex);
 
     m_networkBytesReceived += received;
     m_networkReceiveTime += receive_time;
@@ -32,7 +38,7 @@ void SomiNetworkStatistics::updateNetworkStatistics(
     m_networkTransmitTime += transmit_time;
 }
 
-SomiNetworkStatisticsStopWatch::SomiNetworkStatisticsStopWatch()
+StatisticStopWatch::StatisticStopWatch()
 {
     m_started = false;
 
@@ -50,12 +56,12 @@ SomiNetworkStatisticsStopWatch::SomiNetworkStatisticsStopWatch()
     m_networkActivityLastFinishTime = 0;
 }
 
-SomiNetworkStatisticsStopWatch::~SomiNetworkStatisticsStopWatch()
+StatisticStopWatch::~StatisticStopWatch()
 {
     stop();
 }
 
-void SomiNetworkStatisticsStopWatch::start()
+void StatisticStopWatch::start()
 {
     if (!m_started)
     {
@@ -63,7 +69,7 @@ void SomiNetworkStatisticsStopWatch::start()
     }
 }
 
-void SomiNetworkStatisticsStopWatch::update(int64_t received, int64_t sent, int64_t sent_orig)
+void StatisticStopWatch::update(uint64_t received, uint64_t sent, uint64_t sent_orig)
 {
     if (!m_started)
         start();
@@ -83,9 +89,9 @@ void SomiNetworkStatisticsStopWatch::update(int64_t received, int64_t sent, int6
     if (received || sent || sent_orig || delta_networkReceiveTime || delta_networkTransmitTime)
     {
         if (m_client)
-            m_client->updateNetworkStatistics(received, delta_networkReceiveTime, sent, sent_orig, delta_networkTransmitTime);
+            m_client->updateNetworkStatistic(received, delta_networkReceiveTime, sent, sent_orig, delta_networkTransmitTime);
         if (m_table_client)
-            m_table_client->updateTableNetworkStatistics(
+            m_table_client->updateTableNetworkStatistic(
                 m_table_index, received, delta_networkReceiveTime, sent, sent_orig, delta_networkTransmitTime);
     }
 
@@ -93,7 +99,7 @@ void SomiNetworkStatisticsStopWatch::update(int64_t received, int64_t sent, int6
     m_networkTransmitTime = networkTransmitTime_;
 }
 
-void SomiNetworkStatisticsStopWatch::stop()
+void StatisticStopWatch::stop()
 {
     if (m_started)
     {
@@ -103,3 +109,6 @@ void SomiNetworkStatisticsStopWatch::stop()
     m_client = nullptr;
     m_table_client = nullptr;
 }
+
+}  // namespace net
+}  // namespace somi

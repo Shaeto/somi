@@ -47,12 +47,12 @@ public:
     OFCondition send(somi::net::Connection& con,
         const somi::hl7::Message& msg,
         const somi::hl7::MessageConfig& config,
-        std::function<void(std::string_view)> fRawDataReader = nullptr) const;
+        const std::function<void(std::string_view)>& fRawDataReader = nullptr) const;
 
     // receive an HL7 message
     OFCondition recv(somi::net::Connection& con,
         std::unique_ptr<somi::hl7::Message>& rsp,
-        std::function<void(bool, std::string_view)> fRawDataReader = nullptr) const;
+        const std::function<void(bool, std::string_view)>& fRawDataReader = nullptr) const;
 
     // write an HL7 message to output string using user's specific configuration
     OFCondition write(std::string& out, const somi::hl7::Message& msg, const somi::hl7::MessageConfig& config) const;

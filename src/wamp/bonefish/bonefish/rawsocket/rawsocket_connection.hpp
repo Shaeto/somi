@@ -49,7 +49,9 @@ public:
 
     virtual void async_read(void* data, size_t length, const read_handler& handler) = 0;
 
-    virtual void write(const void* data, size_t length, boost::system::error_code& error_code) = 0;
+    virtual void write(
+        const void* data, size_t length, std::chrono::milliseconds timeout, boost::system::error_code& error_code)
+        = 0;
 
     virtual void async_handshake();
     virtual void async_receive();
@@ -93,6 +95,8 @@ protected:
     uint32_t m_message_length;  // stored in network order
 
     wamp_serializer_type m_selected_serializer;
+
+    std::chrono::milliseconds m_send_timeout;
 };
 
 inline rawsocket_connection::rawsocket_connection()
@@ -105,6 +109,7 @@ inline rawsocket_connection::rawsocket_connection()
 , m_capabilities(0)
 , m_message_length(0)
 , m_selected_serializer(wamp_serializer_type::MSGPACK)
+, m_send_timeout(std::chrono::milliseconds{ 5000 })
 {
 }
 
@@ -151,7 +156,7 @@ inline void rawsocket_connection::async_receive()
 inline bool rawsocket_connection::send_handshake(uint32_t capabilities)
 {
     boost::system::error_code error_code;
-    write(&capabilities, sizeof(capabilities), error_code);
+    write(&capabilities, sizeof(capabilities), m_send_timeout, error_code);
 
     if (error_code)
     {
@@ -168,7 +173,7 @@ inline bool rawsocket_connection::send_message(const char* message, size_t lengt
 
     // First write the message length prefix.
     uint32_t length_prefix = htonl(length);
-    write(&length_prefix, sizeof(length_prefix), error_code);
+    write(&length_prefix, sizeof(length_prefix), m_send_timeout, error_code);
     if (error_code)
     {
         handle_system_error(error_code);
@@ -176,7 +181,7 @@ inline bool rawsocket_connection::send_message(const char* message, size_t lengt
     }
 
     // Then write the actual message.
-    write(message, length, error_code);
+    write(message, length, m_send_timeout, error_code);
     if (error_code)
     {
         handle_system_error(error_code);

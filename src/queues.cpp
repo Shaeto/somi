@@ -56,7 +56,7 @@
 #include <somi/properties/entity.h>
 #include <somi/properties/index.h>
 #include <somi/properties/scalars.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/storagebase.h>
 #include <somi/utils/list.h>
 #include <somi/worker.h>
@@ -644,11 +644,11 @@ void QueueWorker::run()
     bool localEntryDefined = false;
     unsigned int aeLocalIndex = 0;
 
-    SomiNetworkStatisticsStopWatch globalUpdater;
-    SomiNetworkStatisticsStopWatch routerUpdater;
-    SomiNetworkStatisticsStopWatch remoteEntryUpdater;
-    SomiNetworkStatisticsStopWatch routeEntryUpdater;
-    SomiNetworkStatisticsStopWatch localEntryUpdater;
+    somi::net::StatisticStopWatch globalUpdater;
+    somi::net::StatisticStopWatch routerUpdater;
+    somi::net::StatisticStopWatch remoteEntryUpdater;
+    somi::net::StatisticStopWatch routeEntryUpdater;
+    somi::net::StatisticStopWatch localEntryUpdater;
     uint64_t startTime = 0;
     bool skipUnknownSOPClasses = true;
     bool studyComplete = false;

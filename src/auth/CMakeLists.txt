@@ -4,9 +4,11 @@ list(APPEND tables "${SOMI_PROPERTIES_TABLE_LIST}")
 
 foreach(name IN LISTS tables)
 list(APPEND mt_args --arg schema=${CMAKE_SOURCE_DIR}/schemas/${name}.json)
+list(APPEND data_h_depends ${CMAKE_SOURCE_DIR}/schemas/${name}.json)
 endforeach()
 
 list(APPEND mt_args --arg schema=${CMAKE_SOURCE_DIR}/schemas/scalars.json)
+list(APPEND data_h_depends ${CMAKE_SOURCE_DIR}/schemas/scalars.json)
 
 add_library(somiauth
   access.cpp error.cpp scopes.cpp

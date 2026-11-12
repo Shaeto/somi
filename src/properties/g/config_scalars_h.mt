@@ -82,7 +82,7 @@
           }
         } elsif ($type eq 'integer') {
           $default = '0';
-        } elsif ($type eq 'numeric') {
+        } elsif ($type eq 'number') {
           $default = '0';
         }
       }
@@ -193,7 +193,22 @@ public:
     {
     }
 
-    <%= $cpp_type %> <%= $pn %>;
+    using value_type = <%= $cpp_type %>;
+
+    <%= $property_name %>(value_type value_)
+        : <%= "$pn(std::move(value_))" %>
+    {
+    }
+
+% if (!$ext_class) {
+    bool operator==(const value_type& value_) const {
+        return <%= $pn %> == value_;
+    }
+    bool operator==(const <%= $property_name %>& other) const {
+        return <%= $pn %> == other.<%= $pn %>;
+    }
+% }
+    value_type <%= $pn %>;
 };
 %    }
 

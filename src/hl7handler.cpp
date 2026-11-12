@@ -53,7 +53,7 @@
 #include <somi/properties/hl7remoteentry.h>
 #include <somi/properties/hl7serviceentry.h>
 #include <somi/properties/index.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/storagebase.h>
 #include <somi/worker.h>
 #include <functional>
@@ -166,7 +166,7 @@ void RequestHandlerWorker::run()
             m_session.callingAddress().toString().c_str(),
             m_session.calledAddress().toString().c_str()));
 
-    SomiNetworkStatisticsStopWatch localStatUpdater, remoteStatUpdater, globalStatUpdater;
+    somi::net::StatisticStopWatch localStatUpdater, remoteStatUpdater, globalStatUpdater;
 
     globalStatUpdater.start(getHL7());
 

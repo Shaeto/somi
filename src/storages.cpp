@@ -64,7 +64,7 @@ bool SomiStorageManager::open()
     if (m_opened)
         return true;
 
-    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAdd,
+    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kAny,
         "SomiStorageManager",
         [this](auto event,
             const auto& index,
@@ -72,40 +72,53 @@ bool SomiStorageManager::open()
             [[maybe_unused]] const auto& change_mask,
             [[maybe_unused]] const auto& entry_meta)
         {
-            // пока не реагируем на это событие
-        });
-
-    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kSet,
-        "SomiStorageManager",
-        [this](auto event,
-            const auto& index,
-            const auto& entry,
-            [[maybe_unused]] const auto& change_mask,
-            [[maybe_unused]] const auto& entry_meta)
-        {
-            auto storage = getStorage(index);
-            if (storage)
+            switch (event)
             {
-                storage->setMaxSize(entry.quotaStudies);
-                storage->setMaxNumStudies(entry.quotaStudies);
-                storage->setStudyMaxLiveTime(entry.howLongKeepStudies);
-                storage->setOrderMaxLiveTime(entry.howLongKeepOrders);
-                storage->setHL7MaxLiveTime(entry.howLongKeepHl7);
-                storage->setOverwriteStudies(entry.overwriteStudies);
-                storage->setOverwriteImages(entry.overwriteObjects);
+                case somi::props::TableEntity<somi::props::StorageTable>::EventType::kSet:
+                {
+                    // для уже загруженных хранилищ обновляем свойства
+                    auto storage = getStorage(index);
+                    if (storage)
+                    {
+                        storage->setMaxSize(entry.quotaStudies);
+                        storage->setMaxNumStudies(entry.quotaStudies);
+                        storage->setStudyMaxLiveTime(entry.howLongKeepStudies);
+                        storage->setOrderMaxLiveTime(entry.howLongKeepOrders);
+                        storage->setHL7MaxLiveTime(entry.howLongKeepHl7);
+                        storage->setOverwriteStudies(entry.overwriteStudies);
+                        storage->setOverwriteImages(entry.overwriteObjects);
+                    }
+                }
+                break;
+                default:
+                    break;
             }
-        });
 
-    m_table.addEventListener(somi::props::TableEntity<somi::props::StorageTable>::EventType::kRemove,
-        "SomiStorageManager",
-        [this](auto event,
-            const auto& index,
-            const auto& entry,
-            [[maybe_unused]] const auto& change_mask,
-            [[maybe_unused]] const auto& entry_meta)
-        {
-            std::unique_lock wlock(mutex_rw_);
-            m_storages.erase(index);
+            // обновляем счётчики
+            switch (event)
+            {
+                case somi::props::TableEntity<somi::props::StorageTable>::EventType::kLoad:
+                case somi::props::TableEntity<somi::props::StorageTable>::EventType::kAdd:
+                    getPropertiesManager()->persistence().get_storageNumber().update(
+                        [](auto& scalar)
+                        {
+                            scalar.storageNumber++;
+                            return true;
+                        });
+                    break;
+                case somi::props::TableEntity<somi::props::StorageTable>::EventType::kRemove:
+                    getPropertiesManager()->persistence().get_storageNumber().update(
+                        [](auto& scalar)
+                        {
+                            if (scalar.storageNumber == 0)
+                                return false;
+                            scalar.storageNumber--;
+                            return true;
+                        });
+                    break;
+                default:
+                    break;
+            }
         });
 
     m_opened = true;
@@ -397,10 +410,11 @@ std::string SomiStorageManager::getDefaultStorageName() const
 
 void SomiStorageManager::updateStatistics()
 {
+    // считываем список индексов записей статистику которых нужно пересчитать
     auto update_indexes = takeStatisticsUpdateIndexes();
 
+    // получаем индексы всех хранилищ
     std::list<index_type> entry_indexes;
-
     m_table.getEach(
         [&entry_indexes](const auto& index, const auto& entry) -> bool
         {
@@ -408,38 +422,51 @@ void SomiStorageManager::updateStatistics()
             return true;
         });
 
+    unsigned int s_numHL7 = 0;
     unsigned int s_numImages = 0;
     unsigned int s_numStudies = 0;
     uint64_t s_size = 0;
     unsigned int s_nrr = 0;
     unsigned int s_nwr = 0;
 
+    // обходим конфигурации всех хранилищ
     for (const auto& i : entry_indexes)
     {
-        auto s = getStorage(i);
-
-        if (!s)
-            continue;
-
-        unsigned int numImages = s->getNumImages();
-        unsigned int numStudies = s->getNumStudies();
-        uint64_t size = s->getSize();
-        unsigned int nrr = s->getNumReadRequests();
-        unsigned int nwr = s->getNumWriteRequests();
-
-        s_numImages += numImages;
-        s_numStudies += numStudies;
-        s_size += s_size;
-        s_nrr += nrr;
-        s_nwr += nwr;
-
+        // нужно пересчитывать данные для этой записи ?
         if (update_indexes.find(i) != update_indexes.end())
+        {
+            // да, получаем ссылку на класс обслуживания хранилища
+            auto s = getStorage(i);
+            if (!s)
+                continue;
+
+            // запрашиваем статистику у хранилища
+            unsigned int numHL7 = s->getNumHL7();
+            unsigned int numImages = s->getNumImages();
+            unsigned int numStudies = s->getNumStudies();
+            uint64_t size = s->getSize();
+            unsigned int nrr = s->getNumReadRequests();
+            unsigned int nwr = s->getNumWriteRequests();
+
+            s_numHL7 += numHL7;
+            s_numImages += numImages;
+            s_numStudies += numStudies;
+            s_size += s_size;
+            s_nrr += nrr;
+            s_nwr += nwr;
+
             m_table.update(i,
                 [&](auto, auto& entry, auto& change_mask) -> bool
                 {
                     using EntryType = std::remove_cvref_t<decltype(entry)>;
                     bool f = false;
 
+                    if (numHL7 != entry.hl7)
+                    {
+                        entry.hl7 = numHL7;
+                        change_mask.set(EntryType::FieldIndex::Hl7);
+                        f = true;
+                    }
                     if (numImages != entry.objects)
                     {
                         entry.objects = numImages;
@@ -472,51 +499,25 @@ void SomiStorageManager::updateStatistics()
                     }
                     return f;
                 });
+        }
+        else
+        {
+            // не нужно, берём статистику из свойств записи
+            m_table.get(i,
+                [&](const auto& index, const auto& entry)
+                {
+                    s_numHL7 += entry.hl7;
+                    s_numImages += entry.objects;
+                    s_numStudies += entry.studies;
+                    s_size += entry.size;
+                    s_nrr += entry.readRequests;
+                    s_nwr += entry.writeRequests;
+                });
+        }
     }
 
-    auto storageNumber = entry_indexes.size();
-
-    getPropertiesManager()->persistence().get_storageNumber().update(
-        [&storageNumber](auto& scalar) -> bool
-        {
-            if (scalar.storageNumber != storageNumber)
-            {
-                scalar.storageNumber = storageNumber;
-                return true;
-            }
-            return false;
-        });
-
-    getPropertiesManager()->persistence().get_storagesObjects().update(
-        [&s_numImages](auto& scalar) -> bool
-        {
-            if (scalar.storagesObjects != s_numImages)
-            {
-                scalar.storagesObjects = s_numImages;
-                return true;
-            }
-            return false;
-        });
-
-    getPropertiesManager()->persistence().get_storagesStudies().update(
-        [&s_numStudies](auto& scalar) -> bool
-        {
-            if (scalar.storagesStudies != s_numStudies)
-            {
-                scalar.storagesStudies = s_numStudies;
-                return true;
-            }
-            return false;
-        });
-
-    getPropertiesManager()->persistence().get_storagesSize().update(
-        [&s_size](auto& scalar) -> bool
-        {
-            if (scalar.storagesSize != s_size)
-            {
-                scalar.storagesSize = s_size;
-                return true;
-            }
-            return false;
-        });
+    getPropertiesManager()->persistence().get_storagesHL7().update(s_numHL7);
+    getPropertiesManager()->persistence().get_storagesObjects().update(s_numImages);
+    getPropertiesManager()->persistence().get_storagesStudies().update(s_numStudies);
+    getPropertiesManager()->persistence().get_storagesSize().update(s_size);
 }

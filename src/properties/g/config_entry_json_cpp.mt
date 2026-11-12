@@ -76,25 +76,24 @@ namespace somi
 
 namespace props
 {
-OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, EntryReadMode mode)
+OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, EntryReadMode mode)
 {
     <%= $entry_class_name %>::ChangeMask change_mask;
-    return from_json(value, e, change_mask, mode);
+    return from_json(value_, e, change_mask, mode);
 }
 
-OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%= $entry_class_name %>::ChangeMask& change_mask, EntryReadMode mode)
+OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%= $entry_class_name %>::ChangeMask& change_mask, EntryReadMode mode)
 {
     // not used for now
     // cppcheck-suppress variableScope
     bool require_all_rw_fields = false;
 
-    if (!value.isObject())
+    if (!value_.isObject())
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "JSON object is required");
 
-    <%= $entry_class_name %>::ChangeMask r_change_mask;
-    <%= $entry_class_name %> r = e;
-
     try {
+        <%= $entry_class_name %>::ChangeMask r_change_mask;
+        <%= $entry_class_name %> r = e;
 %  foreach my $rpn (@$required) {
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions($props->{$rpn});
 %   if ($createAllowed && !$writeAllowed) {
@@ -106,7 +105,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%=
       // cppcheck-suppress duplicateCondition
       if (mode == EntryReadMode::kStorage || mode == EntryReadMode::kAdd) {
 %   }
-        if (value["<%= $rpn %>"].type() == Json::nullValue)
+        if (value_["<%= $rpn %>"].type() == Json::nullValue)
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "Missing required property '<%= $rpn %>'");
       }
 %  }
@@ -120,7 +119,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%=
     my $cpp_type = $gt->get_property_cpp_type($pn, $form, $type, $subtype, $class);
 %>
     {
-        const Json::Value& c = value["<%= $pn %>"];
+        const Json::Value& c = value_["<%= $pn %>"];
 %   if (!$writeAllowed && !$createAllowed) {
         if (mode != EntryReadMode::kStorage && c.type() != Json::nullValue)
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "<%= $pn %> is read only property");
@@ -129,6 +128,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%=
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "<%= $pn %> is create only property");
 %   }
         if (c.type() != Json::nullValue) {
+            r_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
 %  if ($form eq 'scalar') {
 %    if ($type eq 'string') {
 %      if ($subtype eq 'enum') {
@@ -137,7 +137,6 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%=
             auto <%= $gt->get_property_name($pn) %>_opt = <%= $entry_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(c.asCString());
             if (!<%= $gt->get_property_name($pn) %>_opt.has_value())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid value");
-            r_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>_opt.value();
 %      } elsif ($subtype eq 'datetime') {
             if (!c.isString())
@@ -272,7 +271,7 @@ OFCondition from_json(const Json::Value& value, <%= $entry_class_name %>& e, <%=
 
     <%= $auditor %> auditor;
 
-    OFCondition audit_rc = auditor.audit(value, e, r, mode);
+    OFCondition audit_rc = auditor.audit(value_, e, r, mode);
 
     if (audit_rc.bad())
         return audit_rc;
@@ -365,23 +364,23 @@ Json::Value to_json(const <%= $entry_class_name %>& e, const <%= $entry_class_na
     {
 %  if ($type eq 'string' || $type eq 'integer') {
         Json::Value obj = Json::objectValue;
-        for (const auto & [key, value] : e.<%= $gt->get_property_name($pn) %>) {
+        for (const auto & [key_, value_] : e.<%= $gt->get_property_name($pn) %>) {
 %    if ($subtype eq 'string') {
-            obj[key] = value;
+            obj[key_] = value_;
 %    } elsif ($subtype eq 'string-array') {
             Json::Value ar = Json::arrayValue;
-            for (const auto & s : value) {
+            for (const auto & s : value_) {
                 ar.append(s);
             }
-            obj[key] = ar;
+            obj[key_] = ar;
 %    } elsif ($subtype eq 'string-set') {
             Json::Value ar = Json::arrayValue;
-            for (const auto & s : value) {
+            for (const auto & s : value_) {
                 ar.append(s);
             }
-            obj[key] = ar;
+            obj[key_] = ar;
 %    } else {
-            obj[key] = value;
+            obj[key_] = value_;
 %    }
         }
         r["<%= $pn %>"] = obj;

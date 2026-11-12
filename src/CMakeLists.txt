@@ -53,7 +53,7 @@ add_executable(somid
   aes.cpp localaes.cpp remoteaes.cpp storages.cpp routes.cpp acl.cpp automan.cpp monitor.cpp
   handler.cpp queues.cpp
   hl7.cpp hl7handler.cpp hl7receiver.cpp hl7service.cpp hl7acl.cpp hl7remote.cpp
-  hl7routes.cpp statistics.cpp enums.cpp stats.cpp
+  hl7routes.cpp enums.cpp stats.cpp
   priors.cpp classes.cpp messenger.cpp ipcclient.cpp socket.cpp ipcevent.cpp
   priorman.cpp pullman.cpp proxies.cpp proxyman.cpp authman.cpp
   commitq.cpp
@@ -74,7 +74,7 @@ target_link_libraries(somid
   PRIVATE somiscripting_core somiscripting_net somiscripting_automation
   PRIVATE somiaction sqlite3x
   PRIVATE somibase somiapi somiutils somilogger somidcmnet
-  PRIVATE somiwebapi somiapi somiproperties somiwamp
+  PRIVATE somiwebapi somiapi somiproperties somiwamp somimetrics
   PRIVATE ${SOMIPQXX_LIBRARIES}
   PRIVATE ${OPENSSL_LIBRARIES}
   PRIVATE ${ZLIB_LIBRARIES} ${ZIP_LIBRARY}
@@ -138,7 +138,6 @@ add_executable(somilua
   storagedsk.cpp
   storagebase.cpp
   enums.cpp
-  statistics.cpp
   th-lock.cpp
 )
 

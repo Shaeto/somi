@@ -132,7 +132,15 @@ void client::subscribe_properties()
             std::unique_lock lock(m_local_wamp_mtx);
             if (m_local_wamp)
             {
-                m_local_wamp->publish(topic, somi::props::to_string(event), data);
+                if (event == decltype(event)::kRemove)
+                {
+                    // пока считаем что при удалении данные уже никого не интересуют
+                    m_local_wamp->publish(topic, somi::props::to_string(event), {});
+                }
+                else
+                {
+                    m_local_wamp->publish(topic, somi::props::to_string(event), data);
+                }
             }
         }));
 }

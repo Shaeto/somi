@@ -1,0 +1,54 @@
+{
+   "$id" : "https://www.novoscript.ru/somi/metricValuesTable",
+   "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "x-tag" : "Metrics Values",
+   "confirmation" : [
+     "timestamp",
+     "metric_id",
+     "value"
+   ],
+   "description" : "Metric Values Table",
+   "list" : [
+     "timestamp",
+     "metric_id",
+     "value"
+   ],
+   "order" : [
+     "timestamp",
+     "metric_id",
+     "value"
+   ],
+   "properties" : {
+      "timestamp" : {
+         "description" : "Event timestamp",
+         "format" : "date-time",
+         "readAllowed" : true,
+         "title" : "Timestamp",
+         "type" : "string"
+      },
+      "metric_id" : {
+         "description" : "Metric entry identifier from the metric catalog.",
+         "maxLength" : 512,
+         "readAllowed" : true,
+         "title" : "Metric ID",
+         "type": "integer",
+         "minimum": 0
+      },
+      "value" : {
+         "description" : "Metric value",
+         "readAllowed" : true,
+         "title" : "Value",
+         "type" : "number"
+      }
+   },
+   "required" : [
+      "timestamp",
+      "metric_id",
+      "value"
+   ],
+   "title" : "metricValuesTable",
+   "type" : "object",
+   "scope" : "somi:metric:values",
+   "memOnly" : true,
+   "readOnly" : true
+}

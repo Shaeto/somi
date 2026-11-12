@@ -92,7 +92,7 @@
 #include <somi/properties/entity.h>
 #include <somi/properties/incomingcallentry.h>
 #include <somi/properties/index.h>
-#include <somi/statistics.h>
+#include <somi/net/statistic.h>
 #include <somi/storagebase.h>
 #include <somi/worker.h>
 #include <algorithm>
@@ -290,7 +290,7 @@ void RequestHandlerWorker::run()
 
     getAccessLogger()->OnDicomInStart(m_session);
 
-    SomiNetworkStatisticsStopWatch localStatUpdater, remoteStatUpdater, globalStatUpdater;
+    somi::net::StatisticStopWatch localStatUpdater, remoteStatUpdater, globalStatUpdater;
     char buf[BUFSIZ];
 
     // first, check if remote destination is known device

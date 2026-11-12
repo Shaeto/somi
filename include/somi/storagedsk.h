@@ -269,7 +269,6 @@ public:
 
     unsigned int getNumImages(void) const override;
 
-
     time_t dbChangeTime() const
     {
         return m_db_changed;

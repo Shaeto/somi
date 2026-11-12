@@ -223,7 +223,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     if (!entry.condition.empty())
                     {
                         somi::net::Addresses addresses(static_cast<somi::net::AddressResolver*>(getAES()->getRemoteAEManager())
-                                ->resolve(entry.dstAddress));
+                                                           ->resolve(entry.dstAddress));
 
                         somi::data::object mo_local;
                         mo_local.attach(mo);
@@ -453,8 +453,12 @@ void SomiRouteManager::updateDICOMRouted(const index_type& index, int studies, i
             });
 }
 
-void SomiRouteManager::updateTableNetworkStatistics(
-    unsigned int entry_index, int64_t received, int64_t receive_time, int64_t sent, int64_t sent_orig, int64_t transmit_time)
+void SomiRouteManager::updateTableNetworkStatistic(unsigned int entry_index,
+    uint64_t received,
+    uint64_t receive_time,
+    uint64_t sent,
+    uint64_t sent_orig,
+    uint64_t transmit_time)
 {
     getPropertiesManager()->persistence().get_routeTable().update(entry_index,
         [=](const auto& index, auto& entry, auto& change_mask) -> bool

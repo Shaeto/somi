@@ -1,7 +1,6 @@
 % my ($page, $widget) = @_;
-<footer class="footer mt-auto py-3 bg-body-tertiary">
+<footer class="footer mt-auto bg-light text-muted py-2 small">
   <div class="container">
-    <span><%= $page->lang %></span>
-    <span class="text-body-secondary">Прикрепленный подвал</span>
+    <span class="text-body-secondary">{{somi.widgets.control.product.info.line>}}</span>
   </div>
 </footer>

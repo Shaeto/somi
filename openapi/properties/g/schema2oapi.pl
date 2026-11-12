@@ -309,7 +309,7 @@ foreach my $schema (@$schemas) {
             $actions->{post}->{tags} = [$tag] if defined($tag) && length($tag);
         }
 
-        {
+        if ( !$schema->{readOnly} ) {
             $actions->{'delete'} = {
                 'operationId' => "delete$table_id",
                 'description' => 'Delete all records',
@@ -454,7 +454,7 @@ foreach my $schema (@$schemas) {
               if defined($tag) && length($tag);
         }
 
-        {
+        if ( !$schema->{readOnly} ) {
             $actions->{'delete'} = {
                 'operationId' => "delete$entry_id",
                 'description' => 'Delete entry',
@@ -574,7 +574,7 @@ foreach my $schema (@$schemas) {
             $actions->{get}->{tags} = [$tag] if defined($tag) && length($tag);
         }
 
-        {
+        if ( !$schema->{readOnly} ) {
             $actions->{'delete'} = {
                 'operationId' => "delete${entry_id}Batch",
                 'summary'     => "Deletes a bunch of $entries_id by IDs",

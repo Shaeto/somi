@@ -45,7 +45,7 @@ namespace props
   my $property_name = ucfirst($pn) . 'Prop';
 %>
 Json::Value to_json(const <%= $property_name %>& s);
-OFCondition from_json(const Json::Value& value, <%= $property_name %>& result, bool storage_operation);
+OFCondition from_json(const Json::Value& value_, <%= $property_name %>& result, bool storage_operation);
 % }
 <%
  foreach my $pn (@properties) {
