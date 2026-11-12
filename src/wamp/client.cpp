@@ -144,24 +144,16 @@ void client::run()
 
 void client::publishing()
 {
-    if (m_pub_active)
+    if (is_wamp_publishing())
         return;
 
     std::unique_lock locker(m_pub_queue_mutex);
     if (m_pub_queue.size())
     {
         // первый элемент очереди ставим на посылку
-        const auto& pub_id = m_pub_queue.front();
-        auto pub_it = m_publications.find(pub_id);
-        if (pub_it == m_publications.end())
-        {
-            // так не должно быть, пропала связь между очередью и хранилищем
-            // удаляем потеряшку
-            m_pub_queue.pop_front();
-            return;
-        }
+        const auto& pub_task = m_pub_queue.front();
         // берём ссылку на документ
-        const auto& msg = pub_it->second;
+        const auto& msg = pub_task.second;
 
         try
         {
@@ -169,6 +161,9 @@ void client::publishing()
             auto urn_json = msg.payload["urn"];
             if (urn_json.isString())
                 urn = urn_json.asString();
+
+            // это нужно сделать здесь а не в .then потому что .then вызывается асинхронно
+            wamp_publish_begin();
 
             std::tuple<std::string, Json::Value> arguments(msg.event, msg.payload);
             auto weak_self = weak_from_this();
@@ -179,21 +174,13 @@ void client::publishing()
                         auto shared_self = weak_self.lock();
                         try
                         {
+                            // ожидаем результат отправки
                             f.get();
 
                             if (shared_self)
                             {
                                 // публикация завершена успешно
-                                {
-                                    std::unique_lock locker_(m_pub_queue_mutex);
-                                    if (m_pub_queue.size())
-                                    {
-                                        // удаляем первый элемент очереди который и является
-                                        // текущей публикацией
-                                        m_pub_queue.pop_front();
-                                    }
-                                }
-                                m_pub_active = false;
+                                wamp_publish_end(true);
                                 _somiVLOG_WARN("Published %s", urn.c_str());
                             }
                         }
@@ -202,7 +189,8 @@ void client::publishing()
                             if (shared_self)
                             {
                                 _somiVLOG_WARN("Publication %s: %s", urn.c_str(), e.what());
-                                m_pub_active = false;
+                                // публикация завершена не успешно
+                                wamp_publish_end(false);
                             }
                             else
                             {
@@ -210,8 +198,6 @@ void client::publishing()
                             }
                         }
                     });
-
-            m_pub_active = true;
         }
         catch (const std::exception& e)
         {
@@ -493,64 +479,21 @@ somi::app::IMessaging::pub_id_t client::publish(
     Json::Value doc = Json::objectValue;
     doc["urn"] = urn;
     doc["value"] = message;
-    m_publications.try_emplace(pub_id, publication_type::message, topic, event, std::move(doc));
-    // добавляем идентификатор публикации в очередь отправки
-    m_pub_queue.push_back(topic + urn,
-        pub_id,
-        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
-        {
-            // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id_);
-        });
+    // сохраняем публикацию в очередь отправки
+    m_pub_queue.emplace_back(somi::app::IMessaging::pub_id_t{ pub_id },
+        somi::wamp::publication{ publication_type::message, topic, event, std::move(doc) });
     wakeup();
     return pub_id;
 }
 
-somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& event, const Json::Value& document)
+somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& event, Json::Value document)
 {
     std::unique_lock lock(m_pub_queue_mutex);
     // формируем идентификатор
     auto pub_id = ++m_pub_request_id;
-    // ищем идентификатор документа
-    std::string urn;
-    auto urn_json = document["urn"];
-    if (urn_json.isString())
-        urn = urn_json.asString();
-    // сохраняем документ в хранилище
-    m_publications.try_emplace(pub_id, publication_type::message, topic, event, document);
-
-    // добавляем идентификатор публикации в очередь отправки
-    m_pub_queue.push_back(topic + urn,
-        pub_id,
-        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
-        {
-            // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id_);
-        });
-    wakeup();
-    return pub_id;
-}
-
-somi::app::IMessaging::pub_id_t client::publish(const std::string& topic, const std::string& event, Json::Value&& document)
-{
-    std::unique_lock lock(m_pub_queue_mutex);
-    // формируем идентификатор
-    auto pub_id = ++m_pub_request_id;
-    // ищем идентификатор документа
-    std::string urn;
-    auto urn_json = document["urn"];
-    if (urn_json.isString())
-        urn = urn_json.asString();
-    // сохраняем документ в хранилище
-    m_publications.try_emplace(pub_id, publication_type::message, topic, event, std::move(document));
-    // добавляем идентификатор публикации в очередь отправки
-    m_pub_queue.push_back(topic + urn,
-        pub_id,
-        [this]([[maybe_unused]] const auto& urn_, const auto& pub_id_)
-        {
-            // если идёт замещение предыдущей версии документа в очереди удаляем его из хранилища
-            m_publications.erase(pub_id_);
-        });
+    // сохраняем публикацию в очередь отправки
+    m_pub_queue.emplace_back(somi::app::IMessaging::pub_id_t{ pub_id },
+        somi::wamp::publication{ publication_type::message, topic, event, document });
     wakeup();
     return pub_id;
 }
@@ -645,6 +588,36 @@ void client::unsubscribe(const somi::app::IMessaging::sub_id_t& id)
     m_subscribers_list.erase(map_it->second);
     // удаляем из таблицы быстрого доступа по id
     m_subscribers_map.erase(map_it);
+}
+
+// сигнал о начале отправки wamp публикации
+void client::wamp_publish_begin()
+{
+    m_pub_active = true;
+}
+
+// сигнал об окончании отправки wamp публикации
+void client::wamp_publish_end(bool succ)
+{
+    if (succ)
+    {
+        std::unique_lock locker_(m_pub_queue_mutex);
+        if (m_pub_queue.size())
+        {
+            // удаляем первый элемент очереди который и является
+            // текущей публикацией
+            m_pub_queue.pop_front();
+        }
+    }
+
+    m_pub_active = false;
+    wakeup();
+}
+
+// есть активная передача WAMP публикации ?
+bool client::is_wamp_publishing() const
+{
+    return m_pub_active;
 }
 
 client::~client()
