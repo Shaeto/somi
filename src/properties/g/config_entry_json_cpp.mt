@@ -91,10 +91,9 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
     if (!value_.isObject())
         return makeOFCondition(OFM_somiprops, EPropCond_InvalidType, OF_error, "JSON object is required");
 
-    <%= $entry_class_name %>::ChangeMask r_change_mask;
-    <%= $entry_class_name %> r = e;
-
     try {
+        <%= $entry_class_name %>::ChangeMask r_change_mask;
+        <%= $entry_class_name %> r = e;
 %  foreach my $rpn (@$required) {
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions($props->{$rpn});
 %   if ($createAllowed && !$writeAllowed) {
@@ -129,6 +128,7 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "<%= $pn %> is create only property");
 %   }
         if (c.type() != Json::nullValue) {
+            r_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
 %  if ($form eq 'scalar') {
 %    if ($type eq 'string') {
 %      if ($subtype eq 'enum') {
@@ -137,7 +137,6 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
             auto <%= $gt->get_property_name($pn) %>_opt = <%= $entry_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>_from_string_view(c.asCString());
             if (!<%= $gt->get_property_name($pn) %>_opt.has_value())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid value");
-            r_change_mask.set(<%= $entry_class_name %>::FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>);
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>_opt.value();
 %      } elsif ($subtype eq 'datetime') {
             if (!c.isString())
