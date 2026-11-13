@@ -97,7 +97,7 @@ class SomiUIUtil {
   constructor() {}
 
   // установка текущего значения элемента
-  static set(id, value) {
+  static set(id, value, localized_value) {
     // данные элемента могут базироваться в одном из двух мест
     // 1. реестр источников данных
     // 2. поле значения элемента ввода
@@ -113,18 +113,20 @@ class SomiUIUtil {
 
     if (elem == null) return;
 
+    if (localized_value === undefined) localized_value = value;
+
     if (elem.tagName == "SELECT") {
-      return this.#select_single(elem, value);
+      return this.#select_single(elem, localized_value);
     } else if (elem.tagName == "INPUT") {
       if (elem.type === "checkbox") {
         elem.checked = value ? true : false;
       } else {
-        elem.value = value;
+        elem.value = localized_value;
       }
     } else if (elem.tagName == "TEXTAREA") {
-      elem.value = value;
+      elem.value = localized_value;
     } else if (elem.tagName == "DIV") {
-      elem.innerHTML = value;
+      elem.innerHTML = localized_value;
     }
   }
 

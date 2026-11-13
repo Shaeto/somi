@@ -86,6 +86,28 @@ class <%= $entry_id %> extends <%= $entry_id %>Base {
     };
   }
 
+  permissions() {
+    super.permissions();
+<%
+  for (my $i = 0; $i <  scalar(@properties); $i++) {
+    my $pn = $properties[$i];
+    my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
+    if ($readAllowed) {
+%>    this.readAllowed("<%= $pn %>", true);
+<%
+    }
+    if ($writeAllowed) {
+%>    this.writeAllowed("<%= $pn %>", true);
+<%
+    }
+    if ($createAllowed) {
+%>    this.createAllowed("<%= $pn %>", true);
+<%
+    }
+  }
+%>
+  }
+
 % for (my $i = 0; $i < scalar(@properties); $i++) {
 %   my $pn = $properties[$i];
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );

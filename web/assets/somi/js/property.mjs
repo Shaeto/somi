@@ -30,7 +30,7 @@ class SomiPropertyTable extends SomiHTTPData {
     super(auth, options);
     this.#name = name;
     this.#url = url;
-    if ("client" in options) this.#client = options["client"];
+    if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
   }
 
   // перекрываем метод подписки на данные
@@ -39,7 +39,7 @@ class SomiPropertyTable extends SomiHTTPData {
   subscribe(events) {
     const unsub = super.subscribe(events);
     if (this.#client !== undefined) {
-        this.#client.table(this.#name, events);
+      this.#client.table(this.#name, events);
     }
     return unsub;
   }
@@ -49,8 +49,7 @@ class SomiPropertyTable extends SomiHTTPData {
       return super.next(value);
     }
 
-    if (this.inprogress)
-      return;
+    if (this.inprogress) return;
 
     let req = {
       method: "GET",
@@ -71,7 +70,11 @@ class SomiPropertyTable extends SomiHTTPData {
   entry(entry_id) {
     if (this.#entries.has(entry_id)) return this.#entries.get(entry_id);
 
-    const obj = new SomiPropertyEntry(this.#name, entry_id, this.auth, this.#url);
+    let opts = {};
+    if (this.#client !== undefined) {
+      opts["client"] = this.#client;
+    }
+    const obj = new SomiPropertyEntry(this.#name, entry_id, this.auth, this.#url, opts);
     this.#entries.set(entry_id, obj);
 
     return obj;
@@ -145,7 +148,7 @@ class SomiPropertyEntry extends SomiHTTPData {
     this.#name = name;
     this.#id = id;
     this.#url = url;
-    if ("client" in options) this.#client = options["client"];
+    if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
   }
 
   // перекрываем метод подписки на данные
@@ -154,7 +157,7 @@ class SomiPropertyEntry extends SomiHTTPData {
   subscribe(events) {
     const unsub = super.subscribe(events);
     if (this.#client !== undefined) {
-        this.#client.entry(this.#name, this.#id, events);
+      this.#client.entry(this.#name, this.#id, events);
     }
     return unsub;
   }
@@ -233,7 +236,7 @@ class SomiPropertyScalar extends SomiHTTPData {
     super(auth, options);
     this.#name = name;
     this.#url = url;
-    if ("client" in options) this.#client = options["client"];
+    if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
     this.next();
   }
 
@@ -264,7 +267,7 @@ class SomiPropertyScalar extends SomiHTTPData {
   subscribe(events) {
     const unsub = super.subscribe(events);
     if (this.#client !== undefined) {
-        this.#client.scalar(this.#name, events);
+      this.#client.scalar(this.#name, events);
     }
     return unsub;
   }
@@ -303,7 +306,7 @@ class SomiProperties {
   constructor(auth, base_url, options = {}) {
     this.#base_url = base_url;
     this.#auth = auth;
-    if ("client" in options) this.#client = options["client"];
+    if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
   }
 
   table(name) {
@@ -311,14 +314,9 @@ class SomiProperties {
 
     let opts = {};
     if (this.#client !== undefined) {
-        opts["client"] = this.#client;
+      opts["client"] = this.#client;
     }
-    const obj = new SomiPropertyTable(
-      name,
-      this.#auth,
-      new SomiUrl(this.#base_url).property(name),
-      opts
-    );
+    const obj = new SomiPropertyTable(name, this.#auth, new SomiUrl(this.#base_url).property(name), opts);
     this.#properties.set(name, obj);
     return obj;
   }
@@ -328,14 +326,9 @@ class SomiProperties {
 
     let opts = {};
     if (this.#client !== undefined) {
-        opts["client"] = this.#client;
+      opts["client"] = this.#client;
     }
-    const obj = new SomiPropertyScalar(
-      name,
-      this.#auth,
-      new SomiUrl(this.#base_url).property(name),
-      opts
-    );
+    const obj = new SomiPropertyScalar(name, this.#auth, new SomiUrl(this.#base_url).property(name), opts);
     this.#properties.set(name, obj);
     return obj;
   }
