@@ -21,15 +21,59 @@
 class SomiDataEntry {
   rec = {};
 
+  #permissions;
+
   constructor(rec) {
     if (rec !== undefined && rec !== null) {
       this.rec = rec;
     }
+    this.permissions();
   }
 
-  update(new_rec) {
+  // обновляем существующие поля записи
+  update(new_rec, onupdate) {
+    // проходим по списку обновлённых полей
     for (const key of Object.keys(new_rec)) {
-      this.rec[key] = new_rec[key];
+      // такое уже было в исходной записи ?
+      if (key in this.rec) {
+        // да, обновляем
+        if (typeof onupdate === "function") onupdate(key, this.rec[key], new_rec[key]);
+        this.rec[key] = new_rec[key];
+      }
+    }
+  }
+
+  permissions() {
+    this.#permissions = {};
+  }
+
+  readAllowed(name, value) {
+    if (value === undefined)
+      return (name in this.#permissions) ? this.#permissions[name].read : false;
+    if (name in this.#permissions) {
+        this.#permissions[name].read = value ? true : false;
+    } else {
+        this.#permissions[name] = { read: value ? true : false };
+    }
+  }
+
+  writeAllowed(name, value) {
+    if (value === undefined)
+      return (name in this.#permissions) ? this.#permissions[name].write : false;
+    if (name in this.#permissions) {
+        this.#permissions[name].write = value ? true : false;
+    } else {
+        this.#permissions[name] = { write: value ? true : false };
+    }
+  }
+
+  createAllowed(name, value) {
+    if (value === undefined)
+      return (name in this.#permissions) ? this.#permissions[name].create : false;
+    if (name in this.#permissions) {
+        this.#permissions[name].create = value ? true : false;
+    } else {
+        this.#permissions[name] = { create: value ? true : false };
     }
   }
 }

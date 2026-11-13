@@ -1,5 +1,5 @@
 % my ($page, $widget) = @_;
-<div class="modal fade" id="<%= $widget->id %>" tabindex="-1" aria-labelledby="modalNotificationWindowTitle" style="display: none;" aria-hidden="true">
+<div class="modal fade" id="somi-widgets-window-notification" tabindex="-1" aria-labelledby="modalNotificationWindowTitle" style="display: none;" aria-hidden="true">
   <div class="modal-dialog modal-lg modal-dialog-scrollable modal-dialog-centered">
     <div class="modal-content">
       <div class="modal-header">

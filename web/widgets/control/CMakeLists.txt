@@ -36,6 +36,7 @@ install(
     actions.mt
     certificate_uri.mt
     cryptokey_uri.mt
+    scalar.mt
   DESTINATION ${SOMI_DATADIR}/web/widgets/control
   PERMISSIONS OWNER_WRITE OWNER_READ GROUP_READ WORLD_READ
 )
@@ -53,3 +54,12 @@ install(
   PATTERN "t" EXCLUDE
   REGEX "\/t\/" EXCLUDE
 )
+
+add_test(
+  NAME control_tests
+  COMMAND perl "-MExtUtils::Command::MM"
+    "-e" "test_harness(0, '${CMAKE_SOURCE_DIR}/lib/perl', '${CMAKE_CURRENT_SOURCE_DIR}', '${CMAKE_CURRENT_SOURCE_DIR}/t/lib')"
+    ${CMAKE_CURRENT_SOURCE_DIR}/t/*.t
+)
+
+set_tests_properties(control_tests PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")

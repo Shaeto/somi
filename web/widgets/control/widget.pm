@@ -78,6 +78,14 @@ sub draw_locale {
         [ 'default' => '{=!Default language!=}', 'ru_RU' => '{=!Russian!=}', 'en_EN' => '{=!English!=}' ] );
 }
 
+# метод отрисовки вывода содержимого скаляра свойств
+sub draw_scalar_output {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->template('scalar.mt')->process( $page, $self );
+}
+
 # метод отрисовки элемента выбора режима проверки сертификата
 sub draw_tls_verification {
     my $self = shift;

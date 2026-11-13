@@ -28,6 +28,21 @@ class SomiClientSubscription extends SomiObservable {
   }
 }
 
+// фильтрация событий и реакция только на принадлежащие определённой записи
+class SomiClientSubscriptionID extends SomiObservable {
+  #recid;
+  constructor(recid) {
+    super();
+    this.#recid = recid;
+  }
+
+  event(name, value) {
+    if (value !== null && typeof value === "object" && ("id" in value) && value["id"] == this.#recid) {
+      super.event(name, value);
+    }
+  }
+}
+
 // клиент для получения событий обновления данных СОМИ
 class SomiClient {
   // значение используемое для WAMP ticket аутентификации
@@ -101,15 +116,16 @@ class SomiClient {
   // подписаться на события записи таблицы свойств и
   // отправлять их в events
   entry(name, id, events) {
-    // формируем имя темы
-    const topic = this.#prefix_props + SomiWampTopic.table(name) + "." + id;
+    // формируем имя темы таблицы
+    const topic = this.#prefix_props + SomiWampTopic.table(name);
     // WAMP подписка уже есть ?
     if (this.#subs.has(topic)) {
       // да, добавляем структуру нового слушателя событий в теме
       return this.#subs.get(topic).event_sub.subscribe(events);
     }
     // подписки ещё нет, создаём основного подписчика на тему в WAMP
-    const event_sub = new SomiClientSubscription();
+    // данный вид подписчика реагирует только на события для определённого id
+    const event_sub = new SomiClientSubscriptionID(id);
     // подписываемся
     const wamp_sub = this.#wamp_subscribe(topic, event_sub);
     // сохраняем подписку в кэше
@@ -144,7 +160,7 @@ class SomiClient {
     return this.#wamp.subscribe(topic, (eventData) => {
       console.log("Received event:", eventData);
       if (observable !== undefined) {
-          observable.event("on" + eventData.argsList[0], eventData.argsList[1]);
+        observable.event("on" + eventData.argsList[0], eventData.argsList[1]);
       }
     });
   }

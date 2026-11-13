@@ -23,16 +23,16 @@ sub draw {
 
     if ( $page->user->roles->canRead(SOMI::Scopes::STAT) ) {
         my $info = {
-            sysUpTime    => $page->config->get_scalar( 'sysUpTime',    0, 0 ),
-            somiUpTime   => $page->config->get_scalar( 'somiUpTime',   0, 0 ),
-            platform     => $page->config->get_scalar( 'platform',     0, '' ),
-            serialNumber => $page->config->get_scalar( 'serialNumber', 0, '' ),
-            hardwareId   => $page->config->get_scalar( 'hardwareId',   0, '' ),
-            version      => SOMI::Model::Router->version
+            sysUpTime    => $page->config->get_scalar( 'sysUpTime',    0, 0 ) // 'sysUpTime',
+            somiUpTime   => $page->config->get_scalar( 'somiUpTime',   0, 0 ) // 'somiUpTime',
+            platform     => $page->config->get_scalar( 'platform',     0, '' ) // 'platform',
+            serialNumber => $page->config->get_scalar( 'serialNumber', 0, '' ) // 'serialNumber',
+            hardwareId   => $page->config->get_scalar( 'hardwareId',   0, '' ) // 'hardwareId',
+            version      => SOMI::Model::Router->version // 'version'
         };
 
         # может смотреть статистику
-        $r = $self->template('view.mt')->process($info);
+        $r = $self->template('view.mt')->process($page, $self, $info);
     }
     else {
         # нет прав на данные
@@ -44,20 +44,20 @@ sub draw {
     return $r;
 }
 
-sub draw_product_info_line {
+sub draw_product_sn {
     my $self = shift;
     my $page = shift;
 
-    my $info = {
-        sysUpTime    => $page->config->get_scalar( 'sysUpTime',    0, 0 ),
-        somiUpTime   => $page->config->get_scalar( 'somiUpTime',   0, 0 ),
-        platform     => $page->config->get_scalar( 'platform',     0, '' ),
-        serialNumber => $page->config->get_scalar( 'serialNumber', 0, '' ),
-        hardwareId   => $page->config->get_scalar( 'hardwareId',   0, '' ),
-        version      => SOMI::Model::Router->version
-    };
+    my $ctrl_id = $self->id;
+    return '<span id="' . $ctrl_id . '.serial-number">' . $page->config->get_scalar( 'serialNumber', 0, '' ) . '</span>';
+}
 
-    return $self->template('product_info.mt')->process( $page, $self, $info );
+sub draw_product_version {
+    my $self = shift;
+    my $page = shift;
+
+    my $ctrl_id = $self->id;
+    return '<span id="' . $ctrl_id . '.serial-number">' . SOMI::Model::Router->version . '</span>';
 }
 
 1;

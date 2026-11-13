@@ -119,21 +119,20 @@ sub name {
 # уникальный идентификатор внутри документа
 sub id {
     my $self  = shift;
-    my $value = shift;
-
-    if ( defined($value) ) {
-        $self->{_custom_id} = $value;
-        return $self;
-    }
-
-    return $self->{_custom_id} if exists( $self->{_custom_id} );
+    my $defid = shift;
 
     my $id;
-
     # пытаемся выяснить задан ли идентификатор через тег шаблона
     $id = $self->{_wparams}->param('id') if ref( $self->{_wparams} );
 
     return $id if defined($id) && length($id);
+
+    if ( defined($defid) ) {
+        $self->{_custom_id} = $defid;
+        return $self;
+    }
+
+    return $self->{_custom_id} if exists( $self->{_custom_id} );
 
     # ничего нет ... пусть об этом позаботится вызывающий
 
@@ -364,7 +363,9 @@ sub handle_draw {
     $handler = $self->{_meta}->{view}->{handler} if exists( $self->{_meta}->{view} ) && exists( $self->{_meta}->{view}->{handler} );
 
     if ( $self->can($handler) ) {
-        return $self->$handler(@_);
+        my $output = $self->$handler(@_);
+        return $output unless ref($output) eq 'Mojo::Exception';
+        croak $output;
     }
 }
 

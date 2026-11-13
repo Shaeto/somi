@@ -1,4 +1,4 @@
-% my ($info) = @_;
+% my ($page, $widget, $info) = @_;
 <div>
   <table class="table">
     <thead>

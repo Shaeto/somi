@@ -156,25 +156,17 @@ my $props = $schema->{ properties };
       }
 
       updateTableRow(entry) {
-        // обновляем запись используя новые поля
-        this.#entry.update(entry.value);
-        // перерисовываем
-        let field_controller;
-%  foreach my $pn (sort { $weight->{ $a } <=> $weight->{ $b } } keys %$props) {
-%    next if $props->{ $pn }->{ hide };
-%    my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
-%    next unless $readAllowed;
-        field_controller = somi.controls.get("<%%= $formId %>.<%= $pn %>");
-        if (field_controller) {
-          field_controller.load(this.#entry.rec[<%= "\"$pn\"" %>]);
-        } else {
-% if ($props->{ $pn }->{ type } eq 'boolean') {
-          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry.rec['<%= $pn %>']);
-% } else {
-          SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry['view_<%= $pn %>'](somi.locale));
-% }
-        }
-%  }
+        // обновляем запись используя новые поля и перерисовываем только обновившиеся
+        this.#entry.update(entry.value, (name, prev_value, new_value) => {
+            if (!this.#entry.readAllowed(name))
+              return;
+            const field_controller = somi.controls.get("<%%= $formId %>." + name);
+            if (field_controller) {
+              field_controller.load(this.#entry.rec[name]);
+            } else {
+              SomiUIUtil.set("<%%= $formId %>." + name, this.#entry.rec[name], this.#entry["view_" + name](somi.locale));
+            }
+        });
         somi.stash.spawn('value', '<%%= $formId %>', this.#entry);
       }
 

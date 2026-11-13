@@ -19,6 +19,14 @@ widget:
       # меняем базовый метод 'draw'
       handler: draw_locale
 
+  # отображение содержимого скаляра в теге <output>
+  - name: somi.widgets.control.scalar.output
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_scalar_output
+      assets:
+        - name: bootstrap
+
   # выбор режима проверки сертификата удаленной стороны
   - name: somi.widgets.control.tls.verification
     # имя perl модуля который реализует логику данного элемента
