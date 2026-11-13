@@ -45,11 +45,11 @@
       </tr>
       <tr>
        <td>{=!Studies routed!=}:</td>
-       <td><%= $info->{'studies-routed'} %></td>
+       <td><%= $info->{ routeStudiesRouted } %></td>
       </tr>
       <tr>
        <td>{=!Objects routed!=}:</td>
-       <td><%= $info->{'objects-routed'} %></td>
+       <td><%= $info->{ routeObjectsRouted } %></td>
       </tr>
       <tr>
        <td>{=!Data routed!=}:</td>

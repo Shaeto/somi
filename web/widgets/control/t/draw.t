@@ -10,12 +10,14 @@ use SOMI::Test::Page;
 my $page = SOMI::Test::Page::create_test_page;
 ok($page);
 
+my $local_widgets_path = $page->widgets->root . '/control';
+
 diag( 'load widgets from ' . $page->widgets->root );
 
 my @local_widget_ids = ();
 
 # грузим список местных элементов
-my $w = YAML::XS::LoadFile 'widget.yaml';
+my $w = YAML::XS::LoadFile "$local_widgets_path/widget.yaml";
 ok($w);
 
 if ( ref($w) eq 'HASH' && exists( $w->{widget} ) ) {

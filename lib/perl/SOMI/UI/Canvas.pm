@@ -15,6 +15,7 @@ sub new {
     return undef unless exists( $params->{widgets} );
 
     @{$self}{keys %$_} = values %$_ for {
+        _id_seq => 0,
         _widgets => $params->{widgets},
         _actors  => []
     };
@@ -35,12 +36,12 @@ sub actors {
 # уникальный идентификатор элемента для документа
 sub _gen_id {
     my $self  = shift;
-    my $name    = shift;
+    my $name  = shift;
 
     my $id = $name;
-    $id =~ s/\./-/g;
+    $id =~ tr/./-/;
 
-    return $id;
+    return $id . '-' . ++$self->{ _id_seq };
 }
 
 sub _draw {

@@ -9,10 +9,16 @@ widget:
       assets:
         - bootstrap
 
-  # общая информация о продукте одной строкой
-  - name: somi.widgets.control.product.info.line
+  - name: somi.widgets.product.sn
     package: SOMI::Widgets::Info::Product
     view:
-      handler: draw_product_info_line
+      handler: draw_product_sn
+      assets:
+        - name: bootstrap
+
+  - name: somi.widgets.product.version
+    package: SOMI::Widgets::Info::Product
+    view:
+      handler: draw_product_version
       assets:
         - name: bootstrap

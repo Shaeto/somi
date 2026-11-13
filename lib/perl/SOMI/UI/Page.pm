@@ -327,7 +327,9 @@ sub svgs {
                         if ( $pos2 >= 0 ) {
                             my $symbol        = '<symbol';
                             my $svg           = substr( $data, $pos1, $pos2 + 1 );
-                            my @symbol_params = ( 'width', 'height', 'preserveAspectRatio', 'viewBox' );
+#                            my @symbol_params = ( 'width', 'height', 'preserveAspectRatio', 'viewBox' );
+# сохраняем только viewBox следуя рекомендациям стандарта
+                            my @symbol_params = ( 'viewBox' );
                             foreach my $param (@symbol_params) {
                                 if ( $svg =~ m/$param\s*=\s*\"([a-zA-Z0-9_\- ]+)\"/ ) {
                                     $symbol .= " $param=\"$1\"";

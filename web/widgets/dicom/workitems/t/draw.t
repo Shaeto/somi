@@ -13,7 +13,7 @@ ok($page);
 
 diag('load widgets from ' . $page->widgets->root);
 
-my $html = $page->render('somi.widgets.worklist');
+my $html = $page->render('somi.widgets.workitems');
 ok($html);
 diag($html);
 

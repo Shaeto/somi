@@ -10,3 +10,6 @@ widget:
       handler: draw_home_footer
       assets:
         - bootstrap
+      svg:
+        - cpu
+        - memory
