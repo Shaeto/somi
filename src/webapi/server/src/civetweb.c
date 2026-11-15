@@ -15929,8 +15929,10 @@ set_ports_option(struct mg_context *phys_ctx)
 #if defined(USE_X_DOM_SOCKET)
 		else if (so.lsa.sa.sa_family == AF_UNIX) {
 
+			mode_t old_mask = umask(0007);
 			len = sizeof(so.lsa.sun);
 			if (bind(so.sock, &so.lsa.sa, len) != 0) {
+				umask(old_mask);
 				mg_cry_ctx_internal(phys_ctx,
 				                    "cannot bind to unix socket %s: %d (%s)",
 				                    so.lsa.sun.sun_path,
@@ -15940,6 +15942,7 @@ set_ports_option(struct mg_context *phys_ctx)
 				so.sock = INVALID_SOCKET;
 				continue;
 			}
+			umask(old_mask);
 		}
 #endif
 		else {

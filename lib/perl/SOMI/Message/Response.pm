@@ -10,10 +10,10 @@ use parent 'Mojo::Message::Response';
 sub new { shift->SUPER::new(@_) }
 
 sub get_start_line_chunk {
-  my $self = shift;
-  return '' if exists($self->{skip_start_line});
+    my $self = shift;
+    return '' if exists( $self->{skip_start_line} );
 
-  return $self->SUPER::get_start_line_chunk(@_);
+    return $self->SUPER::get_start_line_chunk(@_);
 }
 
 1;

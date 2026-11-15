@@ -1712,7 +1712,6 @@ private:
 HTTPServer::HTTPServer()
 : m_scopes("somi"sv)
 , m_started(false)
-, m_lock_fd(-1)
 , m_server(nullptr)
 , m_handler(nullptr)
 , m_ws_handler(nullptr)
@@ -2097,19 +2096,6 @@ bool HTTPServer::start(const std::string& domain_name, [[maybe_unused]] unsigned
         std::string unix_socket_path = domain_name.substr(1, std::string::npos);
         if (unix_socket_path.length())
         {
-            int lock_fd = open((unix_socket_path + ".lock").c_str(), O_RDONLY | O_CREAT, 0600);
-            if (lock_fd == -1)
-                return false;
-
-            if (somi_flock(lock_fd, LOCK_EX | LOCK_NB) != 0)
-            {
-                // the lock is held by another process
-                ::close(lock_fd);
-                return false;
-            }
-
-            m_lock_fd = lock_fd;
-
             struct stat st;
             if (::stat(unix_socket_path.c_str(), &st) == 0)
             {
@@ -2165,13 +2151,6 @@ bool HTTPServer::stop()
 
     m_handlers.clear();
     m_ws_handlers.clear();
-
-    if (m_lock_fd >= 0)
-    {
-        somi_flock(m_lock_fd, LOCK_UN);
-        ::close(m_lock_fd);
-        m_lock_fd = -1;
-    }
 
     m_started = false;
 

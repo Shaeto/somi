@@ -1,3 +1,4 @@
+add_subdirectory(app)
 add_subdirectory(widgets)
 
 install(
@@ -23,3 +24,5 @@ install(
   PATTERN "t" EXCLUDE
   REGEX "\/t\/" EXCLUDE
 )
+
+install(DIRECTORY DESTINATION ${SOMI_DATADIR}/web/public)

@@ -736,7 +736,6 @@ private:
     somi::access::Scopes m_scopes;
 
     bool m_started;
-    int m_lock_fd;
 
     void* m_server;
 

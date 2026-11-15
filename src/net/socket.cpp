@@ -35,6 +35,7 @@
 #include <stdint.h>
 #include <string.h>
 #include <sys/time.h>
+#include <sys/stat.h>
 #include <somi/net/address.h>
 
 #ifdef _WIN32
@@ -586,14 +587,17 @@ OFCondition Socket::listen(const somi::net::Address& addr,
         // удаляем файл сокета если он существует
         remove_socket(server);
 
+        mode_t old_mask = umask(0007);
         if (::bind(listenSocket, reinterpret_cast<struct sockaddr*>(&server), sizeof(server)))
         {
+            umask(old_mask);
             somi::net::Socket::close(listenSocket, false);
 
             std::string msg = "TCP Initialization Error: ";
             msg += OFStandard::getLastNetworkErrorCode().message();
             return makeDcmnetCondition(DULC_TCPINITERROR, OF_error, msg.c_str());
         }
+        umask(old_mask);
         sockarg.l_onoff = 0;
         if (setsockopt(listenSocket, SOL_SOCKET, SO_LINGER, reinterpret_cast<char*>(&sockarg), sizeof(sockarg)) < 0)
         {

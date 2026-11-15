@@ -6,3 +6,4 @@ enable somistatd.service
 enable somiipcd.service
 enable somid.service
 enable somiworkd.service
+enable somiui.service

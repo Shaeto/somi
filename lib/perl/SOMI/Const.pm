@@ -25,6 +25,7 @@ use constant SCRIPT_PATH      => VAR_LIB_PATH . '/scripts';
 use constant PKI_CERT_PATH    => VAR_LIB_PATH . '/pki/tls/certs';
 use constant PKI_PKEY_PATH    => VAR_LIB_PATH . '/pki/tls/private';
 use constant TMP_PATH         => $SOMI::SysConst::ROOT . '/var/run/' . SOMI::SysConst::VENDOR_PATH;
+use constant SOCK_PATH        => $SOMI::SysConst::ROOT . '/var/run/' . SOMI::SysConst::VENDOR_PATH . '-sock';
 use constant LOG_PATH         => $SOMI::SysConst::ROOT . '/var/log/' . SOMI::SysConst::VENDOR_PATH;
 use constant DEID_PATH        => VAR_LIB_PATH . '/deid/profiles';
 use constant SESSION_PATH     => TMP_PATH . '/session';
@@ -43,7 +44,7 @@ use constant WIDGETS_PATH    => WEB_PATH . '/widgets';
 use constant LOG_CONFIG => CONF_PATH . '/logger.cfg';
 
 use constant QIDO_PORT    => 28;
-use constant QIDO_HOST    => $SOMI::SysConst::ROOT . '/var/run/' . SOMI::SysConst::VENDOR_PATH . '/qido.sock';
+use constant QIDO_HOST    => SOCK_PATH . '/qido.sock';
 use constant QIDO_AETITLE => 'QIDO';
 
 use constant AUDITD_LOG_FILE      => LOG_PATH . '/auditd.log';
@@ -57,13 +58,17 @@ use constant ADMINUI_LOG_FILE     => LOG_PATH . '/adminui.log';
 
 use constant IPCADDRESS => $SOMI::SysConst::ROOT . '/var/run/' . SOMI::SysConst::VENDOR_PATH . '/ipcman';
 
-use constant WEBAPI_BASE_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '%2Fwebapi.sock';
+use constant WEBAPI_BASE_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '-sock%2Fwebapi.sock';
 
 use constant WEBAPI_OAUTH_TOKEN_URI => '/auth/token';
-use constant WEBAPI_OAUTH_TOKEN_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '%2Fwebapi.sock' . WEBAPI_OAUTH_TOKEN_URI;
+use constant WEBAPI_OAUTH_TOKEN_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '-sock%2Fwebapi.sock' . WEBAPI_OAUTH_TOKEN_URI;
 
 use constant WEBAPI_OPENID_USERINFO_URI => '/auth/userinfo';
-use constant WEBAPI_OPENID_USERINFO_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '%2Fwebapi.sock' . WEBAPI_OPENID_USERINFO_URI;
+use constant WEBAPI_OPENID_USERINFO_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '-sock%2Fwebapi.sock' . WEBAPI_OPENID_USERINFO_URI;
+
+use constant WEBUI_BASE_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '-sock%2Fwebui.sock';
+use constant WEBUI_PID_FILE => TMP_PATH . '/webui.pid';
+use constant WEBUI_PLUGIN_PATH => SHARE_PATH . '/lib/perl/SOMI/Web/Plugin';
 
 use constant TAGS_CONF_FILE => CONF_PATH . '/tagMetaTable.xml';
 
