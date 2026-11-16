@@ -10,72 +10,53 @@ has [qw(original_remote_address)];
 #### Class Methods ####
 
 sub new {
-    my $self = shift->SUPER::new(@_);
+  my $self = shift->SUPER::new(@_);
 }
 
 sub cgi {
-    my $self = shift;
+  my $self = shift;
 
-    $self->parse( \%ENV );
+  $self->parse(\%ENV);
 
-    $self->remote_address( $ENV{REMOTE_ADDR} );
+  $self->remote_address($ENV{REMOTE_ADDR});
 
-    binmode STDIN;
-    my $len = $self->headers->content_length;
-    until ( $self->is_finished ) {
-        my $chunk = ( $len && $len < 131072 ) ? $len : 131072;
-        last unless my $read = STDIN->read( my $buffer, $chunk, 0 );
-        $self->parse($buffer);
-        last if ( $len -= $read ) <= 0;
-    }
+  binmode STDIN;
+  my $len = $self->headers->content_length;
+  until ($self->is_finished) {
+    my $chunk = ($len && $len < 131072) ? $len : 131072;
+    last unless my $read = STDIN->read(my $buffer, $chunk, 0);
+    $self->parse($buffer);
+    last if ($len -= $read) <= 0;
+  }
 
-    return $self;
-}
-
-sub mojo {
-    my ( $self, $c ) = @_;
-    my $mojo_req = $c->req;
-
-    # Переносим состояние из уже распарсенного Mojo::Message::Request
-    $self->method( $mojo_req->method );
-    $self->url( $mojo_req->url );
-    $self->version( $mojo_req->version );
-    $self->headers( $mojo_req->headers );
-    $self->content( $mojo_req->content );
-    $self->reverse_proxy( $mojo_req->reverse_proxy );
-    $self->trusted_proxies( $mojo_req->trusted_proxies );
-
-    # Передаем IP из транзакции Mojolicious (сохранится в original_remote_address)
-    $self->remote_address( $c->tx->remote_address );
-
-    return $self;
+  return $self;
 }
 
 sub cookie {
-    my $self = shift;
-    my $name = shift;
+  my $self = shift;
+  my $name = shift;
 
-    for ( @{ $self->cookies } ) {
-        return $_->value if $_->name eq $name;
-    }
+  for (@{$self->cookies}) {
+    return $_->value if $_->name eq $name;
+  }
 }
 
 sub remote_address {
-    my $self = shift;
+  my $self = shift;
 
-    return $self->original_remote_address(@_) if @_;
-    return $self->original_remote_address unless $self->reverse_proxy;
+  return $self->original_remote_address(@_) if @_;
+  return $self->original_remote_address unless $self->reverse_proxy;
 
-    # Reverse proxy
-    my @addrs   = split /\s*,\s*/, ( $self->headers->header('X-Forwarded-For') // '' );
-    my $trusted = $self->trusted_proxies;
-    return @addrs ? $addrs[-1] : $self->original_remote_address unless @$trusted;
+  # Reverse proxy
+  my @addrs   = split /\s*,\s*/, ($self->headers->header('X-Forwarded-For') // '');
+  my $trusted = $self->trusted_proxies;
+  return @addrs ? $addrs[-1] : $self->original_remote_address unless @$trusted;
 
-    push @addrs, $self->original_remote_address;
-    for my $addr ( reverse @addrs ) {
-        return $addr unless any { network_contains( $_, $addr ) } @$trusted;
-    }
-    return $addrs[0];
+  push @addrs, $self->original_remote_address;
+  for my $addr (reverse @addrs) {
+    return $addr unless any { network_contains($_, $addr) } @$trusted;
+  }
+  return $addrs[0];
 }
 
 1;

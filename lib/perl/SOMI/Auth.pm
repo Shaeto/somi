@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 use SOMI::Model::Router;
-use SOMI::Model::Session;
+use SOMI::Model::User;
 
 use parent 'SOMI::Base';
 
@@ -13,11 +13,11 @@ use parent 'SOMI::Base';
 sub new { shift->SUPER::new( { event => 'somi.audit.user.login' } ) }
 
 # аутентификация веб клиента по учетным данным
-# возвращает пару ($session, $message)
+# возвращает пару ($user, $message)
 sub authen_cred ($$\@) {
-    my $self  = shift;
+    my $self        = shift;
     my $remote_addr = shift;
-    my @creds = @_;
+    my @creds       = @_;
 
     # имя клиента для веб-админки
     my $client_id = 'somi-admin';
@@ -29,40 +29,49 @@ sub authen_cred ($$\@) {
     my ( $tokens, $msg ) = $somi->access_token( $client_id, $creds[0], $creds[1] );
 
     if ( !defined($tokens) ) {
-        return (undef, $msg);
+        return ( undef, $msg );
     }
 
     my ( $access_token, $expires_in ) = ( $tokens->{access_token}, $tokens->{expires_in} );
 
     if ( !defined($access_token) ) {
-        return (undef, 'internal error - no access_token in response');
+        return ( undef, 'internal error - no access_token in response' );
     }
 
     my $userinfo;
     {
         # используя свежеполученный токен доступа пытаемся прочитать информацию о пользователе
-        my $usomi = SOMI::Model::Router->new( { access_token => $access_token, client_addr => $remote_addr }, $self->inherit_params );
+        my $usomi =
+          SOMI::Model::Router->new( { access_token => $access_token, client_addr => $remote_addr }, $self->inherit_params );
         ( $userinfo, $msg ) = $usomi->oauth->get_userinfo;
 
-        $self->log->error( "Failed to get userinfo: $msg" ) unless defined($userinfo);
+        $self->log->error("Failed to get userinfo: $msg") unless defined($userinfo);
     }
 
-    my $s = SOMI::Model::Session->new;
+    my $profile = {};
+    $profile->{id}           = $userinfo->{sub}          if exists $userinfo->{sub};
+    $profile->{name}         = $userinfo->{name}         if exists $userinfo->{name};
+    $profile->{family_name}  = $userinfo->{family_name}  if exists $userinfo->{family_name};
+    $profile->{given_name}   = $userinfo->{given_name}   if exists $userinfo->{given_name};
+    $profile->{email}        = $userinfo->{email}        if exists $userinfo->{email};
+    $profile->{phone_number} = $userinfo->{phone_number} if exists $userinfo->{phone_number};
+    $profile->{locale}       = $userinfo->{locale}       if exists( $userinfo->{locale} ) && length( $userinfo->{locale} );
 
-    my $sid = $s->id();
+    my @roles       = split( / /, $tokens->{scope} // '' );
+    my $credentials = {};
 
-    # скидываем в сессию все что знаем
-    $s->username( $creds[0] );
-    $s->hostname($remote_addr);
-    $s->param( tokens   => $tokens );
-    $s->param( userinfo => $userinfo ) if defined($userinfo);
+    $credentials->{ access_token } = $access_token;
+    $credentials->{ client_addr } = $remote_addr;
 
-    $s->expire($expires_in);
-    $s->flush();
+    my $user = SOMI::Model::User->new( $profile, \@roles, $credentials );
 
-    $self->log->warn( "user: '" . $creds[0] . "' host: '" . $remote_addr . "'" );
+    if ( !defined($user) ) {
+        return ( undef, 'internal error - failed to load user' );
+    }
 
-    return ( $s, "OK" );
+    $self->log->warn( "user: '" . ( $user->id // '???' ) . "' host: '" . $remote_addr . "'" );
+
+    return ( $user, "OK" );
 }
 
 1;

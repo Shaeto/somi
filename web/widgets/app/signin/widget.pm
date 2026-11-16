@@ -23,6 +23,7 @@ sub draw {
     my $login_target = $page->stash('login_target') // $page->req->param('login_target') // '/';
 
     if ( $page->req->method eq 'POST' && $page->req->param('signin') ) {
+
         # поступили данные от формы, начинаем процедуру их проверки и попытку авторизации пользователя
         while (1) {
             my $username = $page->req->param('credential_0');
@@ -40,26 +41,44 @@ sub draw {
 
             require SOMI::Auth;
 
-            my ($session, $message) = SOMI::Auth->new->authen_cred($page->req->remote_address, $username, $password);
-            if (!defined($session)) {
+            my $auth = SOMI::Auth->new;
+            $auth->log( $page->log );
+            my $remote_address = $page->stash('remote_address') // '';
+            my ( $user, $message ) = $auth->authen_cred( $remote_address, $username, $password );
+            if ( !defined($user) ) {
                 $login_message = '{=!' . $message . '!=}';
                 last;
             }
 
             # вроде все хорошо, сообщаем клиенту идентификатор сессии и токен доступа
             $page->res->code(302);
-            $page->res->cookies({ name => 'SomiSession', value => $session->id });
-            $page->res->cookies({ name => 'SomiToken', value => $session->user->access_token });
-            $page->res->headers->location($login_target // '/');
+            $page->res->cookies(
+                Mojo::Cookie::Response->new(
+                    name     => 'SomiToken',
+                    value    => $user->access_token,
+                    path     => '/',
+                    httponly => 0,
+                    secure   => 1,
+                    samesite => 'Lax',
+                )
+            );
 
-            return $self->template('authorized.mt')->process($page, $self, $login_target);
+            $page->res->headers->location( $login_target // '/' );
+
+            # сохраняем адрес с которого авторизовался пользователь
+            $page->session->remote_address($remote_address);
+
+            # сохраняем пользователя в сессии
+            $user->store( $page->session );
+
+            return $self->template('authorized.mt')->process( $page, $self, $login_target );
         }
     }
 
     my $serial  = SOMI::Model::Router->serial;
     my $version = SOMI::Model::Router->version;
 
-    return $self->template('form.mt')->process( $page, $self, $serial, $version, $login_message // '', $login_target);
+    return $self->template('form.mt')->process( $page, $self, $serial, $version, $login_message // '', $login_target );
 }
 
 1;

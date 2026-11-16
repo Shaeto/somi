@@ -13,9 +13,10 @@ use SOMI::Const;
 use SOMI::Model::Session;
 use SOMI::UI::App;
 use SOMI::UI::BootstrapPage;
-use SOMI::Message::Request;
-use SOMI::Message::Response;
 use SOMI::Log;
+
+# Включаем режим прокси для встроенных серверов (morbo, daemon)
+$ENV{MOJO_REVERSE_PROXY} = 1;
 
 # Конфигурация сервера Hypnotoad
 app->config(
@@ -31,6 +32,26 @@ app->config(
 my $log = SOMI::Log->new( path => SOMI::Const::ADMINUI_LOG_FILE );
 app->log($log);
 my $somi_app = SOMI::UI::App->new( SOMI::Const::WEB_PATH, { log => $log } );
+
+# Читаем секретную фразу используемую для сессий
+my $secret = $ENV{SOMI_SESSION_SECRET};
+
+# Если не задано в окружении, читаем из защищенного файла на сервере
+if ( !$secret && -r '/etc/somi/session.secret' ) {
+    $secret = Mojo::File->new('/etc/somi/session.secret')->slurp;
+    chomp $secret;
+}
+
+# Приложение не должно запускаться со слабым или дефолтным ключом в продакшене
+die "SESSION_SECRET is not configured!" unless $secret && length($secret) >= 32;
+
+app->secrets( [$secret] );
+
+# Параметры сессионной печеньки
+app->sessions->cookie_name('SomiSession');
+#app->sessions->default_expiration( 3600 * 8 );
+app->sessions->default_expiration( 0 );
+app->sessions->samesite('Lax');
 
 # Стандартная папка public (/usr/share/somi/web/public)
 app->static->paths( ["$FindBin::Bin/../public"] );
@@ -93,31 +114,31 @@ if ( -d $plugins_dir ) {
 # Обработчик главной страницы (бывший index.cgi)
 any [ 'GET', 'POST' ] => '/' => sub ($c) {
 
-    # 1. Адаптируем запрос из Mojolicious
-    my $req = SOMI::Message::Request->new->mojo($c);
+    my $req = $c->req;
 
-    #  my $req = $c->req;
+    # Определяем параметры ответа
+    my ( $code, $res ) = ( 200, $c->res );
 
-    # 2. Создаем SOMI::Message::Response БЕЗ skip_start_line (нужен полноценный HTTP-ответ)
-    my ( $code, $res ) = ( 200, SOMI::Message::Response->new );
-
-    # 3. Задаем стартовый виджет
+    # Задаем стартовый виджет
     my $widget = $req->param('app') // 'somi.widgets.app.main';
     my $widget_params;
 
-    # 4. Загружаем сессию и пользователя
-    my ( $sid, $session, $user );
-    $session = SOMI::Model::Session->load($sid) if defined( $sid = $req->cookie('SomiSession') );
+    # Загружаем сессию и пользователя
+    my $session = SOMI::Model::Session->new($c);
+    my $user    = $session->user;
 
-    if ( defined($session) && !defined( $user = $session->user ) ) {
-        $c->app->log->error("Failed to load user from session") if $c->app->log->can('error');
-        return $c->render( text => "Failed to load user from session", status => 500 );
-    }
+    #    if ( defined($session) && !defined($user) ) {
+    #        $c->app->log->error("Failed to load user from session") if $c->app->log->can('error');
+    #        return $c->render( text => "Failed to load user from session", status => 500 );
+    #    }
 
-    # 5. Инициализируем генератор страницы
+    # Инициализируем генератор страницы
     my $page = SOMI::UI::BootstrapPage->new( $somi_app, $req, $res, $user, $session, { log => $log } );
 
-    # 6. Проверка прав и смены пароля
+    # сохраняем адрес клиента
+    $page->stash( 'remote_address', $c->tx->remote_address );
+
+    # Проверка прав и смены пароля
     if ( !defined($user) ) {
         $code   = 401;
         $widget = 'somi.widgets.app.signin';
@@ -127,17 +148,27 @@ any [ 'GET', 'POST' ] => '/' => sub ($c) {
         $widget = 'somi.widgets.app.change_password';
     }
 
-    # 7. Определение локали
+    # Определение локали
     my $locale;
     $locale = $session->param('locale')                             if !defined($locale) && defined($session);
     $locale = $user->locale                                         if !defined($locale) && defined($user);
     $locale = $req->param('locale')                                 if !defined($locale);
-    $locale = ( $page->req->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
+    $locale = ( $c->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
     $page->locale($locale);
 
-    # 8. Генерация HTML
+    # Генерация HTML
+
+    # ставим предварительный код статуса
     $res->code($code);
+
+    # генерируем html код страницы на основе визуального элемента
     my $html = $page->render( $widget, $widget_params );
+
+    # заголовки ответа
+    my $msg = $res->message || $res->default_message;
+    $res->headers->status( $res->code . ' ' . $msg );
+#    $res->headers->content_type('text/html; charset=UTF-8');
+    $res->headers->cache_control('no-store, no-cache, must-revalidate');
 
     if ( !defined($html) ) {
         return $c->render(
@@ -146,17 +177,11 @@ any [ 'GET', 'POST' ] => '/' => sub ($c) {
         );
     }
 
-    # 9. Настраиваем заголовки в вашем $res (он же Mojo::Message::Response)
-    $res->headers->content_type('text/html; charset=UTF-8');
-    $res->headers->cache_control('no-store, no-cache, must-revalidate');
-
-    # Если внутри виджетов устанавливались заголовки/куки в $res, переносим их в транзакцию Mojolicious
-    $c->tx->res($res);
-
     # Отправляем готовый HTML (Mojolicious сам закодирует строку в UTF-8 и выставит Content-Length)
     return $c->render( text => $html );
 };
 
+# перед запуском сервера выставляем umask чтобы разрешить членам группы доступ до сокета
 my $old_umask;
 app->hook(
     before_server_start => sub ( $server, $app ) {
@@ -172,3 +197,32 @@ Mojo::IOLoop->next_tick(
 );
 
 app->start;
+
+__END__
+
+=head1 NAME
+SOMI UI Application Server
+
+=head1 AUTHOR
+Evgeny Sabelskiy E<lt>evgeny.sabelskiy@yandex.ruE<gt>
+
+=head1 COPYRIGHT AND LICENSE
+
+Copyright 2026 Evgeny Sabelskiy.
+
+SPDX-License-Identifier: AGPL-3.0-or-later
+
+This program is free software: you can redistribute it and/or modify
+it under the terms of the GNU Affero General Public License as
+published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version.
+
+This program is distributed in the hope that it will be useful,
+but WITHOUT ANY WARRANTY; without even the implied warranty of
+MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+GNU Affero General Public License for more details.
+
+You should have received a copy of the GNU Affero General Public License
+along with this program. If not, see L<https://gnu.org>.
+
+=cut
