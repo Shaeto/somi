@@ -114,85 +114,6 @@ if ( -d $plugins_dir ) {
     }
 }
 
-# Обработчик главной страницы
-any '/:page' => { page => '' } => [ page => [ '', 'index.cgi', 'login.cgi', 'logout.cgi' ] ] => sub ($c) {
-
-    my $page_name = $c->stash('page');
-    my $req       = $c->req;
-
-    # Определяем параметры ответа
-    my ( $code, $res ) = ( 200, $c->res );
-
-    # Задаем стартовый виджет и его параметры
-    my $widget        = $req->param('w') // 'somi.widgets.app.main';
-    my $widget_params = $req->param("wp");
-
-    # Загружаем сессию и пользователя
-    my $session = SOMI::Model::Session->new($c);
-    my $user    = $session->user;
-
-    # Инициализируем генератор страницы
-    my $page = SOMI::UI::BootstrapPage->new( $somi_app, $req, $res, $user, $session, { log => $log } );
-
-    # Определение локали
-    my $locale;
-    $locale = $session->param('locale')                     if !defined($locale) && defined($session);
-    $locale = $user->locale                                 if !defined($locale) && defined($user);
-    $locale = $req->param('locale')                         if !defined($locale);
-    $locale = ( $c->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
-    $page->locale($locale);
-
-    # сохраняем адрес клиента
-    $page->stash( 'remote_address', $c->tx->remote_address );
-
-    # Проверка маршрута согласно ситуации
-    if ( !defined($user) ) {
-
-        # пользователь неизвестен, направляем на авторизацию
-        $code          = 401 unless $page_name eq 'login.cgi';
-        $widget        = 'somi.widgets.app.signin';
-        $widget_params = [];
-
-        # сохраняем путь куда направлялся запрос
-        $page->stash( 'login_target' => $req->url->path_query ) unless $page_name eq 'login.cgi' || $page_name eq 'logout.cgi';
-    }
-    else {
-        # пользователь известен
-        if ( $user->roles->has(SOMI::Scopes::APP_CHANGE_PASSWORD) ) {
-
-            # пользователь обязан поменять пароль для продолжения
-            $widget        = 'somi.widgets.app.change_password';
-            $widget_params = [];
-        }
-    }
-
-    # ставим предварительный код статуса
-    $res->code($code);
-
-    # генерируем html код страницы на основе визуального элемента
-    my $html = $page->render( $widget, $widget_params );
-
-    # заголовки ответа
-    my $msg = $res->message || $res->default_message;
-    $res->headers->status( $res->code . ' ' . $msg );
-    $res->headers->cache_control('no-store, no-cache, must-revalidate');
-
-    if ( $page_name eq 'logout.cgi' ) {
-
-        # удаляем сессию
-        $session->delete;
-    }
-
-    if ( !defined($html) ) {
-        return $c->render(
-            text   => sprintf( "Failed to generate page based on %s !!!", $widget ),
-            status => 500
-        );
-    }
-
-    return $c->render( text => $html );
-};
-
 # отрисовка визуального элемента
 any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
 
@@ -309,6 +230,93 @@ any '/call.cgi' => { format => 0 } => sub ($c) {
     }
 
     $c->rendered;
+};
+
+# обработчик отрисовки приложения
+any '/:page' => { page => '', format => 0 } => [ page => [ 'index.cgi', 'login.cgi', 'logout.cgi' ] ] => sub ($c) {
+
+    my $page_name = $c->stash('page');
+    my $req       = $c->req;
+
+    # Определяем параметры ответа
+    my ( $code, $res ) = ( 200, $c->res );
+
+    # Задаем стартовый виджет и его параметры
+    my $widget = $req->param('app') // 'somi.widgets.app.main';
+    my $widget_params;
+
+    # Загружаем сессию и пользователя
+    my $session = SOMI::Model::Session->new($c);
+    my $user    = $session->user;
+
+    # Инициализируем генератор страницы
+    my $page = SOMI::UI::BootstrapPage->new( $somi_app, $req, $res, $user, $session, { log => $log } );
+
+    # Определение локали
+    my $locale;
+    $locale = $session->param('locale')                     if !defined($locale) && defined($session);
+    $locale = $user->locale                                 if !defined($locale) && defined($user);
+    $locale = $req->param('locale')                         if !defined($locale);
+    $locale = ( $c->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
+    $page->locale($locale);
+
+    # сохраняем адрес клиента
+    $page->stash( 'remote_address', $c->tx->remote_address );
+
+    # Проверка маршрута согласно ситуации
+    if ( !defined($user) ) {
+
+        # пользователь неизвестен, направляем на авторизацию
+        $code          = 401 unless $page_name eq 'login.cgi';
+        $widget        = 'somi.widgets.app.signin';
+        $widget_params = [];
+
+        # сохраняем путь куда направлялся запрос
+        $page->stash( 'login_target' => $req->url->path_query ) unless $page_name eq 'login.cgi' || $page_name eq 'logout.cgi';
+    }
+    else {
+        # пользователь известен
+        if ( $page_name eq 'login.cgi' ) {
+            $widget        = 'somi.widgets.app.signin';
+            $widget_params = [];
+        }
+        elsif ( $page_name eq 'logout.cgi' ) {
+            $widget        = 'somi.widgets.page.signout';
+            $widget_params = [];
+        }
+        elsif ( $user->roles->has(SOMI::Scopes::APP_CHANGE_PASSWORD) ) {
+
+            # пользователь обязан поменять пароль для продолжения
+            $widget        = 'somi.widgets.app.change_password';
+            $widget_params = [];
+        }
+    }
+
+    # ставим предварительный код статуса
+    $res->code($code);
+
+    # генерируем html код страницы на основе визуального элемента
+    my $html = $page->render( $widget, $widget_params );
+
+    # заголовки ответа
+    my $msg = $res->message || $res->default_message;
+    $res->headers->status( $res->code . ' ' . $msg );
+    $res->headers->cache_control('no-store, no-cache, must-revalidate');
+
+    if ( $page_name eq 'logout.cgi' ) {
+
+        # удаляем сессию
+        $session->delete;
+    }
+
+    if ( !defined($html) ) {
+        return $c->render(
+            text   => sprintf( "Failed to generate page based on %s !!!", $widget ),
+            status => 500
+        );
+    }
+
+    return $c->render( text => $html );
 };
 
 # перед запуском сервера выставляем umask чтобы разрешить членам группы доступ до сокета
