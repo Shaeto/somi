@@ -6,6 +6,7 @@ use utf8;
 use FindBin;
 
 use Mojolicious::Lite -signatures;
+use Mojo::JSON;
 use Mojo::File;
 
 use SOMI::Lib;
@@ -48,9 +49,11 @@ die "SESSION_SECRET is not configured!" unless $secret && length($secret) >= 32;
 app->secrets( [$secret] );
 
 # Параметры сессионной печеньки
+#app->sessions->encrypted(1);
 app->sessions->cookie_name('SomiSession');
+
 #app->sessions->default_expiration( 3600 * 8 );
-app->sessions->default_expiration( 0 );
+app->sessions->default_expiration(0);
 app->sessions->samesite('Lax');
 
 # Стандартная папка public (/usr/share/somi/web/public)
@@ -111,52 +114,57 @@ if ( -d $plugins_dir ) {
     }
 }
 
-# Обработчик главной страницы (бывший index.cgi)
-any [ 'GET', 'POST' ] => '/' => sub ($c) {
+# Обработчик главной страницы
+any '/:page' => [ page => [ '', 'index.cgi', 'login.cgi', 'logout.cgi' ], format => 0 ] => sub ($c) {
 
-    my $req = $c->req;
+    my $page_name = $c->stash('page');
+    my $req       = $c->req;
 
     # Определяем параметры ответа
     my ( $code, $res ) = ( 200, $c->res );
 
-    # Задаем стартовый виджет
-    my $widget = $req->param('app') // 'somi.widgets.app.main';
-    my $widget_params;
+    # Задаем стартовый виджет и его параметры
+    my $widget        = $req->param('w') // 'somi.widgets.app.main';
+    my $widget_params = $req->param("wp");
 
     # Загружаем сессию и пользователя
     my $session = SOMI::Model::Session->new($c);
     my $user    = $session->user;
 
-    #    if ( defined($session) && !defined($user) ) {
-    #        $c->app->log->error("Failed to load user from session") if $c->app->log->can('error');
-    #        return $c->render( text => "Failed to load user from session", status => 500 );
-    #    }
-
     # Инициализируем генератор страницы
     my $page = SOMI::UI::BootstrapPage->new( $somi_app, $req, $res, $user, $session, { log => $log } );
+
+    # Определение локали
+    my $locale;
+    $locale = $session->param('locale')                     if !defined($locale) && defined($session);
+    $locale = $user->locale                                 if !defined($locale) && defined($user);
+    $locale = $req->param('locale')                         if !defined($locale);
+    $locale = ( $c->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
+    $page->locale($locale);
 
     # сохраняем адрес клиента
     $page->stash( 'remote_address', $c->tx->remote_address );
 
-    # Проверка прав и смены пароля
+    # Проверка маршрута согласно ситуации
     if ( !defined($user) ) {
-        $code   = 401;
-        $widget = 'somi.widgets.app.signin';
-        $page->stash( 'login_target' => $req->url->path_query );
-    }
-    elsif ( $user->roles->has(SOMI::Scopes::APP_CHANGE_PASSWORD) ) {
-        $widget = 'somi.widgets.app.change_password';
-    }
 
-    # Определение локали
-    my $locale;
-    $locale = $session->param('locale')                             if !defined($locale) && defined($session);
-    $locale = $user->locale                                         if !defined($locale) && defined($user);
-    $locale = $req->param('locale')                                 if !defined($locale);
-    $locale = ( $c->cookie('SomiSigninLocale') || 'en_EN' ) if !defined($locale);
-    $page->locale($locale);
+        # пользователь неизвестен, направляем на авторизацию
+        $code          = 401 unless $page_name eq 'login.cgi';
+        $widget        = 'somi.widgets.app.signin';
+        $widget_params = [];
 
-    # Генерация HTML
+        # сохраняем путь куда направлялся запрос
+        $page->stash( 'login_target' => $req->url->path_query ) unless $page_name eq 'login.cgi' || $page_name eq 'logout.cgi';
+    }
+    else {
+        # пользователь известен
+        if ( $user->roles->has(SOMI::Scopes::APP_CHANGE_PASSWORD) ) {
+
+            # пользователь обязан поменять пароль для продолжения
+            $widget        = 'somi.widgets.app.change_password';
+            $widget_params = [];
+        }
+    }
 
     # ставим предварительный код статуса
     $res->code($code);
@@ -167,8 +175,13 @@ any [ 'GET', 'POST' ] => '/' => sub ($c) {
     # заголовки ответа
     my $msg = $res->message || $res->default_message;
     $res->headers->status( $res->code . ' ' . $msg );
-#    $res->headers->content_type('text/html; charset=UTF-8');
     $res->headers->cache_control('no-store, no-cache, must-revalidate');
+
+    if ( $page_name eq 'logout.cgi' ) {
+
+        # удаляем сессию
+        $session->delete;
+    }
 
     if ( !defined($html) ) {
         return $c->render(
@@ -177,8 +190,125 @@ any [ 'GET', 'POST' ] => '/' => sub ($c) {
         );
     }
 
-    # Отправляем готовый HTML (Mojolicious сам закодирует строку в UTF-8 и выставит Content-Length)
     return $c->render( text => $html );
+};
+
+# отрисовка визуального элемента
+any ['GET'] => '/widget.cgi' => [ format => 0 ] => sub ($c) {
+
+    my $req = $c->req;
+
+    # Определяем параметры ответа
+    my ( $code, $res ) = ( 200, $c->res );
+
+    # Загружаем сессию и пользователя
+    my $session = SOMI::Model::Session->new($c);
+    my $user    = $session->user;
+
+    if ( !defined($user) ) {
+
+        # пользователь неизвестен, ошибка
+        return $c->render( text => 'Unauthorized', status => 401 );
+    }
+
+    # идентификатор и параметры отображения искомого элемента
+    my $wid     = $req->param("w");
+    my $wparams = $req->param("wp");
+
+    # инициализируем класс генерации тела визуального элемента
+    my $body = SOMI::UI::Element->new( $somi_app, $req, $res, $user, $session, { log => $log } );
+
+    # на каком языке говорить будем ?
+    $body->locale( $session->param('locale') // $user->locale // $req->param('locale') // $c->cookie('SomiSigninLocale')
+          // 'en_EN' );
+
+    # сохраняем адрес клиента
+    $body->stash( 'remote_address', $c->tx->remote_address );
+
+    # ставим предварительный код статуса
+    $res->code($code);
+
+    # генерируем html код страницы на основе визуального элемента
+    my $output = $body->render( $wid, $wparams );
+
+    # заголовки ответа
+    my $msg = $res->message || $res->default_message;
+    $res->headers->status( $res->code . ' ' . $msg );
+    $res->headers->cache_control('no-store, no-cache, must-revalidate');
+
+    $res->body($output) if defined($output);
+
+    $c->rendered;
+};
+
+# вызов библиотечного метода
+any '/call.cgi' => [ format => 0 ] => sub ($c) {
+
+    my $req = $c->req;
+    my $res = $c->res;
+
+    # Загружаем сессию и пользователя
+    my $session = SOMI::Model::Session->new($c);
+    my $user    = $session->user;
+
+    if ( !defined($user) ) {
+
+        # пользователь неизвестен, ошибка
+        return $c->render( text => 'Unauthorized', status => 401 );
+    }
+
+    # создаем экземпляр класса обслуживающего список визуальных элементов
+    my $widgets = SOMI::Widgets->new( { log => $log } );
+    if ( !defined($widgets) ) {
+        return $c->render(
+            text   => 'Failed to load widgets engine',
+            status => 500
+        );
+    }
+
+    # идентификатор и параметры отображения искомого элемента
+    my $wid     = $req->param("w");
+    my $wparams = $req->param("wp");
+
+    # создаем экземпляр визуального элемента
+    my ( $widget, $msg ) = $widgets->make( $wid, $wparams );
+    if ( !defined($widget) ) {
+        return $c->render(
+            text   => "Failed to load widget $wid",
+            status => 500
+        );
+    }
+
+    # вызываем контроллер
+    my ( $code, $type, $output ) = $widget->handle_call( $somi_app, $req, $res, $session, $user );
+
+    # Response headers
+    $res->code($code);
+    $msg = $res->message || $res->default_message;
+    $res->headers->status( $res->code . ' ' . $msg );
+
+    if ( $type eq 'json' ) {
+        $res->headers->content_type('application/json; charset=UTF-8');
+    }
+    else {
+        $res->headers->content_type('text/html');
+    }
+
+    $res->headers->cache_control('no-store, no-cache, must-revalidate');
+
+    # уведомляем поток вывода что будем выводить utf-8 последовательности
+    binmode( STDOUT, ":utf8" );
+
+    if ( defined($output) ) {
+        if ( $type eq 'json' ) {
+            $res->body( Mojo::JSON::encode_json($output) );
+        }
+        else {
+            $res->body($output);
+        }
+    }
+
+    $c->rendered;
 };
 
 # перед запуском сервера выставляем umask чтобы разрешить членам группы доступ до сокета
