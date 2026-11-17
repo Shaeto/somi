@@ -115,7 +115,7 @@ if ( -d $plugins_dir ) {
 }
 
 # Обработчик главной страницы
-any '/:page' => [ page => [ '', 'index.cgi', 'login.cgi', 'logout.cgi' ], format => 0 ] => sub ($c) {
+any '/:page' => { page => '' } => [ page => [ '', 'index.cgi', 'login.cgi', 'logout.cgi' ] ] => sub ($c) {
 
     my $page_name = $c->stash('page');
     my $req       = $c->req;
@@ -194,7 +194,7 @@ any '/:page' => [ page => [ '', 'index.cgi', 'login.cgi', 'logout.cgi' ], format
 };
 
 # отрисовка визуального элемента
-any ['GET'] => '/widget.cgi' => [ format => 0 ] => sub ($c) {
+any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
 
     my $req = $c->req;
 
@@ -242,7 +242,7 @@ any ['GET'] => '/widget.cgi' => [ format => 0 ] => sub ($c) {
 };
 
 # вызов библиотечного метода
-any '/call.cgi' => [ format => 0 ] => sub ($c) {
+any '/call.cgi' => { format => 0 } => sub ($c) {
 
     my $req = $c->req;
     my $res = $c->res;
