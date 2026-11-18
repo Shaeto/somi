@@ -14,6 +14,5 @@ install(
 
 install(
   DIRECTORY ui/
-  DIRECTORY
   DESTINATION ${SOMI_DATADIR}/patches/ui
 )
