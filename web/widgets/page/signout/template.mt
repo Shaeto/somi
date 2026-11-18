@@ -2,6 +2,7 @@
   use SOMI::Locale;
 
   my ($page, $widget) = @_;
+  $page->head(meta => { 'http-equiv' => 'refresh', content => '10; URL=/' });
   my $title = SOMI::Locale::gettext 'Done';
   my $msg = SOMI::Locale::gettext 'You have been signed out.';
 %>

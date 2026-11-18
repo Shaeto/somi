@@ -719,7 +719,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     somiVLOG_NOTICE("Certificate manager is started [%u]", deGetHeapSize(true));
 
     g_router_api = new somi::api::Manager(getPropertiesManager()->persistence(), somi::lua::getFactory());
-    g_router_api->open(getRunTmpFilePath(somi::config::webapi_uds_file), 8088, getLogsPath());
+    g_router_api->open(getRunSockFilePath(somi::config::webapi_uds_file), 8088, getLogsPath());
     if (g_router_api->start())
     {
         somiVLOG_NOTICE("Web API service started [%u]", deGetHeapSize(true));
@@ -732,8 +732,8 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
 
     somi::wamp::init(SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG),
         g_authManager,
-        somi::net::UnixDomainAddress(getRunTmpFilePath(somi::config::wamp_raw_uds_file)),
-        somi::net::UnixDomainAddress(getRunTmpFilePath(somi::config::wamp_ws_uds_file)),
+        somi::net::UnixDomainAddress(getRunSockFilePath(somi::config::wamp_raw_uds_file)),
+        somi::net::UnixDomainAddress(getRunSockFilePath(somi::config::wamp_ws_uds_file)),
         somi::conf::maxNumberOfAllowedSessionsPerWampRouter,
         somi::conf::wampRealm,
         somi::conf::wampPrefix);

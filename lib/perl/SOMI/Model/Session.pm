@@ -6,7 +6,7 @@ use warnings;
 use SOMI::Const;
 use SOMI::Model::User;
 
-use CGI::Session;
+use Scalar::Util qw(blessed);
 
 #### Class Methods ####
 
@@ -16,19 +16,27 @@ sub new {
     my $class = shift;
     my $sid   = shift;
 
-    my $self = {
-        _baseDir => SOMI::Const::SESSION_PATH,
-        _driver  => 'driver:File;serializer:Default;id:MD5',
-        _sid     => undef,
-        _session => undef
-    };
+    my $self;
+    if ( defined blessed($sid) && $sid->can('session') ) {
+        $self = { _c => $sid };
+    }
+    else {
+        require CGI::Session;
 
-    my $s = CGI::Session->new( $self->{_driver}, $sid, { Directory => $self->{_baseDir} } );
+        $self = {
+            _baseDir => SOMI::Const::SESSION_PATH,
+            _driver  => 'driver:File;serializer:Default;id:MD5',
+            _sid     => undef,
+            _session => undef
+        };
 
-    return unless $s;
+        my $s = CGI::Session->new( $self->{_driver}, $sid, { Directory => $self->{_baseDir} } );
 
-    $self->{_sid}     = $s->id;
-    $self->{_session} = $s;
+        return unless $s;
+
+        $self->{_sid}     = $s->id;
+        $self->{_session} = $s;
+    }
 
     bless $self, $class;
     return $self;
@@ -37,11 +45,8 @@ sub new {
 sub timezone {
     my $self = shift;
 
-    return undef unless $self->{_session};
-
-    my $name = $self->{_session}->param("timezone");
-
-    return $name if $name;
+    my $name = $self->param("timezone");
+    return $name if defined($name);
 
     eval {
         require DateTime::TimeZone;
@@ -53,7 +58,7 @@ sub timezone {
         }
     };
 
-    $self->{_session}->param( "timezone", $name ) if $name;
+    $self->param( 'timezone', $name ) if defined($name);
 
     return $name;
 }
@@ -72,6 +77,8 @@ sub load {
     my ($sid) = @_;
 
     return undef unless $sid;
+
+    require CGI::Session;
 
     my $self = {
         _baseDir => SOMI::Const::SESSION_PATH,
@@ -101,40 +108,33 @@ sub user {
     my $self  = shift;
     my $value = shift;
 
-    if (defined($value)) {
-        $self->{ _user } = $value;
+    if ( defined($value) ) {
+        $self->{_user} = $value;
         return $self;
     }
 
-    return $self->{ _user } if exists($self->{ _user });
+    return $self->{_user} if exists( $self->{_user} );
 
-    my $tokens = $self->param('tokens') // {};
-    my $userinfo = $self->param('userinfo') // {};
+    my $user = SOMI::Model::User->load($self);
+    return undef unless defined($user);
 
-    my $profile = {};
-
-    $profile->{ id } = $userinfo->{ sub } if exists($userinfo->{ sub });
-    $profile->{ name } = $userinfo->{ name } if exists($userinfo->{ name });
-    $profile->{ family_name } = $userinfo->{ family_name } if exists($userinfo->{ family_name });
-    $profile->{ given_name } = $userinfo->{ given_name } if exists($userinfo->{ given_name });
-    $profile->{ email } = $userinfo->{ email } if exists($userinfo->{ email });
-    $profile->{ phone_number } = $userinfo->{ phone_number } if exists($userinfo->{ phone_number });
-    $profile->{ locale } = $userinfo->{ locale } if exists($userinfo->{ locale }) && length($userinfo->{ locale });
-
-    my @roles = split(/ /, $tokens->{ 'scope' } // '');
-    my $credentials = {};
-
-    $credentials->{ access_token } = $tokens->{ access_token } if exists($tokens->{ access_token });
-    $credentials->{ client_addr } = $self->hostname;
-
-    my $user = SOMI::Model::User->new($profile, \@roles, $credentials);
-    $self->{ _user } = $user;
+    $user->credentials->{client_addr} = $self->remote_address;
+    $self->{_user} = $user;
 
     return $user;
 }
 
 sub param {
     my $self = shift;
+
+    if ( exists $self->{_c} ) {
+        my $name  = shift;
+        my $value = shift;
+        return undef                         unless defined $name;
+        return $self->{_c}->session->{$name} unless defined $value;
+        $self->{_c}->session->{$name} = $value;
+        return $self;
+    }
 
     return unless $self->{_session};
 
@@ -144,6 +144,11 @@ sub param {
 sub expire {
     my $self = shift;
 
+    if ( exists $self->{_c} ) {
+        $self->{_c}->session( expires => 1 );
+        return $self;
+    }
+
     return undef unless $self->{_session};
 
     $self->{_session}->expire(@_);
@@ -151,6 +156,8 @@ sub expire {
 
 sub is_expired {
     my $self = shift;
+
+    return 0 if exists $self->{_c};
 
     return 1 unless $self->{_session};
 
@@ -160,6 +167,11 @@ sub is_expired {
 sub delete {
     my $self = shift;
 
+    if ( exists $self->{_c} ) {
+        $self->{_c}->session( expires => 1 );
+        return $self;
+    }
+
     return unless $self->{_session};
 
     $self->{_session}->delete;
@@ -168,6 +180,8 @@ sub delete {
 sub store {
     my $self = shift;
 
+    return 1 if exists $self->{_c};
+
     return unless $self->{_sid} && $self->{_session};
 
     $self->{_session}->flush();
@@ -175,6 +189,8 @@ sub store {
 
 sub flush {
     my $self = shift;
+
+    return 1 if exists $self->{_c};
 
     return $self->store();
 }
@@ -185,10 +201,10 @@ sub username {
     return $self->param( 'user', @_ );
 }
 
-sub hostname {
+sub remote_address {
     my $self = shift;
 
-    return $self->param( 'remoteip', @_ );
+    return $self->param( 'remote_address', @_ );
 }
 
 1;

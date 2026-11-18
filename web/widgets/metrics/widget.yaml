@@ -1,0 +1,26 @@
+# описание элементов пользовательского интерфейса
+---
+widget:
+  # информация об общей загрузке ЦПУ системы
+  - name: somi.widgets.metrics.cpu_load
+    package: SOMI::Widgets::Metrics
+    view:
+      handler: draw_metrics_cpu_load
+      assets:
+        - name: bootstrap
+
+  # информация о использовании ЦПУ процессом
+  - name: somi.widgets.metrics.cpu_proc_load
+    package: SOMI::Widgets::Metrics
+    view:
+      handler: draw_metrics_cpu_proc_load
+      assets:
+        - name: bootstrap
+
+  # информация о использовании памяти процессов
+  - name: somi.widgets.metrics.mem_proc_usage
+    package: SOMI::Widgets::Metrics
+    view:
+      handler: draw_metrics_mem_proc_usage
+      assets:
+        - name: bootstrap

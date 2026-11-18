@@ -35,6 +35,7 @@ static std::string g_strLogsPath;
 static std::string g_strCertsPath;
 static std::string g_strSharedDataPath;
 static std::string g_strRunTmpPath;
+static std::string g_strRunSockPath;
 static std::string g_strEventsPath;
 static std::string g_strWorkflowWorkPath;
 static std::string g_strLuaCachePath;
@@ -92,6 +93,11 @@ const std::string& getRunTmpPath()
 std::string getRunTmpFilePath(std::string_view filename)
 {
     return g_strRunTmpPath + std::string(filename);
+}
+
+std::string getRunSockFilePath(std::string_view filename)
+{
+    return g_strRunSockPath + std::string(filename);
 }
 
 const std::string& getEventsPath()
@@ -161,6 +167,7 @@ void setBasePath(const char* basePath /*= NULL*/)
     g_strLogsPath = g_strDbPath + "logs" + std::filesystem::path::preferred_separator;
     g_strSharedDataPath = g_strDbPath + "data" + std::filesystem::path::preferred_separator;
     g_strRunTmpPath = g_strWorkPath;
+    g_strRunSockPath = g_strWorkPath;
     g_strLuaCachePath = g_strDbPath + "cache" + std::filesystem::path::preferred_separator + "lua"
         + std::filesystem::path::preferred_separator;
 #else
@@ -172,6 +179,7 @@ void setBasePath(const char* basePath /*= NULL*/)
     g_strLogsPath = pathPrefix + "var/log/" VENDOR_SPECIFIC_PATH "/";
     g_strSharedDataPath = pathPrefix + "usr/share/" VENDOR_SPECIFIC_PATH "/";
     g_strRunTmpPath = pathPrefix + "var/run/" VENDOR_SPECIFIC_PATH "/";
+    g_strRunSockPath = pathPrefix + "var/run/" VENDOR_SPECIFIC_PATH "-sock/";
     g_strLuaCachePath = pathPrefix + "var/cache/" VENDOR_SPECIFIC_PATH "/lua/";
 #endif
 }

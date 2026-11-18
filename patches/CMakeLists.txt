@@ -13,7 +13,7 @@ install(
 )
 
 install(
-#  DIRECTORY ui/
+  DIRECTORY ui/
   DIRECTORY
   DESTINATION ${SOMI_DATADIR}/patches/ui
 )

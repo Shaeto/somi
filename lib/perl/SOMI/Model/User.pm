@@ -3,6 +3,8 @@ package SOMI::Model::User;
 use strict;
 use warnings;
 
+use Scalar::Util qw(blessed);
+
 use SOMI::Const;
 use SOMI::Scopes;
 use SOMI::Utils;
@@ -13,28 +15,69 @@ use parent 'SOMI::Model::UserProfile';
 
 # constructor
 sub new {
-    my $class = shift;
-    my $profile = shift // {};
-    my $roles = shift // [];
+    my $class       = shift;
+    my $profile     = shift // {};
+    my $roles       = shift // [];
     my $credentials = shift // {};
 
-    my $self = $class->SUPER::new($profile, $roles);
+    my $self = $class->SUPER::new( $profile, $roles );
 
-    $self->{ _credentials } = $credentials;
+    $self->{_credentials} = $credentials;
 
     return $self;
 }
 
+sub load {
+    my $class   = shift;
+    my $storage = shift;
+
+    return undef unless defined($storage);
+
+    my $self = $class->SUPER::load($storage);
+    return undef unless defined($self);
+
+    my $credentials;
+    if ( defined blessed($storage) && $storage->can('param') ) {
+        $credentials = $storage->param('credentials');
+    }
+    else {
+        $credentials = $storage->{credentials};
+    }
+    return undef unless defined($credentials) && exists( $credentials->{access_token} );
+
+    $self->{_credentials} = $credentials;
+
+    return $self;
+}
+
+sub store {
+    my $self    = shift;
+    my $storage = shift;
+
+    return 0 unless defined($storage);
+
+    return 0 unless $self->SUPER::store($storage);
+
+    if ( defined blessed($storage) && $storage->can('param') ) {
+        $storage->param( 'credentials', $self->credentials );
+    }
+    else {
+        $storage->{credentials} = $self->credentials;
+    }
+
+    return 1;
+}
+
 sub credentials {
-    return shift->{ _credentials };
+    return shift->{_credentials};
 }
 
 sub access_token {
-    return shift->{ _credentials }->{ access_token };
+    return shift->{_credentials}->{access_token};
 }
 
 sub refresh_token {
-    return shift->{ _credentials }->{ refresh_token };
+    return shift->{_credentials}->{refresh_token};
 }
 
 1;

@@ -36,6 +36,7 @@ std::string getDefaultDHFile();
 const std::string& getSharedDataPath();
 const std::string& getRunTmpPath();
 std::string getRunTmpFilePath(std::string_view filename);
+std::string getRunSockFilePath(std::string_view filename);
 const std::string& getEventsPath();
 const std::string& getWorkflowWorkPath();
 const std::string& getLuaCachePath();

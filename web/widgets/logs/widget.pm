@@ -84,7 +84,7 @@ sub call_history {
         return ( 400, json => { error => { message => $error_msg } } ) if !defined($search_params);
 
         require JSON;
-        $self->log->audit('user: \'' . $session->username . '\' host: \'' . $session->hostname . '\' requested logs: ' . JSON->new->utf8(0)->encode($search_params));
+        $self->log->audit('user: \'' . $session->username . '\' host: \'' . $session->remote_address . '\' requested logs: ' . JSON->new->utf8(0)->encode($search_params));
 
         require SOMI::Logs::History;
         my $dlh = SOMI::Logs::History->new($search_params);

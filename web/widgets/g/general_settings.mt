@@ -1,0 +1,94 @@
+<%
+# создание шаблона для шаблона для формы управления общими настройками
+use Mojo::Util qw(xml_escape);
+use POSIX qw(strftime);
+use genutils;
+my ($schema) = @_;
+
+# инициализируем инструменты
+my $gt = genutils->new;
+%>
+%%# Этот шаблон сгенерирован автоматически [<%= strftime "%d-%m-%Y %H:%M:%S", localtime %>] из widgets/g/general_settings.mt
+%%# и схемы <%= $schema->{ '$id' } %>
+%%# любые изменения внесенные в данный файл будут потеряны
+%%
+%% my ($page, $widget) = @_;
+%% my $formId = $widget->id . '-form';
+<form id="<%%= $formId %>">
+<%
+  my $row_num = 0;
+  foreach my $sn ( keys %{ $schema->{properties} } ) {
+    my $scalar = $schema->{properties}->{$sn};
+    next if $scalar->{ hide };
+    my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $scalar );
+    next unless $writeAllowed;
+    my $wt = $scalar->{ title } || $sn;
+    my $desc = $scalar->{ description };
+    my $format = $scalar->{ format } // '';
+    my $help = $scalar->{ help } // '';
+    my $req_info = 0 ? '&nbsp;<span class="text-info-emphasis">*</span>' : '';
+%>
+  <div class="row mb-3">
+    <label for="<%%= $formId %>.<%= $sn %>" class="col-sm-2 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
+    <div class="col-sm-10">
+<%
+    my $add_attributes = [];
+    foreach my $attr (keys %{$scalar}) {
+      if (index($attr, 'data-') == 0) {
+        push @$add_attributes, ($attr, $scalar->{ $attr });
+      }
+    }
+
+    if (exists($scalar->{ minimum }) || exists($scalar->{ maximum })) {
+      if (exists($scalar->{ minimum })) {
+        push @$add_attributes, ('min',  $scalar->{ minimum });
+      }
+      if (exists($scalar->{ maximum })) {
+        push @$add_attributes, ('max', $scalar->{ maximum });
+      }
+    } else {
+      if (exists($scalar->{ minLength })) {
+        push @$add_attributes, ('minlength', $scalar->{ minLength });
+      }
+      if (exists($scalar->{ maxLength })) {
+        push @$add_attributes, ('maxlength', $scalar->{ maxLength });
+      }
+    }
+
+    if (exists($scalar->{ pattern })) {
+      push @$add_attributes, ('pattern', $scalar->{ pattern });
+    }
+    if (exists($scalar->{ widget })) {
+      my $add_params = '';
+      for (my $i = 0; $i < scalar(@$add_attributes); $i+=2) {
+        $add_params .= ', ';
+        $add_params .= '\'' . $add_attributes->[$i] . '\' => \'' . xml_escape($add_attributes->[$i+1]) . '\'';
+      }
+
+      $add_params .= ', readonly => 1' unless $writeAllowed;
+      $add_params .= ', help => \'{=!' . xml_escape($help) . '!=}\'' if length($help);
+%>
+      {{<%= $scalar->{ widget } %>><%%= $page->widgets->make_wparams( [ id => "$formId.<%= $sn %>", dataid => $formId, name => '<%= $sn %>', label => '{=!<%== $wt %>!=}'<%= $add_params %> ] ) %>}}
+<%
+    } else {
+      my $add_params = '';
+      for (my $i = 0; $i < scalar(@$add_attributes); $i+=2) {
+        $add_params .= ' ';
+        $add_params .= $add_attributes->[$i] . '="' . xml_escape($add_attributes->[$i+1]) . '"';
+      }
+      $add_params .= ' type="password"' if $format eq 'password';
+      $add_params .= ' disabled' unless $writeAllowed;
+%>
+      <input class="form-control" id="<%%= $formId %>.<%= $sn %>" name="<%= $sn %>"<%= $add_params %> value="">
+%     if (length($help)) {
+      <small id="<%= $sn %>HelpBlock" class="form-text text-muted"><%== $help %></small>
+%     }
+%   }
+    </div>
+%  if (defined($desc) && length($desc)) {
+    <div id="<%%= $formId %>.<%= $sn %>Help" class="form-text">{=!<%== $desc %>!=}</div>
+%  }
+  </div>
+%   $row_num++;
+% }
+</form>

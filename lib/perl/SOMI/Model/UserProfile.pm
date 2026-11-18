@@ -6,22 +6,71 @@ use strict;
 use warnings;
 
 use SOMI::Roles;
+use Scalar::Util qw(blessed);
 
 #### Class Methods ####
 
 # constructor
 sub new {
-    my $class  = shift;
+    my $class   = shift;
     my $profile = shift // {};
-    my $roles = shift // [];
+    my $roles   = shift // [];
 
     my $self = {
         _profile => $profile,
-        _roles   => SOMI::Roles->new( $roles )
+        _roles   => SOMI::Roles->new($roles)
     };
     bless $self, ref($class) || $class;
 
     return $self;
+}
+
+sub load {
+    my $class   = shift;
+    my $storage = shift;
+
+    return undef unless defined($storage);
+
+    my ( $profile, $roles );
+
+    if ( defined blessed($storage) && $storage->can('param') ) {
+        $profile = $storage->param('profile');
+        return undef unless defined($profile);
+
+        $roles = $storage->param('roles') // [];
+    }
+    else {
+        $profile = $storage->{profile};
+        return undef unless defined($profile);
+
+        $roles = $storage->{roles} // [];
+    }
+
+    my $self = {
+        _profile => $profile,
+        _roles   => SOMI::Roles->new($roles)
+    };
+
+    bless $self, $class;
+    return $self;
+}
+
+sub store {
+    my $self    = shift;
+    my $storage = shift;
+
+    return 0 unless defined($storage);
+
+    if ( defined blessed($storage) && $storage->can('param') ) {
+        $storage->param( 'profile', $self->profile );
+        $storage->param( 'roles',   $self->roles->stringify );
+    }
+    else {
+        $storage->{profile} = $self->profile;
+        $storage->{roles}   = $self->roles->stringify;
+    }
+
+    return 1;
 }
 
 sub profile {

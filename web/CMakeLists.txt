@@ -1,10 +1,5 @@
+add_subdirectory(app)
 add_subdirectory(widgets)
-
-install(
-  FILES login.cgi index.cgi logout.cgi widget.cgi call.cgi
-  DESTINATION ${SOMI_DATADIR}/web
-  PERMISSIONS OWNER_EXECUTE OWNER_WRITE OWNER_READ GROUP_EXECUTE GROUP_READ WORLD_EXECUTE WORLD_READ
-)
 
 install(
   DIRECTORY assets
@@ -23,3 +18,5 @@ install(
   PATTERN "t" EXCLUDE
   REGEX "\/t\/" EXCLUDE
 )
+
+install(DIRECTORY DESTINATION ${SOMI_DATADIR}/web/public)

@@ -1,0 +1,9 @@
+---
+widget:
+  - name: somi.widgets.config.general.settings
+    package: SOMI::Widgets::GeneralSettings
+    title: General settings
+    view:
+      handler: draw_form
+      assets:
+        - name: bootstrap

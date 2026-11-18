@@ -394,7 +394,7 @@ sub render {
     $html .=
         '<!-- NS-SOMI Web engine 1.0 ['
       . sprintf( "%0.5fs elapsed", ( $end_time - $start_time ) )
-      . '], 2026, OOO NovoScript, <info@novoscript.ru> -->' . "\n";
+      . '] -->' . "\n";
     $html .= '</html>' . "\n";
 
     return $html;
