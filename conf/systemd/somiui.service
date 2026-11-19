@@ -1,0 +1,27 @@
+[Unit]
+Description=SOMI UI
+After=network.target
+
+[Service]
+Type=forking
+User=somi
+Group=somi
+
+# UMask=0007
+
+PIDFile=/run/somi/somiui.pid
+
+WorkingDirectory=/usr/share/somi/web/app
+# Environment=PERL5LIB=/usr/share/somi/lib/perl
+
+ExecStart=/usr/bin/hypnotoad /usr/share/somi/web/app/somiui.pl
+ExecReload=/usr/bin/hypnotoad /usr/share/somi/web/app/somiui.pl
+ExecStop=/usr/bin/hypnotoad -s /usr/share/somi/web/app/somiui.pl
+
+Restart=on-failure
+RestartSec=3
+
+KillMode=process
+
+[Install]
+WantedBy=multi-user.target
