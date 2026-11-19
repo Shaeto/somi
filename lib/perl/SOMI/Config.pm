@@ -114,13 +114,20 @@ sub get_table {
         return $self->condition( $self->{_cache}->{$uri}->{value}, 'OK' );
     }
 
-    my $r = $self->agent->get( $self->url . "/$uri" );
+    my $table;
 
-    my $res = $r->result;
+    eval {
+        my $r = $self->agent->get( $self->url . "/$uri" );
 
-    return $self->condition( undef, _error_message($res) ) unless $res->is_success;
+        my $res = $r->result;
 
-    my $table = $res->json;
+        return $self->condition( undef, _error_message($res) ) if $res->is_error;
+
+        $table = $res->json;
+    };
+    if ($@) {
+        return $self->condition( undef, $@ );
+    }
 
     $self->{_cache}->{$uri} = $table if $self->{_cache_data} && defined($table);
 
@@ -147,17 +154,25 @@ sub get_record {
 
     return $self->condition( undef, 'Invalid argument' ) unless defined($id) && length($id);
 
-    my $r = $self->agent->get( $self->url . "/$uri/$id" );
+    my $record;
+    eval {
+        my $r = $self->agent->get( $self->url . "/$uri/$id" );
 
-    my $res = $r->result;
+        my $res = $r->result;
 
-    return $self->condition( undef, _error_message($res) ) unless $res->is_success;
+        return $self->condition( undef, _error_message($res) ) if $res->is_error;
+
+        $record = $res->json;
+    };
+    if ($@) {
+        return $self->condition( undef, $@ );
+    }
 
     # возвращаем запись с мета-данными
-    return $self->condition( $res->json, 'OK' ) if $entry;
+    return $self->condition( $record, 'OK' ) if $entry;
 
     # возвращаем только данные записи
-    return $self->condition( $res->json->{value}, 'OK' );
+    return $self->condition( $record->{value}, 'OK' );
 }
 
 # добавление новой записи в таблицу конфигурации
