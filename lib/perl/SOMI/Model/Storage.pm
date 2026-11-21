@@ -4,9 +4,8 @@ use strict;
 use warnings;
 use v5.10;
 
-use base 'SOMI::Model::StorageBase';
+use parent 'SOMI::Model::StorageBase';
 
-use XML::LibXML;
 use SOMI::Hash;
 use SOMI::Const;
 use SOMI::Model::Study;

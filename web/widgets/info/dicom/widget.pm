@@ -44,7 +44,7 @@ sub draw {
         };
 
         # может смотреть статистику
-        $r = $self->template('view.mt')->process($info);
+        $r = $self->template('view.mt')->process($page, $self, $info);
     }
     else {
         # нет прав на данные

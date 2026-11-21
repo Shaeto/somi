@@ -7,7 +7,6 @@ use parent 'SOMI::Widgets::Widget';
 
 use URI::Escape;
 use SOMI::Roles;
-use SOMI::Locale;
 
 ### методы класса
 
@@ -36,6 +35,8 @@ sub _make_menu {
     my $menu     = shift;
     my $menu_def = shift;
 
+    my $loc = $page->locale_messages;
+
     foreach my $def_item ( @{$menu_def} ) {
         if ( ref($def_item) ne 'HASH' ) {
             if ( $def_item eq 'divider' ) {
@@ -62,7 +63,7 @@ sub _make_menu {
             }
             next unless $menu_enabled;
         }
-        my $menu_item = { name => SOMI::Locale::gettext($def_item->{name}) };
+        my $menu_item = { name => $loc->gettext($def_item->{name}) };
         if ( exists( $def_item->{href} ) ) {
             $menu_item->{href} = $def_item->{href};
         }
@@ -188,6 +189,7 @@ sub menu_studies_by_storage {
     my $page = shift;
     my $menu = shift;
 
+    my $loc = $page->locale_messages;
 
     my ( $data, $msg ) = $page->config->get_table('storageTable');
     $data = [] unless defined($data);
@@ -196,7 +198,7 @@ sub menu_studies_by_storage {
 
     foreach my $entry ( @{$data} ) {
         my ( $id, $s ) = ( $entry->{id}, $entry->{value} );
-        my $name = SOMI::Locale::gettext('in storage') . ' <b>' . $s->{'name'} . '</b>';
+        my $name = $loc->gettext('in storage') . ' <b>' . $s->{'name'} . '</b>';
         push @submenus, { name => $name, widget => { id => 'somi.widgets.config.storageTable.list', params => [ storage => $s->{'name'} ] } };
     }
 

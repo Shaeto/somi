@@ -1,5 +1,4 @@
 <%
-use SOMI::Locale;
 use SOMI::Dicom::UID::Prop;
 use SOMI::Dicom::Conformance;
 use SOMI::Widgets::Util;
@@ -7,6 +6,7 @@ use SOMI::Dicom::UID::Utils;
 
 my ($page, $widget, $part) = @_;
 
+my $loc = $page->locale_messages;
 my $ctrl_id = $widget->id;
 my $table_id = $ctrl_id . '.xfer.table';
 my $readonly = $widget->readonly ? 1 : 0;
@@ -67,7 +67,7 @@ unshift(@sorted_groups, { uid => '', name => '{=!All!=}' });
 %   if (ref($_->{ uid }) eq 'ARRAY') {
       <a class="dropdown-item d-flex justify-content-between align-items-start" data-somi-value="<%= join(',', @{$_->{ uid }}) %>" data-somi-group="<%= $_->{ group } %>">
        <div class="ms-2 me-auto">
-         <div class="fw-bold"><%= sprintf(SOMI::Locale::ngettext('Group of one class', 'Group of %d classes', scalar(@{$_->{ uid }})), scalar(@{$_->{ uid }})) %></div>
+         <div class="fw-bold"><%= sprintf($loc->ngettext('Group of one class', 'Group of %d classes', scalar(@{$_->{ uid }})), scalar(@{$_->{ uid }})) %></div>
          <%== $_->{ name } %>
        </div>
 %   } else {

@@ -1,5 +1,5 @@
 % use SOMI::Utils::Units;
-% my ($info) = @_;
+% my ($page, $widget, $info) = @_;
 <div>
   <table class="table">
     <thead>
@@ -53,11 +53,11 @@
       </tr>
       <tr>
        <td>{=!Data routed!=}:</td>
-       <td><%= SOMI::Utils::Units::formatSize($info->{ routeBytesRouted }) %></td>
+       <td><%= SOMI::Utils::Units::formatSize($info->{ routeBytesRouted }, $page->locale_messages) %></td>
       </tr>
       <tr>
        <td>{=!Transfer time!=}:</td>
-       <td><%= SOMI::Utils::Units::formatTime($info->{ routeTransferTime }) %></td>
+       <td><%= SOMI::Utils::Units::formatTime($info->{ routeTransferTime }, $page->locale_messages) %></td>
       </tr>
     </tbody>
   </table>

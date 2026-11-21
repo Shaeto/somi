@@ -56,15 +56,19 @@ app->sessions->cookie_name('SomiSession');
 app->sessions->default_expiration(0);
 app->sessions->samesite('Lax');
 
-# Стандартная папка public (/usr/share/somi/web/public)
-app->static->paths( ["$FindBin::Bin/../public"] );
-
 # Регистрируем MIME-тип для ES-модулей JavaScript
 app->types->type( mjs => 'text/javascript; charset=UTF-8' );
 
 # Дополнительно настраиваем отдачу из /usr/share/somi/web/assets и /usr/share/somi/web/widgets:
 my $assets_root  = Mojo::File->new("$FindBin::Bin/../assets")->realpath;
 my $widgets_root = Mojo::File->new("$FindBin::Bin/../widgets")->realpath;
+my $public_root  = Mojo::File->new("$FindBin::Bin/../public")->realpath;
+
+# Добавляем нашу стандартную папку public (/usr/share/somi/web/public)
+app->static->paths( [$public_root] );
+
+# Удаляем стандартную иконку mojo
+delete app->static->extra->{'favicon.ico'};
 
 helper serve_safe_file => sub ( $c, $root_dir, $rel_path ) {
     my @parts = grep { length $_ } split '/', $rel_path;
@@ -294,6 +298,8 @@ any '/:page' => { page => '', format => 0 } => [ page => [ 'index.cgi', 'login.c
 
     # ставим предварительный код статуса
     $res->code($code);
+
+    $page->favicon( '/assets/images/favicon.svg', 'image/svg+xml' );
 
     # генерируем html код страницы на основе визуального элемента
     my $html = $page->render( $widget, $widget_params );

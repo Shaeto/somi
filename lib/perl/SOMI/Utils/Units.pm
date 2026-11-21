@@ -10,7 +10,8 @@ use Math::BigInt;
 
 # formats number of bytes to the nearest size category
 sub formatSize {
-    my $value = shift;
+    my $value  = shift;
+    my $locale = shift;
 
     return '0 b' unless defined($value) && length($value);
 
@@ -37,21 +38,26 @@ sub formatSize {
 
 # parses size with category to number of bytes
 sub parseSize {
-    my $value = shift;
+    my $value  = shift;
+    my $locale = shift;
 
-    if ($value =~ /^\s*(\d+)\s*([bBkKmMgGtT])/) {
-        my $n = Math::BigInt->new($1);
+    if ( $value =~ /^\s*(\d+)\s*([bBkKmMgGtT])/ ) {
+        my $n   = Math::BigInt->new($1);
         my $cat = uc($2);
-        if ($cat eq 'B') {
+        if ( $cat eq 'B' ) {
             $value = $n->bstr;
-        } elsif ($cat eq 'K') {
+        }
+        elsif ( $cat eq 'K' ) {
             $value = $n->bmul(1024)->bstr;
-        } elsif ($cat eq 'M') {
-            $value = $n->bmul(1024*1024)->bstr;
-        } elsif ($cat eq 'G') {
-            $value = $n->bmul(1024*1024*1024)->bstr;
-        } elsif ($cat eq 'T') {
-            $value = $n->bmul(1024*1024*1024)->bmul(1024)->bstr;
+        }
+        elsif ( $cat eq 'M' ) {
+            $value = $n->bmul( 1024 * 1024 )->bstr;
+        }
+        elsif ( $cat eq 'G' ) {
+            $value = $n->bmul( 1024 * 1024 * 1024 )->bstr;
+        }
+        elsif ( $cat eq 'T' ) {
+            $value = $n->bmul( 1024 * 1024 * 1024 )->bmul(1024)->bstr;
         }
     }
 
@@ -60,8 +66,9 @@ sub parseSize {
 
 # formats time in seconds to format: day hour min sec
 sub formatTime {
-    my $t = shift;
-    my $opts = shift;
+    my $t      = shift;
+    my $locale = shift;
+    my $opts   = shift;
 
     return '0' unless defined($t) && length($t);
 
@@ -76,23 +83,23 @@ sub formatTime {
 
     my $res = '';
     if ( $days > 0 ) {
-        $res = formatDay($days);
+        $res = formatDay( $days, $locale );
     }
     if ( $hour > 0 ) {
         $res .= ' ' if length $res;
-        $res .= formatHour($hour);
+        $res .= formatHour( $hour, $locale );
     }
     if ( $min > 0 ) {
         $res .= ' ' if length $res;
-        $res .= formatMinute($min);
+        $res .= formatMinute( $min, $locale );
     }
     if ( $t >= 1 ) {
         $res .= ' ' if length $res;
-        $res .= formatSecond($t);
+        $res .= formatSecond( $t, $locale );
     }
 
-    if (defined($opts) && ref($opts) eq 'HASH') {
-      $res = SOMI::Locale::gettext('in ') . $res if $opts->{ 'add_in' };
+    if ( defined($opts) && ref($opts) eq 'HASH' ) {
+        $res = ( defined($locale) ? $locale->gettext('in ') : 'in ' ) . $res if $opts->{'add_in'};
     }
 
     return $res;
@@ -100,7 +107,8 @@ sub formatTime {
 
 # formats time in milliseconds to format: day hour min sec msec
 sub formatTimeMS {
-    my $t = shift;
+    my $t      = shift;
+    my $locale = shift;
 
     my $v = $t % 1000;
     my $s = "$v msec";
@@ -113,17 +121,17 @@ sub formatTimeMS {
     return $s unless $t;
 
     $v = $t % 60;
-    $s = formatMinute($v) . ' ' . $s;
+    $s = formatMinute( $v, $locale ) . ' ' . $s;
     $t = int( $t / 60 );
     return $s unless $t;
 
     $v = $t % 60;
-    $s = formatHour($v) . ' ' . $s;
+    $s = formatHour( $v, $locale ) . ' ' . $s;
     $t = int( $t / 60 );
     return $s unless $t;
 
     $v = $t % 24;
-    $s = formatDay($v) . ' ' . $s;
+    $s = formatDay( $v, $locale ) . ' ' . $s;
     $t = int( $t / 24 );
 
     return $s;
@@ -131,58 +139,87 @@ sub formatTimeMS {
 
 # formats time in seconds
 sub formatSecond {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d sec', '%d sec', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d sec', '%d sec', $v ), $v );
+    }
+    return sprintf( '%d sec', $v );
 }
 
 # formats time in mins
 sub formatMinute {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d min', '%d mins', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d min', '%d mins', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d min' : '%d mins', $v );
 }
 
 # formats time in hours
 sub formatHour {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d hour', '%d hours', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d hour', '%d hours', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d hour' : '%d hours', $v );
 }
 
 # formats time in days
 sub formatDay {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d day', '%d days', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d day', '%d days', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d day' : '%d days', $v );
 }
 
 # formats time in weeks
 sub formatWeek {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d week', '%d weeks', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d week', '%d weeks', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d week' : '%d weeks', $v );
 }
 
 # formats time in months
 sub formatMonth {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d month', '%d months', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d month', '%d months', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d month' : '%d months', $v );
 }
 
 # formats time in years
 sub formatYear {
-    my $v = shift // 0;
+    my $v      = shift // 0;
+    my $locale = shift;
 
-    return sprintf(SOMI::Locale::ngettext('%d year', '%d years', $v), $v);
+    if ( defined($locale) ) {
+        return sprintf( $locale->ngettext( '%d year', '%d years', $v ), $v );
+    }
+    return sprintf( ( $v == 1 ) ? '%d year' : '%d years', $v );
 }
 
 use constant FORMAT_SIZE_UNITS => qw(B KB MB GB);
 
 # formats speed from input value in b/s
 sub formatSpeed {
-    my $value = shift;
+    my $value  = shift;
+    my $locale = shift;
 
     my $num_formats = scalar(FORMAT_SIZE_UNITS) - 1;
     my $i           = 0;
