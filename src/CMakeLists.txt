@@ -92,7 +92,7 @@ add_executable(dcmsuexec dcmsuexec.cpp)
 add_executable(dumpdsi dumpdsi.cpp)
 
 target_link_libraries(dumpdsi
-  PRIVATE somibase somiutils somilogger
+  PRIVATE somibase somiutils somilogger jsoncpp
   PRIVATE -lofstd -loflog -ldcmdata
 )
 

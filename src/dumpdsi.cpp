@@ -22,16 +22,20 @@
 
 #include <dcmtk/ofstd/ofconapp.h>
 #include <dcmtk/ofstd/ofcmdln.h>
+#include <dcmtk/ofstd/ofcond.h>
+
 #include <somi/global_path.h>
 #include <somi/logfactory.h>
+#include <somi/logger/library.h>
 #include <somi/dsi.h>
 #include <somi/intldsi.h>
 #include <somi/utils/list.h>
+#include <json/yaml.h>
+#include <json/serializer.h>
+
 #include <time.h>
-#include <dcmtk/ofstd/ofcond.h>
 #include <stdio.h>
 #include <stdlib.h>
-#include <somi/logger/library.h>
 #include <list>
 #include <string>
 #include <string_view>
@@ -154,6 +158,16 @@ int main(int argc, char* argv[])
 
     bool opt_debug = false;
 
+    /* output format types */
+    enum E_OutputFormatType
+    {
+        OFT_Json,
+        OFT_JsonStyled,
+        OFT_Yaml,
+    };
+
+    E_OutputFormatType opt_outputFormat = OFT_JsonStyled;
+
     bool opt_showTags = true;
     bool opt_showAUX = true;
     bool opt_printDSInfo = true;
@@ -183,10 +197,15 @@ int main(int argc, char* argv[])
     }
     cmd.addGroup("output options:");
     {
+        cmd.addSubGroup("general:");
         cmd.addOption("--no-tags", "-nt", "do not dump DICOM tags");
         cmd.addOption("--no-aux", "-na", "do not dump AUX fields");
         cmd.addOption("--dsi-info", "+di", "print DSI delimiter line (default)", OFCommandLine::AF_NoWarning);
         cmd.addOption("--no-dsi-info", "-di", "do not print DSI delimiter line");
+        cmd.addSubGroup("format:");
+        cmd.addOption("--json", "-j", "output as JSON (default)");
+        cmd.addOption("--json-compact", "-jc", "output as compact JSON");
+        cmd.addOption("--yaml", "-y", "output as YAML");
     }
 
     /* evaluate command line */
@@ -211,6 +230,18 @@ int main(int argc, char* argv[])
             opt_debug = true;
         }
 
+        cmd.beginOptionBlock();
+        if (cmd.findOption("--json"))
+            opt_outputFormat = OFT_JsonStyled;
+
+        if (cmd.findOption("--json-compact"))
+            opt_outputFormat = OFT_Json;
+
+        if (cmd.findOption("--yaml"))
+            opt_outputFormat = OFT_Yaml;
+        cmd.endOptionBlock();
+
+        cmd.beginOptionBlock();
         if (cmd.findOption("--no-tags"))
             opt_showTags = false;
 
@@ -219,6 +250,7 @@ int main(int argc, char* argv[])
 
         if (cmd.findOption("--no-dsi-info"))
             opt_printDSInfo = false;
+        cmd.endOptionBlock();
 
         std::string option_string;
 
@@ -301,7 +333,19 @@ int main(int argc, char* argv[])
             else
                 dumpdsi(&dsi, opt_showTags, opt_showAUX, 0);
 #endif
-            std::cout << dsi.toJSON(opt_showTags, opt_showAUX, "file://") << std::endl;
+            // временное решение через реконвертацию из JSON
+            switch (opt_outputFormat)
+            {
+                case OFT_JsonStyled:
+                    Json::to_stream(std::cout, Json::from_string(dsi.toJSON(opt_showTags, opt_showAUX, "file://")), "\t") << std::endl;
+                    break;
+                case OFT_Yaml:
+                    Json::yaml::to_stream(std::cout, Json::from_string(dsi.toJSON(opt_showTags, opt_showAUX, "file://")));
+                    break;
+                default:
+                    std::cout << dsi.toJSON(opt_showTags, opt_showAUX, "file://") << std::endl;
+                    break;
+            }
         }
         else
         {
