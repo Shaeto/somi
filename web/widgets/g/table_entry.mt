@@ -63,7 +63,7 @@ class <%= $entry_id %> extends <%= $entry_id %>Base {
     my $pn = $properties[$i];
     my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
     next unless $writeAllowed || $createAllowed;
-    my $pt = $props->{ $pn }->{ type };
+    my $pt = $gt->getPropertyType($props->{ $pn });
     my $def = $props->{ $pn }->{ default };
     if (defined($def)) {
       if ($pt eq 'string') {
@@ -112,7 +112,7 @@ class <%= $entry_id %> extends <%= $entry_id %>Base {
 %   my $pn = $properties[$i];
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
 %   next unless $writeAllowed || $createAllowed;
-%   my $pt = $props->{ $pn }->{ type };
+%   my $pt = $gt->getPropertyType($props->{ $pn });
   ['set_<%= $pn %>'](value) {
     if (value == null)
       return ;
@@ -143,7 +143,7 @@ class <%= $entry_id %> extends <%= $entry_id %>Base {
 %   my $pn = $properties[$i];
 %   my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $props->{ $pn } );
 %   next unless $readAllowed;
-%   my $pt = $props->{ $pn }->{ type };
+%   my $pt = $gt->getPropertyType($props->{ $pn });
 %   my $class = $props->{ $pn }->{ class } // '';
 %   my $units = $props->{ $pn }->{ units } // '';
 %   my $format = $props->{ $pn }->{ format } // '';
@@ -210,7 +210,11 @@ class <%= $entry_id %> extends <%= $entry_id %>Base {
     return SomiViewUnit.datasize(Number(this.rec['<%= $pn %>']), locale);
 %      }
 %    } elsif ($format eq 'date-time') {
-    return SomiViewUnit.datetime(this.rec['<%= $pn %>'], locale);
+    if (this.rec['<%= $pn %>'] === null) {
+      return "---";
+    } else {
+      return SomiViewUnit.datetime(this.rec['<%= $pn %>'], locale);
+    }
 %    } else {
     if (!('<%= $pn %>' in this.rec) || this.rec['<%= $pn %>'] === null)
       return '';

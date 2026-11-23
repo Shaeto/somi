@@ -59,6 +59,23 @@ sub _perl_to_js {
     return $s;
 }
 
+sub getPropertyType {
+    my $self = shift;
+    my $prop = shift;
+
+    my $type = $prop->{type} // '';
+
+    if ( ref($type) eq 'ARRAY' ) {
+        foreach (@$type) {
+            if ( $_ ne 'null' ) {
+                $type = $_;
+                last;
+            }
+        }
+    }
+    return $type;
+}
+
 # returns tripple (readAllowed, writeAllowed, createAllowed)
 sub getPropertyPermissions {
     my $self = shift;

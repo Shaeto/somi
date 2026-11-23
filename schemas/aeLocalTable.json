@@ -220,7 +220,7 @@
          "format" : "date-time",
          "readAllowed" : true,
          "subid" : 55,
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-error-hint" : {
          "description" : "Last error Text transcription for the given Dicom device.",
@@ -238,7 +238,7 @@
          "readAllowed" : true,
          "subid" : 51,
          "title" : "Last recv req time",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-request-rejected-date" : {
          "description" : "Date of the last rejected incoming request.",
@@ -246,7 +246,7 @@
          "format" : "date-time",
          "readAllowed" : true,
          "subid" : 53,
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "log-level" : {
          "default" : "default",

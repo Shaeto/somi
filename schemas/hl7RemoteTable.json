@@ -191,7 +191,7 @@
          "readAllowed" : true,
          "subid" : 40,
          "title" : "Last receive error date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-error-hint" : {
          "description" : "Last incoming error hint for remote HL7 device.",
@@ -209,7 +209,7 @@
          "readAllowed" : true,
          "subid" : 32,
          "title" : "Last IN req date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-request-failed-date" : {
          "description" : "Date/time of last failed incoming request from the HL7 remote device.",
@@ -218,7 +218,7 @@
          "readAllowed" : true,
          "subid" : 34,
          "title" : "Last failed IN req date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-error-date" : {
          "description" : "Date/Time of last failed outgoing message sent to the remote HL7 device.",
@@ -227,7 +227,7 @@
          "readAllowed" : true,
          "subid" : 43,
          "title" : "Last send error date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-error-hint" : {
          "description" : "Last outgoing Error hint for remote HL7 device.",
@@ -245,7 +245,7 @@
          "readAllowed" : true,
          "subid" : 36,
          "title" : "Last OUT req date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-request-failed-date" : {
          "description" : "Last outgoing failed request time for remote HL7 device.",
@@ -254,7 +254,7 @@
          "readAllowed" : true,
          "subid" : 38,
          "title" : "Last OUT failed req date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "log-level" : {
          "default" : "default",

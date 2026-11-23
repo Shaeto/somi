@@ -137,10 +137,14 @@ OFCondition from_json(const Json::Value& value_, <%= $property_name %>& result, 
          result.<%= $pn %> = <%= $pn %>;
 %       }
 %      } elsif ($subtype eq 'datetime') {
-         std::string <%= $pn %>_str = value_.asCString();
          std::time_t <%= $pn %>;
+         if (value_.isNull()) {
+         <%= $pn %> = static_cast<std::time_t>(0);
+         } else {
+         std::string <%= $pn %>_str = value_.asCString();
          if (!date8601_to_epoch(<%= $pn %>, <%= $pn %>_str))
             return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "scalar <%= $pn %> is invalid datetime");
+         }
 %       if ($ext_class) {
          result.<%= $pn %>.set(<%= $pn %>);
 %       } else {
@@ -338,7 +342,11 @@ Json::Value to_json(const <%= $property_name %>& s)
 %   } elsif ($cpp_type eq 'double') {
     r = s.<%= $fn %>;
 %   } elsif ($cpp_type eq 'std::time_t') {
-    r = epoch2local8601_str(s.<%= $fn %>);
+    if (s.<%= $fn %>) {
+        r = epoch2local8601_str(s.<%= $fn %>);
+    } else {
+        r = Json::nullValue;
+    }
 %   } else {
     r = (std::string(s.<%= $fn %>).c_str();
 %   }
