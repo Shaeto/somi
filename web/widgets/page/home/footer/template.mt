@@ -1,5 +1,5 @@
 % my ($page, $widget) = @_;
-<footer class="footer mt-auto bg-light text-muted py-2 small">
+<footer class="footer mt-auto text-muted py-2 small">
   <div class="container d-flex">
     <div class="small text-body-secondary">
 {{somi.widgets.product.sn>}}
