@@ -25,23 +25,23 @@
 #include <string_view>
 
 // Base16 Decoding
-size_t Base16DecodeGetLength(size_t size);
-size_t Base16Decode(void* dest, const void* src, size_t size);
-std::string Base16Decode(std::string_view src);
+[[nodiscard]] size_t Base16DecodeGetLength(size_t size);
+[[nodiscard]] size_t Base16Decode(void* dest, const void* src, size_t size);
+[[nodiscard]] std::string Base16Decode(std::string_view src);
 
 // Base32 Decoding
-size_t Base32DecodeGetLength(size_t size);
-size_t Base32Decode(void* dest, const void* src, size_t size);
-std::string Base32Decode(std::string_view src);
+[[nodiscard]] size_t Base32DecodeGetLength(size_t size);
+[[nodiscard]] size_t Base32Decode(void* dest, const void* src, size_t size);
+[[nodiscard]] std::string Base32Decode(std::string_view src);
 
 // Base64 Decoding
-size_t Base64DecodeGetLength(size_t size);
-size_t Base64Decode(void* dest, const void* src, size_t size);
-std::string Base64Decode(std::string_view src);
+[[nodiscard]] size_t Base64DecodeGetLength(size_t size);
+[[nodiscard]] size_t Base64Decode(void* dest, const void* src, size_t size);
+[[nodiscard]] std::string Base64Decode(std::string_view src);
 
 // URL Safe Base64 Decoding
-size_t Base64UDecodeGetLength(size_t size);
-size_t Base64UDecode(void* dest, const void* src, size_t size);
-std::string Base64UDecode(std::string_view src);
+[[nodiscard]] size_t Base64UDecodeGetLength(size_t size);
+[[nodiscard]] size_t Base64UDecode(void* dest, const void* src, size_t size);
+[[nodiscard]] std::string Base64UDecode(std::string_view src);
 
 #endif  // NSSOMI_DECODE_H

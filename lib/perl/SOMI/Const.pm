@@ -68,7 +68,6 @@ use constant WEBAPI_OPENID_USERINFO_URL => 'http+unix://%2Frun%2F' . SOMI::SysCo
 
 use constant WEBUI_BASE_URL => 'http+unix://%2Frun%2F' . SOMI::SysConst::VENDOR_PATH . '-sock%2Fsomiui.sock';
 use constant WEBUI_PID_FILE => TMP_PATH . '/somiui.pid';
-use constant WEBUI_PLUGIN_PATH => SHARE_PATH . '/lib/perl/SOMI/Web/Plugin';
 
 use constant TAGS_CONF_FILE => CONF_PATH . '/tagMetaTable.xml';
 

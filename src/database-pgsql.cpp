@@ -2757,12 +2757,12 @@ static void objectToMappingArray(const somi::dsi::node& obj,
             // just to make sure, situation is not possible
             continue;
 
-        if (!isArray(item))
-            // SQ должна быть типа Array
-            continue;
-
         if (hasContainer(item))
         {
+            if (!isArray(item))
+                // SQ должна быть типа Array
+                continue;
+
             somi::dsi::node* subitem = itemToNode(item);
             unsigned int seq_num_items = subitem->get_num_tags();
 

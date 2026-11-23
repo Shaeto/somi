@@ -26,10 +26,20 @@ class entry extends SomiDataEntry {
     super(rec);
   }
 
-  view_lastStart(locale) {
+  // отключено (_), отображает время события
+  // как расстояние до него от текущего времени
+  ['_view_last-start'](locale) {
     if (!("last-start" in this.rec) || this.rec["last-start"] === null)
-      return '';
-    return SomiViewUnit.period(this.rec["last-start"], locale);
+      return "---";
+    const now_time = Math.floor(new Date().getTime() / 1000);
+    const event_time = Math.floor(new Date(this.rec["last-start"]).getTime() / 1000);
+    if (now_time == event_time) {
+        return "just now";
+    }
+    if (now_time > event_time) {
+        return SomiViewUnit.period(now_time - event_time, locale);
+    }
+    return SomiViewUnit.datetime(this.rec["last-start"], locale);
   }
 }
 

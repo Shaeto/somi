@@ -5,43 +5,86 @@ package SOMI::Locale;
 use strict;
 use warnings;
 
-use POSIX qw( setlocale );
-use Locale::Messages qw();
+use v5.14;
+use base 'Locale::Maketext::Gettext';
 
 use SOMI::Lib;
 use SOMI::Const;
 
+# модуль для русского языка
+package SOMI::Locale::ru {
+    use strict;
+    use warnings;
+    use base 'SOMI::Locale';
+    BEGIN { $INC{'SOMI/Locale/ru.pm'} = __FILE__; }
+}
+
+# резервный модуль если нужного языка нет
+package SOMI::Locale::en {
+    use strict;
+    use warnings;
+    use base 'SOMI::Locale';
+    BEGIN { $INC{'SOMI/Locale/en.pm'} = __FILE__; }
+
+    sub gettext {
+        my $self = shift;
+        my $text = shift;
+        return $text;
+    }
+
+    sub ngettext {
+        my $self         = shift;
+        my $msgid        = $_[0];
+        my $msgid_plural = $_[1];
+        my $count        = $_[2];
+
+        return '' unless defined $msgid && length($msgid) > 0;
+        return $msgid unless defined($msgid_plural) && defined($count);
+        return $msgid if $count == 1;
+        return $msgid_plural;
+    }
+}
+
 # технический режим для разработчика
 # если != 0 библиотека будет осуществлять захват всех проходящих текстов
 # и сброс результата в /run/somi/somi_i18n.json
-our ($capture, $captured_data) = (0, undef);
+our ( $capture, $captured_data ) = ( 0, undef );
 
-my ($locale_initialized, $capture_initialized);
+my ( %locales, $capture_initialized );
 
 sub initLocale {
     my $localeID = shift // _getUserLocale();
-    if ( !defined($locale_initialized) || $locale_initialized ne $localeID) {
-        my $domainName = shift // 'somi';
-        my $domainPath = shift;
-        POSIX::setlocale( Locale::Messages::LC_MESSAGES, $localeID );
-        Locale::Messages::textdomain($domainName);
-        Locale::Messages::bindtextdomain($domainName, $domainPath) if defined($domainPath);
-        Locale::Messages::bind_textdomain_codeset($domainName, 'utf-8');
-        Locale::Messages::bind_textdomain_filter($domainName, \&Locale::Messages::turn_utf_8_on);
+    my $lang;
 
-        $locale_initialized = $localeID;
+    # читаем имя языка из идентификатора локали
+    if ( $localeID =~ /^([a-z]{2,3})(?:[_.\-@]|$)/ ) {
+        $lang = $1;
     }
+    return undef unless defined($lang) && length($lang);
 
-    if ($capture && !$capture_initialized) {
+    # уже есть в кэше ?
+    my $lh = $locales{$lang};
+    return $lh if defined($lh);
+
+    # нет, создаем
+    $lh = SOMI::Locale->get_handle($lang);
+    return undef unless defined($lh);
+    $lh->bindtextdomain('somi');
+    $lh->textdomain('somi');
+    #$lh->encoding('UTF-8');
+    $lh->encoding(undef);
+    $locales{$lang} = $lh;
+
+    if ( $capture && !$capture_initialized ) {
         require JSON;
         require SOMI::Utils::File;
 
         eval {
-          my $s = SOMI::Utils::File::get_text('/run/somi/somi_i18n.json');
-          if (defined($s) && length($s)) {
-            my $json = JSON->new->allow_nonref;
-            $captured_data = $json->decode( $s );
-          }
+            my $s = SOMI::Utils::File::get_text('/run/somi/somi_i18n.json');
+            if ( defined($s) && length($s) ) {
+                my $json = JSON->new->allow_nonref;
+                $captured_data = $json->decode($s);
+            }
         };
 
         $captured_data = {} unless ref($captured_data) eq 'HASH';
@@ -49,7 +92,7 @@ sub initLocale {
         $capture_initialized = 1;
     }
 
-    return 1;
+    return $lh;
 }
 
 # все текстовые сообщения проекта выводятся в кодировке utf-8
@@ -69,34 +112,33 @@ sub country {
 
 # перевод сообщения
 sub gettext {
-    my $text = $_[0];
+    my $self = shift;
+    my $text = shift;
 
     return '' unless defined $text && length($text) > 0;
-
-    initLocale unless defined($locale_initialized);
 
     if ($capture_initialized) {
         $captured_data->{$text} = 1;
     }
 
-    return Locale::Messages::gettext($text);
+    return $self->maketext( $text, @_ );
 }
 
 sub ngettext {
-    my $msgid = $_[0];
+    my $self         = shift;
+    my $msgid        = $_[0];
     my $msgid_plural = $_[1];
-    my $count = $_[2];
+    my $count        = $_[2];
 
     return '' unless defined $msgid && length($msgid) > 0;
 
-    initLocale unless defined($locale_initialized);
-
-    return Locale::Messages::ngettext($msgid, $msgid_plural, $count);
+    return $self->quant( $count, $msgid, $msgid_plural );
 }
 
 # перевод всех сообщений помеченных в тексте ограничивающими тегами {=! !=}
 sub gettexts {
-    my $text = $_[0];
+    my $self = shift;
+    my $text = shift;
 
     return '' unless defined $text && length($text) > 0;
 
@@ -107,7 +149,7 @@ sub gettexts {
 
         my $str = $1;
 
-        my $new_str = SOMI::Locale::gettext($str);
+        my $new_str = $self->gettext( $str, @_ );
 
         substr( $text, $pos, length($str) + 6 ) = $new_str;
     }
@@ -143,7 +185,7 @@ END {
     if ($capture_initialized) {
         require JSON;
         my $json = JSON->new->allow_nonref;
-        if (open(my $fh, '>:encoding(UTF-8)', '/run/somi/somi_i18n.json')) {
+        if ( open( my $fh, '>:encoding(UTF-8)', '/run/somi/somi_i18n.json' ) ) {
             print $fh $json->encode($captured_data);
             close $fh;
         }

@@ -26,31 +26,31 @@
 #include <vector>
 
 // Base16 Encoding
-unsigned long Base16EncodeGetLength(unsigned long size);
+[[nodiscard]] unsigned long Base16EncodeGetLength(unsigned long size);
 unsigned long Base16Encode(void* dest, const void* src, unsigned long size);
-std::string Base16Encode(const void* src, unsigned long size);
-std::string Base16Encode(std::string_view src);
-std::string Base16Encode(const std::vector<unsigned char>& src);
+[[nodiscard]] std::string Base16Encode(const void* src, unsigned long size);
+[[nodiscard]] std::string Base16Encode(std::string_view src);
+[[nodiscard]] std::string Base16Encode(const std::vector<unsigned char>& src);
 
 // Base32 Encoding
-unsigned long Base32EncodeGetLength(unsigned long size);
+[[nodiscard]] unsigned long Base32EncodeGetLength(unsigned long size);
 unsigned long Base32Encode(void* dest, const void* src, unsigned long size);
-std::string Base32Encode(const void* src, unsigned long size);
-std::string Base32Encode(std::string_view src);
-std::string Base32Encode(const std::vector<unsigned char>& src);
+[[nodiscard]] std::string Base32Encode(const void* src, unsigned long size);
+[[nodiscard]] std::string Base32Encode(std::string_view src);
+[[nodiscard]] std::string Base32Encode(const std::vector<unsigned char>& src);
 
 // Base64 Encoding
-unsigned long Base64EncodeGetLength(unsigned long size);
+[[nodiscard]] unsigned long Base64EncodeGetLength(unsigned long size);
 unsigned long Base64Encode(void* dest, const void* src, unsigned long size);
-std::string Base64Encode(const void* src, unsigned long size);
-std::string Base64Encode(std::string_view src);
-std::string Base64Encode(const std::vector<unsigned char>& src);
+[[nodiscard]] std::string Base64Encode(const void* src, unsigned long size);
+[[nodiscard]] std::string Base64Encode(std::string_view src);
+[[nodiscard]] std::string Base64Encode(const std::vector<unsigned char>& src);
 
 // URL-Safe Base64 Encoding
-unsigned long Base64UEncodeGetLength(unsigned long size);
+[[nodiscard]] unsigned long Base64UEncodeGetLength(unsigned long size);
 unsigned long Base64UEncode(void* dest, const void* src, unsigned long size);
-std::string Base64UEncode(const void* src, unsigned long size);
-std::string Base64UEncode(std::string_view src);
-std::string Base64UEncode(const std::vector<unsigned char>& src);
+[[nodiscard]] std::string Base64UEncode(const void* src, unsigned long size);
+[[nodiscard]] std::string Base64UEncode(std::string_view src);
+[[nodiscard]] std::string Base64UEncode(const std::vector<unsigned char>& src);
 
 #endif  // NSSOMI_ENCODE_H

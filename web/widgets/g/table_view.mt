@@ -99,7 +99,7 @@ my $props = $schema->{ properties };
       {{<%= $props->{ $pn }->{ widget } %>><%%= $page->widgets->make_wparams( [ readonly => 1, id => "$formId.<%= $pn %>", dataid => $formId, name => '<%= $pn %>', label => '{=!<%== $wt %>!=}'<%= $add_params %> ] ) %>}}
 <%
   } else {
-    my $prop_type = $props->{ $pn }->{ type } // '';
+    my $prop_type = $gt->getPropertyType($props->{ $pn });
     my $add_params = '';
     for (my $i = 0; $i < scalar(@$add_attributes); $i+=2) {
       $add_params .= ' ';
@@ -145,7 +145,7 @@ my $props = $schema->{ properties };
         if (field_controller) {
           field_controller.load(this.#entry.rec[<%= "\"$pn\"" %>]);
         } else {
-% if ($props->{ $pn }->{ type } eq 'boolean') {
+% if ($gt->getPropertyType($props->{ $pn }) eq 'boolean') {
           SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry.rec['<%= $pn %>']);
 % } else {
           SomiUIUtil.set("<%%= $formId %>.<%= $pn %>", this.#entry['view_<%= $pn %>'](somi.locale));

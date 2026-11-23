@@ -47,9 +47,9 @@ sub new {
     my $page_type = $params->{type} // 'desktop';
 
     @{$self}{ keys %$_ } = values %$_ for {
-        _app       => $app,
-        _req       => $req,
-        _res       => $res,
+        _app     => $app,
+        _req     => $req,
+        _res     => $res,
         _user    => $user,
         _session => $session,
         _widgets => $widgets,
@@ -69,7 +69,7 @@ sub base_url {
 
     return $self->app->base_url unless defined($path);
 
-    return $self->app->base_url . substr($path, 1) if (substr($path, 0, 1) eq '/');
+    return $self->app->base_url . substr( $path, 1 ) if ( substr( $path, 0, 1 ) eq '/' );
 
     return $self->app->base_url . $path;
 }
@@ -173,6 +173,7 @@ sub config {
     return $self->{_config} if exists( $self->{_config} ) && defined( $self->{_config} );
 
     my $params = $self->inherit_params;
+
     # запрашиваем кэширование конфигурационных данных, это сильно ускорит построение страницы
     $params->{cache} = 1;
 
@@ -217,6 +218,9 @@ sub locale {
 
     $self->{_locale} = $value;
 
+    # удаляем экземпляр SOMI::Locale если был
+    delete $self->{_locale_messages};
+
     return $self;
 }
 
@@ -237,14 +241,27 @@ sub lang {
     return $lang || 'en';
 }
 
+# возвращает объект наследник от SOMI::Locale
+# для доступа к словарю переводов сообщений
+sub locale_messages {
+    my $self = shift;
+
+    return $self->{_locale_messages} if exists( $self->{_locale_messages} );
+
+    my $locale = SOMI::Locale::initLocale( $self->locale );
+    return undef unless defined($locale);
+    $self->{_locale_messages} = $locale;
+    return $locale;
+}
+
 # сохранить или получить текущее активное дерево отрисовки
 sub active_tree {
     my $self  = shift;
     my $value = shift;
 
-    return $self->{ _active_tree } unless defined($value);
+    return $self->{_active_tree} unless defined($value);
 
-    $self->{ _active_tree } = $value;
+    $self->{_active_tree} = $value;
 
     return $self;
 }
@@ -255,7 +272,7 @@ sub title {
 
     my $tree = $self->active_tree;
 
-    return '' unless defined($tree) && ref($tree) eq 'HASH' && defined($tree->{widget});
+    return '' unless defined($tree) && ref($tree) eq 'HASH' && defined( $tree->{widget} );
 
     return $tree->{widget}->title;
 }
@@ -266,7 +283,7 @@ sub render {
     my $wparams = shift;
 
     # инициализируем поддержку интернационализации, если это еще не было сделано ранее
-    SOMI::Locale::initLocale( $self->locale . '.UTF-8' );
+    my $loc = $self->locale_messages;
 
     my $tree = $self->canvas->draw( $wid, $self, $wparams );
 
@@ -294,7 +311,7 @@ sub render {
         }
         $start_pos = $end_pos + 3;
 
-        $html .= SOMI::Locale::gettext $text;
+        $html .= $loc->gettext($text);
     }
     if ( $start_pos < length($body) ) {
         if ( $start_pos == 0 ) {

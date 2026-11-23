@@ -322,7 +322,7 @@
          "readAllowed" : true,
          "subid" : 65,
          "title" : "Last check date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-check-connection-status" : {
          "default" : "dccUnknown",
@@ -346,7 +346,7 @@
          "readAllowed" : true,
          "subid" : 60,
          "title" : "Last in. error date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-error-hint" : {
          "description" : "Text Error (Hint) of the last processing incoming data error from this remote device.",
@@ -364,7 +364,7 @@
          "readAllowed" : true,
          "subid" : 52,
          "title" : "Last in. request date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-request-rejected-date" : {
          "description" : "Date and time of the last rejected dicom request from this remote device.",
@@ -373,7 +373,7 @@
          "readAllowed" : true,
          "subid" : 56,
          "title" : "Last in. reject date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-error-date" : {
          "description" : "Date and time of the last error occurred when sending data to this remote device.",
@@ -382,7 +382,7 @@
          "readAllowed" : true,
          "subid" : 63,
          "title" : "Last out. error date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-error-hint" : {
          "description" : "Text Error ( Hint) of the last processing outgoing data error to this remote device.",
@@ -400,7 +400,7 @@
          "readAllowed" : true,
          "subid" : 54,
          "title" : "Last out. request date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-out-request-rejected-date" : {
          "description" : "Date and time of the last rejected request from the local to this remote device.",
@@ -409,7 +409,7 @@
          "readAllowed" : true,
          "subid" : 58,
          "title" : "Last out. reject date",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "local-ae" : {
          "description" : "Overwrites source (local device) Aetitle when studies are sent to the remote dicom device.\n\t\tThis aetitle name doesn't have to be described in the local aetitle device list,\n\t\ttherefore, it can have any value.\n\n\t\tIf aeREmoteLocalAE is not defined, NOVSYS application will assign local AeTitle automatically.",

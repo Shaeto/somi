@@ -50,11 +50,11 @@ inline std::string to_string(const Json::Value& value) noexcept
     return "";
 }
 
-inline std::ostream& to_stream(std::ostream& sout, const Json::Value& value)
+inline std::ostream& to_stream(std::ostream& sout, const Json::Value& value, std::string_view indentation = "")
 {
     Json::StreamWriterBuilder builder;
     builder["emitUTF8"] = true;
-    builder["indentation"] = "";
+    builder["indentation"] = std::string(indentation);
     const std::unique_ptr<StreamWriter> writer(builder.newStreamWriter());
     writer->write(value, &sout);
     return sout;

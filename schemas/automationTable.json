@@ -161,7 +161,7 @@
          "memOnly" : true,
          "readAllowed" : true,
          "title" : "Last started",
-         "type" : "string"
+         "type" : ["string", "null"]
       }
    },
    "required" : [

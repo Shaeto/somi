@@ -65,7 +65,7 @@
          "format": "date-time",
          "readAllowed" : true,
          "title" : "Last Sign-In",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-secret-change" : {
          "default" : "1970-01-01T00:00:00+00:00",
@@ -73,7 +73,7 @@
          "format": "date-time",
          "readAllowed" : true,
          "title" : "Last secret change",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "comment" : {
          "description" : "Provides a human-readable description of the configuration item",

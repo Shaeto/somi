@@ -215,7 +215,7 @@
          "readAllowed" : true,
          "subid" : 35,
          "title" : "Date of last IN error",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-error-hint" : {
          "description" : "HL7 server last in Error Hint.",
@@ -233,7 +233,7 @@
          "readAllowed" : true,
          "subid" : 25,
          "title" : "Date of last IN req.",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-in-request-failed-date" : {
          "description" : "Last failed HL7 server incoming request.",
@@ -242,7 +242,7 @@
          "readAllowed" : true,
          "subid" : 27,
          "title" : "Date of last failed IN req.",
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "log-level" : {
          "default" : "default",

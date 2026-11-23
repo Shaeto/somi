@@ -19,6 +19,14 @@ use SOMI::Log;
 # Включаем режим прокси для встроенных серверов (morbo, daemon)
 $ENV{MOJO_REVERSE_PROXY} = 1;
 
+# вычисляем стандартные пути до ресурсов приложения
+my $assets_root  = Mojo::File->new("$FindBin::Bin/../assets")->realpath;
+my $widgets_root = Mojo::File->new("$FindBin::Bin/../widgets")->realpath;
+my $public_root  = Mojo::File->new("$FindBin::Bin/../public")->realpath;
+my $lib_root     = Mojo::File->new("$FindBin::Bin/../lib")->realpath;
+
+BEGIN { unshift @INC, "$FindBin::Bin/../lib" }
+
 # Конфигурация сервера Hypnotoad
 app->config(
     hypnotoad => {
@@ -26,7 +34,8 @@ app->config(
         workers  => 4,
         pid_file => SOMI::Const::WEBUI_PID_FILE,
         proxy    => 1,
-    }
+    },
+    somi_assets_path => $assets_root
 );
 
 # Инициализируем лог и приложение один раз при старте воркера
@@ -56,15 +65,14 @@ app->sessions->cookie_name('SomiSession');
 app->sessions->default_expiration(0);
 app->sessions->samesite('Lax');
 
-# Стандартная папка public (/usr/share/somi/web/public)
-app->static->paths( ["$FindBin::Bin/../public"] );
-
 # Регистрируем MIME-тип для ES-модулей JavaScript
 app->types->type( mjs => 'text/javascript; charset=UTF-8' );
 
-# Дополнительно настраиваем отдачу из /usr/share/somi/web/assets и /usr/share/somi/web/widgets:
-my $assets_root  = Mojo::File->new("$FindBin::Bin/../assets")->realpath;
-my $widgets_root = Mojo::File->new("$FindBin::Bin/../widgets")->realpath;
+# Добавляем нашу стандартную папку public (/usr/share/somi/web/public)
+app->static->paths( [$public_root] );
+
+# Удаляем стандартную иконку mojo
+delete app->static->extra->{'favicon.ico'};
 
 helper serve_safe_file => sub ( $c, $root_dir, $rel_path ) {
     my @parts = grep { length $_ } split '/', $rel_path;
@@ -79,6 +87,7 @@ helper serve_safe_file => sub ( $c, $root_dir, $rel_path ) {
     return $c->reply->file($target);
 };
 
+# Дополнительно настраиваем отдачу из /usr/share/somi/web/assets и /usr/share/somi/web/widgets:
 get '/assets/*filepath' => sub ($c) {
     return $c->serve_safe_file( $assets_root, $c->param('filepath') );
 };
@@ -95,7 +104,7 @@ get '/widgets/*widget_path/assets/*filepath' => sub ($c) {
 unshift @{ app->plugins->namespaces }, 'SOMI::Web::Plugin';
 
 # Каталог, куда дополнительные пакеты кладут свои модули плагинов
-my $plugins_dir = Mojo::File->new(SOMI::Const::WEBUI_PLUGIN_PATH);
+my $plugins_dir = Mojo::File->new("$lib_root/SOMI/Web/Plugin");
 
 if ( -d $plugins_dir ) {
 
@@ -294,6 +303,8 @@ any '/:page' => { page => '', format => 0 } => [ page => [ 'index.cgi', 'login.c
 
     # ставим предварительный код статуса
     $res->code($code);
+
+    $page->favicon( '/assets/images/favicon.svg', 'image/svg+xml' );
 
     # генерируем html код страницы на основе визуального элемента
     my $html = $page->render( $widget, $widget_params );

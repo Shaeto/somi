@@ -135,7 +135,7 @@
          "memOnly" : true,
          "readAllowed" : true,
          "subid" : 22,
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "metadata-path" : {
          "description" : "File system full path to study meta data files (dsi files).\n\t\tBy default is empty and calculated using base path from storagePath.",

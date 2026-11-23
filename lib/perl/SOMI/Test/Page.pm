@@ -54,6 +54,9 @@ sub create_test_page {
 
     my $page = "$class"->new( SOMI::UI::App->new($app_path), $request, $response, $user, $session, { log => $log, widgets_path => $widgets_path } );
 
+    # уведомляем поток вывода что будем выводить utf-8 последовательности
+    binmode(STDOUT, ":utf8");
+
     return $page;
 }
 

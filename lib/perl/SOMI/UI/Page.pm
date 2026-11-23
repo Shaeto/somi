@@ -7,8 +7,7 @@ use parent 'SOMI::UI::Element';
 
 use SOMI::Untaint;
 
-use Time::HiRes        qw();
-use SOMI::Locale qw();
+use Time::HiRes qw();
 
 sub new {
     return shift->SUPER::new(@_);
@@ -37,6 +36,13 @@ sub head {
     push @{ $self->{_dom}->{head}->{$element} }, $item;
 
     return $self;
+}
+
+sub favicon {
+    my $self = shift;
+    my $path = shift // '';
+    my $type = shift;
+    return $self->head(link => { 'rel' => 'icon', href => $path, type => (defined($type) ? $type : 'image/x-icon') });
 }
 
 sub begin_html {
@@ -369,7 +375,7 @@ sub render {
     my $html = '<!DOCTYPE html>' . "\n";
     $html .= $self->begin_html . "\n";
     $html .= '<head>' . "\n";
-    $html .= '<title>' . SOMI::Locale::gettext( $self->title ) . '</title>' . "\n";
+    $html .= '<title>' . $self->locale_messages->gettext( $self->title ) . '</title>' . "\n";
     $html .= '<meta charset="UTF-8">' . "\n";
     $html .= '<meta name="viewport" content="width=device-width, initial-scale=1">' . "\n";
 

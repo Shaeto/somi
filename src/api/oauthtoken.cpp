@@ -394,11 +394,8 @@ bool SomiWebOAuthTokenHandler::waPost(
                     const std::string basic_auth = auth.substr(6);
                     try
                     {
-                        auto auth_req_data_len = Base64DecodeGetLength(basic_auth.length());
-                        std::string auth_req_data(auth_req_data_len, '\0');
-                        Base64Decode(auth_req_data.data(), basic_auth.c_str(), basic_auth.length());
-
-                        auto basic_auth_params = somi::strutil::split(auth_req_data, ":"sv);
+                        std::string auth_req_data = Base64Decode(basic_auth);
+                        auto basic_auth_params = somi::strutil::split_sv(auth_req_data, ":");
                         if (basic_auth_params.size() == 2)
                         {
                             client_id = basic_auth_params[0];

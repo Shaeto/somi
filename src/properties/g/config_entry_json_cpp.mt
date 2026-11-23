@@ -139,6 +139,9 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid value");
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>_opt.value();
 %      } elsif ($subtype eq 'datetime') {
+            if (c.isNull()) {
+            r.<%= $gt->get_property_name($pn) %> = static_cast<std::time_t>(0);
+            } else {
             if (!c.isString())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid type");
             std::string <%= $gt->get_property_name($pn) %>_str = c.asCString();
@@ -146,6 +149,7 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
             if (!date8601_to_epoch(<%= $gt->get_property_name($pn) %>, <%= $gt->get_property_name($pn) %>_str))
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> is invalid datetime");
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>;
+            }
 %      } elsif ($subtype eq 'int64') {
             std::string <%= $gt->get_property_name($pn) %> = c.asString();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
@@ -321,7 +325,11 @@ Json::Value to_json(const <%= $entry_class_name %>& e, const <%= $entry_class_na
 %     if ($subtype eq 'enum') {
     r["<%= $pn %>"] = std::string(<%= $entry_class_name %>::<%= $gt->get_property_enum_type_name($pn) %>_to_string_view(e.<%= $gt->get_property_name($pn) %>));
 %     } elsif ($subtype eq 'datetime') {
-    r["<%= $pn %>"] = epoch2local8601_str(e.<%= $gt->get_property_name($pn) %>);
+    if (e.<%= $gt->get_property_name($pn) %>) {
+        r["<%= $pn %>"] = epoch2local8601_str(e.<%= $gt->get_property_name($pn) %>);
+    } else {
+        r["<%= $pn %>"] = Json::nullValue;
+    }
 %     } elsif ($cpp_type eq 'int64_t') {
     r["<%= $pn %>"] = std::to_string(e.<%= $gt->get_property_name($pn) %>);
 %     } elsif ($cpp_type eq 'uint64_t') {

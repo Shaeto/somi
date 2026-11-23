@@ -202,7 +202,7 @@
          "minimum" : 0,
          "readAllowed" : true,
          "subid" : 34,
-         "type" : "string"
+         "type" : ["string", "null"]
       },
       "last-error-hint" : {
          "description" : "Last Text error (hint) for this routing rule.",

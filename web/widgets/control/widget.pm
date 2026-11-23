@@ -288,7 +288,7 @@ sub draw_storage_type {
         $page,
         [
             'standard' => '{=!Standard!=}',
-            'vna'  => '{=!VNA!=}'
+            'vna'      => '{=!VNA!=}'
         ]
     );
 }
@@ -335,7 +335,7 @@ sub draw_storage_unrouted {
         $page,
         [
             'default' => '{=!Standard auto remove!=}',
-            'vna' => '{=!Put on hold!=}'
+            'vna'     => '{=!Put on hold!=}'
         ]
     );
 }
@@ -345,15 +345,16 @@ sub draw_storage_study_retention {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!No max life time!=}',
-            ( map { ( 3600 * $_,            SOMI::Utils::Units::formatHour($_) ) } ( 1 .. 23 ) ),
-            ( map { ( 24 * 3600 * $_,       SOMI::Utils::Units::formatDay($_) ) } ( 1 .. 6 ) ),
-            ( map { ( 7 * 24 * 3600 * $_,   SOMI::Utils::Units::formatWeek($_) ) } ( 1 .. 4 ) ),
-            ( map { ( 30 * 24 * 3600 * $_,  SOMI::Utils::Units::formatMonth($_) ) } ( 1 .. 11 ) ),
-            ( map { ( 365 * 24 * 3600 * $_, SOMI::Utils::Units::formatYear($_) ) } ( 1 .. 10 ) ),
+            ( map { ( 3600 * $_,            SOMI::Utils::Units::formatHour( $_, $loc ) ) } ( 1 .. 23 ) ),
+            ( map { ( 24 * 3600 * $_,       SOMI::Utils::Units::formatDay( $_, $loc ) ) } ( 1 .. 6 ) ),
+            ( map { ( 7 * 24 * 3600 * $_,   SOMI::Utils::Units::formatWeek( $_, $loc ) ) } ( 1 .. 4 ) ),
+            ( map { ( 30 * 24 * 3600 * $_,  SOMI::Utils::Units::formatMonth( $_, $loc ) ) } ( 1 .. 11 ) ),
+            ( map { ( 365 * 24 * 3600 * $_, SOMI::Utils::Units::formatYear( $_, $loc ) ) } ( 1 .. 10 ) ),
         ]
     );
 }
@@ -363,14 +364,15 @@ sub draw_storage_hl7_retention {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!No max life time!=}',
-            ( map { ( 3600 * $_,           SOMI::Utils::Units::formatHour($_) ) } ( 1 .. 23 ) ),
-            ( map { ( 24 * 3600 * $_,      SOMI::Utils::Units::formatDay($_) ) } ( 1 .. 6 ) ),
-            ( map { ( 7 * 24 * 3600 * $_,  SOMI::Utils::Units::formatWeek($_) ) } ( 1 .. 4 ) ),
-            ( map { ( 30 * 24 * 3600 * $_, SOMI::Utils::Units::formatMonth($_) ) } ( 1 .. 12 ) )
+            ( map { ( 3600 * $_,           SOMI::Utils::Units::formatHour( $_, $loc ) ) } ( 1 .. 23 ) ),
+            ( map { ( 24 * 3600 * $_,      SOMI::Utils::Units::formatDay( $_, $loc ) ) } ( 1 .. 6 ) ),
+            ( map { ( 7 * 24 * 3600 * $_,  SOMI::Utils::Units::formatWeek( $_, $loc ) ) } ( 1 .. 4 ) ),
+            ( map { ( 30 * 24 * 3600 * $_, SOMI::Utils::Units::formatMonth( $_, $loc ) ) } ( 1 .. 12 ) )
         ]
     );
 }
@@ -380,14 +382,15 @@ sub draw_storage_order_retention {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!No max life time!=}',
-            ( map { ( 3600 * $_,           SOMI::Utils::Units::formatHour($_) ) } ( 1 .. 23 ) ),
-            ( map { ( 24 * 3600 * $_,      SOMI::Utils::Units::formatDay($_) ) } ( 1 .. 6 ) ),
-            ( map { ( 7 * 24 * 3600 * $_,  SOMI::Utils::Units::formatWeek($_) ) } ( 1 .. 4 ) ),
-            ( map { ( 30 * 24 * 3600 * $_, SOMI::Utils::Units::formatMonth($_) ) } ( 1 .. 12 ) )
+            ( map { ( 3600 * $_,           SOMI::Utils::Units::formatHour( $_, $loc ) ) } ( 1 .. 23 ) ),
+            ( map { ( 24 * 3600 * $_,      SOMI::Utils::Units::formatDay( $_, $loc ) ) } ( 1 .. 6 ) ),
+            ( map { ( 7 * 24 * 3600 * $_,  SOMI::Utils::Units::formatWeek( $_, $loc ) ) } ( 1 .. 4 ) ),
+            ( map { ( 30 * 24 * 3600 * $_, SOMI::Utils::Units::formatMonth( $_, $loc ) ) } ( 1 .. 12 ) )
         ]
     );
 }
@@ -466,6 +469,7 @@ sub draw_study_complete_trigger {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
@@ -474,11 +478,11 @@ sub draw_study_complete_trigger {
             '-2' => '{=!On MPPS request!=}',
             '0'  => '{=!Immediately after last C-STORE request completion!=}',
             '1'  => '{=!In 1 second after last C-STORE request completion!=}',
-            ( map { ( "$_",     SOMI::Utils::Units::formatTime( $_,       { add_in => 1 } ) ) } ( 2 .. 9 ) ),
-            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_,   { add_in => 1 } ) ) } ( 2 .. 6 ) ),
-            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_,  { add_in => 1 } ) ) } ( 4 .. 12 ) ),
-            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_,  { add_in => 1 } ) ) } ( 3 .. 30 ) ),
-            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_, { add_in => 1 } ) ) } ( 7 .. 12 ) )
+            ( map { ( "$_",     SOMI::Utils::Units::formatTime( $_,       $loc, { add_in => 1 } ) ) } ( 2 .. 9 ) ),
+            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_,   $loc, { add_in => 1 } ) ) } ( 2 .. 6 ) ),
+            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_,  $loc, { add_in => 1 } ) ) } ( 4 .. 12 ) ),
+            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_,  $loc, { add_in => 1 } ) ) } ( 3 .. 30 ) ),
+            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_, $loc, { add_in => 1 } ) ) } ( 7 .. 12 ) )
         ]
     );
 }
@@ -571,15 +575,16 @@ sub draw_dicom_scp_tcp_timeout {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!Default!=}',
-            ( map { ( "$_",     SOMI::Utils::Units::formatTime($_) ) } ( 2 .. 9 ) ),
-            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_ ) ) } ( 2 .. 6 ) ),
-            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_ ) ) } ( 4 .. 12 ) ),
-            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_ ) ) } ( 3 .. 30 ) ),
-            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_ ) ) } ( 7 .. 12 ) )
+            ( map { ( "$_",     SOMI::Utils::Units::formatTime( $_,       $loc ) ) } ( 2 .. 9 ) ),
+            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_,   $loc ) ) } ( 2 .. 6 ) ),
+            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_,  $loc ) ) } ( 4 .. 12 ) ),
+            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_,  $loc ) ) } ( 3 .. 30 ) ),
+            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_, $loc ) ) } ( 7 .. 12 ) )
         ]
     );
 }
@@ -588,15 +593,16 @@ sub draw_hl7_scp_tcp_timeout {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!Default!=}',
-            ( map { ( "$_",     SOMI::Utils::Units::formatTime($_) ) } ( 1 .. 9 ) ),
-            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_ ) ) } ( 2 .. 6 ) ),
-            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_ ) ) } ( 4 .. 12 ) ),
-            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_ ) ) } ( 3 .. 30 ) ),
-            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_ ) ) } ( 7 .. 12 ) )
+            ( map { ( "$_",     SOMI::Utils::Units::formatTime( $_,       $loc ) ) } ( 1 .. 9 ) ),
+            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_,   $loc ) ) } ( 2 .. 6 ) ),
+            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_,  $loc ) ) } ( 4 .. 12 ) ),
+            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_,  $loc ) ) } ( 3 .. 30 ) ),
+            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_, $loc ) ) } ( 7 .. 12 ) )
         ]
     );
 }
@@ -605,15 +611,16 @@ sub draw_hl7_scu_retry_interval {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!No limit!=}',
-            ( map { ( "$_",     SOMI::Utils::Units::formatTime($_) ) } ( 1 .. 9 ) ),
-            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_ ) ) } ( 2 .. 6 ) ),
-            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_ ) ) } ( 4 .. 12 ) ),
-            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_ ) ) } ( 3 .. 30 ) ),
-            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_ ) ) } ( 7 .. 12 ) )
+            ( map { ( "$_",     SOMI::Utils::Units::formatTime( $_,       $loc ) ) } ( 1 .. 9 ) ),
+            ( map { ( 5 * $_,   SOMI::Utils::Units::formatTime( 5 * $_,   $loc ) ) } ( 2 .. 6 ) ),
+            ( map { ( 10 * $_,  SOMI::Utils::Units::formatTime( 10 * $_,  $loc ) ) } ( 4 .. 12 ) ),
+            ( map { ( 60 * $_,  SOMI::Utils::Units::formatTime( 60 * $_,  $loc ) ) } ( 3 .. 30 ) ),
+            ( map { ( 300 * $_, SOMI::Utils::Units::formatTime( 300 * $_, $loc ) ) } ( 7 .. 12 ) )
         ]
     );
 }
@@ -699,7 +706,7 @@ sub draw_certs_client {
     my $self = shift;
     my $page = shift;
 
-    $self->template('certificates.mt')->process( $page, $self, 'client');
+    $self->template('certificates.mt')->process( $page, $self, 'client' );
 }
 
 # отрисовка элемента выбора списка доверенных сертификатов
@@ -707,7 +714,7 @@ sub draw_certs_trusted {
     my $self = shift;
     my $page = shift;
 
-    $self->template('certificates.mt')->process( $page, $self, 'trusted');
+    $self->template('certificates.mt')->process( $page, $self, 'trusted' );
 }
 
 # отрисовка набора стандартных элементов управления формой с отправкой данных
@@ -739,14 +746,15 @@ sub draw_scu_check_time {
     my $self = shift;
     my $page = shift;
 
+    my $loc = $page->locale_messages;
     return $self->_draw_select(
         $page,
         [
             '0' => '{=!Disabled!=}',
-            ( map { ( 10 * $_,   SOMI::Utils::Units::formatTime( 10 * $_ ) ) } ( 3 .. 6 ) ),
-            ( map { ( 60 * $_,   SOMI::Utils::Units::formatTime( 60 * $_ ) ) } ( 2 .. 30 ) ),
-            ( map { ( 300 * $_,  SOMI::Utils::Units::formatTime( 300 * $_ ) ) } ( 7 .. 11 ) ),
-            ( map { ( 3600 * $_, SOMI::Utils::Units::formatTime( 3600 * $_ ) ) } ( 1 .. 24 ) )
+            ( map { ( 10 * $_,   SOMI::Utils::Units::formatTime( 10 * $_,   $loc ) ) } ( 3 .. 6 ) ),
+            ( map { ( 60 * $_,   SOMI::Utils::Units::formatTime( 60 * $_,   $loc ) ) } ( 2 .. 30 ) ),
+            ( map { ( 300 * $_,  SOMI::Utils::Units::formatTime( 300 * $_,  $loc ) ) } ( 7 .. 11 ) ),
+            ( map { ( 3600 * $_, SOMI::Utils::Units::formatTime( 3600 * $_, $loc ) ) } ( 1 .. 24 ) )
         ]
     );
 }
@@ -964,8 +972,7 @@ sub draw_accounts {
     foreach my $entry ( @{$data} ) {
         my ( $id, $u ) = ( $entry->{id}, $entry->{value} );
         my $uid = "$u->{'uid'}";
-        $accounts->{$uid} =
-          { type => 'user', source => "$u->{'idp'}", id => "$u->{'name'}", name => "$u->{'fullname'}" };
+        $accounts->{$uid} = { type => 'user', source => "$u->{'idp'}", id => "$u->{'name'}", name => "$u->{'fullname'}" };
     }
 
     ( $data, $msg ) = $page->config->get_table('clientAccountTable');

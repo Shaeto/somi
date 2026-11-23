@@ -616,8 +616,8 @@
          "description" : "Date and time for the last error occurred during the route.",
          "memOnly" : true,
          "readAllowed" : true,
-         "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "type" : ["string", "null"]
       },
       "routeNextAttemptDelay" : {
          "default" : 30,

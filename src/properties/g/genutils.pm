@@ -22,6 +22,15 @@ sub get_property_type {
     my $format = $prop->{format} // '';
     my $type   = $prop->{type}   // '';
 
+    if (ref($type) eq 'ARRAY') {
+        foreach (@$type) {
+            if ($_ ne 'null') {
+                $type = $_;
+                last;
+            }
+        }
+    }
+
     if ( $type eq 'string' ) {
         if ( exists( $prop->{enum} ) ) {
             return ( 'scalar', 'string', 'enum', $class );
