@@ -54,7 +54,7 @@ use constant CLI_LOG_FILE         => LOG_PATH . '/cli.log';
 use constant ADMIND_LOG_FILE      => LOG_PATH . '/admind.log';
 use constant AUDIT_LOG_FILE       => LOG_PATH . '/audit.log';
 use constant QR_LOG_FILE          => LOG_PATH . '/qr.log';
-use constant ADMINUI_LOG_FILE     => LOG_PATH . '/adminui.log';
+use constant ADMINUI_LOG_FILE     => LOG_PATH . '/ui.log';
 
 use constant IPCADDRESS => $SOMI::SysConst::ROOT . '/var/run/' . SOMI::SysConst::VENDOR_PATH . '/ipcman';
 
