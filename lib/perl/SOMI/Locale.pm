@@ -110,6 +110,17 @@ sub country {
     return 'RU';
 }
 
+sub _prepare_message {
+    my ($self, $str) = @_;
+
+    return $str unless defined($str) && length($str);
+
+    $str =~ s/~/~~/g;
+    $str =~ s/([\[\]])/~$1/g;
+
+    return $str;
+}
+
 # перевод сообщения
 sub gettext {
     my $self = shift;
@@ -121,7 +132,7 @@ sub gettext {
         $captured_data->{$text} = 1;
     }
 
-    return $self->maketext( $text, @_ );
+    return $self->maketext( $self->_prepare_message($text), @_ );
 }
 
 sub ngettext {
@@ -132,7 +143,7 @@ sub ngettext {
 
     return '' unless defined $msgid && length($msgid) > 0;
 
-    return $self->quant( $count, $msgid, $msgid_plural );
+    return $self->quant( $count, $self->_prepare_message($msgid), $self->_prepare_message($msgid_plural) );
 }
 
 # перевод всех сообщений помеченных в тексте ограничивающими тегами {=! !=}
