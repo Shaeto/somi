@@ -818,6 +818,14 @@ bool Manager::start()
         m_server->addHandler(somi::web::RoutePath("/auth/token", { HTTPRequestMethod::kPOST }, {}, 0), std::move(handler));
     }
 
+    // GET /auth/introspect
+
+    {
+        std::unique_ptr<SomiWebOAuthIntrospectHandler> handler = std::make_unique<SomiWebOAuthIntrospectHandler>(m_persistence);
+        chainLog(*handler);
+        m_server->addHandler(somi::web::RoutePath("/auth/introspect", { HTTPRequestMethod::kPOST }, {}, 0), std::move(handler));
+    }
+
     // OAuth 2.0 API
     // POST /auth/revoke
 

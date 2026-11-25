@@ -25,6 +25,7 @@
    ],
    "order" : [
       "client_id",
+      "auth-uid",
       "auth_id",
       "auth_role",
       "auth_addr",
@@ -64,6 +65,15 @@
          "description" : "Client application identifier",
          "maxLength" : 1024,
          "title" : "Client ID",
+         "type" : "string"
+      },
+      "auth-uid" : {
+         "createAllowed" : true,
+         "readAllowed" : true,
+         "description" : "Authentication unique identifier",
+         "maxLength" : 128,
+         "minLength" : 1,
+         "title" : "Auth UID",
          "type" : "string"
       },
       "auth_id" : {
@@ -186,6 +196,7 @@
      "expires",
      "rt_expires",
      "auth_id",
+     "auth-uid",
      "scopes"
    ],
    "uniqueKeys": [
