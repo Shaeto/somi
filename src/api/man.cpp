@@ -33,6 +33,7 @@
 #include <somi/api/openiduserinfo.h>
 #include <somi/api/properties.h>
 #include <somi/api/wellknown.h>
+#include <somi/api/jwks.h>
 #include <somi/authman.h>
 #include <somi/utils/strutil.h>
 #include <somi/auth/access.h>
@@ -841,6 +842,14 @@ bool Manager::start()
         std::unique_ptr<SomiWebOpenIDUserInfoHandler> handler = std::make_unique<SomiWebOpenIDUserInfoHandler>(m_persistence);
         chainLog(*handler);
         m_server->addHandler(somi::web::RoutePath("/auth/userinfo", { HTTPRequestMethod::kGET }, {}, 0), std::move(handler));
+    }
+
+    // GET /auth/jwks
+
+    {
+        std::unique_ptr<SomiWebJwksHandler> handler = std::make_unique<SomiWebJwksHandler>(m_persistence);
+        chainLog(*handler);
+        m_server->addHandler(somi::web::RoutePath("/auth/jwks", { HTTPRequestMethod::kGET }, {}, 0), std::move(handler));
     }
 
     // GET /.well-known/openid-configuration
