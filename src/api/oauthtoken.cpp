@@ -149,6 +149,7 @@ bool SomiWebOAuthTokenHandler::waPost(
                     required_change_password = entry.requireChangePassword;
 
                     tokens.client_id = client_id;
+                    tokens.authUid = entry.uid;
                     tokens.auth_id = username;
                     tokens.auth_role = "user";
                     tokens.preferred_username = entry.name;
