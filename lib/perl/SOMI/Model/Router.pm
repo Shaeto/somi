@@ -19,7 +19,7 @@ use SOMI::Utils::Interface;
 #### Package Methods ####
 
 sub version {
-    return 'unknown' unless open( FILE, SOMI::Const::VAR_LIB_PATH . '/version' );
+    return 'unknown' unless open( FILE, SOMI::Const::SHARE_PATH . '/version' );
     my $version = <FILE>;
     chomp($version);
     close(FILE);
@@ -128,7 +128,7 @@ sub general_info {
     chomp($os_name);
     my $localtime = strftime "%a %b %e %H:%M:%S %Y %Z", gmtime;
     chomp($localtime);
-    my $ifconfig = `/sbin/ifconfig -a`;
+    my $ifconfig = `/usr/bin/ip a`;
 
     return
 "hostname:\n$hostname\n\nfdisk:\n$disk_info\n\nuname:\n$uname\n\nos name:\n$os_name\n\nlocaltime:\n$localtime\n\nifconfig:\n$ifconfig";
