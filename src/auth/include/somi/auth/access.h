@@ -254,13 +254,16 @@ public:
     // constructor
     Credential()
     : m_client_id{}
+    , m_auth_uid{}
     , m_auth_id{}
     , m_auth_role{}
     , m_auth_name{}
     , m_scopes{}
     , m_access_token{}
+    , m_access_token_issued_at{}
     , m_access_token_expires_in{}
     , m_refresh_token{}
+    , m_refresh_token_issued_at{}
     , m_refresh_token_expires_in{}
     , m_valid{ false }
     , m_status_description{}
@@ -268,15 +271,19 @@ public:
     }
 
     // constructor
-    Credential(bool valid, std::string client_id, std::string auth_id, std::string auth_role, Scopes scopes)
+    Credential(
+        bool valid, std::string client_id, std::string auth_uid, std::string auth_id, std::string auth_role, Scopes scopes)
     : m_client_id(std::move(client_id))
+    , m_auth_uid(std::move(auth_uid))
     , m_auth_id(std::move(auth_id))
     , m_auth_role(std::move(auth_role))
     , m_auth_name()
     , m_scopes(std::move(scopes))
     , m_access_token{}
+    , m_access_token_issued_at{}
     , m_access_token_expires_in{}
     , m_refresh_token{}
+    , m_refresh_token_issued_at{}
     , m_refresh_token_expires_in{}
     , m_valid(valid)
     , m_status_description()
@@ -316,6 +323,20 @@ public:
     void set_client_id(std::string id)
     {
         m_client_id = std::move(id);
+    }
+
+    /** Returns the auth unique identifier
+     */
+    const std::string& get_auth_uid() const
+    {
+        return m_auth_uid;
+    }
+
+    /** Sets the auth unique identifier
+     */
+    void set_auth_uid(std::string uid)
+    {
+        m_auth_uid = std::move(uid);
     }
 
     /** Returns the auth identifier
@@ -367,6 +388,13 @@ public:
         return m_access_token;
     }
 
+    /** Returns the auth access token issue timestamp
+     */
+    time_t get_access_token_issued_at() const
+    {
+        return m_access_token_issued_at;
+    }
+
     /** Returns the auth access token expires interval
      */
     unsigned int get_access_token_expires_in() const
@@ -376,9 +404,10 @@ public:
 
     /** Sets the access token parameters
      */
-    void set_access_token(std::string token, unsigned int token_expires_in)
+    void set_access_token(std::string token, time_t token_issued_at, unsigned int token_expires_in)
     {
         m_access_token = std::move(token);
+        m_access_token_issued_at = token_issued_at;
         m_access_token_expires_in = token_expires_in;
     }
 
@@ -387,6 +416,13 @@ public:
     const std::string& get_refresh_token() const
     {
         return m_refresh_token;
+    }
+
+    /** Returns the auth refresh token issue timestamp
+     */
+    time_t get_refresh_token_issued_at() const
+    {
+        return m_refresh_token_issued_at;
     }
 
     /** Returns the auth refresh token expires interval
@@ -398,9 +434,10 @@ public:
 
     /** Sets the refresh token parameters
      */
-    void set_refresh_token(std::string token, unsigned int token_expires_in)
+    void set_refresh_token(std::string token, time_t token_issued_at, unsigned int token_expires_in)
     {
         m_refresh_token = std::move(token);
+        m_refresh_token_issued_at = token_issued_at;
         m_refresh_token_expires_in = token_expires_in;
     }
 
@@ -426,7 +463,6 @@ public:
         m_scopes = std::move(scopes);
     }
 
-
     /** are client credentials valid ?
      */
     bool valid() const
@@ -450,6 +486,9 @@ private:
     /// client id
     std::string m_client_id;
 
+    /// auth uid
+    std::string m_auth_uid;
+
     /// auth id
     std::string m_auth_id;
 
@@ -464,10 +503,12 @@ private:
 
     /// access token
     std::string m_access_token;
+    time_t m_access_token_issued_at;
     unsigned int m_access_token_expires_in;
 
     /// refresh token
     std::string m_refresh_token;
+    time_t m_refresh_token_issued_at;
     unsigned int m_refresh_token_expires_in;
 
     /// is credentials valid ?

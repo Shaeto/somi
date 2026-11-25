@@ -110,6 +110,21 @@ public:
      * @return статус исполнения, EC_Normal если токен доступен
      */
     virtual OFCondition auth_get_supervisor_token(std::string& token);
+
+    /** OAuth 2.0 Token Introspection (RFC 7662)
+     * @param host_id строка идентификатор обратившегося устройства
+     * @param client_id строка идентификатор клиентского приложения
+     * @param client_secret строка секретная фраза клиента
+     * @param token строка токен предъявленный для проверки
+     * @param token_type_hint строка подсказка о типе токена
+     * @return статус аутентификации, EC_Normal если токен подтвержден
+     */
+    virtual OFCondition auth_introspect(const std::string& host_id,
+        const std::string& client_id,
+        const std::string& client_secret,
+        const std::string& token,
+        const std::string& token_type_hint,
+        const std::function<void(somi::access::Credential&& credential)>& reader);
 };
 
 inline provider::provider()
@@ -179,6 +194,16 @@ inline OFCondition provider::auth_by_token([[maybe_unused]] const std::string& h
 }
 
 inline OFCondition provider::auth_get_supervisor_token([[maybe_unused]] std::string& token)
+{
+    return EC_NotYetImplemented;
+}
+
+inline OFCondition provider::auth_introspect([[maybe_unused]] const std::string& host_id,
+    [[maybe_unused]] const std::string& client_id,
+    [[maybe_unused]] const std::string& client_secret,
+    [[maybe_unused]] const std::string& token,
+    [[maybe_unused]] const std::string& token_type_hint,
+    [[maybe_unused]] const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     return EC_NotYetImplemented;
 }

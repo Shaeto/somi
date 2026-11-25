@@ -47,6 +47,7 @@ bool WellknownHandler::waGet(
         rsp_json["token_endpoint"] = issuer_url + "/auth/token";
         rsp_json["revocation_endpoint"] = issuer_url + "/auth/revoke";
         rsp_json["userinfo_endpoint"] = issuer_url + "/auth/userinfo";
+        rsp_json["introspection_endpoint"] = issuer_url + "/auth/introspect";
 
         /*
                 claims_supported = Json::arrayValue;

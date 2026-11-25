@@ -71,54 +71,55 @@ public:
         const std::string& refresh_token,
         somi::props::OauthAccessTable& table)
     : somi::EphemeralTableEntry<somi::props::OauthAccessTable>(table,
-          [&life_time, &access_token, &refresh_token](auto& entry)
-          {
-              // меньше 5 минут не может быть
-              life_time = std::max(300u, life_time);
-              entry.issuer = "somi"sv;
+        [&life_time, &access_token, &refresh_token](auto& entry)
+        {
+            // меньше 5 минут не может быть
+            life_time = std::max(300u, life_time);
+            entry.issuer = "somi"sv;
 
-              entry.client_id = "somi"sv;
-              entry.auth_id = "somi"sv;
-              entry.auth_role = "supervisor"sv;
-              entry.auth_name = "somi"sv;
-              entry.auth_addr = "127.0.0.1"sv;
+            entry.client_id = "somi"sv;
+            entry.authUid = "00000000-0000-0000-0000-000000000000"sv;
+            entry.auth_id = "somi"sv;
+            entry.auth_role = "supervisor"sv;
+            entry.auth_name = "somi"sv;
+            entry.auth_addr = "127.0.0.1"sv;
 
-              entry.access_token = access_token;
-              entry.issued = std::time(nullptr);
-              entry.expires = entry.issued + life_time;
+            entry.access_token = access_token;
+            entry.issued = std::time(nullptr);
+            entry.expires = entry.issued + life_time;
 
-              entry.refresh_token = refresh_token;
-              entry.rt_issued = entry.issued;
-              entry.rt_expires = entry.rt_issued + life_time;
+            entry.refresh_token = refresh_token;
+            entry.rt_issued = entry.issued;
+            entry.rt_expires = entry.rt_issued + life_time;
 
-              // выдаём максимальные права на весь функционал СОМИ
-              somi::access::Scopes scopes;
-              scopes.assign(somi::access::Scope{
-                  std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
-              entry.scopes = scopes.list();
+            // выдаём максимальные права на весь функционал СОМИ
+            somi::access::Scopes scopes;
+            scopes.assign(somi::access::Scope{
+                std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
+            entry.scopes = scopes.list();
 
-              std::string file_name = getDBPath() + "access_token";
-              std::filebuf fb;
-              if (fb.open(file_name, std::ios::out))
-              {
-                  fb.sputn(entry.access_token.data(), entry.access_token.size());
-                  fb.close();
-              }
-              else
-                  throw std::runtime_error("unable to open " + file_name);
+            std::string file_name = getDBPath() + "access_token";
+            std::filebuf fb;
+            if (fb.open(file_name, std::ios::out))
+            {
+                fb.sputn(entry.access_token.data(), entry.access_token.size());
+                fb.close();
+            }
+            else
+                throw std::runtime_error("unable to open " + file_name);
 
-              somiVLOG_AUDIT(
-                  "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
-                  entry.access_token.c_str(),
-                  epoch2localtime_str(entry.issued).c_str(),
-                  epoch2localtime_str(entry.expires).c_str(),
-                  entry.refresh_token.c_str(),
-                  epoch2localtime_str(entry.rt_issued).c_str(),
-                  epoch2localtime_str(entry.rt_expires).c_str(),
-                  somi::access::to_string(entry.scopes).c_str(),
-                  entry.auth_id.c_str(),
-                  entry.auth_addr.c_str());
-          })
+            somiVLOG_AUDIT(
+                "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
+                entry.access_token.c_str(),
+                epoch2localtime_str(entry.issued).c_str(),
+                epoch2localtime_str(entry.expires).c_str(),
+                entry.refresh_token.c_str(),
+                epoch2localtime_str(entry.rt_issued).c_str(),
+                epoch2localtime_str(entry.rt_expires).c_str(),
+                somi::access::to_string(entry.scopes).c_str(),
+                entry.auth_id.c_str(),
+                entry.auth_addr.c_str());
+        })
     , m_access_token(access_token)
     {
         // время валидности не может быть < 30 секунд
@@ -677,6 +678,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
     tokens.issuer = "somi";
 
     tokens.client_id = client_id;
+    tokens.authUid = signed_uid.value();
     tokens.auth_id = authid;
     tokens.auth_role = authrole;
     tokens.auth_name = authname;
@@ -731,10 +733,10 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     if (reader)
     {
-        somi::access::Credential c{ true, client_id, authid, authrole, scopes_ };
+        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, authrole, scopes_ };
         c.set_auth_name(tokens.auth_name);
-        c.set_access_token(tokens.access_token, access_token_expires_in);
-        c.set_refresh_token(tokens.refresh_token, refresh_token_expires_in);
+        c.set_access_token(tokens.access_token, tokens.issued, access_token_expires_in);
+        c.set_refresh_token(tokens.refresh_token, tokens.rt_issued, refresh_token_expires_in);
         reader(std::move(c));
     }
 
@@ -895,6 +897,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
     tokens.issuer = "somi";
 
     tokens.client_id = client_id;
+    tokens.authUid = signed_uid.value();
     tokens.auth_id = authid;
     tokens.auth_role = authrole;
     tokens.auth_name = authname;
@@ -949,10 +952,10 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     if (reader)
     {
-        somi::access::Credential c{ true, client_id, authid, authrole, scopes_ };
+        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, authrole, scopes_ };
         c.set_auth_name(tokens.auth_name);
-        c.set_access_token(tokens.access_token, access_token_expires_in);
-        c.set_refresh_token(tokens.refresh_token, refresh_token_expires_in);
+        c.set_access_token(tokens.access_token, tokens.issued, access_token_expires_in);
+        c.set_refresh_token(tokens.refresh_token, tokens.rt_issued, refresh_token_expires_in);
         reader(std::move(c));
     }
 
@@ -1037,10 +1040,10 @@ OFCondition AuthorisationManager::auth_by_token(const std::string& host_id,
         [&authenticated, &reader](const auto& index, const auto& entry)
         {
             std::time_t now = std::time(nullptr);
-            somi::access::Credential c{ false, entry.client_id, entry.auth_id, entry.auth_role, entry.scopes };
+            somi::access::Credential c{ false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes };
             c.set_auth_name(entry.auth_name);
-            c.set_access_token(entry.access_token, entry.expires - now);
-            c.set_refresh_token(entry.refresh_token, entry.rt_expires - now);
+            c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
+            c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
             if (entry.expires > now)
             {
                 c.valid(true);
@@ -1275,6 +1278,130 @@ OFCondition AuthorisationManager::auth_get_supervisor_token(std::string& token)
         return EC_AuthTokenNotFound;
 
     token = m_supervisor_tokens->access_token();
+    return EC_Normal;
+}
+
+OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
+    const std::string& client_id,
+    const std::string& client_secret,
+    const std::string& token,
+    const std::string& token_type_hint,
+    const std::function<void(somi::access::Credential&& credential)>& reader)
+{
+    if (client_id.empty() || client_secret.empty())
+        return EC_AuthMissingParameter;
+
+    // проверяем разрешение на доступ от системы защиты
+    if (!host_id.empty())
+    {
+        unsigned int block_timer = blocked(host_id, "userAccountTable");
+        if (block_timer)
+            return makeOFCondition(OFM_somiauth,
+                EAuth_AuthorizationInvalid,
+                OF_error,
+                ("blocked for " + std::to_string(block_timer) + " seconds").c_str());
+    }
+
+    // идентификатор авторизованной сущности
+    std::optional<std::string> signed_uid;
+    std::string authrole;
+    std::string authname;
+    std::optional<somi::props::ClientAccountTable::index_type> client_index;
+    std::optional<somi::props::UserAccountTable::index_type> user_index;
+
+    getPropertiesManager()->persistence().get_clientAccountTable().getById(client_id,
+        [this, &host_id, &signed_uid, &authrole, &authname, &client_index, &client_secret](const auto& index, const auto& entry)
+        {
+            client_index = index;
+            if (!entry.enabled)
+                return;
+            if (entry.secret == client_secret)
+            {
+                signed_uid = entry.uid;
+                authrole = "client";
+                authname = entry.id;
+            }
+            else
+            {
+                attacked(host_id, "userAccountTable");
+            }
+        });
+
+    if (client_index.has_value() && !signed_uid.has_value())
+    {
+        somiVLOG_AUDIT(
+            "Authenticate client by secret [%s] from [%s]: the provided credentials are invalid, expired or disabled",
+            client_id.c_str(),
+            host_id.c_str());
+        return EC_AuthorizationInvalid;
+    }
+
+    bool found = false;
+
+    m_table.getByAccessToken(token,
+        [&found, &client_id, &reader](const auto& index, const auto& entry)
+        {
+            if (entry.auth_role == "client" && entry.client_id != client_id)
+                // пока что разрешаем проверять сервисным аккаунтам и только свои токены
+                return;
+
+            std::time_t now = std::time(nullptr);
+            somi::access::Credential c{ false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes };
+            c.set_auth_name(entry.auth_name);
+            c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
+            c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
+            if (entry.expires > now)
+            {
+                c.valid(true);
+            }
+            else
+            {
+                // время жизни токена доступа вышло
+                c.valid(false, "The access token expired"sv);
+            }
+            found = true;
+            if (reader)
+            {
+                reader(std::move(c));
+            }
+        });
+
+    if (!found)
+    {
+        m_table.getByRefreshToken(token,
+            [&found, &client_id, &reader](const auto& index, const auto& entry)
+            {
+                if (entry.client_id != client_id)
+                    // пока что разрешаем проверять истинность токена только его владельцу
+                    return;
+
+                std::time_t now = std::time(nullptr);
+                somi::access::Credential c{
+                    false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes
+                };
+                c.set_auth_name(entry.auth_name);
+                c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
+                c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
+                if (entry.rt_expires > now)
+                {
+                    c.valid(true);
+                }
+                else
+                {
+                    // время жизни токена доступа вышло
+                    c.valid(false, "The refresh token expired"sv);
+                }
+                found = true;
+                if (reader)
+                {
+                    reader(std::move(c));
+                }
+            });
+    }
+
+    if (!found)
+        return EC_PropEntryNotFound;
+
     return EC_Normal;
 }
 

@@ -51,15 +51,21 @@ NSTEST(auth_access_scopeA)
 
 NSTEST(auth_access_scopeB)
 {
-    somi::access::Credential credential(true, "tester", "somi.testing", "client", (std::list<std::string>){ "somi:test.read" });
+    somi::access::Credential credential(true,
+        "tester",
+        "00000000-0000-4000-8000-000000000001",
+        "somi.testing",
+        "client",
+        (std::list<std::string>){ "somi:test.read" });
     credential.set_auth_name("tester");
-    credential.set_access_token("0123456789", 60);
+    credential.set_access_token("0123456789", 1, 60);
 
     NSCHECK(credential.get_client_id() == "tester");
     NSCHECK(credential.get_auth_id() == "somi.testing");
     NSCHECK(credential.get_auth_role() == "client");
     NSCHECK(credential.get_auth_name() == "tester");
     NSCHECK(credential.get_access_token() == "0123456789");
+    NSCHECK(credential.get_access_token_issued_at() == 1);
     NSCHECK(credential.get_access_token_expires_in() == 60);
 
     NSCHECK(credential.scopes().list().front().path() == ((std::vector<std::string>){ "somi", "test" }));

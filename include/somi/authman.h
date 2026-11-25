@@ -86,6 +86,13 @@ public:
 
     OFCondition auth_get_supervisor_token(std::string& token) override;
 
+    OFCondition auth_introspect(const std::string& host_id,
+        const std::string& client_id,
+        const std::string& client_secret,
+        const std::string& token,
+        const std::string& token_type_hint,
+        const std::function<void(somi::access::Credential&& credential)>& reader) override;
+
     // проверка наличия временной блокировки к ресурсу
     unsigned int blocked(std::string_view host_id, std::string_view resource);
 

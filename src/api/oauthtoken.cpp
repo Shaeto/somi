@@ -451,5 +451,117 @@ bool SomiWebOAuthTokenHandler::waPost(
     return reportError(rsp, 400, "invalid_request");
 }
 
+SomiWebOAuthIntrospectHandler::SomiWebOAuthIntrospectHandler(somi::props::Persistence& persistence)
+: m_scopes(somi::access::SCOPE_ANY)
+, m_persistence(persistence)
+{
+}
+
+SomiWebOAuthIntrospectHandler::~SomiWebOAuthIntrospectHandler()
+{
+}
+
+void SomiWebOAuthIntrospectHandler::audit(std::string_view message) const
+{
+    somiLOG_AUDIT(message);
+}
+
+bool SomiWebOAuthIntrospectHandler::reportError(
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+{
+    Json::Value j;
+
+    j["error"] = text;
+    if (detail.size())
+    {
+        j["error_description"] = detail;
+        _somiVLOG_ERR("%d - %s [%s]", status_code, text.c_str(), detail.c_str());
+    }
+    else
+    {
+        _somiVLOG_ERR("%d - %s", status_code, text.c_str());
+    }
+
+    return rsp.reportErrorJson(status_code, j);
+}
+
+bool SomiWebOAuthIntrospectHandler::waPost(
+    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+{
+    StopWatch(*this, credential, req);
+
+    std::string token = req.param("token");
+    std::string token_type_hint = req.param("token_type_hint");
+
+    std::string client_id = req.param("client_id");
+    std::string client_secret = req.param("client_secret");
+
+    if (client_id.empty())
+    {
+        // пытаемся получить из заголовка Authorization
+        std::string auth = req.header("Authorization"s);
+        if (auth.length())
+        {
+            if (auth.substr(0, 6) == "Basic "sv)
+            {
+                const std::string basic_auth = auth.substr(6);
+                try
+                {
+                    std::string auth_req_data = Base64Decode(basic_auth);
+                    auto basic_auth_params = somi::strutil::split_sv(auth_req_data, ":");
+                    if (basic_auth_params.size() == 2)
+                    {
+                        client_id = basic_auth_params[0];
+                        client_secret = basic_auth_params[1];
+                    }
+                }
+                catch (const std::exception& e)
+                {
+                }
+            }
+        }
+    }
+
+    if (client_id.empty())
+    {
+        if (debugLevelVerbosity())
+        {
+            _somiVLOG_DEBUG("oauth2::client_credentials %s", req.info().c_str());
+        }
+        return reportError(rsp, 400, "invalid_request", 0, "A required parameter \"client_id\" is missing");
+    }
+
+    Json::Value answer;
+    answer["active"] = false;
+    OFCondition cond = getAuthorisationManager()->auth_introspect(req.remote_addr(),
+        client_id,
+        client_secret,
+        token,
+        token_type_hint,
+        [&answer](somi::access::Credential&& credential)
+        {
+            if (!credential.valid())
+                return;
+
+            answer["active"] = true;
+            answer["scope"] = std::string{ credential.scopes() };
+            answer["client_id"] = credential.get_client_id();
+            answer["username"] = credential.get_auth_name();
+            answer["token_type"] = "Bearer";
+            answer["exp"] = credential.get_access_token_issued_at() + credential.get_access_token_expires_in();
+            answer["iat"] = credential.get_access_token_issued_at();
+            answer["sub"] = credential.get_auth_uid();
+            // answer["aud"] = ;
+        });
+
+    if (cond.bad())
+    {
+        return reportError(rsp, 400, "invalid_request", 0, cond.text());
+    }
+
+    rsp.status_code(200);
+    return rsp.replyJson(answer);
+}
+
 }
 }
