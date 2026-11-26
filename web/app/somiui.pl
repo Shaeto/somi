@@ -64,6 +64,7 @@ app->sessions->cookie_name('SomiSession');
 #app->sessions->default_expiration( 3600 * 8 );
 app->sessions->default_expiration(0);
 app->sessions->samesite('Lax');
+app->sessions->secure(1);
 
 # Регистрируем MIME-тип для ES-модулей JavaScript
 app->types->type( mjs => 'text/javascript; charset=UTF-8' );

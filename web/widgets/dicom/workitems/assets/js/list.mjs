@@ -158,7 +158,7 @@ class SomiWorkitemTable extends SomiUIDataTable {
       },
       error: (xhr, error, thrown) => {
         if (xhr.status === 401) {
-          somi.logout();
+          somi.unauthorized();
           return;
         }
       },
@@ -285,7 +285,7 @@ class SomiWorkitemTable extends SomiUIDataTable {
           body: message,
         })
         .then((resolved) => {
-          if (error.status === 401) somi.logout();
+          if (error.status === 401) somi.unauthorized();
         });
 
       status = false;

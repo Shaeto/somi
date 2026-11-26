@@ -166,7 +166,7 @@
             },
             onerror: (error) => {
               if (error.status === 401) {
-                somi.logout();
+                somi.unauthorized();
                 return;
               }
 
@@ -242,7 +242,7 @@
               title: '{=!Saving error!=}',
               btn1_text: '{=!OK!=}',
               body: message
-            }).then((resolved) => { if (error.status === 401) somi.logout() });
+            }).then((resolved) => { if (error.status === 401) somi.unauthorized() });
           }
         );
       }

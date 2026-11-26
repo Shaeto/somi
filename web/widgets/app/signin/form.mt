@@ -1,7 +1,7 @@
 <%
   my ($page, $widget, $serial, $version, $message, $login_target) = @_;
   my $locale = $page->locale;
-  $page->res->cookies({ name => 'SomiSigninLocale', value => $locale });
+  $page->res->cookies({ name => 'SomiSigninLocale', value => $locale, secure => 1 });
 %>
 <style>
 html,

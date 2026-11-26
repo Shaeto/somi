@@ -169,6 +169,10 @@ class SomiUrl {
 
     return `weasis://?${encodedCommand}`;
   }
+
+  auth_userinfo() {
+    return new URL("auth/userinfo", this.base_url);
+  }
 }
 
 export { SomiUrl };

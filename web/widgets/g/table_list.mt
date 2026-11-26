@@ -299,7 +299,7 @@
           onvalue: (data) => { this.loadTableData(data); },
           onset: (data) => { this.setTableRow(data); },
           onupdate: (data) => { this.updateTableRow(data); },
-          onerror: (error) => { if (error.status === 401) somi.logout(); }
+          onerror: (error) => { if (error.status === 401) somi.unauthorized(); }
         });
       }
 
@@ -318,7 +318,7 @@
             title: '{=!Removing error!=}',
             btn1_text: '{=!OK!=}',
             body: message
-          }).then((resolved) => { if (error.status === 401) somi.logout() });
+          }).then((resolved) => { if (error.status === 401) somi.unauthorized() });
 
           status = false;
         }

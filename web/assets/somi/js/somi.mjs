@@ -25,6 +25,7 @@ import { SomiControllers } from "./controller.mjs";
 import { SomiUIRegistry } from "./ui.mjs";
 import { SomiLocale } from "./locale.mjs";
 import { SomiUrl } from "./url.mjs";
+import { SomiHTTPrequest } from "./http.mjs";
 
 class SomiApplication {
   // экземпляр класса обеспечения запросов корректными признаками авторизованной сущности
@@ -62,6 +63,8 @@ class SomiApplication {
     this.#controllers = new SomiControllers(this.#auth, base_url);
   }
 
+  // вызывается когда само приложение, окружающая среда
+  // и минимально необходимые ресурсы уже загружены
   init() {
     this.#client.init();
     this.#ui_registry.init();
@@ -108,6 +111,11 @@ class SomiApplication {
   gc() {
     if (this.#ui_registry)
       this.#ui_registry.gc();
+  }
+
+  // обещание выполнения произвольного запроса
+  request(req) {
+    return new SomiHTTPrequest(this.auth).request(req);
   }
 }
 

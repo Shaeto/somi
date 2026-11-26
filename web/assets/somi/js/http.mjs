@@ -43,10 +43,14 @@ class SomiHTTPrequest {
             if ("error" in xhr.response) reject({ status: xhr.status, response: xhr.response["error"] });
             return;
           } else {
-            const response = JSON.parse(xhr.response);
-            if ("error" in response) {
-              reject({ status: xhr.status, response: response["error"] });
-              return;
+            if (xhr.responseText === null) {
+              try {
+                const response = JSON.parse(xhr.response);
+                if ("error" in response) {
+                  reject({ status: xhr.status, response: response["error"] });
+                  return;
+                }
+              } catch (err) {}
             }
           }
           reject({ status: xhr.status, response: xhr.statusText });
