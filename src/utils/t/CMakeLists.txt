@@ -6,6 +6,7 @@ add_executable(utils_tests
   encode.cpp
   strings.cpp
   sysutils.cpp
+  safety.cpp
 )
 
 target_link_libraries(utils_tests
