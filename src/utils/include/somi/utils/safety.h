@@ -40,9 +40,10 @@ namespace net
 class BrutForceProtection
 {
 public:
-    BrutForceProtection(unsigned int time_frame, unsigned int max_attacks)
+    BrutForceProtection(unsigned int time_frame, unsigned int max_attacks, unsigned int block_interval)
     : m_time_frame(time_frame)
     , m_max_attacks(max_attacks)
+    , m_block_interval(block_interval)
     {
     }
 
@@ -111,9 +112,9 @@ public:
         if (attacks >= m_max_attacks)
         {
             // блокируем доступ на время окна
-            it->second.first = now + m_time_frame;
+            it->second.first = now + m_block_interval;
 
-            return m_time_frame;
+            return m_block_interval;
         }
 
         return 0;
@@ -172,6 +173,9 @@ private:
 
     /// максимальное количество атак допустимое в окне
     unsigned int m_max_attacks;
+
+    /// длина блокировки в секундах
+    unsigned int m_block_interval;
 
     // структура учета количества атак за единицу времени
     // единицей выбрана секунда

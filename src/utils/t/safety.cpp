@@ -26,17 +26,17 @@
 NSTEST(BRUTEFORCE)
 {
     {
-        somi::net::BrutForceProtection bfp(1, 100);
+        somi::net::BrutForceProtection bfp(1, 100, 2);
         for (int i = 0; i < 99; ++i)
             bfp.attacked("a", "b");
-        NSCHECK(!bfp.blocked("a", "b"));
+        NSCHECK(bfp.blocked("a", "b") == 0);
     }
 
     {
-        somi::net::BrutForceProtection bfp(1, 100);
+        somi::net::BrutForceProtection bfp(1, 100, 2);
         for (int i = 0; i < 100; ++i)
             bfp.attacked("a", "b");
-        NSCHECK(bfp.blocked("a", "b"));
+        NSCHECK(bfp.blocked("a", "b") == 2);
     }
 
     return 0;
