@@ -29,14 +29,36 @@ sub path {
     return $self->{_path};
 }
 
+# перегружаем базовый оператор сравнения
+use overload
+  'cmp'    => \&cmp,
+  fallback => 1;
+
+# сравнивает два scope поэлементно лексикографически
+sub cmp {
+    my ( $self, $other, $swap ) = @_;
+
+    my ( $p1, $p2 ) = ( $self->path, $other->path );
+    ( $p1, $p2 ) = ( $p2, $p1 ) if $swap;
+
+    my $min_len = @$p1 < @$p2 ? @$p1 : @$p2;
+
+    for my $i ( 0 .. $min_len - 1 ) {
+        my $res = $p1->[$i] cmp $p2->[$i];
+        return $res if $res;
+    }
+
+    return @$p1 <=> @$p2;
+}
+
 # вычисляет содержит ли данная область в себе проверяемую полностью
 # то есть somi:test:data has somi:test а вот somi !has somi:test
 sub has {
     my $self  = shift;
     my $scope = shift;
 
-    $scope = SOMI::Scope->new( $scope ) unless $scope isa SOMI::Scope;
-    return undef unless defined($scope);
+    $scope = SOMI::Scope->new($scope) unless $scope isa SOMI::Scope;
+    return undef                      unless defined($scope);
 
     my $path1 = $self->path;
     my $path2 = $scope->path;
@@ -58,8 +80,8 @@ sub contains {
     my $self  = shift;
     my $scope = shift;
 
-    $scope = SOMI::Scope->new( $scope ) unless $scope isa SOMI::Scope;
-    return undef unless defined($scope);
+    $scope = SOMI::Scope->new($scope) unless $scope isa SOMI::Scope;
+    return undef                      unless defined($scope);
 
     my $path1 = $self->path;
     my $path2 = $scope->path;
@@ -77,7 +99,7 @@ sub contains {
 sub stringify {
     my $self = shift;
 
-    return join(':', @{$self->path});
+    return join( ':', @{ $self->path } );
 }
 
 1;

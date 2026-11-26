@@ -1,6 +1,7 @@
 <%
 # создание шаблона для шаблона для формы управления общими настройками
 use Mojo::Util qw(xml_escape);
+use SOMI::Scope;
 use POSIX qw(strftime);
 use genutils;
 my ($schema) = @_;
@@ -16,8 +17,19 @@ my $gt = genutils->new;
 %% my $formId = $widget->id . '-form';
 <form id="<%%= $formId %>">
 <%
-  my $row_num = 0;
+  my @props;
   foreach my $sn ( keys %{ $schema->{properties} } ) {
+    my $scalar = $schema->{properties}->{$sn};
+    my $xgroup = $schema->{properties}->{'x-group'} // '';
+    my $scope = SOMI::Scope->new($scalar->{scope} // 'somi');
+    $scope = SOMI::Scope->new('somi') unless defined($scope);
+    push @props, [$xgroup, $scope, $sn];
+  }
+  # на выходе список имен скаляров сортированный по зонам доступа и именам
+  my @properties = map { $_->[2] } sort { $a->[0] cmp $b->[0] || ($a->[1]->cmp($b->[1])) || ($a->[2] cmp $b->[2]) } @props;
+
+  my $row_num = 0;
+  foreach my $sn ( @properties ) {
     my $scalar = $schema->{properties}->{$sn};
     next if $scalar->{ hide };
     my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $scalar );

@@ -151,7 +151,7 @@ AuthorisationManager::AuthorisationManager(somi::props::TableEntity<somi::props:
 , somi::parallel::worker(0)
 , somi::parallel::waiting(500)
 , SomiLogger(getLogStorageFactory(), SOMI_GLOBAL_LOG)
-, m_brute_force_protection(std::make_unique<somi::net::BrutForceProtection>(60, 3))
+, m_brute_force_protection(std::make_unique<somi::net::BrutForceProtection>(10, 100, 60))
 , m_supervisor_tokens_invalid(true)
 {
 }

@@ -9,7 +9,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat"
+         "scope" : "somi:stat",
+         "x-group" : "system statistics"
       },
       "cpuLoad" : {
          "default" : 0,
@@ -17,7 +18,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "number",
-         "scope" : "somi:stat"
+         "scope" : "somi:stat",
+         "x-group" : "system statistics"
       },
       "cpuProcessLoad" : {
          "default" : 0,
@@ -25,7 +27,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "number",
-         "scope" : "somi:stat"
+         "scope" : "somi:stat",
+         "x-group" : "network statistics"
       },
       "aeBytesReceived" : {
          "format" : "uint64",
@@ -33,7 +36,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "network statistics"
       },
       "aeBytesSent" : {
          "format" : "uint64",
@@ -41,81 +45,93 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "network statistics"
       },
       "aeDefaultAcceptUnknownSOPClasses" : {
          "default" : false,
          "description" : "Default value for AcceptUnknownSOPClasses field.",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultAllowedTransferSyntaxes" : {
          "additionalProperties": true,
          "class" : "somi::props::Dicom::SyntaxConfiguration",
          "description" : "Link to index of the records group in aeSOPClassTable table. These records\n\t\tdefine the list of allowed SOP classes and syntaxes of data transfer.\n\n\t\t0 - allow all supported classes and relevant syntaxes.\n\n\t\tBy default, this list is applied to all local devices,\n\t\twhich do not have their own definitions (i.e. the aeLocalAllowedSyntaxes field equals to 0).",
          "type" : "object",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumPatientsInFindResult" : {
          "default" : 100,
          "description" : "Defines the maximum number of patients records in query result",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumStudiesInFindResult" : {
          "default" : 100,
          "description" : "Defines the maximum number of studies records in query result",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumSeriesInFindResult" : {
          "default" : 1000,
          "description" : "Defines the maximum number of series records in query result",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumImagesInFindResult" : {
          "default" : 100000,
          "description" : "Defines the maximum number of images records in query result",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumOrdersInFindResult" : {
          "default" : 100,
          "description" : "Defines the maximum number of worklist records in query result",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultDeviceSerialNumber" : {
          "description" : "Default Device Serial number for local device(s).",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultLoadPrivateDict" : {
          "default" : true,
          "description" : "This option enables to load and use DICOM private dictionaries.",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom"
       },
       "aeDefaultManufacturer" : {
          "description" : "Default Manufacturer name.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultManufacturerModelName" : {
          "description" : "Default Manufacturer Model Name.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultRemoteCMoveStoreSyntaxNegotiation" : {
          "default" : "renegotiate",
@@ -125,14 +141,16 @@
             "renegotiate"
          ],
          "type" : "string",
-         "scope" : "somi:dicom:remote"
+         "scope" : "somi:dicom:remote",
+         "x-group" : "dicom scp"
       },
       "aeDefaultRemotePreferredSyntaxes" : {
          "additionalProperties": true,
          "class" : "somi::props::Dicom::SyntaxConfiguration",
          "description" : "Link to the profile in the aeSOPClassTable.\n\n\t\tThese records define the default list of SOP classes and syntaxes of data transfer\n\t\tallowed for sending to all devices having Auto in appropriate config setting.\n\t\tIf necessary, data will be converted from one syntax to another.\n\n\t\t",
          "type" : "object",
-         "scope" : "somi:dicom:remote"
+         "scope" : "somi:dicom:remote",
+         "x-group" : "dicom scu"
       },
       "aeDefaultRemoteUnknownPort" : {
          "default" : 999,
@@ -140,25 +158,29 @@
          "maximum" : 65535,
          "minimum" : 1,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scu"
       },
       "aeDefaultSOPClass" : {
          "description" : "Default Default SOP class for all local devices.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultSoftwareVersion" : {
          "description" : "Default Software version for all local devices.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultSupportedCharacterSet" : {
          "description" : "Default list of supported symbols for all local devices.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeDefaultTimeout" : {
          "default" : 60,
@@ -166,7 +188,8 @@
          "minimum" : 0,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeObjectsDuplicatesReceived" : {
          "default" : 0,
@@ -175,7 +198,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeObjectsReceived" : {
          "default" : 0,
@@ -184,7 +208,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeObjectsSent" : {
          "default" : 0,
@@ -193,7 +218,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeLocalNumber" : {
          "default" : 0,
@@ -202,7 +228,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom:local"
+         "scope" : "somi:stat:dicom:local",
+         "x-group" : "dicom statistics"
       },
       "aeMaxHandlers" : {
          "default" : 100,
@@ -210,7 +237,8 @@
          "maximum" : 1000,
          "minimum" : 1,
          "type" : "integer",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "dicom scp"
       },
       "aeReceiveTime" : {
          "format" : "uint64",
@@ -219,7 +247,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeResetToDefaults" : {
          "default" : "default",
@@ -231,7 +260,8 @@
          "memOnly" : true,
          "writeAllowed" : true,
          "type" : "string",
-         "scope" : "somi"
+         "scope" : "somi",
+         "x-group" : "somi"
       },
       "aeSOPClassTableMaxId" : {
          "description" : "Contains maximum identifier number for aeSOPClassTable",
@@ -246,7 +276,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeStudiesSent" : {
          "default" : 0,
@@ -255,14 +286,16 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "aeTCPNagleDelay" : {
          "default" : false,
          "description" : "Enable/disable Nagle's algorithm (RFC 896) for router TCP/IP sockets.\n\t\t(not recommended and disabled by default)",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:dicom:local"
+         "scope" : "somi:dicom:local",
+         "x-group" : "somi"
       },
       "aeTransmitTime" : {
          "format" : "uint64",
@@ -270,7 +303,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "dbgHeapAllocated" : {
          "default" : 0,
@@ -280,7 +314,8 @@
          "readAllowed" : true,
          "type" : "integer",
          "units" : "kbytes",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "mem statistics"
       },
       "dbgHeapAvailable" : {
          "default" : 0,
@@ -290,7 +325,8 @@
          "readAllowed" : true,
          "type" : "integer",
          "units" : "kbytes",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "mem statistics"
       },
       "filterProcessed" : {
          "default" : 0,
@@ -299,7 +335,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "automation statistics"
       },
       "hardwareId" : {
          "class" : "somi::props::HardwareID",
@@ -308,7 +345,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:info"
+         "scope" : "somi:info",
+         "x-group" : "somi"
       },
       "hl7BytesReceived" : {
          "format" : "uint64",
@@ -316,25 +354,29 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:hl7"
+         "scope" : "somi:stat:hl7",
+         "x-group" : "hl7 statistics"
       },
       "hl7DefaultRemoteCharacterSet" : {
          "description" : "Contains the default character set(s) for all messages received from all devices.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:hl7:local"
+         "scope" : "somi:hl7:local",
+         "x-group" : "hl7 scp"
       },
       "hl7DefaultRemotePreferredCharacterSet" : {
          "description" : "Specifies a list of character sets preferred for use when encoding messages sent to any device.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:hl7:remote"
+         "scope" : "somi:hl7:remote",
+         "x-group" : "hl7 scu"
       },
       "hl7DefaultServicePreferredCharacterSet" : {
          "description" : "Specifies a list of character sets preferred for use when generating new records and HL7 messages.",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:hl7:remote"
+         "scope" : "somi:hl7:remote",
+         "x-group" : "hl7 scu"
       },
       "hl7DefaultTimeout" : {
          "default" : 60,
@@ -342,7 +384,8 @@
          "minimum" : 0,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:hl7:local"
+         "scope" : "somi:hl7:local",
+         "x-group" : "hl7"
       },
       "hl7MessagesReceived" : {
          "default" : 0,
@@ -351,7 +394,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:hl7"
+         "scope" : "somi:stat:hl7",
+         "x-group" : "hl7 statistics"
       },
       "hl7RouteTimeToExpire" : {
          "default" : 86400,
@@ -359,7 +403,8 @@
          "minimum" : 0,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:hl7:routing"
+         "scope" : "somi:hl7:routing",
+         "x-group" : "hl7 routing"
       },
       "logDicomAE" : {
          "default" : "notification",
@@ -374,7 +419,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logDicomFilters" : {
          "default" : "notification",
@@ -389,7 +435,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logDicomRoutes" : {
          "default" : "notification",
@@ -404,7 +451,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logDicomRules" : {
          "default" : "notification",
@@ -419,7 +467,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logHL7" : {
          "default" : "notification",
@@ -434,7 +483,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logStorages" : {
          "default" : "notification",
@@ -449,7 +499,8 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "logSystem" : {
          "default" : "notification",
@@ -464,21 +515,24 @@
             "debug"
          ],
          "type" : "string",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "keyValuesConnection" : {
          "description" : "A database connection string used for key values stores engine",
          "maxLength" : 512,
          "title" : "Key Values connection",
          "type" : "string",
-         "scope" : "somi"
+         "scope" : "somi",
+         "x-group" : "database"
       },
       "storagesDatabaseConnection" : {
          "description" : "A database connection string used for data storages engine",
          "maxLength" : 512,
          "title" : "Storages DB connection",
          "type" : "string",
-         "scope" : "somi"
+         "scope" : "somi",
+         "x-group" : "database"
       },
       "somiRestart" : {
          "default" : false,
@@ -487,7 +541,8 @@
          "writeAllowed" : true,
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi"
+         "scope" : "somi",
+         "x-group" : "somi"
       },
       "somiUpTime" : {
          "class" : "somi::props::SomiUpTime",
@@ -496,7 +551,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:info"
+         "scope" : "somi:info",
+         "x-group" : "somi"
       },
       "sysUpTime" : {
          "class" : "somi::props::SysUpTime",
@@ -505,7 +561,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:info"
+         "scope" : "somi:info",
+         "x-group" : "system"
       },
       "platform" : {
          "description" : "Name of the instance platform.",
@@ -513,14 +570,16 @@
          "maxLength" : 255,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:info"
+         "scope" : "somi:info",
+         "x-group" : "system"
       },
       "priorMaxWorkers" : {
          "default" : 5,
          "description" : "Defines maximum number of prior request threads.",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:priors"
+         "scope" : "somi:dicom:priors",
+         "x-group" : "dicom priors"
       },
       "priorStudiesRequests" : {
          "default" : 0,
@@ -529,7 +588,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "proxyCFindRequests" : {
          "default" : 0,
@@ -538,7 +598,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "proxyCMoveRequests" : {
          "default" : 0,
@@ -547,7 +608,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "proxyCommitmentRequests" : {
          "default" : 0,
@@ -556,7 +618,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "proxyWorklistRequests" : {
          "default" : 0,
@@ -565,7 +628,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeBytesRouted" : {
          "format" : "uint64",
@@ -574,7 +638,8 @@
          "readAllowed" : true,
          "type" : "string",
          "units" : "bytes",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeErrors" : {
          "description" : "Number of errors during route transition. It resets to 0 after restart.",
@@ -582,7 +647,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeCheckRoutedInterval" : {
          "default" : 300,
@@ -591,7 +657,8 @@
          "minimum" : 30,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeFirstAttemptDelay" : {
          "default" : 30,
@@ -600,7 +667,8 @@
          "minimum" : 5,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeObjectsRouted" : {
          "default" : 0,
@@ -609,7 +677,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeLastErrorTime" : {
          "format" : "date-time",
@@ -617,7 +686,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "scope" : "somi:stat:dicom",
-         "type" : ["string", "null"]
+         "type" : ["string", "null"],
+         "x-group" : "dicom statistics"
       },
       "routeNextAttemptDelay" : {
          "default" : 30,
@@ -626,7 +696,8 @@
          "minimum" : 5,
          "type" : "integer",
          "units" : "seconds",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeNumber" : {
          "description" : "Total number of configured routes.",
@@ -634,7 +705,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeNumberOfSenders" : {
          "default" : 5,
@@ -642,14 +714,16 @@
          "maximum" : 100,
          "minimum" : 1,
          "type" : "integer",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeQueueFetchLimit" : {
          "default" : 100,
          "description" : "Limits the number of rows in the result of a routing table query",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeQueueSize" : {
          "default" : 0,
@@ -658,7 +732,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeStudiesRouted" : {
          "default" : 0,
@@ -667,14 +742,16 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "routeTime2Expire" : {
          "default" : 86400,
          "description" : "Defines time to expire interval (in seconds).\n\n\t\tDevice will stop route this instance to unreachable destination when time to expire is reached.",
          "minimum" : 0,
          "type" : "integer",
-         "scope" : "somi:dicom:routing"
+         "scope" : "somi:dicom:routing",
+         "x-group" : "dicom routing"
       },
       "routeTransferTime" : {
          "format" : "uint64",
@@ -682,7 +759,8 @@
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:dicom"
+         "scope" : "somi:stat:dicom",
+         "x-group" : "dicom statistics"
       },
       "serialNumber" : {
          "class" : "somi::props::SerialNumber",
@@ -692,7 +770,8 @@
          "readAllowed" : true,
          "type" : "string",
          "title" : "Product S/N",
-         "scope" : "somi:info"
+         "scope" : "somi:info",
+         "x-group" : "somi"
       },
       "storagePath" : {
          "default" : "",
@@ -700,7 +779,8 @@
          "readAllowed" : true,
          "type" : "string",
          "title" : "Storages base path",
-         "scope" : "somi:storage"
+         "scope" : "somi:storage",
+         "x-group" : "storage"
       },
       "storageNumber" : {
          "description" : "Number of data storages.",
@@ -709,7 +789,8 @@
          "readAllowed" : true,
          "type" : "integer",
          "title" : "Number of storages",
-         "scope" : "somi:stat:storage"
+         "scope" : "somi:stat:storage",
+         "x-group" : "storage statistics"
       },
       "storagesObjects" : {
          "description" : "Number of DICOM objects registered in all data storages.",
@@ -717,7 +798,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:storage"
+         "scope" : "somi:stat:storage",
+         "x-group" : "storage statistics"
       },
       "storagesHL7" : {
          "description" : "Number of HL7 messages registered in all data storages.",
@@ -725,7 +807,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:storage"
+         "scope" : "somi:stat:storage",
+         "x-group" : "storage statistics"
       },
       "storagesSize" : {
          "format" : "uint64",
@@ -734,7 +817,8 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "string",
-         "scope" : "somi:stat:storage"
+         "scope" : "somi:stat:storage",
+         "x-group" : "storage statistics"
       },
       "storagesStudies" : {
          "description" : "Number of dicom studies registered in all data storages.",
@@ -742,13 +826,15 @@
          "minimum" : 0,
          "readAllowed" : true,
          "type" : "integer",
-         "scope" : "somi:stat:storage"
+         "scope" : "somi:stat:storage",
+         "x-group" : "storage statistics"
       },
       "vnaDefaultCompressionMethod" : {
          "description" : "The default compression method of a study",
          "maxLength" : 255,
          "type" : "string",
-         "scope" : "somi:vna:compression"
+         "scope" : "somi:vna:compression",
+         "x-group" : "storage"
       },
       "vnaDefaultRetentionPeriod" : {
          "default" : 36500,
@@ -757,14 +843,16 @@
          "minimum" : 0,
          "type" : "integer",
          "units" : "Days",
-         "scope" : "somi:vna:retention"
+         "scope" : "somi:vna:retention",
+         "x-group" : "storage"
       },
       "vnaEnabled" : {
          "default" : false,
          "description" : "Enables Vendor Neutral Archive",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:vna"
+         "scope" : "somi:vna",
+         "x-group" : "storage"
       },
       "luaCacheVM" : {
          "default" : false,
@@ -772,7 +860,8 @@
          "type" : "boolean",
          "title" : "lua vm caching",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:scripting"
+         "scope" : "somi:scripting",
+         "x-group" : "scripting"
       },
       "luaCacheByteCode" : {
          "default" : true,
@@ -780,7 +869,8 @@
          "type" : "boolean",
          "title" : "lua bytecode caching",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:scripting"
+         "scope" : "somi:scripting",
+         "x-group" : "scripting"
       },
       "systemdLog" : {
          "default" : false,
@@ -788,7 +878,8 @@
          "type" : "boolean",
          "title" : "Log to systemd",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:log"
+         "scope" : "somi:log",
+         "x-group" : "logging"
       },
       "plainLog" : {
          "default" : true,
@@ -796,7 +887,8 @@
          "type" : "boolean",
          "title" : "Log to files",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:log"
+         "scope" : "somi:log",
+         "x-group" : "logging"
       },
       "logLevel" : {
          "default" : "warning",
@@ -812,7 +904,8 @@
          "title" : "Default log level",
          "type" : "string",
          "widget" : "somi.widgets.control.log.level",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "syslogLevel" : {
          "default" : "none",
@@ -828,7 +921,8 @@
          "title" : "Syslog level",
          "type" : "string",
          "widget" : "somi.widgets.control.log.level",
-         "scope" : "somi:log:verbosity"
+         "scope" : "somi:log:verbosity",
+         "x-group" : "logging"
       },
       "tcpTimeoutUpperLimit" : {
          "description" : "Sets the upper limit for all TCP timeout values",
@@ -837,7 +931,8 @@
          "maximum" : 21966,
          "type" : "integer",
          "title" : "TCP timeout limit",
-         "scope" : "somi"
+         "scope" : "somi",
+         "x-group" : "somi"
       },
       "proxyRequestWorkers" : {
          "description" : "Sets the number of DICOM proxy workers.",
@@ -846,7 +941,8 @@
          "maximum" : 30,
          "type" : "integer",
          "title" : "Proxy workers",
-         "scope" : "somi:dicom:proxy"
+         "scope" : "somi:dicom:proxy",
+         "x-group" : "dicom proxy"
       },
       "priorFinderWorkers" : {
          "description" : "Sets the number of DICOM priors finder workers.",
@@ -855,7 +951,8 @@
          "maximum" : 30,
          "type" : "integer",
          "title" : "Prior workers",
-         "scope" : "somi:dicom:priors"
+         "scope" : "somi:dicom:priors",
+         "x-group" : "dicom priors"
       },
       "priorPullerWorkers" : {
          "description" : "Sets the number of DICOM priors puller workers.",
@@ -864,7 +961,8 @@
          "maximum" : 30,
          "type" : "integer",
          "title" : "Puller workers",
-         "scope" : "somi:dicom:priors"
+         "scope" : "somi:dicom:priors",
+         "x-group" : "dicom priors"
       },
       "aeDefaultTryProxyUsingGet" : {
          "default" : false,
@@ -872,7 +970,8 @@
          "type" : "boolean",
          "title" : "Use C-GET for proxy",
          "widget" : "somi.widgets.control.bool",
-         "scope" : "somi:dicom:proxy"
+         "scope" : "somi:dicom:proxy",
+         "x-group" : "dicom proxy"
       },
       "passwordPolicyPattern" : {
          "default" : "min8_1l_1n",
@@ -886,7 +985,8 @@
          ],
          "title" : "Password complexity",
          "type" : "string",
-         "scope" : "somi:auth"
+         "scope" : "somi:auth",
+         "x-group" : "somi"
       },
       "authTokensPerClientAddressLimit" : {
          "default" : 20,
@@ -895,7 +995,8 @@
          "maximum" : 1000,
          "title" : "Max auth tokens per address",
          "type" : "integer",
-         "scope" : "somi:auth"
+         "scope" : "somi:auth",
+         "x-group" : "somi"
       }
    },
    "title" : "SOMI configuration variables",

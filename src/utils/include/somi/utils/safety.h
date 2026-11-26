@@ -24,6 +24,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_map>
+#include <mutex>
 #include <shared_mutex>
 
 #include <somi/utils/utils.h>
@@ -39,9 +40,10 @@ namespace net
 class BrutForceProtection
 {
 public:
-    BrutForceProtection(unsigned int time_frame, unsigned int max_attacks)
+    BrutForceProtection(unsigned int time_frame, unsigned int max_attacks, unsigned int block_interval)
     : m_time_frame(time_frame)
     , m_max_attacks(max_attacks)
+    , m_block_interval(block_interval)
     {
     }
 
@@ -52,40 +54,54 @@ public:
      */
     unsigned int attacked(std::string_view name, std::string_view resource)
     {
+        // формируем ключ события по именам атакующего и ресурса
         std::string key = std::string{ resource } + std::string{ name };
         uint64_t now = getUpTimeSeconds();
 
         std::unique_lock lock(m_mutex);
 
+        // фаза первая - регистрация факта атаки
+        // ищем события связанные с ключем
         auto it = m_attacks.find(key);
-
         if (it == m_attacks.end())
         {
             // это первая атака за последнее время, регистрируем
-            it = m_attacks.emplace(key, std::make_pair(0, (std::list<uint64_t>){ now })).first;
+            it = m_attacks.emplace(key, std::make_pair(0, std::list<second_stat>{ { now, 1 } })).first;
         }
         else
         {
             // регистрируем атаку
-            it->second.second.push_front(now);
+            auto& l = it->second.second;
+            if (l.empty() || l.front().atime != now)
+            {
+                // консолидируем все атаки за текущую секунду времени
+                l.emplace_front(now, 1);
+            }
+            else
+            {
+                // наступила следующая секунда, добавляем ячейку
+                l.front().anum++;
+            }
         }
 
-        // начало временного окна
+        // фаза вторая - вычисление статистики атак в окне
+        // вычисляем параметры временного окна
         uint64_t frame_begin = now > m_time_frame ? (now - m_time_frame) : 0;
         unsigned int attacks = 0;
 
         // считаем сколько было атак в окне
-        for (auto jt = it->second.second.begin(); jt != it->second.second.end();)
+        auto& l = it->second.second;
+        for (auto jt = l.begin(); jt != l.end();)
         {
-            if (*jt >= frame_begin)
+            if (jt->atime >= frame_begin)
             {
-                attacks++;
+                attacks += jt->anum;
                 jt++;
             }
             else
             {
-                // все что вне окна нас уже не интересует
-                jt = it->second.second.erase(jt);
+                // все что вне окна нас уже никогда не заинтересует, удаляем
+                jt = l.erase(jt);
             }
         }
 
@@ -96,9 +112,9 @@ public:
         if (attacks >= m_max_attacks)
         {
             // блокируем доступ на время окна
-            it->second.first = now + m_time_frame;
+            it->second.first = now + m_block_interval;
 
-            return m_time_frame;
+            return m_block_interval;
         }
 
         return 0;
@@ -145,22 +161,34 @@ public:
             return 0;
         }
 
-        return blocked_until - now;
+        return static_cast<unsigned int>(blocked_until - now);
     }
 
 protected:
 private:
     mutable std::shared_mutex m_mutex;
 
-    /// временное окно в котором учитываем атаки
+    /// временное окно в котором учитываем атаки (сек)
     unsigned int m_time_frame;
 
     /// максимальное количество атак допустимое в окне
     unsigned int m_max_attacks;
 
+    /// длина блокировки в секундах
+    unsigned int m_block_interval;
+
+    // структура учета количества атак за единицу времени
+    // единицей выбрана секунда
+    struct second_stat
+    {
+        // время регистрации атак округленное до секунд
+        uint64_t atime;
+        // количество атак в секундном интервале
+        unsigned int anum;
+    };
     /// ["ключ доступа"] = {<время окончания блокировки>, <список времён атак>}
     /// ключ сформирован как сумма "имя ресурса" + "имя_клиента"
-    std::unordered_map<std::string, std::pair<uint64_t, std::list<uint64_t>>> m_attacks;
+    std::unordered_map<std::string, std::pair<uint64_t, std::list<second_stat>>> m_attacks;
 };
 
 }
