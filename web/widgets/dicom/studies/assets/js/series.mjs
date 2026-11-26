@@ -92,7 +92,7 @@ class SomiStudySeriesTable extends SomiUIControl {
         },
         error: (xhr, error, thrown) => {
           if (xhr.status === 401) {
-            somi.logout();
+            somi.unauthorized();
             return;
           }
         },

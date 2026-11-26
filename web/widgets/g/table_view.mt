@@ -177,7 +177,7 @@ my $props = $schema->{ properties };
             onupdate: (data) => { this.updateTableRow(data); },
             onerror: (error) => {
               if (error.status === 401) {
-                somi.logout();
+                somi.unauthorized();
                 return;
               }
 

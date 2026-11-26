@@ -18,15 +18,25 @@
  */
 
 import { SomiApplication } from "./somi.mjs";
-import { SomiHTTPrequest } from "./http.mjs";
+import { SomiAuthUserInfo } from "./auth/userinfo.mjs";
 import { SomiUrl } from "./url.mjs";
 
 class SomiWebApplication extends SomiApplication {
+  // экземпляр объекта содержащего данные OpenIDC UserInfo
+  #userinfo;
+
   constructor() {
     const url = window.location.origin;
     super(SomiWebApplication.getCookie("SomiToken"), url);
 
-    window.setInterval(() => { this.gc() }, 30 * 1000);
+    window.setInterval(() => {
+      this.gc();
+    }, 30 * 1000);
+  }
+
+  init() {
+    super.init();
+    this.#get_userinfo();
   }
 
   // утилита доступа до содержимого cookie заголовка запроса
@@ -59,7 +69,7 @@ class SomiWebApplication extends SomiApplication {
       url: widget_url,
     };
 
-    return new SomiHTTPrequest().request(req);
+    return this.request(req);
   }
 
   // вызов контроллера по идентификатору и параметрам
@@ -72,12 +82,7 @@ class SomiWebApplication extends SomiApplication {
       url: widget_url,
     };
 
-    return new SomiHTTPrequest().request(req);
-  }
-
-  // обещание выполнения произвольного запроса
-  request(req) {
-    return new SomiHTTPrequest().request(req);
+    return this.request(req);
   }
 
   // обещание загрузки JSON данных из assets
@@ -90,31 +95,67 @@ class SomiWebApplication extends SomiApplication {
     };
 
     return new Promise((resolve, reject) => {
-      new SomiHTTPrequest().request(req).then(
+      this.request(req).then(
         (data) => {
           const json = JSON.parse(data);
           resolve(json);
         },
-        (error) => { reject(error) }
+        (error) => {
+          reject(error);
+        },
       );
     });
   }
 
   // меняет язык и регион серверной сессии
   session_locale(code) {
-    const url = this.url.call('somi.widgets.api.locale', { code: code });
+    const url = this.url.call("somi.widgets.api.locale", { code: code });
 
     let req = {
       method: "PUT",
       url: url,
     };
 
-    new SomiHTTPrequest().request(req).then(() => { window.location.reload(); });
+    this.request(req).then(() => {
+      window.location.reload();
+    });
   }
 
   /// метод завершения текущей сессии пользователя приложения
   logout() {
     window.location.href = this.url.logout;
+  }
+
+  // вызывается когда обнаруживается что сессия потеряла авторизацию
+  unauthorized() {
+    this.logout();
+  }
+
+  get userinfo() {
+    return this.#userinfo;
+  }
+
+  // запрос данных openidc userinfo
+  #get_userinfo() {
+    const url = this.url.auth_userinfo();
+
+    let req = {
+      method: "GET",
+      url: url,
+    };
+
+    this.request(req).then(
+      (data) => {
+        this.#userinfo = new SomiAuthUserInfo(data);
+      },
+      (error) => {
+        if (error.status === 401) {
+          // userinfo должно быть доступно всегда
+          // считаем что текущая сессия потеряла актуальность
+          this.unauthorized();
+        }
+      },
+    );
   }
 }
 

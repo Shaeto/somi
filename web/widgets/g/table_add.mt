@@ -220,7 +220,7 @@
               title: '{=!Adding error!=}',
               btn1_text: '{=!OK!=}',
               body: somi.locale.gettext(message)
-            }).then((resolved) => { if (error.status === 401) somi.logout() });
+            }).then((resolved) => { if (error.status === 401) somi.unauthorized() });
           }
         );
       }

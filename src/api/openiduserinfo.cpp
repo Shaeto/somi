@@ -33,7 +33,8 @@
 
 namespace somi
 {
-namespace props {
+namespace props
+{
 class Persistence;
 }  // namespace props
 
@@ -85,7 +86,7 @@ bool SomiWebOpenIDUserInfoHandler::waGet(
     if (!getAuthorisationManager()->findAccessTokenEntry(credential.get_access_token(),
             [&reply, &credential](const auto& index, const auto& entry)
             {
-                reply["sub"] = entry.auth_id;
+                reply["sub"] = entry.authUid;
 
                 if (credential.hasScope(somi::access::SCOPE_PROFILE))
                 {

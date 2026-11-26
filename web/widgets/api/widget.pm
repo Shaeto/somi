@@ -25,7 +25,7 @@ sub call_locale {
 
       if ($code eq 'en_EN' || $code eq 'ru_RU') {
         $session->param('locale', $code);
-        $res->cookies({ name => 'SomiSigninLocale', value => $code });
+        $res->cookies({ name => 'SomiSigninLocale', value => $code, secure => 1 });
         return (202, json => { status => { code => 202, status => 'CHANGED' } });
       }
     }

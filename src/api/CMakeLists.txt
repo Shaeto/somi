@@ -16,6 +16,7 @@ add_library(somiapi
   oauthtoken.cpp
   oauthrevoke.cpp
   openiduserinfo.cpp
+  jwks.cpp
   wellknown.cpp
   utils.cpp
 )
