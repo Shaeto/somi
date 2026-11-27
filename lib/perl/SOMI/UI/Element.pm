@@ -34,8 +34,8 @@ sub new {
     $widgets_params->{widgets_path} = $params->{widgets_path} if exists $params->{widgets_path};
 
     my $widgets = SOMI::Widgets->new($widgets_params);
-
     return undef unless defined($widgets);
+    $widgets->test_env(1) if $self->test_env;
 
     my $canvas_params = { widgets => $widgets };
     $canvas_params->{log}      = $params->{log}      if defined( $params->{log} );

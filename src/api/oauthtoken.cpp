@@ -150,7 +150,7 @@ bool SomiWebOAuthTokenHandler::waPost(
 
                     tokens.client_id = client_id;
                     tokens.authUid = entry.uid;
-                    tokens.auth_id = username;
+                    tokens.auth_id = std::to_string(index);
                     tokens.auth_role = "user";
                     tokens.preferred_username = entry.name;
 
@@ -245,7 +245,6 @@ bool SomiWebOAuthTokenHandler::waPost(
         tokens.issuer = "somi";
 
         tokens.client_id = client_id;
-        tokens.auth_id = username;
         tokens.auth_role = "user";
         tokens.auth_addr = req.remote_addr();
 

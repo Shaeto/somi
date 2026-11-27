@@ -79,7 +79,7 @@ public:
 
             entry.client_id = "somi"sv;
             entry.authUid = "00000000-0000-0000-0000-000000000000"sv;
-            entry.auth_id = "somi"sv;
+            entry.auth_id = "0"sv;
             entry.auth_role = "supervisor"sv;
             entry.auth_name = "somi"sv;
             entry.auth_addr = "127.0.0.1"sv;
@@ -109,7 +109,7 @@ public:
                 throw std::runtime_error("unable to open " + file_name);
 
             somiVLOG_AUDIT(
-                "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth address [%s], for SOMI administration tools",
+                "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s/%s], auth address [%s], for SOMI administration tools",
                 entry.access_token.c_str(),
                 epoch2localtime_str(entry.issued).c_str(),
                 epoch2localtime_str(entry.expires).c_str(),
@@ -118,6 +118,7 @@ public:
                 epoch2localtime_str(entry.rt_expires).c_str(),
                 somi::access::to_string(entry.scopes).c_str(),
                 entry.auth_id.c_str(),
+                entry.auth_name.c_str(),
                 entry.auth_addr.c_str());
         })
     , m_access_token(access_token)
@@ -264,13 +265,14 @@ void AuthorisationManager::run()
                             [limit](const auto& index, const auto& entry)
                             {
                                 somiVLOG_AUDIT(
-                                    "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s], auth role [%s], auth address [%s], due to exceeding the entry limit (%u)",
+                                    "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s/%s], auth role [%s], auth address [%s], due to exceeding the entry limit (%u)",
                                     entry.access_token.c_str(),
                                     epoch2localtime_str(entry.issued).c_str(),
                                     entry.refresh_token.c_str(),
                                     epoch2localtime_str(entry.rt_issued).c_str(),
                                     somi::access::to_string(entry.scopes).c_str(),
                                     entry.auth_id.c_str(),
+                                    entry.auth_name.c_str(),
                                     entry.auth_role.c_str(),
                                     entry.auth_addr.c_str(),
                                     limit);
@@ -438,13 +440,14 @@ void AuthorisationManager::run()
                     [](const auto& index, const auto& entry)
                     {
                         somiVLOG_AUDIT(
-                            "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s], auth role [%s], auth address [%s], due to expiration (%s)",
+                            "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s/%s], auth role [%s], auth address [%s], due to expiration (%s)",
                             entry.access_token.c_str(),
                             epoch2localtime_str(entry.issued).c_str(),
                             entry.refresh_token.c_str(),
                             epoch2localtime_str(entry.rt_issued).c_str(),
                             somi::access::to_string(entry.scopes).c_str(),
                             entry.auth_id.c_str(),
+                            entry.auth_name.c_str(),
                             entry.auth_role.c_str(),
                             entry.auth_addr.c_str(),
                             epoch2localtime_str(entry.rt_expires).c_str());
@@ -596,13 +599,12 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     // идентификатор авторизованной сущности
     std::optional<std::string> signed_uid;
-    std::string authrole;
     std::string authname;
     std::optional<somi::props::ClientAccountTable::index_type> client_index;
     std::optional<somi::props::UserAccountTable::index_type> user_index;
 
     getPropertiesManager()->persistence().get_clientAccountTable().getById(authid,
-        [this, &host_id, &signed_uid, &authrole, &client_index, message, signature](const auto& index, const auto& entry)
+        [this, &host_id, &signed_uid, &authname, &client_index, message, signature](const auto& index, const auto& entry)
         {
             client_index = index;
             if (!entry.enabled)
@@ -616,7 +618,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
             if (valid_signature == signature)
             {
                 signed_uid = entry.uid;
-                authrole = "client";
+                authname = entry.id;
             }
             else
             {
@@ -634,8 +636,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
     if (!signed_uid.has_value())
     {
         if (getPropertiesManager()->persistence().get_userAccountTable().getByName(authid,
-                [this, &host_id, &signed_uid, &authrole, &authname, &user_index, message, signature](
-                    const auto& index, const auto& entry)
+                [this, &host_id, &signed_uid, &authname, &user_index, message, signature](const auto& index, const auto& entry)
                 {
                     user_index = index;
                     if (!entry.enabled)
@@ -649,7 +650,6 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                     if (valid_signature == signature)
                     {
                         signed_uid = entry.uid;
-                        authrole = "user";
                         authname = entry.name;
                     }
                     else
@@ -664,7 +664,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
     }
 
     // подтвердили подпись клиента или пользователя?
-    if (!signed_uid.has_value())
+    if (!signed_uid.has_value() || (!client_index.has_value() && !user_index.has_value()))
     {
         _somiVLOG_DEBUG("Reject user authentication for [%s] from [%s]", authid.c_str(), host_id.c_str());
         return EC_AuthorizationInvalid;
@@ -679,8 +679,16 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     tokens.client_id = client_id;
     tokens.authUid = signed_uid.value();
-    tokens.auth_id = authid;
-    tokens.auth_role = authrole;
+    if (client_index.has_value())
+    {
+        tokens.auth_id = std::to_string(client_index.value());
+        tokens.auth_role = "client";
+    }
+    else
+    {
+        tokens.auth_id = std::to_string(user_index.value());
+        tokens.auth_role = "user";
+    }
     tokens.auth_name = authname;
     tokens.auth_addr = host_id;
 
@@ -733,7 +741,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     if (reader)
     {
-        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, authrole, scopes_ };
+        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, tokens.auth_role, scopes_ };
         c.set_auth_name(tokens.auth_name);
         c.set_access_token(tokens.access_token, tokens.issued, access_token_expires_in);
         c.set_refresh_token(tokens.refresh_token, tokens.rt_issued, refresh_token_expires_in);
@@ -770,8 +778,8 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                     })
                 .bad())
         {
-            _somiLOG_ERR("\"" + host_id + "\" \"" + authid + "\" \"" + authrole
-                + "\" \"CREATE ACCESS TOKEN\" failed to update clientAccountTable for index "
+            _somiLOG_ERR("\"" + host_id + "\" \"" + authid
+                + "\" \"client\" \"CREATE ACCESS TOKEN\" failed to update clientAccountTable for index "
                 + std::string(client_index.value()));
         }
     }
@@ -791,8 +799,9 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                     })
                 .bad())
         {
-            _somiLOG_ERR("\"" + host_id + "\" \"" + authid + "\" \"" + authrole
-                + "\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index " + std::string(user_index.value()));
+            _somiLOG_ERR("\"" + host_id + "\" \"" + authid
+                + "\" \"user\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index "
+                + std::string(user_index.value()));
         }
     }
 
@@ -821,13 +830,12 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     // идентификатор авторизованной сущности
     std::optional<std::string> signed_uid;
-    std::string authrole;
     std::string authname;
     std::optional<somi::props::ClientAccountTable::index_type> client_index;
     std::optional<somi::props::UserAccountTable::index_type> user_index;
 
     getPropertiesManager()->persistence().get_clientAccountTable().getById(authid,
-        [this, &host_id, &signed_uid, &authrole, &authname, &client_index, secret](const auto& index, const auto& entry)
+        [this, &host_id, &signed_uid, &authname, &client_index, secret](const auto& index, const auto& entry)
         {
             client_index = index;
             if (!entry.enabled)
@@ -835,7 +843,6 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
             if (entry.secret == secret)
             {
                 signed_uid = entry.uid;
-                authrole = "client";
                 authname = entry.id;
             }
             else
@@ -856,7 +863,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
     if (!signed_uid.has_value())
     {
         if (getPropertiesManager()->persistence().get_userAccountTable().getByName(authid,
-                [this, &host_id, &signed_uid, &authrole, &authname, &user_index, secret](const auto& index, const auto& entry)
+                [this, &host_id, &signed_uid, &authname, &user_index, secret](const auto& index, const auto& entry)
                 {
                     user_index = index;
                     if (!entry.enabled)
@@ -864,7 +871,6 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                     if (entry.password == secret)
                     {
                         signed_uid = entry.uid;
-                        authrole = "user";
                         authname = entry.name;
                         if (!entry.fullname.empty())
                             authname += '@' + entry.fullname;
@@ -881,7 +887,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
     }
 
     // подтвердили подпись ?
-    if (!signed_uid.has_value())
+    if (!signed_uid.has_value() || (!client_index.has_value() && !user_index.has_value()))
     {
         somiVLOG_AUDIT("Authenticate user by secret [%s] from [%s]: the provided credentials are invalid, expired or disabled",
             authid.c_str(),
@@ -898,8 +904,16 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     tokens.client_id = client_id;
     tokens.authUid = signed_uid.value();
-    tokens.auth_id = authid;
-    tokens.auth_role = authrole;
+    if (client_index.has_value())
+    {
+        tokens.auth_id = std::to_string(client_index.value());
+        tokens.auth_role = "client";
+    }
+    else
+    {
+        tokens.auth_id = std::to_string(user_index.value());
+        tokens.auth_role = "user";
+    }
     tokens.auth_name = authname;
     tokens.auth_addr = host_id;
 
@@ -952,7 +966,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     if (reader)
     {
-        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, authrole, scopes_ };
+        somi::access::Credential c{ true, client_id, signed_uid.value(), authid, tokens.auth_role, scopes_ };
         c.set_auth_name(tokens.auth_name);
         c.set_access_token(tokens.access_token, tokens.issued, access_token_expires_in);
         c.set_refresh_token(tokens.refresh_token, tokens.rt_issued, refresh_token_expires_in);
@@ -961,7 +975,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     somiVLOG_AUDIT(
         "AUTHENTICATED %s and CREATED access token [%s/%s/%s], refresh token [%s/%s/%s], auth id [%s], auth role [%s], auth address [%s], scopes {%s}, using secret phrase",
-        authrole.c_str(),
+        tokens.auth_role.c_str(),
         tokens.access_token.c_str(),
         epoch2localtime_str(tokens.issued).c_str(),
         epoch2localtime_str(tokens.expires).c_str(),
@@ -990,8 +1004,8 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                     })
                 .bad())
         {
-            _somiLOG_ERR("\"" + host_id + "\" \"" + authid + "\" \"" + authrole
-                + "\" \"CREATE ACCESS TOKEN\" failed to update clientAccountTable for index "
+            _somiLOG_ERR("\"" + host_id + "\" \"" + authid
+                + "\" \"client\" \"CREATE ACCESS TOKEN\" failed to update clientAccountTable for index "
                 + std::string(client_index.value()));
         }
     }
@@ -1011,8 +1025,9 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                     })
                 .bad())
         {
-            _somiLOG_ERR("\"" + host_id + "\" \"" + authid + "\" \"" + authrole
-                + "\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index " + std::string(user_index.value()));
+            _somiLOG_ERR("\"" + host_id + "\" \"" + authid
+                + "\" \"user\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index "
+                + std::string(user_index.value()));
         }
     }
 

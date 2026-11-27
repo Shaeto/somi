@@ -47,12 +47,13 @@ sub create_test_page {
         $app_path = "$path/web";
     }
 
-    my $widgets_path;
-    if (defined($app_path)) {
+    my $widgets_path = $ENV{'SOMI_WIDGETS_PATHS'};
+    if (!defined($widgets_path) && defined($app_path)) {
         $widgets_path = "$app_path/widgets";
     }
 
-    my $page = "$class"->new( SOMI::UI::App->new($app_path), $request, $response, $user, $session, { log => $log, widgets_path => $widgets_path } );
+    my $page = "$class"->new( SOMI::UI::App->new($app_path), $request, $response, $user, $session, { log => $log, widgets_path => $widgets_path, test_env => 1 } );
+    $page->test_env(1);
 
     # уведомляем поток вывода что будем выводить utf-8 последовательности
     binmode(STDOUT, ":utf8");

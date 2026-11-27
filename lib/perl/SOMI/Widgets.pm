@@ -34,7 +34,7 @@ sub new {
 
     @{$self}{keys %$_} = values %$_ for {
         _widgets      => $widgets,
-        _widgets_root => $widgets_path,
+        _widgets_root => [ split(/:/, $widgets_path) ],
         _web_root     => $widgets_web_path
     };
 
@@ -44,7 +44,7 @@ sub new {
 sub _load_widget {
     my $ws         = shift;
     my $definition = shift;
-    my $path       = shift;
+    my $paths      = shift;
     my $web_path   = shift;
 
     if ( ref($definition) eq 'HASH' ) {
@@ -53,7 +53,7 @@ sub _load_widget {
         my $name = $definition->{name};
         if ( defined($name) && !exists( $ws->{$name} ) ) {
             $ws->{$name} = $definition;
-            $ws->{$name}->{path} = $path;
+            $ws->{$name}->{paths} = $paths;
 
             # вычисляем путь до компонента для обращения через web, если он не задан явно в конфигурации
             if ( !exists( $ws->{$name}->{web_path} ) ) {
@@ -66,9 +66,14 @@ sub _load_widget {
 sub load_widgets {
     my $path     = shift;
     my $web_path = shift;
-    my @find_dirs;
 
-    push @find_dirs, $path;
+
+    # разрешаем задать несколько базовых путей для ресурсов виджетов
+    my @paths = split(/:/, $path);
+    # но использовать для поиска widget.yaml мы будем только первый
+    my $def_find_path = $paths[0];
+    my @find_dirs;
+    push @find_dirs, $def_find_path;
 
     my $ws = {};
 
@@ -79,16 +84,22 @@ sub load_widgets {
             my $w = YAML::XS::LoadFile $file_name;
 
             if ( ref($w) eq 'HASH' && exists( $w->{widget} ) ) {
+                # относительный путь от корня поиска до описания виджета
+                my $widget_relative_path = substr( $File::Find::dir, length($def_find_path) );
+
+                # создаём полный набор всех возможных путёй до ресурсов
+                my @widget_paths = map { $_ . $widget_relative_path } @paths;
+
                 if ( ref( $w->{widget} ) eq 'HASH' ) {
 
                     # описание для одного элемента
-                    _load_widget( $ws, $w->{widget}, $File::Find::dir, $web_path . substr( $File::Find::dir, length($path) ) );
+                    _load_widget( $ws, $w->{widget}, \@widget_paths, $web_path . $widget_relative_path );
                 }
                 elsif ( ref( $w->{widget} ) eq 'ARRAY' ) {
 
                     # описание нескольких элементов
                     foreach my $wi ( @{ $w->{widget} } ) {
-                        _load_widget( $ws, $wi, $File::Find::dir, $web_path . substr( $File::Find::dir, length($path) ) );
+                        _load_widget( $ws, $wi, \@widget_paths, $web_path . $widget_relative_path );
                     }
                 }
             }
@@ -103,8 +114,14 @@ sub root {
     my $self  = shift;
     my $value = shift;
 
-    return $self->{_widgets_root} unless defined($value);
-    $self->{_widgets_root} = $value;
+    # возвращаем первый элемент как приоритетный
+    return $self->{_widgets_root}->[0] unless defined($value);
+
+    if (ref($value) eq 'ARRAY') {
+        $self->{_widgets_root} = $value;
+    } else {
+        $self->{_widgets_root} = split(/:/, $value);
+    }
 
     return $self;
 }
@@ -138,7 +155,7 @@ sub make {
     my $meta = $self->{_widgets}->{$name};
 
     my $pkg      = $meta->{package};
-    my $pkg_file = $meta->{path} . '/widget.pm';
+    my $pkg_file = $meta->{paths}->[0] . '/widget.pm';
 
     if ( -s $pkg_file ) {
         require $pkg_file;
@@ -146,12 +163,13 @@ sub make {
         my $w = "$pkg"->new(
             $self->inherit_params({
                 web_path => $meta->{web_path},
-                path     => $meta->{path},
+                paths    => $meta->{paths},
                 meta     => $meta
             }),
             $wparams
         );
         return ( undef, "class $pkg constructor returned error" ) unless $w;
+        $w->test_env(1) if $self->test_env;
         return ( $w,    "OK" );
     }
 

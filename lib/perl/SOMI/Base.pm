@@ -25,6 +25,8 @@ sub new {
         _base_log_event => $params->{logevent}
     };
 
+    $self->{ _test_env } = 1 if $params->{ test_env };
+
     bless $self, ref $class || $class;
     return $self;
 }
@@ -48,9 +50,9 @@ sub log {
     if ( !defined( $self->{_base_log} ) ) {
         my @params;
 
-        push @params, ( path  => $self->{_base_log_path} )  if exists($self->{_base_log_path});
-        push @params, ( level => $self->{_base_log_level} ) if exists($self->{_base_log_level});
-        push @params, ( event => $self->{_base_log_event} ) if exists($self->{_base_log_event});
+        push @params, ( path  => $self->{_base_log_path} )  if exists( $self->{_base_log_path} );
+        push @params, ( level => $self->{_base_log_level} ) if exists( $self->{_base_log_level} );
+        push @params, ( event => $self->{_base_log_event} ) if exists( $self->{_base_log_event} );
 
         $self->{_base_log} = SOMI::Log->new(@params);
     }
@@ -67,21 +69,25 @@ sub inherit_params {
 
     my $params = {};
 
-    if ($self->is_ext_log) {
+    if ( $self->is_ext_log ) {
+
         # если изначально класс логирования был предоставлен снаружи то испольдуем его
-        $params->{ log } = $self->log;
-    } elsif (defined($self->{ _base_log })) {
+        $params->{log} = $self->log;
+    }
+    elsif ( defined( $self->{_base_log} ) ) {
+
         # если класс логирования уже инициализировано - испольуем его
-        $params->{ log } = $self->{ _base_log };
-    } else {
-        $params->{logpath} = $self->{_base_log_path} if defined($self->{_base_log_path});
-        $params->{loglevel} = $self->{_base_log_level} if defined($self->{_base_log_level});
-        $params->{logevent} = $self->{_base_log_event} if defined($self->{_base_log_event});
+        $params->{log} = $self->{_base_log};
+    }
+    else {
+        $params->{logpath}  = $self->{_base_log_path}  if defined( $self->{_base_log_path} );
+        $params->{loglevel} = $self->{_base_log_level} if defined( $self->{_base_log_level} );
+        $params->{logevent} = $self->{_base_log_event} if defined( $self->{_base_log_event} );
     }
 
-    if (defined($add_params)) {
-        while( my ($key, $value) = each(%$add_params)) {
-            $params->{ $key } = $value;
+    if ( defined($add_params) ) {
+        while ( my ( $key, $value ) = each(%$add_params) ) {
+            $params->{$key} = $value;
         }
     }
 
@@ -97,28 +103,38 @@ sub condition {
     my $msg  = shift;
     my $wa   = shift // 1;
 
-    if (defined($res)) {
-        return ($res, $msg) if $wa;
+    if ( defined($res) ) {
+        return ( $res, $msg ) if $wa;
         return $res;
     }
 
     $self->last_error($msg);
 
-    return ($res, $msg) if $wa;
+    return ( $res, $msg ) if $wa;
 
     return $res;
 }
 
 # получить или установить текстовое сообщение о последней зафиксированной проблеме
-sub last_error
-{
+sub last_error {
     my $self = shift;
     my $msg  = shift;
 
-    return ($self->{ _base_last_error } // '') unless defined($msg);
+    return ( $self->{_base_last_error} // '' ) unless defined($msg);
 
-    $self->{ _base_last_error } = $msg;
+    $self->{_base_last_error} = $msg;
 
+    return $self;
+}
+
+# получить или установить признак работы в тестовой среде
+sub test_env {
+    my $self  = shift;
+    my $value = shift;
+
+    return exists( $self->{_test_env} ) && $self->{_test_env} unless defined($value);
+
+    $self->{_test_env} = $value;
     return $self;
 }
 

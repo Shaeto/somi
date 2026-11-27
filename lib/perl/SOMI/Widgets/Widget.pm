@@ -13,6 +13,8 @@ use Mojo::Parameters;
 use Mojo::File qw();
 use Mojo::Util qw(xml_escape decode encode);
 
+use Carp qw(croak);
+
 #### Class Methods ####
 
 sub new {
@@ -23,7 +25,7 @@ sub new {
 
     @{$self}{ keys %$_ } = values %$_ for {
         _meta     => $params->{meta},
-        _path     => $params->{path},
+        _paths    => $params->{paths},
         _web_path => $params->{web_path},
         _wparams  => Mojo::Parameters->new
     };
@@ -46,10 +48,17 @@ sub new {
 }
 
 # абсолютный системный путь до каталога элемента
-sub path {
+sub find_path {
     my $self = shift;
+    my $name = shift;
 
-    return $self->{_path};
+    # если имя ресурса не задано возвращаем первый приоритетный путь
+    return $self->{_paths}->[0] unless defined($name);
+    # подбираем путь в котором есть файл ресурса
+    foreach my $p (@{$self->{_paths}}) {
+        return $p if -f "$p/$name";
+    }
+    return $self->{_path}->[0];
 }
 
 # параметры визуального элемента
@@ -89,7 +98,7 @@ sub asset_uri {
 
     return '' unless defined($path);
 
-    return $self->global_assets_web_path . '/' . $path if substr($path, 0, 1) eq '/';
+    return $self->global_assets_web_path . '/' . $path if substr( $path, 0, 1 ) eq '/';
 
     return $self->local_assets_web_path . '/' . $path;
 }
@@ -104,7 +113,7 @@ sub import_uri {
 
     return '' unless defined($path);
 
-    return $self->global_assets_web_path . '/' . $path if substr($path, 0, 1) eq '/';
+    return $self->global_assets_web_path . '/' . $path if substr( $path, 0, 1 ) eq '/';
 
     return $self->local_assets_web_path . '/' . $path;
 }
@@ -122,6 +131,7 @@ sub id {
     my $defid = shift;
 
     my $id;
+
     # пытаемся выяснить задан ли идентификатор через тег шаблона
     $id = $self->{_wparams}->param('id') if ref( $self->{_wparams} );
 
@@ -296,12 +306,13 @@ sub svgs {
 
         # теперь необходимо сформировать информацию о каждом
         foreach my $s ( @{$def_svgs} ) {
-            my ($name, $path);
+            my ( $name, $path );
 
             if ( ref($s) eq 'HASH' ) {
-                $name = $s->{ name };
-                $path = $s->{ path };
-            } else {
+                $name = $s->{name};
+                $path = $s->{path};
+            }
+            else {
                 $path = $s;
             }
 
@@ -314,7 +325,7 @@ sub svgs {
                 }
             }
 
-            if ((!defined($name) || !length($name)) && $path =~ /([a-zA-Z0-9_\-]+)$/g) {
+            if ( ( !defined($name) || !length($name) ) && $path =~ /([a-zA-Z0-9_\-]+)$/g ) {
                 $name = $1;
             }
 
@@ -331,23 +342,28 @@ sub svgs {
 # $name есть полное имя ресурса (файла)
 sub template {
     my $self = shift;
-    my $path = shift;
+    my $name = shift;
 
     my $mt = Mojo::Template->new;
-    $mt->name($path);
+    $mt->name($name);
 
-    $path = $self->path . "/$path";
+    my $path = $self->find_path($name) . "/$name";
 
-    return $mt->parse( "<p>{=!Failed to load!=} $path (" . $self->name . ")</p>" ) unless -f $path;
+    if ( !-f $path ) {
+        croak "Failed to load $path" if $self->test_env;
+        return $mt->parse( "<p>{=!Failed to load!=} $path (" . $self->name . ")</p>" );
+    }
 
     my $template = Mojo::File::path($path)->slurp;
     my $encoding = $mt->encoding;
     if ( $encoding && !defined( $template = decode $encoding, $template ) ) {
-
-        #    croak qq{Template "$path" has invalid encoding}
+        croak qq{Template "$path" has invalid encoding} if $self->test_env;
     }
 
-    return $mt->parse("<p>{=!Failed to load!=} $path</p>") unless defined($template);
+    if ( !defined($template) ) {
+        croak "Failed to load $path" if $self->test_env;
+        return $mt->parse("<p>{=!Failed to load!=} $path</p>");
+    }
 
     return $mt->parse($template);
 }

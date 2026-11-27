@@ -49,7 +49,7 @@ sub authen_cred ($$\@) {
     }
 
     my $profile = {};
-    $profile->{id}           = $userinfo->{sub}          if exists $userinfo->{sub};
+    $profile->{id}           = $userinfo->{auth_id} // $userinfo->{sub};
     $profile->{name}         = $userinfo->{name}         if exists $userinfo->{name};
     $profile->{family_name}  = $userinfo->{family_name}  if exists $userinfo->{family_name};
     $profile->{given_name}   = $userinfo->{given_name}   if exists $userinfo->{given_name};
