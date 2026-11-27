@@ -666,7 +666,7 @@ bool SomiWebSTOWhandler::waPost(
                             somiLOG_AUDIT("Store");
                             somiVLOG_AUDIT("HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: begin_document FAILED",
                                 req.host().c_str(),
-                                credential.get_auth_id().c_str(),
+                                credential.get_auth_name().c_str(),
                                 params.storageName.c_str());
                         }
                         else
@@ -703,7 +703,7 @@ bool SomiWebSTOWhandler::waPost(
                                         somiVLOG_AUDIT(
                                             "HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: Storage not found",
                                             req.host().c_str(),
-                                            credential.get_auth_id().c_str(),
+                                            credential.get_auth_name().c_str(),
                                             params.storageName.c_str());
 
                                         bInvalidData = true;
@@ -770,7 +770,7 @@ bool SomiWebSTOWhandler::waPost(
                                 somiVLOG_AUDIT(
                                     "HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: invalid DICOM object: %s",
                                     req.host().c_str(),
-                                    credential.get_auth_id().c_str(),
+                                    credential.get_auth_name().c_str(),
                                     params.storageName.c_str(),
                                     cond.text());
 
@@ -809,7 +809,7 @@ bool SomiWebSTOWhandler::waPost(
                                                 somiVLOG_AUDIT(
                                                     "HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: could not write file %s",
                                                     req.host().c_str(),
-                                                    credential.get_auth_id().c_str(),
+                                                    credential.get_auth_name().c_str(),
                                                     params.storageName.c_str(),
                                                     item.path.c_str());
 
@@ -848,7 +848,7 @@ bool SomiWebSTOWhandler::waPost(
                                     somiVLOG_AUDIT(
                                         "HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: can not create file %s",
                                         req.host().c_str(),
-                                        credential.get_auth_id().c_str(),
+                                        credential.get_auth_name().c_str(),
                                         params.storageName.c_str(),
                                         item.path.c_str());
 
@@ -865,7 +865,7 @@ bool SomiWebSTOWhandler::waPost(
                                 somiVLOG_AUDIT(
                                     "HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: Unsupported content type %s",
                                     req.host().c_str(),
-                                    credential.get_auth_id().c_str(),
+                                    credential.get_auth_name().c_str(),
                                     params.storageName.c_str(),
                                     sContentType.c_str());
 
@@ -891,7 +891,7 @@ bool SomiWebSTOWhandler::waPost(
             somiLOG_AUDIT("Store");
             somiVLOG_AUDIT("HOST: %s, USER: %s, POST Study, Storage id: %s, ERROR: transfer error %s",
                 req.host().c_str(),
-                credential.get_auth_id().c_str(),
+                credential.get_auth_name().c_str(),
                 params.storageName.c_str(),
                 e.what());
         }
@@ -933,7 +933,7 @@ bool SomiWebSTOWhandler::waPost(
         somiLOG_AUDIT("Store");
         somiVLOG_AUDIT("Post HOST: %s, USER: %s, POST Study, Storage id: %s, instance UID: %s, study UID: %s, series UID: %s",
             req.host().c_str(),
-            credential.get_auth_id().c_str(),
+            credential.get_auth_name().c_str(),
             params.storageName.c_str(),
             sInstanceUID.c_str(),
             sStudyUID.c_str(),

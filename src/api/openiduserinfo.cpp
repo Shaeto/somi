@@ -87,6 +87,7 @@ bool SomiWebOpenIDUserInfoHandler::waGet(
             [&reply, &credential](const auto& index, const auto& entry)
             {
                 reply["sub"] = entry.authUid;
+                reply["auth_id"] = credential.get_auth_id();
 
                 if (credential.hasScope(somi::access::SCOPE_PROFILE))
                 {
