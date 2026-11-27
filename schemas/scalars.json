@@ -527,26 +527,16 @@
          "x-group" : "database"
       },
       "storagesDatabaseConnection" : {
-         "description" : "A database connection string used for data storages engine",
+         "description" : "Defines a database connection string used for data storages engine.",
          "maxLength" : 512,
-         "title" : "Storages DB connection",
+         "title" : "Storage DB connection",
          "type" : "string",
          "scope" : "somi",
          "x-group" : "database"
       },
-      "somiRestart" : {
-         "default" : false,
-         "description" : "Entering value 'true' into this field invokes the restart of the somi router application.",
-         "memOnly" : true,
-         "writeAllowed" : true,
-         "type" : "boolean",
-         "widget" : "somi.widgets.control.bool",
-         "scope" : "somi",
-         "x-group" : "somi"
-      },
       "somiUpTime" : {
          "class" : "somi::props::SomiUpTime",
-         "description" : "Shows how long the SOMI has been up",
+         "description" : "Shows how long the SOMI has been up.",
          "format" : "uint64",
          "memOnly" : true,
          "readAllowed" : true,
@@ -556,7 +546,7 @@
       },
       "sysUpTime" : {
          "class" : "somi::props::SysUpTime",
-         "description" : "Shows how long the system has been up",
+         "description" : "Shows how long the system has been up.",
          "format" : "uint64",
          "memOnly" : true,
          "readAllowed" : true,
@@ -633,28 +623,31 @@
       },
       "routeBytesRouted" : {
          "format" : "uint64",
-         "description" : "Data size in bytes sent through all configured routing rules since the device was started.",
+         "description" : "Shows the total volume of data transmitted by the DICOM router.",
          "memOnly" : true,
          "readAllowed" : true,
+         "title" : "Size of DICOM data routed",
          "type" : "string",
          "units" : "bytes",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeErrors" : {
-         "description" : "Number of errors during route transition. It resets to 0 after restart.",
+         "description" : "Total number of DICOM routing errors.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM routing errors",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeCheckRoutedInterval" : {
          "default" : 300,
-         "description" : "Defines the interval for check study route status",
+         "description" : "Specifies the interval after which a fully completed DICOM routing task transitions to the 'routed' state.",
          "maximum" : 900,
          "minimum" : 30,
+         "title" : "DICOM routing task check interval",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
@@ -662,9 +655,10 @@
       },
       "routeFirstAttemptDelay" : {
          "default" : 30,
-         "description" : "Defines the delay between the time of arrival of the first study object\n\t\tand the first routing attempt.",
+         "description" : "Specifies the delay between a task entering the DICOM routing queue and the start of its execution.",
          "maximum" : 300,
          "minimum" : 5,
+         "title" : "DICOM routing task first delay",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
@@ -676,61 +670,59 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM objects routed",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeLastErrorTime" : {
          "format" : "date-time",
-         "description" : "Date and time for the last error occurred during the route.",
+         "description" : "Date and time for the last error occurred during the DICOM routing.",
          "memOnly" : true,
          "readAllowed" : true,
          "scope" : "somi:stat:dicom",
+         "title" : "Date of last DICOM routing error",
          "type" : ["string", "null"],
          "x-group" : "dicom statistics"
       },
       "routeNextAttemptDelay" : {
          "default" : 30,
-         "description" : "Defines the delay between the routing attempts.",
+         "description" : "Sets a pause before re-sending, in case the study was only partially transmitted or was deferred by the DICOM router.",
          "maximum" : 300,
          "minimum" : 5,
+         "title" : "DICOM routing retry delay",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
          "x-group" : "dicom routing"
       },
       "routeNumber" : {
-         "description" : "Total number of configured routes.",
+         "description" : "Shows the total number of configured DICOM routes.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM routes",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeNumberOfSenders" : {
          "default" : 5,
-         "description" : "Defines maximum number of simultaneous Dicom senders.",
+         "description" : "Specifies the maximum number of parallel data transfer tasks used by the router.",
          "maximum" : 100,
          "minimum" : 1,
-         "type" : "integer",
-         "scope" : "somi:dicom:routing",
-         "x-group" : "dicom routing"
-      },
-      "routeQueueFetchLimit" : {
-         "default" : 100,
-         "description" : "Limits the number of rows in the result of a routing table query",
-         "minimum" : 0,
+         "title" : "Number of DICOM router senders",
          "type" : "integer",
          "scope" : "somi:dicom:routing",
          "x-group" : "dicom routing"
       },
       "routeQueueSize" : {
          "default" : 0,
-         "description" : "The total number of active routing tasks",
+         "description" : "Shows the total number of active DICOM routing tasks.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM routing queue size",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
@@ -741,41 +733,46 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM studies routed",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeTime2Expire" : {
          "default" : 86400,
-         "description" : "Defines time to expire interval (in seconds).\n\n\t\tDevice will stop route this instance to unreachable destination when time to expire is reached.",
+         "description" : "Specifies the maximum time a task may remain in the DICOM routing queue.",
          "minimum" : 0,
+         "title" : "DICOM routing task expiration",
          "type" : "integer",
          "scope" : "somi:dicom:routing",
+         "units" : "seconds",
          "x-group" : "dicom routing"
       },
       "routeTransferTime" : {
          "format" : "uint64",
-         "description" : "Total time (in seconds) spent to transfer data to configured routes.\n\t\tIt resets to 0 after restart.",
+         "description" : "Shows the total time spent on data transmission during DICOM routing.",
          "memOnly" : true,
          "readAllowed" : true,
+         "title" : "Total DICOM routing time",
          "type" : "string",
          "scope" : "somi:stat:dicom",
+         "units" : "seconds",
          "x-group" : "dicom statistics"
       },
       "serialNumber" : {
          "class" : "somi::props::SerialNumber",
          "default" : "00000000",
-         "description" : "Product serial number",
+         "description" : "Product serial number.",
          "maxLength" : 255,
          "readAllowed" : true,
          "type" : "string",
-         "title" : "Product S/N",
+         "title" : "Serial number",
          "scope" : "somi:info",
          "x-group" : "somi"
       },
       "storagePath" : {
          "default" : "",
-         "description" : "Base path for storages",
+         "description" : "Specifies the path to a file system directory that serves as the base for all storage locations.",
          "readAllowed" : true,
          "type" : "string",
          "title" : "Storages base path",
@@ -797,6 +794,7 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM objects",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
@@ -806,6 +804,7 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of HL7 messages",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
@@ -816,8 +815,10 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Data size",
          "type" : "string",
          "scope" : "somi:stat:storage",
+         "units" : "bytes",
          "x-group" : "storage statistics"
       },
       "storagesStudies" : {
@@ -825,30 +826,34 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of studies",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
       },
       "vnaDefaultCompressionMethod" : {
-         "description" : "The default compression method of a study",
+         "description" : "Specifies the default compression method used by the archive for DICOM studies.",
          "maxLength" : 255,
+         "title" : "DICOM study compression method",
          "type" : "string",
          "scope" : "somi:vna:compression",
          "x-group" : "storage"
       },
       "vnaDefaultRetentionPeriod" : {
          "default" : 36500,
-         "description" : "The default retention period of a study.",
+         "description" : "Sets the default maximum retention period for a study in the Archive.",
          "maximum" : 36500,
          "minimum" : 0,
          "type" : "integer",
-         "units" : "Days",
+         "title" : "Study retention period",
+         "units" : "days",
          "scope" : "somi:vna:retention",
          "x-group" : "storage"
       },
       "vnaEnabled" : {
          "default" : false,
-         "description" : "Enables Vendor Neutral Archive",
+         "description" : "Enables 'Archive' mode, in which storage repositories do not automatically delete data when limits are exceeded.",
+         "title" : "Archive mode",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:vna",
@@ -856,25 +861,25 @@
       },
       "luaCacheVM" : {
          "default" : false,
-         "description" : "Enables lua virtual machines state caching",
+         "description" : "Enables the Lua virtual machine state caching.",
          "type" : "boolean",
-         "title" : "lua vm caching",
+         "title" : "Lua VM state caching",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:scripting",
          "x-group" : "scripting"
       },
       "luaCacheByteCode" : {
          "default" : true,
-         "description" : "Enables lua bytecode caching",
+         "description" : "Enables the Lua bytecode caching.",
          "type" : "boolean",
-         "title" : "lua bytecode caching",
+         "title" : "Lua bytecode caching",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:scripting",
          "x-group" : "scripting"
       },
       "systemdLog" : {
          "default" : false,
-         "description" : "Enables logging to systemd journal",
+         "description" : "Enables logging to systemd journal.",
          "type" : "boolean",
          "title" : "Log to systemd",
          "widget" : "somi.widgets.control.bool",
@@ -883,7 +888,7 @@
       },
       "plainLog" : {
          "default" : true,
-         "description" : "Enables logging to plain text files",
+         "description" : "Enables logging to plain text files.",
          "type" : "boolean",
          "title" : "Log to files",
          "widget" : "somi.widgets.control.bool",
@@ -892,7 +897,7 @@
       },
       "logLevel" : {
          "default" : "warning",
-         "description" : "Defines default logging verbosity level",
+         "description" : "Sets the default logging verbosity level.",
          "enum" : [
             "none",
             "error",
@@ -901,7 +906,7 @@
             "informational",
             "debug"
          ],
-         "title" : "Default log level",
+         "title" : "Log level by default",
          "type" : "string",
          "widget" : "somi.widgets.control.log.level",
          "scope" : "somi:log:verbosity",
@@ -909,7 +914,7 @@
       },
       "syslogLevel" : {
          "default" : "none",
-         "description" : "Defines default syslog verbosity level",
+         "description" : "Sets the minimum importance level for a log message to be included in the syslog.",
          "enum" : [
             "none",
             "error",
@@ -918,14 +923,14 @@
             "informational",
             "debug"
          ],
-         "title" : "Syslog level",
+         "title" : "Log level for syslog",
          "type" : "string",
          "widget" : "somi.widgets.control.log.level",
          "scope" : "somi:log:verbosity",
          "x-group" : "logging"
       },
       "tcpTimeoutUpperLimit" : {
-         "description" : "Sets the upper limit for all TCP timeout values",
+         "description" : "Sets the upper limit for all TCP timeout values.",
          "default" : 600,
          "minimum" : 60,
          "maximum" : 21966,
@@ -935,38 +940,38 @@
          "x-group" : "somi"
       },
       "proxyRequestWorkers" : {
-         "description" : "Sets the number of DICOM proxy workers.",
+         "description" : "Sets the maximum number of DICOM proxy workers.",
          "default" : 10,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Proxy workers",
+         "title" : "Number of DICOM proxy workers",
          "scope" : "somi:dicom:proxy",
          "x-group" : "dicom proxy"
       },
       "priorFinderWorkers" : {
-         "description" : "Sets the number of DICOM priors finder workers.",
+         "description" : "Sets the maximum number of DICOM prior finder workers.",
          "default" : 5,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Prior workers",
+         "title" : "Number of DICOM prior finder workers",
          "scope" : "somi:dicom:priors",
          "x-group" : "dicom priors"
       },
       "priorPullerWorkers" : {
-         "description" : "Sets the number of DICOM priors puller workers.",
+         "description" : "Sets the maximum number of DICOM priors puller workers.",
          "default" : 5,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Puller workers",
+         "title" : "Number of DICOM prior puller workers",
          "scope" : "somi:dicom:priors",
          "x-group" : "dicom priors"
       },
       "aeDefaultTryProxyUsingGet" : {
          "default" : false,
-         "description" : "Allows the proxy to try the C-GET method first.",
+         "description" : "Allows the DICOM proxy to try the C-GET method first.",
          "type" : "boolean",
          "title" : "Use C-GET for proxy",
          "widget" : "somi.widgets.control.bool",
@@ -983,17 +988,17 @@
             "min8_1ul_1ll_1n",
             "min8_1ul_1ll_1n_1s"
          ],
-         "title" : "Password complexity",
+         "title" : "Password policy",
          "type" : "string",
          "scope" : "somi:auth",
          "x-group" : "somi"
       },
       "authTokensPerClientAddressLimit" : {
          "default" : 20,
-         "description" : "Maximum number of tokens per client address.",
+         "description" : "Maximum number of active authorization tokens per IP address",
          "minimum" : 1,
          "maximum" : 1000,
-         "title" : "Max auth tokens per address",
+         "title" : "Auth tokens limit",
          "type" : "integer",
          "scope" : "somi:auth",
          "x-group" : "somi"
