@@ -1,3 +1,5 @@
+set(widget_target "metrics")
+
 install(
   FILES widget.yaml widget.pm
   DESTINATION ${SOMI_DATADIR}/web/widgets/metrics
@@ -24,4 +26,6 @@ add_test(
     ${CMAKE_CURRENT_SOURCE_DIR}/t/*.t
 )
 
-set_tests_properties(metrics_tests PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(${widget_target}_tests
+  PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY};SOMI_WIDGETS_PATHS=${CMAKE_SOMI_TESTS_WIDGETS_PATHS}"
+)

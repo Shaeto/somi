@@ -4,15 +4,14 @@ use warnings;
 use Test::More;
 
 use SOMI::Const;
-use SOMI::Test::Page;
-use SOMI::UI::BootstrapPage;
+use SOMI::Test::Element;
 
-my $page = SOMI::Test::Page::create_test_page('SOMI::UI::BootstrapPage');
-ok($page);
+my $elm = SOMI::Test::Element::create_test_element();
+ok(defined($elm));
 
-diag('load widgets from ' . $page->widgets->root);
+diag('load widgets from ' . $elm->widgets->root);
 
-my $html = $page->render('somi.widgets.config.general.settings');
+my $html = $elm->render('somi.widgets.config.general.settings');
 ok($html);
 diag($html);
 
