@@ -9,10 +9,8 @@ use JSON;
 use Mojo::Template;
 use Mojo::Exception qw(check);
 
-use File::Basename;
-use Cwd 'abs_path';
-
-use lib dirname(abs_path($0));
+use FindBin qw($RealBin);
+use lib ($RealBin, "$RealBin/../../../lib/perl");
 
 my $schema_file_path = $ARGV[0];
 my $tmpl_file_path   = $ARGV[1];
