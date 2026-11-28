@@ -51,7 +51,7 @@
       "aeDefaultAcceptUnknownSOPClasses" : {
          "default" : false,
          "description" : "Allows a DICOM SCP to accept and stores objects with an unknown SOP class.",
-         "title" : "Accept Unknown DICOM SOP Class",
+         "title" : "Accept Unknown DICOM SOP Classes",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:dicom:local",

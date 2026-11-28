@@ -23,7 +23,7 @@
    "properties" : {
       "access-mode" : {
          "default" : "noAccess",
-         "description" : "ACL MODE\n\t\treadOnly - only C-Find/C-Move/C-Get etc requests\n\t\twriteOnly - only C-Store/N-Set requests\n\t\treadWrite - all requests are permitted\n\t\tnoaccess - disable access.",
+         "description" : "Defines the access mode for a local service.",
          "enum" : [
             "noAccess",
             "readOnly",
@@ -52,7 +52,7 @@
       },
       "enabled" : {
          "default" : true,
-         "description" : "Disables / Enables the current ACL rule",
+         "description" : "Enables the current ACL rule",
          "title" : "Enabled",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool"
