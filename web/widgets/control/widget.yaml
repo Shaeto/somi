@@ -191,6 +191,15 @@ widget:
       # меняем базовый метод 'draw'
       handler: draw_log_level
 
+  # выбор базового режима разговорчивости журнала
+  - name: somi.widgets.control.log.level-no-def
+    # имя perl модуля который реализует логику данного элемента
+    package: SOMI::Widgets::Controls
+    # параметры отображения
+    view:
+      # меняем базовый метод 'draw'
+      handler: draw_log_level_no_def
+
   # выбор режима фильтрации отображения содержимого журналов
   - name: somi.widgets.control.log.filter.level
     package: SOMI::Widgets::Controls

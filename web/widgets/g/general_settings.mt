@@ -17,19 +17,22 @@ my $gt = genutils->new;
 %% my $formId = $widget->id . '-form';
 <form id="<%%= $formId %>">
 <%
-  my @props;
-  foreach my $sn ( keys %{ $schema->{properties} } ) {
-    my $scalar = $schema->{properties}->{$sn};
-    my $xgroup = $schema->{properties}->{'x-group'} // '';
-    my $scope = SOMI::Scope->new($scalar->{scope} // 'somi');
-    $scope = SOMI::Scope->new('somi') unless defined($scope);
-    push @props, [$xgroup, $scope, $sn];
+  my $properties = $schema->{order};
+  if (!defined($properties)) {
+    my @props;
+    foreach my $sn ( keys %{ $schema->{properties} } ) {
+      my $scalar = $schema->{properties}->{$sn};
+      my $xgroup = $schema->{properties}->{'x-group'} // '';
+      my $scope = SOMI::Scope->new($scalar->{scope} // 'somi');
+      $scope = SOMI::Scope->new('somi') unless defined($scope);
+      push @props, [$xgroup, $scope, $sn];
+    }
+    # на выходе список имен скаляров сортированный по зонам доступа и именам
+    $properties = [ map { $_->[2] } sort { $a->[0] cmp $b->[0] || ($a->[1]->cmp($b->[1])) || ($a->[2] cmp $b->[2]) } @props ];
   }
-  # на выходе список имен скаляров сортированный по зонам доступа и именам
-  my @properties = map { $_->[2] } sort { $a->[0] cmp $b->[0] || ($a->[1]->cmp($b->[1])) || ($a->[2] cmp $b->[2]) } @props;
 
   my $row_num = 0;
-  foreach my $sn ( @properties ) {
+  foreach my $sn ( @$properties ) {
     my $scalar = $schema->{properties}->{$sn};
     next if $scalar->{ hide };
     my ( $readAllowed, $writeAllowed, $createAllowed ) = $gt->getPropertyPermissions( $scalar );
@@ -41,8 +44,8 @@ my $gt = genutils->new;
     my $req_info = 0 ? '&nbsp;<span class="text-info-emphasis">*</span>' : '';
 %>
   <div class="row mb-3">
-    <label for="<%%= $formId %>.<%= $sn %>" class="col-sm-2 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
-    <div class="col-sm-10">
+    <label for="<%%= $formId %>.<%= $sn %>" class="col-sm-4 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
+    <div class="col-sm-8">
 <%
     my $add_attributes = [];
     foreach my $attr (keys %{$scalar}) {

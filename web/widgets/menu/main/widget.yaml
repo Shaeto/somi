@@ -137,7 +137,7 @@ widget:
           roles:
             - somi:worker.read
           widget: "somi.widgets.config.workerTable.list"
-        - name: General
+        - name: General settings
           widget: "somi.widgets.config.general.settings"
     - name: Statistics
       menu:
