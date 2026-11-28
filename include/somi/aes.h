@@ -89,8 +89,6 @@ public:
 
     std::string get_aeDefaultSOPClass(void);
 
-    std::string get_aeDefaultDeviceSerialNumber(void);
-
     std::string get_aeDefaultManufacturer(void);
 
     std::string get_aeDefaultManufacturerModelName(void);
