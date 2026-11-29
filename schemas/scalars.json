@@ -161,7 +161,8 @@
          "title" : "Default DICOM SCP Profile",
          "type" : "object",
          "scope" : "somi:dicom:local",
-         "x-group" : "dicom scp"
+         "x-group" : "dicom scp",
+         "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
       },
       "aeDefaultMaxNumPatientsInFindResult" : {
          "default" : 100,
@@ -254,7 +255,8 @@
          "title" : "Default DICOM SCU Profile",
          "type" : "object",
          "scope" : "somi:dicom:remote",
-         "x-group" : "dicom scu"
+         "x-group" : "dicom scu",
+         "widget" : "somi.widgets.form.input.dicom.scu.syntaxes"
       },
       "aeDefaultRemoteUnknownPort" : {
          "default" : 999,
@@ -492,7 +494,7 @@
          "x-group" : "hl7 routing"
       },
       "logDicomAE" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for DICOM SCP (Service Class Provider).",
          "enum" : [
             "default",
@@ -510,7 +512,7 @@
          "x-group" : "logging"
       },
       "logDicomRoutes" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for DICOM router events.",
          "enum" : [
             "default",
@@ -528,7 +530,7 @@
          "x-group" : "logging"
       },
       "logAutomation" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for Automation events.",
          "enum" : [
             "default",
@@ -546,7 +548,7 @@
          "x-group" : "logging"
       },
       "logHL7" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for HL7 events.",
          "enum" : [
             "default",
@@ -564,7 +566,7 @@
          "x-group" : "logging"
       },
       "logStorages" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for storage events.",
          "enum" : [
             "default",
@@ -582,7 +584,7 @@
          "x-group" : "logging"
       },
       "logSystem" : {
-         "default" : "notification",
+         "default" : "default",
          "description" : "Defines logging level for system events.",
          "enum" : [
             "default",

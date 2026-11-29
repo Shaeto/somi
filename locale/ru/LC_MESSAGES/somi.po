@@ -250,7 +250,8 @@ msgstr "Разрешенные входящие синтаксисы"
 #: schemas/scalars.json:1
 msgid ""
 "Allows a DICOM SCP to accept and stores objects with an unknown SOP class."
-msgstr "Позволяет DICOM SCP принимать и сохранять объекты с неизвестным классом."
+msgstr ""
+"Позволяет DICOM SCP принимать и сохранять объекты с неизвестным классом."
 
 #: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
 msgid "Allows a DICOM SCP to accept objects with an unknown class."
@@ -1560,7 +1561,9 @@ msgstr "Включено"
 msgid ""
 "Enables 'Archive' mode, in which storage repositories do not automatically "
 "delete data when limits are exceeded."
-msgstr "Включает режим 'Архив' при котором хранилища автоматически не удаляют данные в случае превышения лимитов."
+msgstr ""
+"Включает режим 'Архив' при котором хранилища автоматически не удаляют данные "
+"в случае превышения лимитов."
 
 #: schemas/scalars.json:1
 msgid "Enables Nagle's algorithm (RFC 896) for router TCP/IP sockets."
@@ -4879,6 +4882,10 @@ msgstr "минут назад"
 msgid "month ago"
 msgstr "месяц назад"
 
+#: web/widgets/g/genutils.pm:127
+msgid "no"
+msgstr "нет"
+
 #: web/widgets/control/roles.mt:23 web/widgets/control/widget.pm:900
 #: web/widgets/control/widget.pm:963
 msgid "no access"
@@ -4935,6 +4942,10 @@ msgstr "только запись - сохранение новых сообще
 #: web/widgets/logs/viewer.mt:34
 msgid "year ago"
 msgstr "год назад"
+
+#: web/widgets/g/genutils.pm:127
+msgid "yes"
+msgstr "да"
 
 #~ msgid ""
 #~ "Defines a database connection string used for &#39;key/value&#39; stores "

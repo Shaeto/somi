@@ -75,7 +75,7 @@
          "minimum" : 1,
          "subid" : 12,
          "type" : "integer",
-         "units" : "Days"
+         "units" : "days"
       },
       "src-address" : {
          "class" : "somi::net::Address",

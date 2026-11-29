@@ -77,7 +77,7 @@
          "subid" : 34,
          "title" : "Delay",
          "type" : "integer",
-         "units" : "second"
+         "units" : "seconds"
       },
       "fetch-dst-address" : {
          "class" : "somi::net::Address",

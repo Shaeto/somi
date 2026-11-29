@@ -204,6 +204,9 @@ sub parse_file {
 
         next if $text =~ /^\s*$/;
 
+        # первый @ - это указатель на необходимость экранировки символов строки при отрисовке
+        $text = substr($text, 1) if substr($text, 0, 1) eq '@';
+
         $messages->{$text}                      = { src => {} } unless exists( $messages->{$text} );
         $messages->{$text}->{src}->{$file_name} = []            unless exists( $messages->{$text}->{src}->{$file_name} );
 

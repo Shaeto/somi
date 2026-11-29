@@ -3,7 +3,7 @@ package SOMI::View::Utils;
 use strict;
 use warnings;
 
-use HTML::Entities;
+use Mojo::Util;
 
 # render HTML selection control
 sub variable_select {
@@ -144,14 +144,14 @@ sub variable_select {
     # output
     foreach my $group ( sort keys %gitems ) {
         if ( length($group) ) {
-            $s .= "<optgroup label=\"" . HTML::Entities::encode($group) . "\">";
+            $s .= "<optgroup label=\"" . Mojo::Util::xml_encode($group) . "\">";
         }
         foreach my $i ( @{ $gitems{$group} } ) {
             $s .=
                 '<option value="'
-              . HTML::Entities::encode( $i->{value} ) . '"'
+              . Mojo::Util::xml_encode( $i->{value} ) . '"'
               . ( $i->{selected} ? ' selected' : '' ) . '>'
-              . HTML::Entities::encode( $i->{name} )
+              . Mojo::Util::xml_encode( $i->{name} )
               . '</option>';
         }
         if ( length($group) ) {
@@ -179,7 +179,7 @@ sub variable_input {
     $s .= " size=$size"                                         if defined($size)   && length($size);
     $s .= " maxlength=$maxlen"                                  if defined($maxlen) && length($maxlen);
     $s .= " $attrs"                                             if defined($attrs)  && length($attrs);
-    $s .= " value=\"" . HTML::Entities::encode($current) . "\"" if defined($current);
+    $s .= " value=\"" . Mojo::Util::xml_encode($current) . "\"" if defined($current);
     $s .= '>';
 
     return $s;

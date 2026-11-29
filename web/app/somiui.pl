@@ -131,6 +131,7 @@ if ( -d $plugins_dir ) {
 # отрисовка визуального элемента
 any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
 
+
     my $req = $c->req;
 
     # Определяем параметры ответа
@@ -171,9 +172,7 @@ any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
     $res->headers->status( $res->code . ' ' . $msg );
     $res->headers->cache_control('no-store, no-cache, must-revalidate');
 
-    $res->body($output) if defined($output);
-
-    $c->rendered;
+    return $c->render( text => $output );
 };
 
 # вызов библиотечного метода
