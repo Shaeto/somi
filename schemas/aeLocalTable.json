@@ -15,7 +15,7 @@
       },
       "accept-unknown-sopclasses" : {
          "default" : false,
-         "description" : "Allows/disallows to handle C-STORE requests with unknown/not standard SOP Class UID.",
+         "description" : "Allows a DICOM SCP to accept objects with an unknown class.",
          "title" : "Accept unknown classes",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool"
@@ -46,7 +46,7 @@
       "allowed-syntaxes" : {
          "additionalProperties": true,
          "class" : "somi::props::Dicom::SyntaxConfiguration",
-         "description" : "Link to the records group index in the aeSOPClassTable table.\n\t\tThese records define the list of allowed SOP classes and syntaxes of data transfer.\n\n\t\t0 - allow all the supported classes.",
+         "description" : "Specifies profile of allowed classes and data transfer syntaxes to be used for DICOM associations.",
          "title" : "Allowed incoming syntaxes",
          "type" : "object",
          "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
@@ -88,7 +88,7 @@
       },
       "cert-verification" : {
          "default" : "requireCertificate",
-         "description" : "Defines how peer certificates should be treated\n\t\twhen negotiating a TLS connection.\n\n\t\tIt is HIGHLY recommended to use requireCertificate value.",
+         "description" : "Defines how peer certificates should be treated when negotiating a TLS connection.",
          "enum" : [
             "ignoreCertificate",
             "checkCertificate",
@@ -119,7 +119,7 @@
             }
          ],
          "default" : -1,
-         "description" : "Selects event then study changes status to 'COMPLETE'\n\t\t-3 - on first storage commitment request\n\t\t-2 - on MPPS request\n\t\t-1 - disabled\n\t\t0..XXX sec - on time-out in seconds after c-store association closed\n\n\t\t",
+         "description" : "Selects the event upon which the study status changes to 'COMPLETE'.",
          "subid" : 37,
          "title" : "Complete Study Mode",
          "type" : "integer",
@@ -148,14 +148,14 @@
       },
       "enabled" : {
          "default" : false,
-         "description" : "Status of local AeTitle instance. (disable/enable status).\n\t\tReflects the desired state that an AE should be in (enabled/disabled).",
+         "description" : "Enables the operation of a local device.",
          "subid" : 6,
          "title" : "Enabled",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool"
       },
       "forward-remote-ae" : {
-         "description" : "Remote device Aetitle where all messages must be forwarded in Dicom proxy mode.",
+         "description" : "Remote device Aetitle where all messages must be forwarded in DICOM proxy mode.",
          "hide" : true,
          "maxLength" : 16,
          "subid" : 26,
@@ -163,7 +163,7 @@
       },
       "forward-requests" : {
          "default" : false,
-         "description" : "Proxy mode.\n\n\t\ttrue - forward all the received DICOM messages to the selected\n\t\t        remote destination(s)\n\t\tfalse - process messages locally (default).",
+         "description" : "Enables proxy mode.",
          "hide" : true,
          "subid" : 25,
          "type" : "boolean"
@@ -250,7 +250,7 @@
       },
       "log-level" : {
          "default" : "default",
-         "description" : "The log level defines the types of messages written to the log.\n\n\t\tThe following table describes the logging levels:\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "description" : "Defines logging level.",
          "enum" : [
             "default",
             "none",
@@ -267,7 +267,7 @@
       },
       "mpps-mode" : {
          "default" : "disabled",
-         "description" : "Selects MPPS SCP Mode:\n\n\t\tdisabled - disable MPPS processing\n\t\tignore - ignore incoming MPPS requests\n\t\tprocess - process all MPPS requests\n\n\t\t",
+         "description" : "Selects MPPS SCP Mode.",
          "enum" : [
             "disabled",
             "ignore",
@@ -305,7 +305,7 @@
             }
          ],
          "default" : -1,
-         "description" : "The maximum number of concurrent active DICOM requests that are allowed within an AE.\n\t\tA value of -1 for this object implies that there is no limit for the number of concurrent\n\t\tactive requests in effect.",
+         "description" : "Sets the maximum number of concurrent active DICOM requests that are allowed within an AE.",
          "subid" : 7,
          "title" : "Max connections",
          "type" : "integer",
@@ -313,7 +313,7 @@
       },
       "pdu-scaling-mode" : {
          "default" : "default",
-         "description" : "PDU Mode for optimized Dicom transfer.\n\n\t\t'default'       - use router default PSU size\n\t\t'userDefined'   - PDU size used from aeLocalTCPPDUSize\n\t\t'auto'          - automated mode for selecting optimized PDU size for given network condition/statistics.",
+         "description" : "Sets mode for DICOM PDU size.",
          "enum" : [
             "default",
             "userdefined",
@@ -326,7 +326,7 @@
       },
       "pdu-size" : {
          "default" : 131072,
-         "description" : "PDU size can be manually set by administrator if aeLocalPDUScalingMode == userDefined.\n\t\tIn any other cases, it displays current value of PDU size.",
+         "description" : "Sets DICOM PDU size.",
          "maximum" : 131072,
          "minimum" : 4096,
          "subid" : 32,
@@ -337,7 +337,7 @@
       },
       "receive-time" : {
          "format" : "uint64",
-         "description" : "Total time in seconds spent for the device with this AEtitle to receive data.",
+         "description" : "Total time in seconds spent to receive data.",
          "memOnly" : true,
          "readAllowed" : true,
          "subid" : 48,
@@ -345,7 +345,7 @@
       },
       "register-unknown-modalities" : {
          "default" : "rumDisabled",
-         "description" : "Allows automatic registration of unregistered modalities/dicom devices.\n\t\tIf registration is turned on, ACL should allow to receive data from the unknown modality/dicom devices.",
+         "description" : "Allows automatic registration of unknown DICOM devices.",
          "enum" : [
             "rumAeOnly",
             "rumAeAndAddr",
@@ -414,7 +414,7 @@
       },
       "storage-commit-mode" : {
          "default" : "sync",
-         "description" : "Selects mode for Dicom Storage Commit response.\n\n\t\t'disabled' - do not receive storage commit requests\n\t\t'sync' - result in the same association\n\t\t'async' - initiate a different association and use it to send a dicom commit request result back.",
+         "description" : "Selects mode for DICOM Storage Commit response.",
          "enum" : [
             "disabled",
             "sync",
@@ -426,7 +426,7 @@
          "widget" : "somi.widgets.control.scp.commit.mode"
       },
       "storage-name" : {
-         "description" : "Data Storage Identification (NAME) associated with database for local virtual Dicom device.\n\t\tDefining Dicom storage identification is mandatory for All DICOM write/read operations.",
+         "description" : "Defines storage unique name.",
          "maxLength" : 64,
          "minLength" : 1,
          "subid" : 5,
@@ -464,7 +464,7 @@
       },
       "tcp-window-scaling-mode" : {
          "default" : "default",
-         "description" : "TCP window size mode for optimized TCP transfer.\n\n\t\t'default' - use application default setting.\n\t\t'userDefined' - size of TCP window defined in aeLocalTCPWindowSize\n\t\t'auto' - automated mode for calculating the optimized size for given network condition/statistics.",
+         "description" : "Defines TCP window size mode for optimized TCP transfer.",
          "enum" : [
             "default",
             "userdefined",
@@ -477,7 +477,7 @@
       },
       "tcp-window-size" : {
          "default" : 4128,
-         "description" : "TCPwindowsSize can be manually set by administrator if aeLocalTCPWindowScalingMode == userDefined.\n\t\tIn any other cases, it displays current value.",
+         "description" : "Defines TCP window size.",
          "hide" : true,
          "minimum" : 0,
          "subid" : 29,
@@ -494,7 +494,7 @@
       },
       "timeout" : {
          "default" : 0,
-         "description" : "Timeout for incoming tcp requests (in seconds).\n\n\t\t0 - use default timeout X sec\n\t\t1..XXX - timeout in XXX seconds.",
+         "description" : "Sets timeout for incoming TCP requests.",
          "minimum" : 0,
          "subid" : 27,
          "title" : "Connection timeout",
@@ -503,14 +503,15 @@
       },
       "transmit-time" : {
          "format" : "uint64",
-         "description" : "Total time in seconds spent for device with this AEtitle to send data.",
+         "description" : "Total time spent for device with this AEtitle to send data.",
          "memOnly" : true,
          "readAllowed" : true,
          "subid" : 49,
-         "type" : "string"
+         "type" : "string",
+         "units" : "seconds"
       },
       "trusted-certs" : {
-         "description" : "List of Trusted Certificates.\n\n\t\tIf you require certificates from connecting clients before\n\t\tthey can connect, then their certificate must be in the Trusted\n\t\tCertificates field.",
+         "description" : "Defines the list of trusted certificates.",
          "maxContains": 30,
          "items" : {
              "maxLength" : 512,

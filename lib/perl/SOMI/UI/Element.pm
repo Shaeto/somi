@@ -12,6 +12,7 @@ use SOMI::Widgets;
 use SOMI::UI::Canvas;
 
 use Mojo::Log;
+use Mojo::Util;
 
 sub new {
     my $class   = shift;
@@ -311,7 +312,12 @@ sub render {
         }
         $start_pos = $end_pos + 3;
 
-        $html .= $loc->gettext($text);
+        if (substr($text, 0, 1) eq '@') {
+            # @ в начале строки означато что требуется экранирование спецсимволов
+            $html .= Mojo::Util::xml_escape($loc->gettext(substr($text, 1)));
+        } else {
+            $html .= $loc->gettext($text);
+        }
     }
     if ( $start_pos < length($body) ) {
         if ( $start_pos == 0 ) {

@@ -1,6 +1,103 @@
 {
    "$id" : "https://www.novoscript.ru/somi/scalars",
    "$schema" : "https://json-schema.org/draft/2020-12/schema",
+   "order" : [
+     "plainLog",
+     "systemdLog",
+     "logLevel",
+     "syslogLevel",
+     "logAutomation",
+     "logDicomAE",
+     "logDicomRoutes",
+     "logHL7",
+     "logStorages",
+     "logSystem",
+     "aeSOPClassTableMaxId",
+     "keyValuesConnection",
+     "storagesDatabaseConnection",
+     "tcpTimeoutUpperLimit",
+     "authTokensPerClientAddressLimit",
+     "passwordPolicyPattern",
+     "aeDefaultAcceptUnknownSOPClasses",
+     "aeDefaultAllowedTransferSyntaxes",
+     "aeDefaultLoadPrivateDict",
+     "aeDefaultManufacturer",
+     "aeDefaultManufacturerModelName",
+     "aeDefaultMaxNumImagesInFindResult",
+     "aeDefaultMaxNumOrdersInFindResult",
+     "aeDefaultMaxNumPatientsInFindResult",
+     "aeDefaultMaxNumSeriesInFindResult",
+     "aeDefaultMaxNumStudiesInFindResult",
+     "aeDefaultRemoteUnknownPort",
+     "aeDefaultSOPClass",
+     "aeDefaultSoftwareVersion",
+     "aeDefaultSupportedCharacterSet",
+     "aeDefaultTimeout",
+     "aeMaxHandlers",
+     "aeTCPNagleDelay",
+     "priorFinderWorkers",
+     "priorMaxWorkers",
+     "priorPullerWorkers",
+     "aeDefaultTryProxyUsingGet",
+     "proxyRequestWorkers",
+     "aeDefaultRemoteCMoveStoreSyntaxNegotiation",
+     "aeDefaultRemotePreferredSyntaxes",
+     "routeCheckRoutedInterval",
+     "routeFirstAttemptDelay",
+     "routeNextAttemptDelay",
+     "routeNumberOfSenders",
+     "routeTime2Expire",
+     "hl7DefaultRemoteCharacterSet",
+     "hl7DefaultTimeout",
+     "hl7DefaultRemotePreferredCharacterSet",
+     "hl7DefaultServicePreferredCharacterSet",
+     "hl7RouteTimeToExpire",
+     "hardwareId",
+     "platform",
+     "serialNumber",
+     "somiUpTime",
+     "sysUpTime",
+     "luaCacheByteCode",
+     "luaCacheVM",
+     "cpuLoad",
+     "cpuProcessLoad",
+     "memoryProcessUsage",
+     "aeBytesReceived",
+     "aeBytesSent",
+     "aeObjectsDuplicatesReceived",
+     "aeObjectsReceived",
+     "aeObjectsSent",
+     "aeReceiveTime",
+     "aeStudiesReceived",
+     "aeStudiesSent",
+     "aeTransmitTime",
+     "filterProcessed",
+     "priorStudiesRequests",
+     "proxyCFindRequests",
+     "proxyCMoveRequests",
+     "proxyCommitmentRequests",
+     "proxyWorklistRequests",
+     "routeBytesRouted",
+     "routeErrors",
+     "routeLastErrorTime",
+     "routeNumber",
+     "routeObjectsRouted",
+     "routeQueueSize",
+     "routeStudiesRouted",
+     "routeTransferTime",
+     "aeLocalNumber",
+     "hl7BytesReceived",
+     "hl7MessagesReceived",
+     "storageNumber",
+     "storagesHL7",
+     "storagesObjects",
+     "storagesSize",
+     "storagesStudies",
+     "storagePath",
+     "vnaEnabled",
+     "vnaDefaultCompressionMethod",
+     "vnaDefaultRetentionPeriod"
+   ],
    "properties" : {
       "memoryProcessUsage" : {
          "format" : "uint64",
@@ -23,7 +120,7 @@
       },
       "cpuProcessLoad" : {
          "default" : 0,
-         "description" : "SOMI usage by the SOMI",
+         "description" : "CPU usage by the SOMI",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "number",
@@ -32,7 +129,7 @@
       },
       "aeBytesReceived" : {
          "format" : "uint64",
-         "description" : "Data size received in bytes by all local devices since the router was started.",
+         "description" : "Data size received in bytes by all local devices.",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
@@ -41,7 +138,7 @@
       },
       "aeBytesSent" : {
          "format" : "uint64",
-         "description" : "Data size sent in bytes by all local devices since the router was started.",
+         "description" : "Data size sent in bytes by all local devices.",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
@@ -50,7 +147,8 @@
       },
       "aeDefaultAcceptUnknownSOPClasses" : {
          "default" : false,
-         "description" : "Default value for AcceptUnknownSOPClasses field.",
+         "description" : "Allows a DICOM SCP to accept and stores objects with an unknown SOP class.",
+         "title" : "Accept Unknown DICOM SOP Classes",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:dicom:local",
@@ -59,87 +157,93 @@
       "aeDefaultAllowedTransferSyntaxes" : {
          "additionalProperties": true,
          "class" : "somi::props::Dicom::SyntaxConfiguration",
-         "description" : "Link to index of the records group in aeSOPClassTable table. These records\n\t\tdefine the list of allowed SOP classes and syntaxes of data transfer.\n\n\t\t0 - allow all supported classes and relevant syntaxes.\n\n\t\tBy default, this list is applied to all local devices,\n\t\twhich do not have their own definitions (i.e. the aeLocalAllowedSyntaxes field equals to 0).",
+         "description" : "Specifies the default profile of allowed classes and data transfer syntaxes to be used for associations by local DICOM SCP.",
+         "title" : "Default DICOM SCP Profile",
          "type" : "object",
          "scope" : "somi:dicom:local",
-         "x-group" : "dicom scp"
+         "x-group" : "dicom scp",
+         "widget" : "somi.widgets.form.input.dicom.scp.syntaxes"
       },
       "aeDefaultMaxNumPatientsInFindResult" : {
          "default" : 100,
-         "description" : "Defines the maximum number of patients records in query result",
+         "description" : "Defines the maximum number of patients records in query result from DICOM SCP.",
          "minimum" : 0,
+         "title" : "Max. results in PATIENT C-Find",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumStudiesInFindResult" : {
          "default" : 100,
-         "description" : "Defines the maximum number of studies records in query result",
+         "description" : "Defines the maximum number of studies records in query result from DICOM SCP.",
          "minimum" : 0,
+         "title" : "Max. results in STUDY C-Find",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumSeriesInFindResult" : {
          "default" : 1000,
-         "description" : "Defines the maximum number of series records in query result",
+         "description" : "Defines the maximum number of series records in query result from DICOM SCP.",
          "minimum" : 0,
+         "title" : "Max. results in SERIES C-Find",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumImagesInFindResult" : {
          "default" : 100000,
-         "description" : "Defines the maximum number of images records in query result",
+         "description" : "Defines the maximum number of images records in query result from DICOM SCP.",
          "minimum" : 0,
+         "title" : "Max. results in IMAGE C-Find",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultMaxNumOrdersInFindResult" : {
          "default" : 100,
-         "description" : "Defines the maximum number of worklist records in query result",
+         "description" : "Defines the maximum number of worklist records in query result from DICOM Worklist.",
          "minimum" : 0,
+         "title" : "Max. results in a Worklist response",
          "type" : "integer",
-         "scope" : "somi:dicom:local",
-         "x-group" : "dicom scp"
-      },
-      "aeDefaultDeviceSerialNumber" : {
-         "description" : "Default Device Serial number for local device(s).",
-         "maxLength" : 255,
-         "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultLoadPrivateDict" : {
          "default" : true,
-         "description" : "This option enables to load and use DICOM private dictionaries.",
+         "description" : "Indicates whether private DICOM dictionaries should be loaded.",
+         "title" : "Load DICOM private dictionaries",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom"
       },
       "aeDefaultManufacturer" : {
-         "description" : "Default Manufacturer name.",
+         "default" : "NS",
+         "description" : "Sets the Manufacturer name.",
          "maxLength" : 255,
+         "title" : "Manufacturer Name",
          "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultManufacturerModelName" : {
-         "description" : "Default Manufacturer Model Name.",
+         "default" : "SOMI",
+         "description" : "Sets the Manufacturer Model Name.",
          "maxLength" : 255,
+         "title" : "Manufacturer Model Name",
          "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultRemoteCMoveStoreSyntaxNegotiation" : {
          "default" : "renegotiate",
-         "description" : "Allows you to select an algorithm for selecting the optimal data transfer syntax. May result in re-establishment of the association.",
+         "description" : "Specifies algorithm for DICOM C-Store (on C-Move) association establishing.",
          "enum" : [
             "once",
             "renegotiate"
          ],
+         "title" : "DICOM C-Store (on C-Move) algorithm",
          "type" : "string",
          "scope" : "somi:dicom:remote",
          "x-group" : "dicom scp"
@@ -147,45 +251,55 @@
       "aeDefaultRemotePreferredSyntaxes" : {
          "additionalProperties": true,
          "class" : "somi::props::Dicom::SyntaxConfiguration",
-         "description" : "Link to the profile in the aeSOPClassTable.\n\n\t\tThese records define the default list of SOP classes and syntaxes of data transfer\n\t\tallowed for sending to all devices having Auto in appropriate config setting.\n\t\tIf necessary, data will be converted from one syntax to another.\n\n\t\t",
+         "description" : "Specifies the default profile of preferred classes and data transfer syntaxes to be used for associations with remote DICOM devices.",
+         "title" : "Default DICOM SCU Profile",
          "type" : "object",
          "scope" : "somi:dicom:remote",
-         "x-group" : "dicom scu"
+         "x-group" : "dicom scu",
+         "widget" : "somi.widgets.form.input.dicom.scu.syntaxes"
       },
       "aeDefaultRemoteUnknownPort" : {
          "default" : 999,
-         "description" : "Default TCP port number for unknown remote modalities.",
+         "description" : "Specifies the TCP port number used for the automatic registration of new DICOM remote devices.",
          "maximum" : 65535,
          "minimum" : 1,
+         "title" : "Default DICOM TCP port number",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scu"
       },
       "aeDefaultSOPClass" : {
-         "description" : "Default Default SOP class for all local devices.",
+         "default" : "",
+         "description" : "Sets the Implementation Class UID for DICOM SCP, by default is SOMI UID.",
          "maxLength" : 255,
+         "title" : "DICOM SCP Class UID",
          "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultSoftwareVersion" : {
-         "description" : "Default Software version for all local devices.",
+         "default" : "",
+         "description" : "Sets the Implementation Version Name for DICOM SCP, by default is SOMI version.",
          "maxLength" : 255,
+         "title" : "DICOM SCP Version Name",
          "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultSupportedCharacterSet" : {
-         "description" : "Default list of supported symbols for all local devices.",
+         "default" : "",
+         "description" : "Sets the default character set for the DICOM.",
          "maxLength" : 255,
+         "title" : "Default charset for DICOM",
          "type" : "string",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
       },
       "aeDefaultTimeout" : {
          "default" : 60,
-         "description" : "Default timeout for Dicom protocol. It is used for the devices with timeout <=0.",
+         "description" : "Sets a default TCP timeout for DICOM devices.",
          "minimum" : 0,
+         "title" : "Default TCP timeout for DICOM",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:local",
@@ -193,7 +307,7 @@
       },
       "aeObjectsDuplicatesReceived" : {
          "default" : 0,
-         "description" : "Number of duplicates DICOM objects received by all local devices since the router was started.",
+         "description" : "Number of duplicates DICOM objects received by all local devices.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -203,7 +317,7 @@
       },
       "aeObjectsReceived" : {
          "default" : 0,
-         "description" : "Number of DICOM objects received for all local devices since the router was started.",
+         "description" : "Number of DICOM objects received for all local devices.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -213,7 +327,7 @@
       },
       "aeObjectsSent" : {
          "default" : 0,
-         "description" : "Number of DICOM objects sent from all local devices since the router was started.",
+         "description" : "Number of DICOM objects sent from all local devices.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -233,9 +347,10 @@
       },
       "aeMaxHandlers" : {
          "default" : 100,
-         "description" : "Defined the maximum number of incoming tcp connection handlers (processes)",
+         "description" : "Sets the maximum number of incoming TCP connection handlers.",
          "maximum" : 1000,
          "minimum" : 1,
+         "title" : "Max. number of TCP handlers",
          "type" : "integer",
          "scope" : "somi:dicom:local",
          "x-group" : "dicom scp"
@@ -243,25 +358,12 @@
       "aeReceiveTime" : {
          "format" : "uint64",
          "default" : "0",
-         "description" : "Total time in seconds for all the local devices to receive all the Dicom data since the router was started.",
+         "description" : "The total time, in seconds, required for all local devices to receive all DICOM data.",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
-      },
-      "aeResetToDefaults" : {
-         "default" : "default",
-         "description" : "Factory default setting reset. If it is set to 1, all NOVSYS settings are getting reset to factory default.",
-         "enum" : [
-            "default",
-            "reset"
-         ],
-         "memOnly" : true,
-         "writeAllowed" : true,
-         "type" : "string",
-         "scope" : "somi",
-         "x-group" : "somi"
       },
       "aeSOPClassTableMaxId" : {
          "description" : "Contains maximum identifier number for aeSOPClassTable",
@@ -271,7 +373,7 @@
       },
       "aeStudiesReceived" : {
          "default" : 0,
-         "description" : "Number of received studies for all local devices since the router was started.",
+         "description" : "Number of received studies for all local devices.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -281,7 +383,7 @@
       },
       "aeStudiesSent" : {
          "default" : 0,
-         "description" : "Number of studies sent from all local devices since the router was started.",
+         "description" : "Number of studies sent from all local devices.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -291,7 +393,8 @@
       },
       "aeTCPNagleDelay" : {
          "default" : false,
-         "description" : "Enable/disable Nagle's algorithm (RFC 896) for router TCP/IP sockets.\n\t\t(not recommended and disabled by default)",
+         "description" : "Enables Nagle's algorithm (RFC 896) for router TCP/IP sockets.",
+         "title" : "TCP Nagle",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:dicom:local",
@@ -299,38 +402,16 @@
       },
       "aeTransmitTime" : {
          "format" : "uint64",
-         "description" : "Total time in seconds for all local devices to send all the Dicom data since the router was started.",
+         "description" : "Total time in seconds for all local devices to send all the DICOM data.",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
-      "dbgHeapAllocated" : {
-         "default" : 0,
-         "description" : "Total heap allocated space (kbytes)",
-         "memOnly" : true,
-         "minimum" : 0,
-         "readAllowed" : true,
-         "type" : "integer",
-         "units" : "kbytes",
-         "scope" : "somi:stat:dicom",
-         "x-group" : "mem statistics"
-      },
-      "dbgHeapAvailable" : {
-         "default" : 0,
-         "description" : "Total heap free space (kbytes)",
-         "memOnly" : true,
-         "minimum" : 0,
-         "readAllowed" : true,
-         "type" : "integer",
-         "units" : "kbytes",
-         "scope" : "somi:stat:dicom",
-         "x-group" : "mem statistics"
-      },
       "filterProcessed" : {
          "default" : 0,
-         "description" : "Total number of queries to process (filter) data since router was restarted.",
+         "description" : "Total number of runs for automation scenarious.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
@@ -340,17 +421,18 @@
       },
       "hardwareId" : {
          "class" : "somi::props::HardwareID",
-         "description" : "Unique hardware id.",
+         "description" : "Unique hardware identifier.",
          "maxLength" : 255,
          "memOnly" : true,
          "readAllowed" : true,
+         "title" : "HWID",
          "type" : "string",
          "scope" : "somi:info",
          "x-group" : "somi"
       },
       "hl7BytesReceived" : {
          "format" : "uint64",
-         "description" : "Data size received in bytes by all local HL7 devices since the router was started.",
+         "description" : "Data size received in bytes by all local HL7 devices.",
          "memOnly" : true,
          "readAllowed" : true,
          "type" : "string",
@@ -358,15 +440,17 @@
          "x-group" : "hl7 statistics"
       },
       "hl7DefaultRemoteCharacterSet" : {
-         "description" : "Contains the default character set(s) for all messages received from all devices.",
+         "description" : "Defines a list of character sets used by default for received HL7 message.",
          "maxLength" : 255,
+         "title" : "Default charsets for incoming HL7",
          "type" : "string",
          "scope" : "somi:hl7:local",
          "x-group" : "hl7 scp"
       },
       "hl7DefaultRemotePreferredCharacterSet" : {
-         "description" : "Specifies a list of character sets preferred for use when encoding messages sent to any device.",
+         "description" : "Specifies a list of character sets preferred for use when encoding messages sent to HL7 devices.",
          "maxLength" : 255,
+         "title" : "Default charsets for outgoing HL7",
          "type" : "string",
          "scope" : "somi:hl7:remote",
          "x-group" : "hl7 scu"
@@ -374,14 +458,16 @@
       "hl7DefaultServicePreferredCharacterSet" : {
          "description" : "Specifies a list of character sets preferred for use when generating new records and HL7 messages.",
          "maxLength" : 255,
+         "title" : "Default charsets for new HL7 message",
          "type" : "string",
          "scope" : "somi:hl7:remote",
          "x-group" : "hl7 scu"
       },
       "hl7DefaultTimeout" : {
          "default" : 60,
-         "description" : "Default timeout for HL7 protocol. It is used for the devices with timeout <=0.",
+         "description" : "Sets a default TCP timeout for HL7 devices.",
          "minimum" : 0,
+         "title" : "Default TCP timeout for HL7",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:hl7:local",
@@ -399,16 +485,17 @@
       },
       "hl7RouteTimeToExpire" : {
          "default" : 86400,
-         "description" : "Defines time to expire interval (in seconds).\n\n\t\tDevice will stop route this instance to unreachable destination when time to expire is reached.",
+         "description" : "Specifies the maximum time a task may remain in the HL7 routing queue.",
          "minimum" : 0,
+         "title" : "HL7 routing task expiration",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:hl7:routing",
          "x-group" : "hl7 routing"
       },
       "logDicomAE" : {
-         "default" : "notification",
-         "description" : "Defines logging for Local AE devices.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "default" : "default",
+         "description" : "Defines logging level for DICOM SCP (Service Class Provider).",
          "enum" : [
             "default",
             "none",
@@ -418,29 +505,15 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for DICOM SCP",
          "type" : "string",
          "scope" : "somi:log:verbosity",
-         "x-group" : "logging"
-      },
-      "logDicomFilters" : {
-         "default" : "notification",
-         "description" : "Defines logging for Filter module.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
-         "enum" : [
-            "default",
-            "none",
-            "error",
-            "warning",
-            "notification",
-            "informational",
-            "debug"
-         ],
-         "type" : "string",
-         "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
       "logDicomRoutes" : {
-         "default" : "notification",
-         "description" : "Defines logging for dicom routes.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "default" : "default",
+         "description" : "Defines logging level for DICOM router events.",
          "enum" : [
             "default",
             "none",
@@ -450,13 +523,15 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for DICOM router",
          "type" : "string",
          "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
-      "logDicomRules" : {
-         "default" : "notification",
-         "description" : "Defines logging for Dicom Rules module.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+      "logAutomation" : {
+         "default" : "default",
+         "description" : "Defines logging level for Automation events.",
          "enum" : [
             "default",
             "none",
@@ -466,13 +541,15 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for Automation",
          "type" : "string",
          "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
       "logHL7" : {
-         "default" : "notification",
-         "description" : "The log level defines the types of messages written to the log.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "default" : "default",
+         "description" : "Defines logging level for HL7 events.",
          "enum" : [
             "default",
             "none",
@@ -482,13 +559,15 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for HL7",
          "type" : "string",
          "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
       "logStorages" : {
-         "default" : "notification",
-         "description" : "The log level defines the types of messages written to the log.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "default" : "default",
+         "description" : "Defines logging level for storage events.",
          "enum" : [
             "default",
             "none",
@@ -498,13 +577,15 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for storage",
          "type" : "string",
          "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
       "logSystem" : {
-         "default" : "notification",
-         "description" : "Defines logging for the current module.\n\n\t\tThe following table describes the logging levels:\n\t\t        none        - no logs\n\t\t        default     - use router factory default logging level\n\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n\t\t        notification- Normal but significant condition.\n\t\t        information - Information messages indicate general information to the developer or administrator.\n\t\t        debug       - Logs all messages and includes all the above.",
+         "default" : "default",
+         "description" : "Defines logging level for system events.",
          "enum" : [
             "default",
             "none",
@@ -514,39 +595,31 @@
             "informational",
             "debug"
          ],
+         "title" : "Logging level for system",
          "type" : "string",
          "scope" : "somi:log:verbosity",
+         "widget" : "somi.widgets.control.log.level",
          "x-group" : "logging"
       },
       "keyValuesConnection" : {
-         "description" : "A database connection string used for key values stores engine",
+         "description" : "Defines a database connection string used for 'key/value' stores engine.",
          "maxLength" : 512,
-         "title" : "Key Values connection",
+         "title" : "Key/Value DB connection",
          "type" : "string",
          "scope" : "somi",
          "x-group" : "database"
       },
       "storagesDatabaseConnection" : {
-         "description" : "A database connection string used for data storages engine",
+         "description" : "Defines a database connection string used for data storages engine.",
          "maxLength" : 512,
-         "title" : "Storages DB connection",
+         "title" : "Storage DB connection",
          "type" : "string",
          "scope" : "somi",
          "x-group" : "database"
       },
-      "somiRestart" : {
-         "default" : false,
-         "description" : "Entering value 'true' into this field invokes the restart of the somi router application.",
-         "memOnly" : true,
-         "writeAllowed" : true,
-         "type" : "boolean",
-         "widget" : "somi.widgets.control.bool",
-         "scope" : "somi",
-         "x-group" : "somi"
-      },
       "somiUpTime" : {
          "class" : "somi::props::SomiUpTime",
-         "description" : "Shows how long the SOMI has been up",
+         "description" : "Shows how long the SOMI has been up.",
          "format" : "uint64",
          "memOnly" : true,
          "readAllowed" : true,
@@ -556,7 +629,7 @@
       },
       "sysUpTime" : {
          "class" : "somi::props::SysUpTime",
-         "description" : "Shows how long the system has been up",
+         "description" : "Shows how long the system has been up.",
          "format" : "uint64",
          "memOnly" : true,
          "readAllowed" : true,
@@ -633,28 +706,31 @@
       },
       "routeBytesRouted" : {
          "format" : "uint64",
-         "description" : "Data size in bytes sent through all configured routing rules since the device was started.",
+         "description" : "Shows the total volume of data transmitted by the DICOM router.",
          "memOnly" : true,
          "readAllowed" : true,
+         "title" : "Size of DICOM data routed",
          "type" : "string",
          "units" : "bytes",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeErrors" : {
-         "description" : "Number of errors during route transition. It resets to 0 after restart.",
+         "description" : "Total number of DICOM routing errors.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM routing errors",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeCheckRoutedInterval" : {
          "default" : 300,
-         "description" : "Defines the interval for check study route status",
+         "description" : "Specifies the interval after which a fully completed DICOM routing task transitions to the 'routed' state.",
          "maximum" : 900,
          "minimum" : 30,
+         "title" : "DICOM routing task check interval",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
@@ -662,9 +738,10 @@
       },
       "routeFirstAttemptDelay" : {
          "default" : 30,
-         "description" : "Defines the delay between the time of arrival of the first study object\n\t\tand the first routing attempt.",
+         "description" : "Specifies the delay between a task entering the DICOM routing queue and the start of its execution.",
          "maximum" : 300,
          "minimum" : 5,
+         "title" : "DICOM routing task first delay",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
@@ -676,61 +753,59 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM objects routed",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeLastErrorTime" : {
          "format" : "date-time",
-         "description" : "Date and time for the last error occurred during the route.",
+         "description" : "Date and time for the last error occurred during the DICOM routing.",
          "memOnly" : true,
          "readAllowed" : true,
          "scope" : "somi:stat:dicom",
+         "title" : "Date of last DICOM routing error",
          "type" : ["string", "null"],
          "x-group" : "dicom statistics"
       },
       "routeNextAttemptDelay" : {
          "default" : 30,
-         "description" : "Defines the delay between the routing attempts.",
+         "description" : "Sets a pause before re-sending, in case the study was only partially transmitted or was deferred by the DICOM router.",
          "maximum" : 300,
          "minimum" : 5,
+         "title" : "DICOM routing retry delay",
          "type" : "integer",
          "units" : "seconds",
          "scope" : "somi:dicom:routing",
          "x-group" : "dicom routing"
       },
       "routeNumber" : {
-         "description" : "Total number of configured routes.",
+         "description" : "Shows the total number of configured DICOM routes.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM routes",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeNumberOfSenders" : {
          "default" : 5,
-         "description" : "Defines maximum number of simultaneous Dicom senders.",
+         "description" : "Specifies the maximum number of parallel data transfer tasks used by the router.",
          "maximum" : 100,
          "minimum" : 1,
-         "type" : "integer",
-         "scope" : "somi:dicom:routing",
-         "x-group" : "dicom routing"
-      },
-      "routeQueueFetchLimit" : {
-         "default" : 100,
-         "description" : "Limits the number of rows in the result of a routing table query",
-         "minimum" : 0,
+         "title" : "Number of DICOM router senders",
          "type" : "integer",
          "scope" : "somi:dicom:routing",
          "x-group" : "dicom routing"
       },
       "routeQueueSize" : {
          "default" : 0,
-         "description" : "The total number of active routing tasks",
+         "description" : "Shows the total number of active DICOM routing tasks.",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM routing queue size",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
@@ -741,41 +816,46 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "DICOM studies routed",
          "type" : "integer",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
       "routeTime2Expire" : {
          "default" : 86400,
-         "description" : "Defines time to expire interval (in seconds).\n\n\t\tDevice will stop route this instance to unreachable destination when time to expire is reached.",
+         "description" : "Specifies the maximum time a task may remain in the DICOM routing queue.",
          "minimum" : 0,
+         "title" : "DICOM routing task expiration",
          "type" : "integer",
          "scope" : "somi:dicom:routing",
+         "units" : "seconds",
          "x-group" : "dicom routing"
       },
       "routeTransferTime" : {
          "format" : "uint64",
-         "description" : "Total time (in seconds) spent to transfer data to configured routes.\n\t\tIt resets to 0 after restart.",
+         "description" : "Shows the total time spent on data transmission during DICOM routing.",
          "memOnly" : true,
          "readAllowed" : true,
+         "title" : "Total DICOM routing time",
          "type" : "string",
          "scope" : "somi:stat:dicom",
+         "units" : "seconds",
          "x-group" : "dicom statistics"
       },
       "serialNumber" : {
          "class" : "somi::props::SerialNumber",
          "default" : "00000000",
-         "description" : "Product serial number",
+         "description" : "Product serial number.",
          "maxLength" : 255,
          "readAllowed" : true,
          "type" : "string",
-         "title" : "Product S/N",
+         "title" : "Serial number",
          "scope" : "somi:info",
          "x-group" : "somi"
       },
       "storagePath" : {
          "default" : "",
-         "description" : "Base path for storages",
+         "description" : "Specifies the path to a file system directory that serves as the base for all storage locations.",
          "readAllowed" : true,
          "type" : "string",
          "title" : "Storages base path",
@@ -797,6 +877,7 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of DICOM objects",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
@@ -806,6 +887,7 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of HL7 messages",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
@@ -816,8 +898,10 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Data size",
          "type" : "string",
          "scope" : "somi:stat:storage",
+         "units" : "bytes",
          "x-group" : "storage statistics"
       },
       "storagesStudies" : {
@@ -825,30 +909,34 @@
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
+         "title" : "Number of studies",
          "type" : "integer",
          "scope" : "somi:stat:storage",
          "x-group" : "storage statistics"
       },
       "vnaDefaultCompressionMethod" : {
-         "description" : "The default compression method of a study",
+         "description" : "Specifies the default compression method used by the archive for DICOM studies.",
          "maxLength" : 255,
+         "title" : "DICOM study compression method",
          "type" : "string",
          "scope" : "somi:vna:compression",
          "x-group" : "storage"
       },
       "vnaDefaultRetentionPeriod" : {
          "default" : 36500,
-         "description" : "The default retention period of a study.",
+         "description" : "Sets the default maximum retention period for a study in the Archive.",
          "maximum" : 36500,
          "minimum" : 0,
          "type" : "integer",
-         "units" : "Days",
+         "title" : "Study retention period",
+         "units" : "days",
          "scope" : "somi:vna:retention",
          "x-group" : "storage"
       },
       "vnaEnabled" : {
          "default" : false,
-         "description" : "Enables Vendor Neutral Archive",
+         "description" : "Enables 'Archive' mode, in which storage repositories do not automatically delete data when limits are exceeded.",
+         "title" : "Archive mode",
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:vna",
@@ -856,25 +944,25 @@
       },
       "luaCacheVM" : {
          "default" : false,
-         "description" : "Enables lua virtual machines state caching",
+         "description" : "Enables the Lua virtual machine state caching.",
          "type" : "boolean",
-         "title" : "lua vm caching",
+         "title" : "Lua VM state caching",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:scripting",
          "x-group" : "scripting"
       },
       "luaCacheByteCode" : {
          "default" : true,
-         "description" : "Enables lua bytecode caching",
+         "description" : "Enables the Lua bytecode caching.",
          "type" : "boolean",
-         "title" : "lua bytecode caching",
+         "title" : "Lua bytecode caching",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:scripting",
          "x-group" : "scripting"
       },
       "systemdLog" : {
          "default" : false,
-         "description" : "Enables logging to systemd journal",
+         "description" : "Enables logging to systemd journal.",
          "type" : "boolean",
          "title" : "Log to systemd",
          "widget" : "somi.widgets.control.bool",
@@ -883,7 +971,7 @@
       },
       "plainLog" : {
          "default" : true,
-         "description" : "Enables logging to plain text files",
+         "description" : "Enables logging to plain text files.",
          "type" : "boolean",
          "title" : "Log to files",
          "widget" : "somi.widgets.control.bool",
@@ -892,7 +980,7 @@
       },
       "logLevel" : {
          "default" : "warning",
-         "description" : "Defines default logging verbosity level",
+         "description" : "Sets the default logging verbosity level.",
          "enum" : [
             "none",
             "error",
@@ -901,15 +989,15 @@
             "informational",
             "debug"
          ],
-         "title" : "Default log level",
+         "title" : "Default logging level",
          "type" : "string",
-         "widget" : "somi.widgets.control.log.level",
+         "widget" : "somi.widgets.control.log.level-no-def",
          "scope" : "somi:log:verbosity",
          "x-group" : "logging"
       },
       "syslogLevel" : {
          "default" : "none",
-         "description" : "Defines default syslog verbosity level",
+         "description" : "Sets the minimum importance level for a log message to be included in the syslog.",
          "enum" : [
             "none",
             "error",
@@ -918,14 +1006,14 @@
             "informational",
             "debug"
          ],
-         "title" : "Syslog level",
+         "title" : "Logging level for syslog",
          "type" : "string",
          "widget" : "somi.widgets.control.log.level",
          "scope" : "somi:log:verbosity",
          "x-group" : "logging"
       },
       "tcpTimeoutUpperLimit" : {
-         "description" : "Sets the upper limit for all TCP timeout values",
+         "description" : "Sets the upper limit for all TCP timeout values.",
          "default" : 600,
          "minimum" : 60,
          "maximum" : 21966,
@@ -935,38 +1023,38 @@
          "x-group" : "somi"
       },
       "proxyRequestWorkers" : {
-         "description" : "Sets the number of DICOM proxy workers.",
+         "description" : "Sets the maximum number of DICOM proxy workers.",
          "default" : 10,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Proxy workers",
+         "title" : "Number of DICOM proxy workers",
          "scope" : "somi:dicom:proxy",
          "x-group" : "dicom proxy"
       },
       "priorFinderWorkers" : {
-         "description" : "Sets the number of DICOM priors finder workers.",
+         "description" : "Sets the maximum number of DICOM prior finder workers.",
          "default" : 5,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Prior workers",
+         "title" : "Number of DICOM prior finder workers",
          "scope" : "somi:dicom:priors",
          "x-group" : "dicom priors"
       },
       "priorPullerWorkers" : {
-         "description" : "Sets the number of DICOM priors puller workers.",
+         "description" : "Sets the maximum number of DICOM priors puller workers.",
          "default" : 5,
          "minimum" : 1,
          "maximum" : 30,
          "type" : "integer",
-         "title" : "Puller workers",
+         "title" : "Number of DICOM prior puller workers",
          "scope" : "somi:dicom:priors",
          "x-group" : "dicom priors"
       },
       "aeDefaultTryProxyUsingGet" : {
          "default" : false,
-         "description" : "Allows the proxy to try the C-GET method first.",
+         "description" : "Allows the DICOM proxy to try the C-GET method first.",
          "type" : "boolean",
          "title" : "Use C-GET for proxy",
          "widget" : "somi.widgets.control.bool",
@@ -975,7 +1063,7 @@
       },
       "passwordPolicyPattern" : {
          "default" : "min8_1l_1n",
-         "description" : "Password complexity requirements",
+         "description" : "Password complexity requirements.",
          "enum" : [
             "any",
             "min8_1l_1n",
@@ -983,17 +1071,17 @@
             "min8_1ul_1ll_1n",
             "min8_1ul_1ll_1n_1s"
          ],
-         "title" : "Password complexity",
+         "title" : "Password policy",
          "type" : "string",
          "scope" : "somi:auth",
          "x-group" : "somi"
       },
       "authTokensPerClientAddressLimit" : {
          "default" : 20,
-         "description" : "Maximum number of tokens per client address.",
+         "description" : "Maximum number of active authorization tokens per IP address.",
          "minimum" : 1,
          "maximum" : 1000,
-         "title" : "Max auth tokens per address",
+         "title" : "Auth tokens limit",
          "type" : "integer",
          "scope" : "somi:auth",
          "x-group" : "somi"

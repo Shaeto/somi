@@ -52,6 +52,19 @@ our ( $capture, $captured_data ) = ( 0, undef );
 
 my ( %locales, $capture_initialized );
 
+# опциональная предварительная загрузка локалей в кэш
+sub preloadLocales {
+    my @langs = @_; # например: ('ru', 'en', 'de')
+
+    for my $lang (@langs) {
+        initLocale($lang);
+    }
+
+    # Инициализируем capture тоже на старте, чтобы не дергать диск в воркерах
+    _init_capture() if $capture && !$capture_initialized;
+}
+
+# получение ссылки на объект локали по идентификатору
 sub initLocale {
     my $localeID = shift // _getUserLocale();
     my $lang;
@@ -75,22 +88,7 @@ sub initLocale {
     $lh->encoding(undef);
     $locales{$lang} = $lh;
 
-    if ( $capture && !$capture_initialized ) {
-        require JSON;
-        require SOMI::Utils::File;
-
-        eval {
-            my $s = SOMI::Utils::File::get_text('/run/somi/somi_i18n.json');
-            if ( defined($s) && length($s) ) {
-                my $json = JSON->new->allow_nonref;
-                $captured_data = $json->decode($s);
-            }
-        };
-
-        $captured_data = {} unless ref($captured_data) eq 'HASH';
-
-        $capture_initialized = 1;
-    }
+    _init_capture() if $capture && !$capture_initialized;
 
     return $lh;
 }
@@ -190,6 +188,21 @@ sub getLocaleArray {
 # код локализации по умолчанию
 sub _getUserLocale {
     return SOMI::Locale::language . '_' . SOMI::Locale::country . '.' . SOMI::Locale::charset;
+}
+
+sub _init_capture {
+    require JSON;
+    require SOMI::Utils::File;
+
+    eval {
+        my $s = SOMI::Utils::File::get_text('/run/somi/somi_i18n.json');
+        if ( defined($s) && length($s) ) {
+            my $json = JSON->new->allow_nonref;
+            $captured_data = $json->decode($s);
+        }
+    };
+    $captured_data = {} unless ref($captured_data) eq 'HASH';
+    $capture_initialized = 1;
 }
 
 END {

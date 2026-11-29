@@ -9,6 +9,7 @@ use SOMI::Model::Session;
 use SOMI::Message::Request;
 use SOMI::Message::Response;
 use SOMI::UI::Page;
+use SOMI::Test::Config;
 
 use Mojo::Log;
 use Data::UUID;
@@ -32,7 +33,7 @@ sub create_test_page {
     my $session = SOMI::Model::Session->new($sid);
     return undef unless defined $session;
 
-    my $user = SOMI::Model::User->new({ sub => 'test', name => 'tester' }, [ 'somi.read' ], $somi->credentials);
+    my $user = SOMI::Model::User->new({ sub => 'test', name => 'tester' }, [ 'somi.write' ], $somi->credentials);
     return undef unless defined $user;
 
     $session->user($user);
@@ -54,6 +55,7 @@ sub create_test_page {
 
     my $page = "$class"->new( SOMI::UI::App->new($app_path), $request, $response, $user, $session, { log => $log, widgets_path => $widgets_path, test_env => 1 } );
     $page->test_env(1);
+    $page->config(SOMI::Test::Config->new({ access_token => 'test' }, {}));
 
     # уведомляем поток вывода что будем выводить utf-8 последовательности
     binmode(STDOUT, ":utf8");

@@ -15,6 +15,7 @@ use SOMI::Model::Session;
 use SOMI::UI::App;
 use SOMI::UI::BootstrapPage;
 use SOMI::Log;
+use SOMI::Locale;
 
 # Включаем режим прокси для встроенных серверов (morbo, daemon)
 $ENV{MOJO_REVERSE_PROXY} = 1;
@@ -37,6 +38,9 @@ app->config(
     },
     somi_assets_path => $assets_root
 );
+
+# Прогреваем кэш локализации в мастер-процессе ДО форка воркеров
+SOMI::Locale::preloadLocales(qw/ru en/);
 
 # Инициализируем лог и приложение один раз при старте воркера
 my $log = SOMI::Log->new( path => SOMI::Const::ADMINUI_LOG_FILE );
@@ -127,6 +131,7 @@ if ( -d $plugins_dir ) {
 # отрисовка визуального элемента
 any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
 
+
     my $req = $c->req;
 
     # Определяем параметры ответа
@@ -167,9 +172,7 @@ any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
     $res->headers->status( $res->code . ' ' . $msg );
     $res->headers->cache_control('no-store, no-cache, must-revalidate');
 
-    $res->body($output) if defined($output);
-
-    $c->rendered;
+    return $c->render( text => $output );
 };
 
 # вызов библиотечного метода

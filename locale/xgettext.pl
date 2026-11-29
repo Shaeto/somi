@@ -12,28 +12,33 @@ use File::Find;
 use SOMI::Utils::File;
 
 my $sources = {
-    folder => [qw (web/ .mt web/ .pm web/ widget.yaml lib/perl/Novsys .pm)],
+    folder => [qw (web/ .mt web/ .pm web/ widget.yaml lib/perl/SOMI/ .pm)],
     schema => [
         qw(scalars
+          aeACLTable
           aeLocalTable
           aeRemoteTable
-          aeACLTable
-          storageTable
-          routeTable
+          automationTable
+          certificateTable
+          clientAccountTable
+          cryptoKeyTable
+          groupAccessTable
           hl7ACLTable
-          hl7ServiceTable
           hl7RemoteTable
           hl7RouteTable
-          automationTable
+          hl7ServiceTable
+          incomingCallTable
+          metricCatalogTable
+          metricValuesTable
+          oauthAccessTable
           priorTable
           proxyTable
-          vnaStudyRetentionTable
-          vnaStudyCompressionTable
+          routeTable
           statKeyTable
+          storageTable
           userAccountTable
-          clientAccountTable
-          groupAccessTable
-          oauthAccessTable
+          vnaStudyCompressionTable
+          vnaStudyRetentionTable
           workerTable
         )
     ]
@@ -152,6 +157,26 @@ sub parse_json {
 
             #                    push @{ $messages->{$text}->{src}->{$file_name} }, $line + 1;
         }
+
+        $text = $schema->{properties}->{$name}->{description};
+        if ( defined($text) && length($text) ) {
+            my $line = 0;
+            $messages->{$text} = { src => {} } unless exists( $messages->{$text} );
+
+            $messages->{$text}->{src}->{$file_name} = [ $line + 1 ] unless exists( $messages->{$text}->{src}->{$file_name} );
+
+            #                    push @{ $messages->{$text}->{src}->{$file_name} }, $line + 1;
+        }
+
+        $text = $schema->{properties}->{$name}->{units};
+        if ( defined($text) && length($text) ) {
+            my $line = 0;
+            $messages->{$text} = { src => {} } unless exists( $messages->{$text} );
+
+            $messages->{$text}->{src}->{$file_name} = [ $line + 1 ] unless exists( $messages->{$text}->{src}->{$file_name} );
+
+            #                    push @{ $messages->{$text}->{src}->{$file_name} }, $line + 1;
+        }
     }
 }
 
@@ -177,6 +202,11 @@ sub parse_file {
 
         my $line = () = substr( $s, 0, $end_pos ) =~ /\n/g;
 
+        next if $text =~ /^\s*$/;
+
+        # первый @ - это указатель на необходимость экранировки символов строки при отрисовке
+        $text = substr($text, 1) if substr($text, 0, 1) eq '@';
+
         $messages->{$text}                      = { src => {} } unless exists( $messages->{$text} );
         $messages->{$text}->{src}->{$file_name} = []            unless exists( $messages->{$text}->{src}->{$file_name} );
 
@@ -184,7 +214,7 @@ sub parse_file {
     }
 
     ( $start_pos, $line ) = ( 0, 1 );
-    while ( ( my $pos = index( $s, '::gettext', $start_pos ) ) >= 0 ) {
+    while ( ( my $pos = index( $s, '->gettext', $start_pos ) ) >= 0 ) {
         $start_pos = $pos + 1;
 
         my $ss = substr( $s, $pos + 9 );
@@ -207,6 +237,8 @@ sub parse_file {
 
         my $line = () = substr( $s, 0, $end_pos ) =~ /\n/g;
 
+        next if $text =~ /^\s*$/;
+
         $messages->{$text}                      = { src => {} } unless exists( $messages->{$text} );
         $messages->{$text}->{src}->{$file_name} = []            unless exists( $messages->{$text}->{src}->{$file_name} );
 
@@ -214,7 +246,7 @@ sub parse_file {
     }
 
     ( $start_pos, $line ) = ( 0, 1 );
-    while ( ( my $pos = index( $s, '::ngettext', $start_pos ) ) >= 0 ) {
+    while ( ( my $pos = index( $s, '->ngettext', $start_pos ) ) >= 0 ) {
         $start_pos = $pos + 1;
 
         my $ss = substr( $s, $pos + 10 );

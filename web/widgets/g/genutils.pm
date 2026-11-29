@@ -4,6 +4,7 @@ use strict;
 use warnings;
 
 use Scalar::Util qw(looks_like_number);
+use Mojo::Util;
 
 sub new {
     my $class = shift;
@@ -98,6 +99,49 @@ sub getPropertyPermissions {
     }
 
     return ( $readAllowed, $writeAllowed, $createAllowed );
+}
+
+# возвращает значение свойства по умолчанию
+sub viewPropertyDefault {
+    my $self = shift;
+    my $prop = shift;
+
+    my $def = $prop->{default};
+    return unless defined($def);
+
+    my $type = $prop->{type} // '';
+
+    if ( ref($type) eq 'ARRAY' ) {
+        foreach (@$type) {
+            if ( $_ ne 'null' ) {
+                $type = $_;
+                last;
+            }
+        }
+    }
+
+    if ($type eq 'string') {
+      $def = Mojo::Util::xml_escape '\'' . $def . '\'';
+    } elsif ($type eq 'boolean') {
+      $def = $def ? '{=!yes!=}' : '{=!no!=}';
+    }
+
+    return $def;
+}
+
+# подставляет для строки суффикс и префикс необходимый для автоматической локализации в процессе отрисовки страницы
+# например hloc('Hello World!') вернёт '{=!' . 'Hello World!' . '!=}'
+# а hloc('Hello World!</div>') вернет '{=!' . '@' . 'Hello World!</div>' . '!=}'
+sub hloc {
+    my $self = shift;
+    my $str = shift;
+
+    return unless defined($str);
+
+    # указываем отрисовщику что требуется экранирование спец символов
+    return '{=!' . '@' . $str . '!=}' if $str =~ /[\&\<\>\"\']/;
+
+    return '{=!' . $str . '!=}';
 }
 
 1;

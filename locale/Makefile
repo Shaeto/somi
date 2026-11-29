@@ -1,7 +1,7 @@
 all:
 
 update-pot: xgettext.pl
-	mv somi.pot somi.pot.bak
+	if [ -f somi.pot ] ; then mv somi.pot somi.pot.bak; fi
 	cd .. && locale/xgettext.pl > locale/somi.pot
 
 update-po: somi.pot

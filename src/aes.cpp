@@ -366,11 +366,6 @@ std::string SomiAES::get_aeDefaultSOPClass(void)
     return getPropertiesManager()->persistence().get_aeDefaultSOPClass().get().aeDefaultSOPClass;
 }
 
-std::string SomiAES::get_aeDefaultDeviceSerialNumber(void)
-{
-    return getPropertiesManager()->persistence().get_aeDefaultDeviceSerialNumber().get().aeDefaultDeviceSerialNumber;
-}
-
 std::string SomiAES::get_aeDefaultManufacturer(void)
 {
     return getPropertiesManager()->persistence().get_aeDefaultManufacturer().get().aeDefaultManufacturer;

@@ -446,6 +446,24 @@ sub draw_log_level {
     );
 }
 
+# метод отрисовки элемента выбора базового уровня разговорчивости логов
+sub draw_log_level_no_def {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->_draw_select(
+        $page,
+        [
+            'none'          => '{=!None!=}',
+            'error'         => '{=!Error!=}',
+            'warning'       => '{=!Warning!=}',
+            'notification'  => '{=!Notification!=}',
+            'informational' => '{=!Informational!=}',
+            'debug'         => '{=!Debug!=}'
+        ]
+    );
+}
+
 # метод отрисовки элемента выбора уровня фильтрации сообщений журналов по важности
 sub draw_log_filter_level {
     my $self = shift;
