@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: novoscript-somi 1.0.0\n"
 "POT-Creation-Date: 2025-02-21 08:46+0100\n"
-"PO-Revision-Date: 2025-05-24 22:43+0300\n"
+"PO-Revision-Date: 2026-11-29 10:51+0300\n"
 "Last-Translator: Evgeny Sabelskiy\n"
 "Language-Team: none\n"
 "Language: ru\n"
@@ -14,7 +14,7 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-"X-Generator: Poedit 3.6\n"
+"X-Generator: Poedit 3.10\n"
 
 #: lib/perl/SOMI/Utils/Units.pm:179
 msgid "%d day"
@@ -1625,12 +1625,14 @@ msgid "File system full path to data storage."
 msgstr ""
 
 #: schemas/storageTable.json:1
-msgid "File system full path to study data (dicom files).\n"
+msgid ""
+"File system full path to study data (dicom files).\n"
 "\t\tBy default is empty and calculated using base path from storagePath."
 msgstr ""
 
 #: schemas/storageTable.json:1
-msgid "File system full path to study meta data files (dsi files).\n"
+msgid ""
+"File system full path to study meta data files (dsi files).\n"
 "\t\tBy default is empty and calculated using base path from storagePath."
 msgstr ""
 
@@ -4099,18 +4101,21 @@ msgid "The total time, in seconds, required for all local devices to receive all
 msgstr ""
 
 #: schemas/priorTable.json:1
-msgid "This flag status defines whether this request\n"
+msgid ""
+"This flag status defines whether this request\n"
 "\t\tis allowed or forbidden for execution"
 msgstr ""
 
 #: schemas/vnaStudyCompressionTable.json:1
 #: schemas/vnaStudyRetentionTable.json:1
-msgid "This flag status defines whether this setting\n"
+msgid ""
+"This flag status defines whether this setting\n"
 "\t\tis allowed or forbidden for execution"
 msgstr ""
 
 #: schemas/statKeyTable.json:1
-msgid "This flag status defines whether this statistics accumulation is allowed (true)\n"
+msgid ""
+"This flag status defines whether this statistics accumulation is allowed (true)\n"
 "\t\tor forbidden (false)."
 msgstr ""
 
@@ -4952,4 +4957,3 @@ msgstr "год назад"
 
 #~ msgid "Start"
 #~ msgstr "Начало"
-
