@@ -851,7 +851,7 @@ msgstr "Размер очереди маршрутизации DICOM"
 
 #: schemas/scalars.json:1
 msgid "DICOM routing retry delay"
-msgstr ""
+msgstr "Задержка повторной отправки из DICOM очереди"
 
 #: web/widgets/dicom/route/widget.yaml:1
 msgid "DICOM routing rules"
@@ -867,7 +867,7 @@ msgstr "Макс. время жизни задачи DICOM маршрутиза�
 
 #: schemas/scalars.json:1
 msgid "DICOM routing task first delay"
-msgstr ""
+msgstr "Начальная пауза для задачи DICOM маршрутизатора"
 
 #: web/widgets/dicom/local/widget.yaml:1 web/widgets/info/dicom/view.mt:22
 msgid "DICOM services"
@@ -879,7 +879,7 @@ msgstr "DICOM статус"
 
 #: schemas/scalars.json:1
 msgid "DICOM studies routed"
-msgstr ""
+msgstr "DICOM исследований маршрутизировано"
 
 #: schemas/scalars.json:1
 msgid "DICOM study compression method"
@@ -895,7 +895,7 @@ msgstr "Источники данных"
 
 #: schemas/incomingCallTable.json:1
 msgid "Data expected"
-msgstr ""
+msgstr "Ожидается данных"
 
 #: schemas/storageTable.json:1
 msgid "Data path"
@@ -1672,7 +1672,7 @@ msgstr "Полное имя"
 
 #: web/widgets/general/widget.yaml:1 web/widgets/menu/main/widget.yaml:1
 msgid "General settings"
-msgstr ""
+msgstr "Общие настройки"
 
 #: web/widgets/info/status/widget.yaml:1
 msgid "General status"
@@ -2387,7 +2387,7 @@ msgstr "Макс. количество TCP-обработчиков"
 
 #: schemas/scalars.json:1
 msgid "Max. results in IMAGE C-Find"
-msgstr ""
+msgstr "Макс. количество результатов для IMAGE C-Find"
 
 #: schemas/scalars.json:1
 msgid "Max. results in PATIENT C-Find"
@@ -2440,7 +2440,7 @@ msgstr "Путь до мета-данных"
 
 #: schemas/metricValuesTable.json:1
 msgid "Metric ID"
-msgstr ""
+msgstr "ИД метрики"
 
 #: schemas/metricValuesTable.json:1
 msgid "Metric entry identifier from the metric catalog."
@@ -2448,7 +2448,7 @@ msgstr ""
 
 #: schemas/metricValuesTable.json:1
 msgid "Metric value"
-msgstr ""
+msgstr "Значение метрики"
 
 #: web/widgets/dicom/studies/tracking.mt:35
 msgid "Modified"
@@ -3748,7 +3748,7 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Specifies the TCP port number used for the automatic registration of new DICOM remote devices."
-msgstr ""
+msgstr "Задает номер TCP-порта, используемый для автоматической регистрации новых удаленных DICOM-устройств."
 
 #: schemas/scalars.json:1
 msgid "Specifies the default compression method used by the archive for DICOM studies."
@@ -3804,7 +3804,7 @@ msgstr "Стандартное авто-удаление"
 
 #: schemas/incomingCallTable.json:1
 msgid "Started"
-msgstr ""
+msgstr "Начато"
 
 #: schemas/aeLocalTable.json:1 schemas/hl7ServiceTable.json:1
 #: schemas/storageTable.json:1
