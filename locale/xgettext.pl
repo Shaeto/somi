@@ -202,6 +202,8 @@ sub parse_file {
 
         my $line = () = substr( $s, 0, $end_pos ) =~ /\n/g;
 
+        next if $text =~ /^\s*$/;
+
         $messages->{$text}                      = { src => {} } unless exists( $messages->{$text} );
         $messages->{$text}->{src}->{$file_name} = []            unless exists( $messages->{$text}->{src}->{$file_name} );
 
@@ -231,6 +233,8 @@ sub parse_file {
         next if $text =~ /^(?:\'|\")\s*\./ || $text =~ /\<\%/;
 
         my $line = () = substr( $s, 0, $end_pos ) =~ /\n/g;
+
+        next if $text =~ /^\s*$/;
 
         $messages->{$text}                      = { src => {} } unless exists( $messages->{$text} );
         $messages->{$text}->{src}->{$file_name} = []            unless exists( $messages->{$text}->{src}->{$file_name} );

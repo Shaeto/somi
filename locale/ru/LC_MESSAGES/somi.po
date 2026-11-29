@@ -13,7 +13,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 "X-Generator: Poedit 3.10\n"
 
 #: lib/perl/SOMI/Utils/Units.pm:179
@@ -247,7 +248,8 @@ msgid "Allowed incoming syntaxes"
 msgstr "Разрешенные входящие синтаксисы"
 
 #: schemas/scalars.json:1
-msgid "Allows a DICOM SCP to accept and stores objects with an unknown SOP class."
+msgid ""
+"Allows a DICOM SCP to accept and stores objects with an unknown SOP class."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
@@ -255,7 +257,9 @@ msgid "Allows a DICOM SCP to accept objects with an unknown class."
 msgstr "Позволяет DICOM SCP принимать объекты с неизвестным классом."
 
 #: schemas/aeRemoteTable.json:1
-msgid "Allows auto-update of the remote device host name. This option works in pair with &#39;Register Unknown Modalities&#39; local device option."
+msgid ""
+"Allows auto-update of the remote device host name. This option works in pair "
+"with 'Register Unknown Modalities' local device option."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
@@ -264,14 +268,17 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Allows the DICOM proxy to try the C-GET method first."
-msgstr "Позволяет DICOM прокси-серверу сначала попробовать использовать метод C-GET."
+msgstr ""
+"Позволяет DICOM прокси-серверу сначала попробовать использовать метод C-GET."
 
 #: schemas/userAccountTable.json:1
 msgid "Allows users to manage their own account record"
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Allows you to select an algorithm for selecting the optimal data transfer syntax. May result in re-establishment of the association."
+msgid ""
+"Allows you to select an algorithm for selecting the optimal data transfer "
+"syntax. May result in re-establishment of the association."
 msgstr ""
 
 #: web/widgets/control/widget.pm:791
@@ -608,7 +615,7 @@ msgid ""
 "\n"
 "\t\tDefines network address of the local HL7 device data is delivered to.\n"
 "\n"
-"\t\tUse &#39;*&#39; to set up &#39;any local network address&#39; condition."
+"\t\tUse '*' to set up 'any local network address' condition."
 msgstr ""
 
 #: schemas/automationTable.json:1 schemas/hl7RouteTable.json:1
@@ -625,7 +632,7 @@ msgid ""
 "\n"
 "\t\tDefines network address of the sender.\n"
 "\n"
-"\t\tUse &#39;*&#39; to allow any name."
+"\t\tUse '*' to allow any name."
 msgstr ""
 
 #: schemas/workerTable.json:1
@@ -662,11 +669,15 @@ msgid "Contains maximum identifier number for aeSOPClassTable"
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1
-msgid "Contains the default character set(s) for all messages received by this device."
+msgid ""
+"Contains the default character set(s) for all messages received by this "
+"device."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Contains the default character set(s) for all messages received from this device."
+msgid ""
+"Contains the default character set(s) for all messages received from this "
+"device."
 msgstr ""
 
 #: web/widgets/control/notification/template.mt:19
@@ -722,8 +733,12 @@ msgid "Current number of studies in data storage."
 msgstr ""
 
 #: web/widgets/app/chpsw/confirm.mt:3
-msgid "Current security SOMI policy requires you to change your password before you can continue."
-msgstr "Текущая политика безопасности SOMI требует, чтобы вы изменили свой пароль, прежде чем сможете продолжить."
+msgid ""
+"Current security SOMI policy requires you to change your password before you "
+"can continue."
+msgstr ""
+"Текущая политика безопасности SOMI требует, чтобы вы изменили свой пароль, "
+"прежде чем сможете продолжить."
 
 #: web/widgets/menu/main/widget.yaml:1
 msgid "DATA"
@@ -838,7 +853,9 @@ msgid "DICOM proxying rules"
 msgstr "Правила DICOM прокси"
 
 #: schemas/aeRemoteTable.json:1
-msgid "DICOM remove device network address including protocol, host name, port number and AE title."
+msgid ""
+"DICOM remove device network address including protocol, host name, port "
+"number and AE title."
 msgstr ""
 
 #: web/widgets/info/dicom/view.mt:37
@@ -936,7 +953,9 @@ msgid "Data size in bytes."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Data size received from remote device since the application was started (in bytes)."
+msgid ""
+"Data size received from remote device since the application was started (in "
+"bytes)."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -952,7 +971,9 @@ msgid "Data size received on a local device since it was started."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
-msgid "Data size sent from the device with this AETitle since it was started (in bytes)."
+msgid ""
+"Data size sent from the device with this AETitle since it was started (in "
+"bytes)."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -960,7 +981,8 @@ msgid "Data size sent in bytes by all local devices."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Data size sent to remote device since application was started (in bytes)."
+msgid ""
+"Data size sent to remote device since application was started (in bytes)."
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -968,7 +990,7 @@ msgid ""
 "Data storage quote for similtenously stored data.\n"
 "\t\tIt is based on First In First Out (FIFO) algorithm.\n"
 "\n"
-"\t\tUse &#39;0&#39; to disable the quote."
+"\t\tUse '0' to disable the quote."
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -983,14 +1005,16 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Date and time for the last error occurred during the DICOM routing."
-msgstr "Дата и время возникновения последней ошибки в процессе маршрутизации DICOM."
+msgstr ""
+"Дата и время возникновения последней ошибки в процессе маршрутизации DICOM."
 
 #: schemas/automationTable.json:1
 msgid "Date and time of last launch"
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last dicom request received from this remote device."
+msgid ""
+"Date and time of the last dicom request received from this remote device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
@@ -998,7 +1022,9 @@ msgid "Date and time of the last dicom request sent to this remote device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last error occurred during the processing requests from this remote device."
+msgid ""
+"Date and time of the last error occurred during the processing requests from "
+"this remote device."
 msgstr ""
 
 #: schemas/routeTable.json:1
@@ -1006,19 +1032,26 @@ msgid "Date and time of the last error occurred for this routing rule."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last error occurred when sending data to this remote device."
+msgid ""
+"Date and time of the last error occurred when sending data to this remote "
+"device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last monitor check connection with this remote device using dicom C-ECHO request."
+msgid ""
+"Date and time of the last monitor check connection with this remote device "
+"using dicom C-ECHO request."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last rejected dicom request from this remote device."
+msgid ""
+"Date and time of the last rejected dicom request from this remote device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Date and time of the last rejected request from the local to this remote device."
+msgid ""
+"Date and time of the last rejected request from the local to this remote "
+"device."
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1
@@ -1058,7 +1091,8 @@ msgid "Date/Time"
 msgstr "Дата/Время"
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Date/Time of last failed outgoing message sent to the remote HL7 device."
+msgid ""
+"Date/Time of last failed outgoing message sent to the remote HL7 device."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
@@ -1136,19 +1170,25 @@ msgid "Defines a class of DICOM SCP functionality to be proxied."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Defines a database connection string used for &#39;key/value&#39; stores engine."
-msgstr "Задает строку подключения к базе данных, используемую для механизма хранения пар &#39;ключ-значение&#39;."
+msgid ""
+"Defines a database connection string used for 'key/value' stores engine."
+msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Defines a database connection string used for data storages engine."
 msgstr "Задает строку подключения к базе данных, используемой хранилищами."
 
 #: schemas/scalars.json:1
-msgid "Defines a list of character sets used by default for received HL7 message."
-msgstr "Определяет список наборов символов, используемых по умолчанию для входящих сообщений HL7."
+msgid ""
+"Defines a list of character sets used by default for received HL7 message."
+msgstr ""
+"Определяет список наборов символов, используемых по умолчанию для входящих "
+"сообщений HL7."
 
 #: schemas/aeRemoteTable.json:1
-msgid "Defines a profile of preferred classes and data transfer syntaxes to be used for outbound associations with a given DICOM device."
+msgid ""
+"Defines a profile of preferred classes and data transfer syntaxes to be used "
+"for outbound associations with a given DICOM device."
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -1157,15 +1197,21 @@ msgstr ""
 
 #: schemas/aeLocalTable.json:1 schemas/hl7RemoteTable.json:1
 #: schemas/hl7ServiceTable.json:1
-msgid "Defines how peer certificates should be treated when negotiating a TLS connection."
+msgid ""
+"Defines how peer certificates should be treated when negotiating a TLS "
+"connection."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Defines list of trusted certificates which are authorized to establish connection from this remote device."
+msgid ""
+"Defines list of trusted certificates which are authorized to establish "
+"connection from this remote device."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
-msgid "Defines local certificate name for this instance used for secure communication."
+msgid ""
+"Defines local certificate name for this instance used for secure "
+"communication."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -1174,7 +1220,8 @@ msgstr "Определяет уровень ведения журнала для
 
 #: schemas/scalars.json:1
 msgid "Defines logging level for DICOM SCP (Service Class Provider)."
-msgstr "Определяет уровень ведения журнала для DICOM SCP (Service Class Provider)."
+msgstr ""
+"Определяет уровень ведения журнала для DICOM SCP (Service Class Provider)."
 
 #: schemas/scalars.json:1
 msgid "Defines logging level for DICOM router events."
@@ -1205,7 +1252,8 @@ msgid "Defines prior studies fetch destination network address."
 msgstr ""
 
 #: schemas/priorTable.json:1
-msgid "Defines request type. try C-GET then C-MOVE, try C-GET only, try C-MOVE only"
+msgid ""
+"Defines request type. try C-GET then C-MOVE, try C-GET only, try C-MOVE only"
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -1261,24 +1309,41 @@ msgid "Defines the list of trusted certificates."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Defines the maximum number of images records in query result from DICOM SCP."
-msgstr "Определяет максимальное количество записей об изображениях в результате запроса к DICOM SCP."
+msgid ""
+"Defines the maximum number of images records in query result from DICOM SCP."
+msgstr ""
+"Определяет максимальное количество записей об изображениях в результате "
+"запроса к DICOM SCP."
 
 #: schemas/scalars.json:1
-msgid "Defines the maximum number of patients records in query result from DICOM SCP."
-msgstr "Определяет максимальное количество записей об пациентах в результате запроса к DICOM SCP."
+msgid ""
+"Defines the maximum number of patients records in query result from DICOM "
+"SCP."
+msgstr ""
+"Определяет максимальное количество записей об пациентах в результате запроса "
+"к DICOM SCP."
 
 #: schemas/scalars.json:1
-msgid "Defines the maximum number of series records in query result from DICOM SCP."
-msgstr "Определяет максимальное количество записей об сериях в результате запроса к DICOM SCP."
+msgid ""
+"Defines the maximum number of series records in query result from DICOM SCP."
+msgstr ""
+"Определяет максимальное количество записей об сериях в результате запроса к "
+"DICOM SCP."
 
 #: schemas/scalars.json:1
-msgid "Defines the maximum number of studies records in query result from DICOM SCP."
-msgstr "Определяет максимальное количество записей об исследованиях в результате запроса к DICOM SCP."
+msgid ""
+"Defines the maximum number of studies records in query result from DICOM SCP."
+msgstr ""
+"Определяет максимальное количество записей об исследованиях в результате "
+"запроса к DICOM SCP."
 
 #: schemas/scalars.json:1
-msgid "Defines the maximum number of worklist records in query result from DICOM Worklist."
-msgstr "Определяет максимальное количество записей в результатах запроса к списку заданий DICOM (DICOM Worklist)."
+msgid ""
+"Defines the maximum number of worklist records in query result from DICOM "
+"Worklist."
+msgstr ""
+"Определяет максимальное количество записей в результатах запроса к списку "
+"заданий DICOM (DICOM Worklist)."
 
 #: schemas/routeTable.json:1
 msgid ""
@@ -1324,11 +1389,15 @@ msgid "Details"
 msgstr "Детали"
 
 #: schemas/routeTable.json:1
-msgid "Dicom data in bytes received through this routing rule since device was started."
+msgid ""
+"Dicom data in bytes received through this routing rule since device was "
+"started."
 msgstr ""
 
 #: schemas/routeTable.json:1
-msgid "Dicom data in bytes routed through this routing rule since device was started."
+msgid ""
+"Dicom data in bytes routed through this routing rule since device was "
+"started."
 msgstr ""
 
 #: web/widgets/control/widget.pm:516
@@ -1465,7 +1534,7 @@ msgstr "Email адрес"
 
 #: schemas/userAccountTable.json:1
 msgid "Email address"
-msgstr ""
+msgstr "e-mail адрес"
 
 #: web/widgets/app/signin/widget.pm:38
 msgid "Empty password"
@@ -1488,12 +1557,14 @@ msgid "Enabled"
 msgstr "Включено"
 
 #: schemas/scalars.json:1
-msgid "Enables &#39;Archive&#39; mode, in which storage repositories do not automatically delete data when limits are exceeded."
-msgstr "Включает режим &#39;Архив&#39; при котором хранилища автоматически не удаляют данные в случае превышения лимитов."
+msgid ""
+"Enables 'Archive' mode, in which storage repositories do not automatically "
+"delete data when limits are exceeded."
+msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Enables Nagle&#39;s algorithm (RFC 896) for router TCP/IP sockets."
-msgstr "Включает алгоритм Нейгла (RFC 896) для TCP/IP-сокетов маршрутизатора."
+msgid "Enables Nagle's algorithm (RFC 896) for router TCP/IP sockets."
+msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Enables logging to plain text files."
@@ -1524,7 +1595,11 @@ msgid "Enables the operation of a local device."
 msgstr ""
 
 #: schemas/routeTable.json:1
-msgid "Enables to postpone study routing for some time until we receive Dicom object proposed as a medical image (classified as SC, CR, CT, etc and excluding PDF, Report, Audio, ECG, Waveform, Dose, etc). This 'image' object will be routed first."
+msgid ""
+"Enables to postpone study routing for some time until we receive Dicom "
+"object proposed as a medical image (classified as SC, CR, CT, etc and "
+"excluding PDF, Report, Audio, ECG, Waveform, Dose, etc). This 'image' object "
+"will be routed first."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
@@ -1653,7 +1728,11 @@ msgid "Fingerprint"
 msgstr ""
 
 #: schemas/proxyTable.json:1
-msgid "Fix 'Retrieve AE:' - if enabled, replaces the value of the 'RetrieveAETitle (0008,0054)' tag with the Local device AETitle value of the proxy rule. This option applies to response data received for C-FIND (C-FIND-RSP) and N-ACTION (N-REPORT-RQ) requests."
+msgid ""
+"Fix 'Retrieve AE:' - if enabled, replaces the value of the 'RetrieveAETitle "
+"(0008,0054)' tag with the Local device AETitle value of the proxy rule. This "
+"option applies to response data received for C-FIND (C-FIND-RSP) and N-"
+"ACTION (N-REPORT-RQ) requests."
 msgstr ""
 
 #: schemas/proxyTable.json:1
@@ -1661,7 +1740,8 @@ msgid "Fix Retrieve AE"
 msgstr "Испр. AE данных"
 
 #: schemas/certificateTable.json:1
-msgid "Flag indicating the existence of a private key matching to the certificate"
+msgid ""
+"Flag indicating the existence of a private key matching to the certificate"
 msgstr ""
 
 #: schemas/statKeyTable.json:1
@@ -1833,7 +1913,9 @@ msgid "HL7 server name."
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1
-msgid "HL7 server preferred protocol for use when generating new records and HL7 messages"
+msgid ""
+"HL7 server preferred protocol for use when generating new records and HL7 "
+"messages"
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1
@@ -1896,7 +1978,8 @@ msgstr "Входящий запросов"
 msgid ""
 "IP address of local Network interface to use as DICOM TCP request source.\n"
 "\t\t'*' or empty string selects 'any suitable' interface.\n"
-"\t\t'+' string selects 'use study source interface' for C-STORE or 'any suitable' interface for other requests."
+"\t\t'+' string selects 'use study source interface' for C-STORE or 'any "
+"suitable' interface for other requests."
 msgstr ""
 
 #: web/widgets/control/widget.pm:682
@@ -1944,11 +2027,15 @@ msgid "ISO_IR 203 [ISO-8859-15] Latin alphabet No. 9"
 msgstr "ISO_IR 100 [ISO-8859-15] Латинский алфавит № 9"
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Identifies the conditions under which accept acknowledgments are required to be returned in response to this message"
+msgid ""
+"Identifies the conditions under which accept acknowledgments are required to "
+"be returned in response to this message"
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Identifies the conditions under which application acknowledgments are required to be returned in response to this message"
+msgid ""
+"Identifies the conditions under which application acknowledgments are "
+"required to be returned in response to this message"
 msgstr ""
 
 #: web/widgets/menu/main/widget.yaml:1
@@ -1968,7 +2055,9 @@ msgid "If enabled router keeps TCP connection alive"
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
-msgid "If enabled router validates response (ACK/NACK) and decides if retransmission is required"
+msgid ""
+"If enabled router validates response (ACK/NACK) and decides if "
+"retransmission is required"
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
@@ -2050,12 +2139,16 @@ msgid "JIS_X0201 Japanese"
 msgstr "JIS_X0201 Японский"
 
 #: web/widgets/control/widget.pm:712
-msgid "Japanese Graphic Character set for information interchange (JIS X 0208-1990)"
-msgstr "Набор японских графических символов для обмена информацией (JIS X 0208-1990)"
+msgid ""
+"Japanese Graphic Character set for information interchange (JIS X 0208-1990)"
+msgstr ""
+"Набор японских графических символов для обмена информацией (JIS X 0208-1990)"
 
 #: web/widgets/control/widget.pm:711
-msgid "Japanese Graphic Character set for information interchange (JIS X 0212-1990)"
-msgstr "Набор японских графических символов для обмена информацией (JIS X 0212-1990)"
+msgid ""
+"Japanese Graphic Character set for information interchange (JIS X 0212-1990)"
+msgstr ""
+"Набор японских графических символов для обмена информацией (JIS X 0212-1990)"
 
 #: schemas/hl7RemoteTable.json:1
 msgid "Keep connection"
@@ -2234,7 +2327,9 @@ msgid "Level"
 msgstr "Уровень"
 
 #: schemas/priorTable.json:1
-msgid "Limits number of matching records returned from source devices by c-find request."
+msgid ""
+"Limits number of matching records returned from source devices by c-find "
+"request."
 msgstr ""
 
 #: schemas/priorTable.json:1
@@ -2254,7 +2349,9 @@ msgid "List of network addresses of the destination devices."
 msgstr ""
 
 #: schemas/priorTable.json:1
-msgid "List of network addresses of the devices where prior studies should be requested from."
+msgid ""
+"List of network addresses of the devices where prior studies should be "
+"requested from."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
@@ -2275,7 +2372,8 @@ msgstr "Загрузить частные словари DICOM"
 
 #: web/widgets/control/widget.pm:1225
 msgid "Load balancing - distribute studies evenly among all recipients"
-msgstr "Сбалансированный - распределять исследования равномерно по всем получателям"
+msgstr ""
+"Сбалансированный - распределять исследования равномерно по всем получателям"
 
 #: web/widgets/g/table_edit.mt:175 web/widgets/g/table_view.mt:186
 msgid "Load entry error"
@@ -2412,7 +2510,9 @@ msgid "Maximum number of active authorization tokens per IP address."
 msgstr "Максимальное количество активных токенов авторизации на один IP адрес."
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Maximum retransmission count before message will be removed from outgoing queue, if 0 - unlimited"
+msgid ""
+"Maximum retransmission count before message will be removed from outgoing "
+"queue, if 0 - unlimited"
 msgstr ""
 
 #: schemas/groupAccessTable.json:1
@@ -2684,19 +2784,27 @@ msgid "Number of duplicates DICOM objects received by all local devices."
 msgstr ""
 
 #: schemas/routeTable.json:1
-msgid "Number of errors during the route through this routing rule since the device was started."
+msgid ""
+"Number of errors during the route through this routing rule since the device "
+"was started."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
-msgid "Number of errors for incoming and outgoing requests since the device was started."
+msgid ""
+"Number of errors for incoming and outgoing requests since the device was "
+"started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of errors occurred during the processing requests from this remote device since it was started."
+msgid ""
+"Number of errors occurred during the processing requests from this remote "
+"device since it was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of errors, occurred during outgoing traffic to this remote device since the application was started."
+msgid ""
+"Number of errors, occurred during outgoing traffic to this remote device "
+"since the application was started."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
@@ -2704,7 +2812,9 @@ msgid "Number of failed incoming requests from the HL7 remote device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of failed monitor checks of the current remote device since application was started."
+msgid ""
+"Number of failed monitor checks of the current remote device since "
+"application was started."
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1
@@ -2716,7 +2826,9 @@ msgid "Number of images received for this AE title since it was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of images received from the remote device since application was started."
+msgid ""
+"Number of images received from the remote device since application was "
+"started."
 msgstr ""
 
 #: schemas/routeTable.json:1
@@ -2728,7 +2840,8 @@ msgid "Number of images sent from this AE title since it was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of images sent to remote device since the application was started."
+msgid ""
+"Number of images sent to remote device since the application was started."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1
@@ -2736,7 +2849,9 @@ msgid "Number of incoming Errors for remote HL7 device."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
-msgid "Number of incoming dicom requests received on somi dicom device since it was started."
+msgid ""
+"Number of incoming dicom requests received on somi dicom device since it was "
+"started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -2744,7 +2859,9 @@ msgid "Number of local DICOM network service providers"
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of maximum simultaneous connections which can be used by NOVSYS router with this remote dicom device."
+msgid ""
+"Number of maximum simultaneous connections which can be used by NOVSYS "
+"router with this remote dicom device."
 msgstr ""
 
 #: schemas/hl7RouteTable.json:1
@@ -2752,7 +2869,9 @@ msgid "Number of messages sent by this route."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of monitoring requests to this remote device since application was started."
+msgid ""
+"Number of monitoring requests to this remote device since application was "
+"started."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
@@ -2776,7 +2895,8 @@ msgid "Number of proxied C-Find requests since the router was started."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Number of proxied C-Find/Worklist requests since the router was started."
+msgid ""
+"Number of proxied C-Find/Worklist requests since the router was started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -2784,7 +2904,8 @@ msgid "Number of proxied C-Move requests since the router was started."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Number of proxied N-Action commitment requests since the router was started."
+msgid ""
+"Number of proxied N-Action commitment requests since the router was started."
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -2796,7 +2917,9 @@ msgid "Number of read/write requests (since the start of the router)."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Number of received HL7 messages for all local devices since the router was started."
+msgid ""
+"Number of received HL7 messages for all local devices since the router was "
+"started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -2804,19 +2927,27 @@ msgid "Number of received studies for all local devices."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of rejected Dicom outgoing requests locally from this remote device since the application was started."
+msgid ""
+"Number of rejected Dicom outgoing requests locally from this remote device "
+"since the application was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of rejected dicom requests by the current remote device since the application was started."
+msgid ""
+"Number of rejected dicom requests by the current remote device since the "
+"application was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of rejected incoming dicom requests received from this remote device since the application was started."
+msgid ""
+"Number of rejected incoming dicom requests received from this remote device "
+"since the application was started."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
-msgid "Number of rejected incoming dicom requests received on a device since application was started."
+msgid ""
+"Number of rejected incoming dicom requests received on a device since "
+"application was started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -2824,7 +2955,8 @@ msgid "Number of requested dicom studies since the router was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of requests sent to this remote device since application was started."
+msgid ""
+"Number of requests sent to this remote device since application was started."
 msgstr ""
 
 #: schemas/automationTable.json:1
@@ -2840,11 +2972,14 @@ msgid "Number of studies"
 msgstr "Кол-во исследований"
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of studies received from the current remote device since the application was started."
+msgid ""
+"Number of studies received from the current remote device since the "
+"application was started."
 msgstr ""
 
 #: schemas/routeTable.json:1
-msgid "Number of studies routed for this routing rule since device was started."
+msgid ""
+"Number of studies routed for this routing rule since device was started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -2852,11 +2987,15 @@ msgid "Number of studies sent from all local devices."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number of studies sent to the current remote device since the application was started."
+msgid ""
+"Number of studies sent to the current remote device since the application "
+"was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Number or request received from this remote device since the application was started."
+msgid ""
+"Number or request received from this remote device since the application was "
+"started."
 msgstr ""
 
 #: web/widgets/info/dicom/view.mt:13 web/widgets/info/dicom/view.mt:28
@@ -2923,19 +3062,24 @@ msgid "Only completed"
 msgstr "Только полные"
 
 #: schemas/vnaStudyCompressionTable.json:1
-msgid "Optional field, can be used to call this record from another somi application"
+msgid ""
+"Optional field, can be used to call this record from another somi application"
 msgstr ""
 
 #: schemas/priorTable.json:1
-msgid "Optional field, can be used to call this rule from another somi application"
+msgid ""
+"Optional field, can be used to call this rule from another somi application"
 msgstr ""
 
 #: schemas/proxyTable.json:1
-msgid "Optional field, can be used to call this rule from another somi application."
+msgid ""
+"Optional field, can be used to call this rule from another somi application."
 msgstr ""
 
 #: schemas/vnaStudyRetentionTable.json:1
-msgid "Optional field, can be used to call this setting from another somi application"
+msgid ""
+"Optional field, can be used to call this setting from another somi "
+"application"
 msgstr ""
 
 #: schemas/automationTable.json:1
@@ -2972,7 +3116,8 @@ msgstr "Исходящих запросов"
 
 #: schemas/storageTable.json:1
 msgid ""
-"Overwirites existing images in the data storage if dicom object with the same uid is received\n"
+"Overwirites existing images in the data storage if dicom object with the "
+"same uid is received\n"
 "\n"
 "\t\ttrue - overwrite the dicom object\n"
 "\t\tfalse - ignore and don't overwrite it."
@@ -2980,7 +3125,8 @@ msgstr ""
 
 #: schemas/storageTable.json:1
 msgid ""
-"Overwirites existing studies in the data storage if duplicate dicom object (with the same uid) is received\n"
+"Overwirites existing studies in the data storage if duplicate dicom object "
+"(with the same uid) is received\n"
 "\t\tfor study with COMPLETED status.\n"
 "\n"
 "\t\ttrue - overwrite the dicom study\n"
@@ -2997,11 +3143,14 @@ msgstr "Перезаписывать исследования"
 
 #: schemas/aeRemoteTable.json:1
 msgid ""
-"Overwrites source (local device) Aetitle when studies are sent to the remote dicom device.\n"
-"\t\tThis aetitle name doesn't have to be described in the local aetitle device list,\n"
+"Overwrites source (local device) Aetitle when studies are sent to the remote "
+"dicom device.\n"
+"\t\tThis aetitle name doesn't have to be described in the local aetitle "
+"device list,\n"
 "\t\ttherefore, it can have any value.\n"
 "\n"
-"\t\tIf aeREmoteLocalAE is not defined, NOVSYS application will assign local AeTitle automatically."
+"\t\tIf aeREmoteLocalAE is not defined, NOVSYS application will assign local "
+"AeTitle automatically."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
@@ -3258,7 +3407,9 @@ msgid "Remote address"
 msgstr "Удалённый адрес"
 
 #: schemas/aeRemoteTable.json:1
-msgid "Remote certificate verification mode for incoming traffic. 'requireCertificate' is recommended."
+msgid ""
+"Remote certificate verification mode for incoming traffic. "
+"'requireCertificate' is recommended."
 msgstr ""
 
 #: web/widgets/menu/main/widget.yaml:1
@@ -3529,7 +3680,9 @@ msgid "Sets DICOM PDU size."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Sets TCP connection timeout when sending to or receiving from this remote dicom device."
+msgid ""
+"Sets TCP connection timeout when sending to or receiving from this remote "
+"dicom device."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -3541,20 +3694,31 @@ msgid "Sets a default TCP timeout for HL7 devices."
 msgstr "Задает тайм-аут TCP по умолчанию для устройств HL7."
 
 #: schemas/scalars.json:1
-msgid "Sets a pause before re-sending, in case the study was only partially transmitted or was deferred by the DICOM router."
-msgstr "Задает паузу перед повторной отправкой, если исследование передано частично или отложено DICOM маршрутизатором."
+msgid ""
+"Sets a pause before re-sending, in case the study was only partially "
+"transmitted or was deferred by the DICOM router."
+msgstr ""
+"Задает паузу перед повторной отправкой, если исследование передано частично "
+"или отложено DICOM маршрутизатором."
 
 #: schemas/hl7RemoteTable.json:1
 msgid "Sets certificate name."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Sets the Implementation Class UID for DICOM SCP, by default is SOMI UID."
-msgstr "Задает UID класса реализации (Implementation Class UID) для DICOM SCP, по умолчанию используется UID, соответствующий SOMI."
+msgid ""
+"Sets the Implementation Class UID for DICOM SCP, by default is SOMI UID."
+msgstr ""
+"Задает UID класса реализации (Implementation Class UID) для DICOM SCP, по "
+"умолчанию используется UID, соответствующий SOMI."
 
 #: schemas/scalars.json:1
-msgid "Sets the Implementation Version Name for DICOM SCP, by default is SOMI version."
-msgstr "Задает имя версии реализации для DICOM SCP, по умолчанию используется версия SOMI."
+msgid ""
+"Sets the Implementation Version Name for DICOM SCP, by default is SOMI "
+"version."
+msgstr ""
+"Задает имя версии реализации для DICOM SCP, по умолчанию используется версия "
+"SOMI."
 
 #: schemas/scalars.json:1
 msgid "Sets the Manufacturer Model Name."
@@ -3585,7 +3749,9 @@ msgid "Sets the device's client certificate."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Sets the frequency for checking the connection (using DICOM C-Echo) to this device."
+msgid ""
+"Sets the frequency for checking the connection (using DICOM C-Echo) to this "
+"device."
 msgstr ""
 
 #: schemas/workerTable.json:1
@@ -3594,18 +3760,24 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Sets the maximum number of DICOM prior finder workers."
-msgstr "Задает максимальное количество рабочих потоков используемых для поиска предыдущих DICOM исследований."
+msgstr ""
+"Задает максимальное количество рабочих потоков используемых для поиска "
+"предыдущих DICOM исследований."
 
 #: schemas/scalars.json:1
 msgid "Sets the maximum number of DICOM priors puller workers."
-msgstr "Задает максимальное количество рабочих потоков используемых для извлечения предыдущих DICOM исследований."
+msgstr ""
+"Задает максимальное количество рабочих потоков используемых для извлечения "
+"предыдущих DICOM исследований."
 
 #: schemas/scalars.json:1
 msgid "Sets the maximum number of DICOM proxy workers."
 msgstr "Задает максимальное количество рабочих процессов DICOM-прокси."
 
 #: schemas/aeLocalTable.json:1
-msgid "Sets the maximum number of concurrent active DICOM requests that are allowed within an AE."
+msgid ""
+"Sets the maximum number of concurrent active DICOM requests that are allowed "
+"within an AE."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -3613,8 +3785,11 @@ msgid "Sets the maximum number of incoming TCP connection handlers."
 msgstr "Задает максимальное количество обработчиков входящих TCP-соединений."
 
 #: schemas/scalars.json:1
-msgid "Sets the minimum importance level for a log message to be included in the syslog."
-msgstr "Задает минимальный уровень важности для включения сообщения журнала в syslog."
+msgid ""
+"Sets the minimum importance level for a log message to be included in the "
+"syslog."
+msgstr ""
+"Задает минимальный уровень важности для включения сообщения журнала в syslog."
 
 #: schemas/routeTable.json:1
 msgid "Sets the router sending AE title name."
@@ -3658,7 +3833,9 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid "Shows the total time spent on data transmission during DICOM routing."
-msgstr "Отображает общее время, затраченное на передачу данных в процессе маршрутизации DICOM."
+msgstr ""
+"Отображает общее время, затраченное на передачу данных в процессе "
+"маршрутизации DICOM."
 
 #: schemas/scalars.json:1
 msgid "Shows the total volume of data transmitted by the DICOM router."
@@ -3729,67 +3906,120 @@ msgid "Specific dates and times for scheduled execution"
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Specifies a list of character sets preferred for use when encoding messages sent to HL7 devices."
-msgstr "Задает список наборов символов, предпочтительных для использования при кодировании сообщений, отправляемых на устройства HL7."
+msgid ""
+"Specifies a list of character sets preferred for use when encoding messages "
+"sent to HL7 devices."
+msgstr ""
+"Задает список наборов символов, предпочтительных для использования при "
+"кодировании сообщений, отправляемых на устройства HL7."
 
 #: schemas/hl7RemoteTable.json:1
-msgid "Specifies a list of character sets preferred for use when encoding messages sent to this device."
+msgid ""
+"Specifies a list of character sets preferred for use when encoding messages "
+"sent to this device."
 msgstr ""
 
 #: schemas/hl7ServiceTable.json:1 schemas/scalars.json:1
-msgid "Specifies a list of character sets preferred for use when generating new records and HL7 messages."
-msgstr "Определяет список наборов символов, предпочтительных для использования при создании новых записей и сообщений HL7."
+msgid ""
+"Specifies a list of character sets preferred for use when generating new "
+"records and HL7 messages."
+msgstr ""
+"Определяет список наборов символов, предпочтительных для использования при "
+"создании новых записей и сообщений HL7."
 
 #: schemas/scalars.json:1
-msgid "Specifies algorithm for DICOM C-Store (on C-Move) association establishing."
-msgstr "Определяет алгоритм установления ассоциации для DICOM C-Store (в рамках операции C-Move)."
+msgid ""
+"Specifies algorithm for DICOM C-Store (on C-Move) association establishing."
+msgstr ""
+"Определяет алгоритм установления ассоциации для DICOM C-Store (в рамках "
+"операции C-Move)."
 
 #: schemas/aeLocalTable.json:1
-msgid "Specifies profile of allowed classes and data transfer syntaxes to be used for DICOM associations."
+msgid ""
+"Specifies profile of allowed classes and data transfer syntaxes to be used "
+"for DICOM associations."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Specifies the TCP port number used for the automatic registration of new DICOM remote devices."
-msgstr "Задает номер TCP-порта, используемый для автоматической регистрации новых удаленных DICOM-устройств."
+msgid ""
+"Specifies the TCP port number used for the automatic registration of new "
+"DICOM remote devices."
+msgstr ""
+"Задает номер TCP-порта, используемый для автоматической регистрации новых "
+"удаленных DICOM-устройств."
 
 #: schemas/scalars.json:1
-msgid "Specifies the default compression method used by the archive for DICOM studies."
-msgstr "Задает метод компрессии DICOM исследований используемый архивом по умолчанию."
+msgid ""
+"Specifies the default compression method used by the archive for DICOM "
+"studies."
+msgstr ""
+"Задает метод компрессии DICOM исследований используемый архивом по умолчанию."
 
 #: schemas/scalars.json:1
-msgid "Specifies the default profile of allowed classes and data transfer syntaxes to be used for associations by local DICOM SCP."
-msgstr "Определяет профиль по умолчанию, содержащий разрешенные классы и синтаксисы передачи данных, которые должны использоваться локальным DICOM SCP при установлении ассоциаций."
+msgid ""
+"Specifies the default profile of allowed classes and data transfer syntaxes "
+"to be used for associations by local DICOM SCP."
+msgstr ""
+"Определяет профиль по умолчанию, содержащий разрешенные классы и синтаксисы "
+"передачи данных, которые должны использоваться локальным DICOM SCP при "
+"установлении ассоциаций."
 
 #: schemas/scalars.json:1
-msgid "Specifies the default profile of preferred classes and data transfer syntaxes to be used for associations with remote DICOM devices."
-msgstr "Определяет профиль по умолчанию, содержащий предпочтительные классы и синтаксисы передачи данных, которые должны использоваться для установления ассоциаций с удаленными DICOM-устройствами."
+msgid ""
+"Specifies the default profile of preferred classes and data transfer "
+"syntaxes to be used for associations with remote DICOM devices."
+msgstr ""
+"Определяет профиль по умолчанию, содержащий предпочтительные классы и "
+"синтаксисы передачи данных, которые должны использоваться для установления "
+"ассоциаций с удаленными DICOM-устройствами."
 
 #: schemas/scalars.json:1
-msgid "Specifies the delay between a task entering the DICOM routing queue and the start of its execution."
-msgstr "Задает задержку между поступлением задачи в очередь DICOM маршрутизации и началом исполнения."
+msgid ""
+"Specifies the delay between a task entering the DICOM routing queue and the "
+"start of its execution."
+msgstr ""
+"Задает задержку между поступлением задачи в очередь DICOM маршрутизации и "
+"началом исполнения."
 
 #: schemas/scalars.json:1
-msgid "Specifies the interval after which a fully completed DICOM routing task transitions to the 'routed' state."
-msgstr "Определяет интервал, по истечении которого полностью выполненная задача маршрутизации DICOM переходит в состояние 'отправлено'."
+msgid ""
+"Specifies the interval after which a fully completed DICOM routing task "
+"transitions to the 'routed' state."
+msgstr ""
+"Определяет интервал, по истечении которого полностью выполненная задача "
+"маршрутизации DICOM переходит в состояние 'отправлено'."
 
 #: schemas/scalars.json:1
-msgid "Specifies the maximum number of parallel data transfer tasks used by the router."
-msgstr "Задает максимальное количество задач параллельной передачи данных используемых маршрутизатора."
+msgid ""
+"Specifies the maximum number of parallel data transfer tasks used by the "
+"router."
+msgstr ""
+"Задает максимальное количество задач параллельной передачи данных "
+"используемых маршрутизатора."
 
 #: schemas/scalars.json:1
-msgid "Specifies the maximum time a task may remain in the DICOM routing queue."
-msgstr "Задает максимальное время нахождения задачи в очереди DICOM маршрутизации."
+msgid ""
+"Specifies the maximum time a task may remain in the DICOM routing queue."
+msgstr ""
+"Задает максимальное время нахождения задачи в очереди DICOM маршрутизации."
 
 #: schemas/scalars.json:1
 msgid "Specifies the maximum time a task may remain in the HL7 routing queue."
-msgstr "Задает максимальное время нахождения задачи в очереди HL7 маршрутизации."
+msgstr ""
+"Задает максимальное время нахождения задачи в очереди HL7 маршрутизации."
 
 #: schemas/scalars.json:1
-msgid "Specifies the path to a file system directory that serves as the base for all storage locations."
-msgstr "Указывает путь к каталогу файловой системы, который служит основой для всех хранилищ."
+msgid ""
+"Specifies the path to a file system directory that serves as the base for "
+"all storage locations."
+msgstr ""
+"Указывает путь к каталогу файловой системы, который служит основой для всех "
+"хранилищ."
 
 #: schemas/aeRemoteTable.json:1
-msgid "Specifies the profile of allowed classes and data transfer syntaxes to be used for associations from this DICOM device."
+msgid ""
+"Specifies the profile of allowed classes and data transfer syntaxes to be "
+"used for associations from this DICOM device."
 msgstr ""
 
 #: web/widgets/control/widget.pm:290
@@ -3894,7 +4124,9 @@ msgstr "Исследований отправлено"
 
 #: web/widgets/control/widget.pm:1240
 msgid "Study - send a study if any object matches the conditions"
-msgstr "Исследование - посылать всё исследование если любой его объект подходит по условиям"
+msgstr ""
+"Исследование - посылать всё исследование если любой его объект подходит по "
+"условиям"
 
 #: web/widgets/control/widget.pm:562
 msgid "Study COMPLETE"
@@ -3971,11 +4203,15 @@ msgid "Targets"
 msgstr "Цели"
 
 #: schemas/aeRemoteTable.json:1
-msgid "Text Error ( Hint) of the last processing outgoing data error to this remote device."
+msgid ""
+"Text Error ( Hint) of the last processing outgoing data error to this remote "
+"device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Text Error (Hint) of the last processing incoming data error from this remote device."
+msgid ""
+"Text Error (Hint) of the last processing incoming data error from this "
+"remote device."
 msgstr ""
 
 #: web/widgets/logs/viewer.mt:39
@@ -4027,19 +4263,26 @@ msgid "The local device network address."
 msgstr ""
 
 #: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
-msgid "The log level defines the types of messages written to the log for remote device."
+msgid ""
+"The log level defines the types of messages written to the log for remote "
+"device."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
 msgid ""
-"The log level defines the types of messages written to the log for remote device.\n"
+"The log level defines the types of messages written to the log for remote "
+"device.\n"
 "\n"
 "\t\tThe following table describes the logging levels:\n"
 "\t\t        none        - no logs\n"
 "\t\t        default     - use router factory default logging level\n"
-"\t\t        error       - Logs error messages. Error messages indicate when a critical service is not available or a situation restricts the use of the application.\n"
-"\t\t        warning     - Novsys encountered a possible problem with the application, but the application does not stop running.\n"
-"\t\t        information - Information messages indicate general information to the developer or administrator.\n"
+"\t\t        error       - Logs error messages. Error messages indicate when "
+"a critical service is not available or a situation restricts the use of the "
+"application.\n"
+"\t\t        warning     - Novsys encountered a possible problem with the "
+"application, but the application does not stop running.\n"
+"\t\t        information - Information messages indicate general information "
+"to the developer or administrator.\n"
 "\t\t        debug       - Logs all messages and includes all the above."
 msgstr ""
 
@@ -4097,7 +4340,9 @@ msgid "The statistics condition expression."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "The total time, in seconds, required for all local devices to receive all DICOM data."
+msgid ""
+"The total time, in seconds, required for all local devices to receive all "
+"DICOM data."
 msgstr ""
 
 #: schemas/priorTable.json:1
@@ -4115,7 +4360,8 @@ msgstr ""
 
 #: schemas/statKeyTable.json:1
 msgid ""
-"This flag status defines whether this statistics accumulation is allowed (true)\n"
+"This flag status defines whether this statistics accumulation is allowed "
+"(true)\n"
 "\t\tor forbidden (false)."
 msgstr ""
 
@@ -4160,7 +4406,9 @@ msgid "Total Remote transmission time for HL7 remote device."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Total number of DICOM objects sent through all configured routing rules since the device was started."
+msgid ""
+"Total number of DICOM objects sent through all configured routing rules "
+"since the device was started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -4172,7 +4420,9 @@ msgid "Total number of runs for automation scenarious."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Total number of studies sent through all configured routing rules since the device was started."
+msgid ""
+"Total number of studies sent through all configured routing rules since the "
+"device was started."
 msgstr ""
 
 #: schemas/scalars.json:1
@@ -4180,7 +4430,9 @@ msgid "Total time in seconds for all local devices to send all the DICOM data."
 msgstr ""
 
 #: schemas/routeTable.json:1
-msgid "Total time in seconds for sending studies through this routing rule since device was started."
+msgid ""
+"Total time in seconds for sending studies through this routing rule since "
+"device was started."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
@@ -4192,11 +4444,15 @@ msgid "Total time spent for device with this AEtitle to send data."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1 schemas/routeTable.json:1
-msgid "Total time to receive and process all dicom data from this remote device since application was started."
+msgid ""
+"Total time to receive and process all dicom data from this remote device "
+"since application was started."
 msgstr ""
 
 #: schemas/aeRemoteTable.json:1
-msgid "Total time to send dicom data to this remote device since the application was started."
+msgid ""
+"Total time to send dicom data to this remote device since the application "
+"was started."
 msgstr ""
 
 #: web/widgets/logs/list.mt:19
@@ -4508,8 +4764,12 @@ msgid "Yes"
 msgstr "Да"
 
 #: web/widgets/app/signin/authorized.mt:6
-msgid "You are authorized and will be redirected to the target page in a few seconds."
-msgstr "Вы авторизованы и будете перенаправлены на целевую страницу через несколько секунд."
+msgid ""
+"You are authorized and will be redirected to the target page in a few "
+"seconds."
+msgstr ""
+"Вы авторизованы и будете перенаправлены на целевую страницу через несколько "
+"секунд."
 
 #: lib/perl/SOMI/Widgets/Widget.pm:451
 msgid "You do not have permission"
@@ -4552,9 +4812,23 @@ msgstr "любой порт"
 msgid "any registered"
 msgstr "любой известный"
 
+#: web/widgets/g/general_settings.mt:142
+msgid "by default"
+msgstr "по умолчанию"
+
+#: schemas/aeLocalTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/incomingCallTable.json:1 schemas/routeTable.json:1
+#: schemas/scalars.json:1 schemas/storageTable.json:1
+msgid "bytes"
+msgstr "байты"
+
 #: web/widgets/logs/viewer.mt:31
 msgid "day ago"
 msgstr "день назад"
+
+#: schemas/scalars.json:1 schemas/vnaStudyRetentionTable.json:1
+msgid "days"
+msgstr "дни"
 
 #: schemas/automationTable.json:1
 msgid "enables / disables the current automation."
@@ -4582,7 +4856,7 @@ msgstr "через "
 
 #: web/widgets/menu/main/widget.pm:201
 msgid "in storage"
-msgstr ""
+msgstr "в хранилище"
 
 #: web/widgets/auth/clients/widget.pm:188 web/widgets/auth/users/widget.pm:188
 msgid "member of groups"
@@ -4630,6 +4904,22 @@ msgstr "только чтение - C-Find/C-Move/C-Get"
 msgid "read only - queries"
 msgstr "только чтение - запросы данных"
 
+#: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
+#: schemas/certificateTable.json:1 schemas/hl7RemoteTable.json:1
+#: schemas/incomingCallTable.json:1 schemas/oauthAccessTable.json:1
+#: schemas/priorTable.json:1 schemas/routeTable.json:1 schemas/scalars.json:1
+#: schemas/storageTable.json:1 schemas/workerTable.json:1
+msgid "seconds"
+msgstr "секунды"
+
+#: schemas/storageTable.json:1
+msgid "studies"
+msgstr "исследования"
+
+#: web/widgets/g/general_settings.mt:145
+msgid "units"
+msgstr "единицы"
+
 #: web/widgets/logs/viewer.mt:32
 msgid "week ago"
 msgstr "неделю назад"
@@ -4645,6 +4935,24 @@ msgstr "только запись - сохранение новых сообще
 #: web/widgets/logs/viewer.mt:34
 msgid "year ago"
 msgstr "год назад"
+
+#~ msgid ""
+#~ "Defines a database connection string used for &#39;key/value&#39; stores "
+#~ "engine."
+#~ msgstr ""
+#~ "Задает строку подключения к базе данных, используемую для механизма "
+#~ "хранения пар &#39;ключ-значение&#39;."
+
+#~ msgid ""
+#~ "Enables &#39;Archive&#39; mode, in which storage repositories do not "
+#~ "automatically delete data when limits are exceeded."
+#~ msgstr ""
+#~ "Включает режим &#39;Архив&#39; при котором хранилища автоматически не "
+#~ "удаляют данные в случае превышения лимитов."
+
+#~ msgid "Enables Nagle&#39;s algorithm (RFC 896) for router TCP/IP sockets."
+#~ msgstr ""
+#~ "Включает алгоритм Нейгла (RFC 896) для TCP/IP-сокетов маршрутизатора."
 
 #~ msgid "Bit preserving mode"
 #~ msgstr "Режим \"сохраняй в точности как отправлено\""
@@ -4844,7 +5152,8 @@ msgstr "год назад"
 #~ msgid "The service is linked to all network interfaces"
 #~ msgstr "Сервис отвечает на запросы поступившие на любой интерфейс"
 
-#~ msgid "The service is only responsible for requests received at network address "
+#~ msgid ""
+#~ "The service is only responsible for requests received at network address "
 #~ msgstr "Сервис отвечает на запросы только по адресу "
 
 #~ msgid "address:"
