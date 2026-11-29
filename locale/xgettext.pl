@@ -167,6 +167,16 @@ sub parse_json {
 
             #                    push @{ $messages->{$text}->{src}->{$file_name} }, $line + 1;
         }
+
+        $text = $schema->{properties}->{$name}->{units};
+        if ( defined($text) && length($text) ) {
+            my $line = 0;
+            $messages->{$text} = { src => {} } unless exists( $messages->{$text} );
+
+            $messages->{$text}->{src}->{$file_name} = [ $line + 1 ] unless exists( $messages->{$text}->{src}->{$file_name} );
+
+            #                    push @{ $messages->{$text}->{src}->{$file_name} }, $line + 1;
+        }
     }
 }
 

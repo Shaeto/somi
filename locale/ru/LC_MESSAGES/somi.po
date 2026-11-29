@@ -255,7 +255,7 @@ msgid "Allows a DICOM SCP to accept objects with an unknown class."
 msgstr "Позволяет DICOM SCP принимать объекты с неизвестным классом."
 
 #: schemas/aeRemoteTable.json:1
-msgid "Allows auto-update of the remote device host name. This option works in pair with 'Register Unknown Modalities' local device option."
+msgid "Allows auto-update of the remote device host name. This option works in pair with &#39;Register Unknown Modalities&#39; local device option."
 msgstr ""
 
 #: schemas/aeLocalTable.json:1
@@ -608,7 +608,7 @@ msgid ""
 "\n"
 "\t\tDefines network address of the local HL7 device data is delivered to.\n"
 "\n"
-"\t\tUse '*' to set up 'any local network address' condition."
+"\t\tUse &#39;*&#39; to set up &#39;any local network address&#39; condition."
 msgstr ""
 
 #: schemas/automationTable.json:1 schemas/hl7RouteTable.json:1
@@ -625,7 +625,7 @@ msgid ""
 "\n"
 "\t\tDefines network address of the sender.\n"
 "\n"
-"\t\tUse '*' to allow any name."
+"\t\tUse &#39;*&#39; to allow any name."
 msgstr ""
 
 #: schemas/workerTable.json:1
@@ -968,7 +968,7 @@ msgid ""
 "Data storage quote for similtenously stored data.\n"
 "\t\tIt is based on First In First Out (FIFO) algorithm.\n"
 "\n"
-"\t\tUse '0' to disable the quote."
+"\t\tUse &#39;0&#39; to disable the quote."
 msgstr ""
 
 #: schemas/storageTable.json:1
@@ -1136,8 +1136,8 @@ msgid "Defines a class of DICOM SCP functionality to be proxied."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Defines a database connection string used for 'key/value' stores engine."
-msgstr "Задает строку подключения к базе данных, используемую для механизма хранения пар 'ключ-значение'."
+msgid "Defines a database connection string used for &#39;key/value&#39; stores engine."
+msgstr "Задает строку подключения к базе данных, используемую для механизма хранения пар &#39;ключ-значение&#39;."
 
 #: schemas/scalars.json:1
 msgid "Defines a database connection string used for data storages engine."
@@ -1488,11 +1488,11 @@ msgid "Enabled"
 msgstr "Включено"
 
 #: schemas/scalars.json:1
-msgid "Enables 'Archive' mode, in which storage repositories do not automatically delete data when limits are exceeded."
-msgstr "Включает режим 'Архив' при котором хранилища автоматически не удаляют данные в случае превышения лимитов."
+msgid "Enables &#39;Archive&#39; mode, in which storage repositories do not automatically delete data when limits are exceeded."
+msgstr "Включает режим &#39;Архив&#39; при котором хранилища автоматически не удаляют данные в случае превышения лимитов."
 
 #: schemas/scalars.json:1
-msgid "Enables Nagle's algorithm (RFC 896) for router TCP/IP sockets."
+msgid "Enables Nagle&#39;s algorithm (RFC 896) for router TCP/IP sockets."
 msgstr "Включает алгоритм Нейгла (RFC 896) для TCP/IP-сокетов маршрутизатора."
 
 #: schemas/scalars.json:1
