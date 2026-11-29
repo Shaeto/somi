@@ -250,7 +250,7 @@ msgstr "Разрешенные входящие синтаксисы"
 #: schemas/scalars.json:1
 msgid ""
 "Allows a DICOM SCP to accept and stores objects with an unknown SOP class."
-msgstr ""
+msgstr "Позволяет DICOM SCP принимать и сохранять объекты с неизвестным классом."
 
 #: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
 msgid "Allows a DICOM SCP to accept objects with an unknown class."
@@ -1560,11 +1560,11 @@ msgstr "Включено"
 msgid ""
 "Enables 'Archive' mode, in which storage repositories do not automatically "
 "delete data when limits are exceeded."
-msgstr ""
+msgstr "Включает режим 'Архив' при котором хранилища автоматически не удаляют данные в случае превышения лимитов."
 
 #: schemas/scalars.json:1
 msgid "Enables Nagle's algorithm (RFC 896) for router TCP/IP sockets."
-msgstr ""
+msgstr "Включает алгоритм Нейгла (RFC 896) для TCP/IP-сокетов маршрутизатора."
 
 #: schemas/scalars.json:1
 msgid "Enables logging to plain text files."
@@ -2409,7 +2409,7 @@ msgstr "Запись журналов в файлы"
 
 #: schemas/scalars.json:1
 msgid "Log to systemd"
-msgstr "Запись журналов через systemd"
+msgstr "Запись журналов в systemd"
 
 #: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
 #: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
