@@ -282,7 +282,7 @@ msgid ""
 "syntax. May result in re-establishment of the association."
 msgstr ""
 
-#: web/widgets/control/widget.pm:791
+#: web/widgets/control/widget.pm:798
 msgid "Amazon S3"
 msgstr ""
 
@@ -317,6 +317,10 @@ msgstr ""
 #: web/widgets/control/widget.pm:533
 msgid "Async storage commitment (in separate association)"
 msgstr "Асинх. подтверждение сохранения (отдельное соединение)"
+
+#: web/widgets/control/widget.pm:1418
+msgid "At least 4 any characters."
+msgstr "Как минимум 4 любых символа"
 
 #: web/widgets/control/widget.pm:475
 msgid "Audit"
@@ -402,7 +406,7 @@ msgstr ""
 msgid "BCP 195 RFC 8996"
 msgstr ""
 
-#: web/widgets/control/form_submit.mt:4 web/widgets/control/form_view.mt:6
+#: web/widgets/control/form_submit.mt:8 web/widgets/control/form_view.mt:6
 msgid "Back"
 msgstr "Назад"
 
@@ -749,27 +753,27 @@ msgstr "ДАННЫЕ"
 msgid "DICOM"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1268
+#: web/widgets/control/widget.pm:1275
 msgid "DICOM C-FIND study/series/image"
 msgstr "DICOM C-FIND исследования/серии/картинки"
 
-#: web/widgets/control/widget.pm:1269
+#: web/widgets/control/widget.pm:1276
 msgid "DICOM C-FIND worklist"
 msgstr "DICOM C-FIND рабочий список"
 
-#: web/widgets/control/widget.pm:1299
+#: web/widgets/control/widget.pm:1306
 msgid "DICOM C-GET"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1298
+#: web/widgets/control/widget.pm:1305
 msgid "DICOM C-GET or C-MOVE"
 msgstr "DICOM C-GET или C-MOVE"
 
-#: web/widgets/control/widget.pm:1300
+#: web/widgets/control/widget.pm:1307
 msgid "DICOM C-MOVE"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1270
+#: web/widgets/control/widget.pm:1277
 msgid "DICOM C-MOVE/C-GET"
 msgstr ""
 
@@ -777,35 +781,35 @@ msgstr ""
 msgid "DICOM C-Store (on C-Move) algorithm"
 msgstr "Алгоритм DICOM C-Store (в рамках C-Move)"
 
-#: web/widgets/control/widget.pm:1271
+#: web/widgets/control/widget.pm:1278
 msgid "DICOM N-ACTION commitment"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1354
+#: web/widgets/control/widget.pm:1361
 msgid "DICOM SCP C-FIND WORKLIST request"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1355
+#: web/widgets/control/widget.pm:1362
 msgid "DICOM SCP C-FIND WORKLIST response"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1352
+#: web/widgets/control/widget.pm:1359
 msgid "DICOM SCP C-FIND request"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1353
+#: web/widgets/control/widget.pm:1360
 msgid "DICOM SCP C-FIND response"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1357
+#: web/widgets/control/widget.pm:1364
 msgid "DICOM SCP C-GET request"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1356
+#: web/widgets/control/widget.pm:1363
 msgid "DICOM SCP C-MOVE request"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1350
+#: web/widgets/control/widget.pm:1357
 msgid "DICOM SCP C-STORE object"
 msgstr ""
 
@@ -817,19 +821,19 @@ msgstr "UID класса DICOM SCP"
 msgid "DICOM SCP Version Name"
 msgstr "Имя версии DICOM SCP"
 
-#: web/widgets/control/widget.pm:1358
+#: web/widgets/control/widget.pm:1365
 msgid "DICOM SCP/SCU C-MOVE association"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1351
+#: web/widgets/control/widget.pm:1358
 msgid "DICOM SCU C-STORE object"
 msgstr ""
 
-#: web/widgets/control/widget.pm:788
+#: web/widgets/control/widget.pm:795
 msgid "DICOM Standard"
 msgstr "Стандарт DICOM"
 
-#: web/widgets/control/widget.pm:793
+#: web/widgets/control/widget.pm:800
 msgid "DICOM Web API"
 msgstr "DICOM Веб API"
 
@@ -1106,7 +1110,7 @@ msgid "Debug"
 msgstr "Отладка"
 
 #: web/widgets/control/widget.pm:438 web/widgets/control/widget.pm:600
-#: web/widgets/control/widget.pm:618 web/widgets/control/widget.pm:759
+#: web/widgets/control/widget.pm:618
 msgid "Default"
 msgstr "По умолчанию"
 
@@ -1174,6 +1178,8 @@ msgstr ""
 msgid ""
 "Defines a database connection string used for 'key/value' stores engine."
 msgstr ""
+"Задает строку подключения к базе данных, используемую для механизма хранения "
+"пар 'ключ-значение'."
 
 #: schemas/scalars.json:1
 msgid "Defines a database connection string used for data storages engine."
@@ -1242,10 +1248,6 @@ msgstr "Определяет уровень логов для системных
 
 #: schemas/aeLocalTable.json:1
 msgid "Defines logging level."
-msgstr ""
-
-#: schemas/scalars.json:1
-msgid "Defines maximum number of prior request threads."
 msgstr ""
 
 #: schemas/priorTable.json:1
@@ -1413,7 +1415,7 @@ msgstr "Отключить SCP подтверждения сохранения"
 msgid "Disable storage commitment SCU"
 msgstr "Отключить SCU подтверждения сохранения"
 
-#: web/widgets/control/widget.pm:494 web/widgets/control/widget.pm:771
+#: web/widgets/control/widget.pm:494 web/widgets/control/widget.pm:778
 msgid "Disabled"
 msgstr "Отключено"
 
@@ -1433,7 +1435,7 @@ msgstr ""
 msgid "Disables / Enables the current worker"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1253
+#: web/widgets/control/widget.pm:1260
 msgid "Do not send duplicates"
 msgstr "Не посылать дубликаты"
 
@@ -1682,7 +1684,7 @@ msgstr "Неудачных вх. запросов"
 msgid "Failed to load"
 msgstr "Ошибка загрузки"
 
-#: web/widgets/control/widget.pm:1224
+#: web/widgets/control/widget.pm:1231
 msgid "Failover - send to the first available destination at the moment"
 msgstr "Отказоустойчивый - посылка на первый из доступных получателей"
 
@@ -1694,7 +1696,7 @@ msgstr "Забирать макс."
 msgid "Fetcher Address"
 msgstr "Адрес сборщика"
 
-#: web/widgets/control/widget.pm:794
+#: web/widgets/control/widget.pm:801
 msgid "File System"
 msgstr "Файловая система"
 
@@ -1767,11 +1769,11 @@ msgstr "Общий статус"
 msgid "Generate"
 msgstr "Создать"
 
-#: web/widgets/control/widget.pm:789
+#: web/widgets/control/widget.pm:796
 msgid "Google Cloud Healthcare"
 msgstr ""
 
-#: web/widgets/control/widget.pm:790
+#: web/widgets/control/widget.pm:797
 msgid "Google Cloud Storage"
 msgstr ""
 
@@ -1819,23 +1821,23 @@ msgstr ""
 msgid "HL7 Messages"
 msgstr "HL7 сообщения"
 
-#: web/widgets/control/widget.pm:1359
+#: web/widgets/control/widget.pm:1366
 msgid "HL7 SCP accept message"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1360
+#: web/widgets/control/widget.pm:1367
 msgid "HL7 SCP acknowledge message acceptance"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1362
+#: web/widgets/control/widget.pm:1369
 msgid "HL7 SCP acknowledge message processing"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1361
+#: web/widgets/control/widget.pm:1368
 msgid "HL7 SCP process message"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1363
+#: web/widgets/control/widget.pm:1370
 msgid "HL7 SCU send message"
 msgstr ""
 
@@ -1953,11 +1955,11 @@ msgstr "ID оборудования:"
 msgid "Has PrivKey"
 msgstr ""
 
-#: lib/perl/SOMI/UI/Element.pm:297
+#: lib/perl/SOMI/UI/Element.pm:298
 msgid "Hello World!"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1200
+#: web/widgets/control/widget.pm:1207
 msgid "Higest priority"
 msgstr "Высочайший приоритет"
 
@@ -2373,7 +2375,7 @@ msgstr "Обработчик списка"
 msgid "Load DICOM private dictionaries"
 msgstr "Загрузить частные словари DICOM"
 
-#: web/widgets/control/widget.pm:1225
+#: web/widgets/control/widget.pm:1232
 msgid "Load balancing - distribute studies evenly among all recipients"
 msgstr ""
 "Сбалансированный - распределять исследования равномерно по всем получателям"
@@ -2451,7 +2453,7 @@ msgstr "Уровень логов для системы"
 msgid "Logs"
 msgstr "Журналы"
 
-#: web/widgets/control/widget.pm:1210
+#: web/widgets/control/widget.pm:1217
 msgid "Lowest priority"
 msgstr "Нижайший приоритет"
 
@@ -2555,6 +2557,33 @@ msgstr ""
 msgid "Metric value"
 msgstr "Значение метрики"
 
+#: web/widgets/control/widget.pm:1419
+msgid "Minimum 8 characters, at least one letter and one number"
+msgstr "Минимум 8 символов, обязательно одна буква и одна цифра"
+
+#: web/widgets/control/widget.pm:1420
+msgid ""
+"Minimum 8 characters, at least one letter, one number and one special "
+"character"
+msgstr ""
+"Минимум 8 символов, обязательно одна буква, одна цифра, один спец символ"
+
+#: web/widgets/control/widget.pm:1421
+msgid ""
+"Minimum 8 characters, at least one uppercase letter, one lowercase letter "
+"and one number"
+msgstr ""
+"Минимум 8 символов, обязательно одна буква верхнего регистра, одна нижнего и "
+"одна цифра"
+
+#: web/widgets/control/widget.pm:1423
+msgid ""
+"Minimum eight characters, at least one uppercase letter, one lowercase "
+"letter, one number and one special character"
+msgstr ""
+"Минимум 8 символов, обязательно одна буква верхнего регистра, одна нижнего, "
+"одна цифра, один спец символ"
+
 #: web/widgets/dicom/studies/tracking.mt:35
 msgid "Modified"
 msgstr "Изменено"
@@ -2595,6 +2624,10 @@ msgstr ""
 msgid "Name of the instance platform."
 msgstr ""
 
+#: web/widgets/control/widget.pm:759 web/widgets/control/widget.pm:766
+msgid "Negotiate association only once"
+msgstr "Согласовывать ассоциацию только один раз"
+
 #: schemas/aeACLTable.json:1
 msgid "Network address for local device to setup ACL rule."
 msgstr ""
@@ -2629,7 +2662,7 @@ msgstr "Новый пароль"
 msgid "New storage"
 msgstr "Новое хранилище"
 
-#: web/widgets/control/widget.pm:1284
+#: web/widgets/control/widget.pm:1291
 msgid "New study"
 msgstr "Новое исследование"
 
@@ -2665,7 +2698,7 @@ msgstr "Непонижающий BCP 195"
 msgid "None"
 msgstr "Ничего"
 
-#: web/widgets/control/widget.pm:1205
+#: web/widgets/control/widget.pm:1212
 msgid "Normal priority"
 msgstr "Обычный приоритет"
 
@@ -2705,6 +2738,12 @@ msgstr "Количество процессов поиска предыдущи�
 #: schemas/scalars.json:1
 msgid "Number of DICOM prior puller workers"
 msgstr "Количество процессов \"DICOM prior puller\""
+
+#: schemas/scalars.json:1
+msgid "Number of DICOM prior requests scheduler workers"
+msgstr ""
+"Количество процессов планировщика запросов на получение предыдущих "
+"исследований DICOM"
 
 #: schemas/scalars.json:1
 msgid "Number of DICOM proxy workers"
@@ -3024,7 +3063,7 @@ msgstr "Исх. ошибок"
 msgid "OUT requests"
 msgstr "Исх. запросов"
 
-#: web/widgets/control/widget.pm:1238
+#: web/widgets/control/widget.pm:1245
 msgid "Object - send each object that meets the conditions"
 msgstr "Объект - посылать каждый подходящий по условиям объект"
 
@@ -3052,13 +3091,9 @@ msgstr "На запрос MPPS"
 msgid "On first storage commitment request"
 msgstr "На первый запрос подтв. сохранения"
 
-#: web/widgets/control/widget.pm:1285 web/widgets/control/widget.pm:1365
+#: web/widgets/control/widget.pm:1292 web/widgets/control/widget.pm:1372
 msgid "On schedule"
 msgstr "По расписанию"
-
-#: web/widgets/control/widget.pm:759
-msgid "Once"
-msgstr "Однократно"
 
 #: schemas/routeTable.json:1
 msgid "Only completed"
@@ -3330,15 +3365,15 @@ msgstr "Квота на размер DICOM"
 msgid "Quota studies"
 msgstr "Квота на кол-во исследований"
 
-#: web/widgets/control/widget.pm:1334
+#: web/widgets/control/widget.pm:1341
 msgid "ROUTER :: DICOM object sent"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1335
+#: web/widgets/control/widget.pm:1342
 msgid "ROUTER :: DICOM study sent"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1336
+#: web/widgets/control/widget.pm:1343
 msgid "ROUTER :: HL7 message sent"
 msgstr ""
 
@@ -3388,7 +3423,7 @@ msgstr "Отказано исх. запросов"
 msgid "Rejected requests"
 msgstr "Отказано запросов"
 
-#: web/widgets/control/form_submit.mt:5 web/widgets/control/form_view.mt:7
+#: web/widgets/control/form_submit.mt:11 web/widgets/control/form_view.mt:7
 #: web/widgets/g/table_list.mt:68
 msgid "Reload"
 msgstr "Обновить"
@@ -3429,9 +3464,9 @@ msgstr "Удалить"
 msgid "Removing error"
 msgstr "Ошибка удаления"
 
-#: web/widgets/control/widget.pm:759
-msgid "Renegotiate"
-msgstr "Пересмотреть"
+#: web/widgets/control/widget.pm:759 web/widgets/control/widget.pm:766
+msgid "Renegotiate association for new classes or transfer syntaxes"
+msgstr "Пересмотреть ассоциацию для новых классов или синтаксисов передачи"
 
 #: schemas/aeRemoteTable.json:1
 msgid "Request address"
@@ -3477,11 +3512,11 @@ msgstr ""
 msgid "Required parameter: the retention period of a matched study"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1254
+#: web/widgets/control/widget.pm:1261
 msgid "Resend duplicates only"
 msgstr "Перепосылать только дубликаты"
 
-#: web/widgets/control/widget.pm:1255
+#: web/widgets/control/widget.pm:1262
 msgid "Resend the entire study"
 msgstr "Перепосылать всё исследование целиком"
 
@@ -3558,27 +3593,27 @@ msgstr "Управление сертификатами SSL/TLS"
 msgid "SSL/TLS Certificates"
 msgstr "Сертификаты SSL/TLS"
 
-#: web/widgets/control/widget.pm:1331
+#: web/widgets/control/widget.pm:1338
 msgid "STORAGE :: duplicate DICOM object received"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1332
+#: web/widgets/control/widget.pm:1339
 msgid "STORAGE :: duplicate DICOM study received"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1329
+#: web/widgets/control/widget.pm:1336
 msgid "STORAGE :: new DICOM object received"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1330
+#: web/widgets/control/widget.pm:1337
 msgid "STORAGE :: new DICOM study registered"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1333
+#: web/widgets/control/widget.pm:1340
 msgid "STORAGE :: new HL7 message received"
 msgstr ""
 
-#: web/widgets/app/chpsw/form.mt:58 web/widgets/control/form_submit.mt:6
+#: web/widgets/app/chpsw/form.mt:58 web/widgets/control/form_submit.mt:13
 msgid "Save"
 msgstr "Сохранить"
 
@@ -3646,7 +3681,7 @@ msgstr "Серийный номер"
 msgid "Serial number:"
 msgstr "Серийный номер:"
 
-#: web/widgets/control/widget.pm:1239
+#: web/widgets/control/widget.pm:1246
 msgid "Series - send a series if any object matches the conditions"
 msgstr "Серия - посылать всю серию если любой объект подходит по условиям"
 
@@ -4002,6 +4037,14 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid ""
+"Specifies the maximum number of workers for the manager responsible for "
+"requesting the retrieval of prior DICOM studies."
+msgstr ""
+"Определяет максимальное количество работников менеджера составления заказов "
+"на получение предыдущих DICOM исследований."
+
+#: schemas/scalars.json:1
+msgid ""
 "Specifies the maximum time a task may remain in the DICOM routing queue."
 msgstr ""
 "Задает максимальное время нахождения задачи в очереди DICOM маршрутизации."
@@ -4029,7 +4072,7 @@ msgstr ""
 msgid "Standard"
 msgstr "Стандартный"
 
-#: web/widgets/control/widget.pm:1223
+#: web/widgets/control/widget.pm:1230
 msgid "Standard - send to all destinations"
 msgstr "Стандартный - посылать всем получателям"
 
@@ -4084,7 +4127,7 @@ msgstr "Подключение к БД хранилища"
 msgid "Storage Name"
 msgstr ""
 
-#: web/widgets/control/widget.pm:1349
+#: web/widgets/control/widget.pm:1356
 msgid "Storage adds a DICOM object"
 msgstr ""
 
@@ -4125,7 +4168,7 @@ msgstr "Исследований отправлено"
 msgid "Studies sent"
 msgstr "Исследований отправлено"
 
-#: web/widgets/control/widget.pm:1240
+#: web/widgets/control/widget.pm:1247
 msgid "Study - send a study if any object matches the conditions"
 msgstr ""
 "Исследование - посылать всё исследование если любой его объект подходит по "
@@ -4388,6 +4431,10 @@ msgstr ""
 msgid "Timestamp"
 msgstr ""
 
+#: web/widgets/control/form_submit.mt:6
+msgid "To Home"
+msgstr "Домой"
+
 #: schemas/oauthAccessTable.json:1
 msgid "Token expiration date/time"
 msgstr ""
@@ -4567,6 +4614,10 @@ msgstr "Обновить имя хоста"
 msgid "Use C-GET for proxy"
 msgstr "Использовать C-GET для прокси"
 
+#: web/widgets/control/widget.pm:759
+msgid "Use general setting"
+msgstr "Использовать значение из общих настроек"
+
 #: web/widgets/auth/users/widget.yaml:1
 msgid "User Account Management"
 msgstr "Управление аккаунтами пользователей"
@@ -4707,7 +4758,7 @@ msgstr "Просмотр хранилища"
 msgid "View worker"
 msgstr "Просмотр исполнителя"
 
-#: web/widgets/control/widget.pm:1364
+#: web/widgets/control/widget.pm:1371
 msgid "WEB API automation request"
 msgstr ""
 
@@ -4757,7 +4808,7 @@ msgstr "Запросов записи"
 msgid "X509v3 extensions"
 msgstr ""
 
-#: web/widgets/control/widget.pm:792
+#: web/widgets/control/widget.pm:799
 msgid "Yandex Storage"
 msgstr ""
 
@@ -4790,32 +4841,32 @@ msgstr "Вы вышли из системы."
 msgid "all interfaces"
 msgstr "все интерфейсы"
 
-#: web/widgets/control/widget.pm:804 web/widgets/control/widget.pm:851
+#: web/widgets/control/widget.pm:811 web/widgets/control/widget.pm:858
 msgid "any AE"
 msgstr "любое AE"
 
-#: web/widgets/control/widget.pm:828 web/widgets/control/widget.pm:914
+#: web/widgets/control/widget.pm:835 web/widgets/control/widget.pm:921
 msgid "any IPv4"
 msgstr "любой IPv4"
 
-#: web/widgets/control/widget.pm:828 web/widgets/control/widget.pm:914
+#: web/widgets/control/widget.pm:835 web/widgets/control/widget.pm:921
 msgid "any IPv6"
 msgstr "любой IPv6"
 
-#: web/widgets/control/widget.pm:828 web/widgets/control/widget.pm:914
+#: web/widgets/control/widget.pm:835 web/widgets/control/widget.pm:921
 msgid "any address"
 msgstr "любой адрес"
 
-#: web/widgets/control/widget.pm:874 web/widgets/control/widget.pm:937
+#: web/widgets/control/widget.pm:881 web/widgets/control/widget.pm:944
 msgid "any port"
 msgstr "любой порт"
 
-#: web/widgets/control/widget.pm:804 web/widgets/control/widget.pm:828
-#: web/widgets/control/widget.pm:914
+#: web/widgets/control/widget.pm:811 web/widgets/control/widget.pm:835
+#: web/widgets/control/widget.pm:921
 msgid "any registered"
 msgstr "любой известный"
 
-#: web/widgets/g/general_settings.mt:142
+#: web/widgets/g/general_settings.mt:166
 msgid "by default"
 msgstr "по умолчанию"
 
@@ -4882,12 +4933,12 @@ msgstr "минут назад"
 msgid "month ago"
 msgstr "месяц назад"
 
-#: web/widgets/g/genutils.pm:127
+#: web/widgets/g/genutils.pm:126
 msgid "no"
 msgstr "нет"
 
-#: web/widgets/control/roles.mt:23 web/widgets/control/widget.pm:900
-#: web/widgets/control/widget.pm:963
+#: web/widgets/control/roles.mt:23 web/widgets/control/widget.pm:907
+#: web/widgets/control/widget.pm:970
 msgid "no access"
 msgstr "нет доступа"
 
@@ -4895,7 +4946,7 @@ msgstr "нет доступа"
 msgid "permissions"
 msgstr "разрешения"
 
-#: web/widgets/control/widget.pm:903 web/widgets/control/widget.pm:966
+#: web/widgets/control/widget.pm:910 web/widgets/control/widget.pm:973
 msgid "read and write - all types of requests are allowed"
 msgstr "чтение и запись - разрешены все типы запросов"
 
@@ -4903,11 +4954,11 @@ msgstr "чтение и запись - разрешены все типы зап
 msgid "read only"
 msgstr "только чтение"
 
-#: web/widgets/control/widget.pm:901
+#: web/widgets/control/widget.pm:908
 msgid "read only - C-Find/C-Move/C-Get"
 msgstr "только чтение - C-Find/C-Move/C-Get"
 
-#: web/widgets/control/widget.pm:964
+#: web/widgets/control/widget.pm:971
 msgid "read only - queries"
 msgstr "только чтение - запросы данных"
 
@@ -4923,7 +4974,7 @@ msgstr "секунды"
 msgid "studies"
 msgstr "исследования"
 
-#: web/widgets/g/general_settings.mt:145
+#: web/widgets/g/general_settings.mt:169
 msgid "units"
 msgstr "единицы"
 
@@ -4931,11 +4982,11 @@ msgstr "единицы"
 msgid "week ago"
 msgstr "неделю назад"
 
-#: web/widgets/control/widget.pm:902
+#: web/widgets/control/widget.pm:909
 msgid "write only - C-Store/N-Set requests"
 msgstr "только запись - запросы C-Store/N-Set"
 
-#: web/widgets/control/widget.pm:965
+#: web/widgets/control/widget.pm:972
 msgid "write only - store new messages"
 msgstr "только запись - сохранение новых сообщение"
 
@@ -4943,9 +4994,15 @@ msgstr "только запись - сохранение новых сообще
 msgid "year ago"
 msgstr "год назад"
 
-#: web/widgets/g/genutils.pm:127
+#: web/widgets/g/genutils.pm:126
 msgid "yes"
 msgstr "да"
+
+#~ msgid "Once"
+#~ msgstr "Однократно"
+
+#~ msgid "Renegotiate"
+#~ msgstr "Пересмотреть"
 
 #~ msgid ""
 #~ "Defines a database connection string used for &#39;key/value&#39; stores "

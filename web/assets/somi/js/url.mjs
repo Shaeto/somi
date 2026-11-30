@@ -54,8 +54,10 @@ class SomiUrl {
   // функция генерации URL для вызова страницы построенной на основе визуального элемента по id и с указанием параметров
   // id - скаляр, params - хэш параметров { ... }
   page(id, params) {
-    let u = this.base_url + "index.cgi?w=" + encodeURIComponent(id);
+    let u = this.base_url + "index.cgi";
+    if (id === undefined) return u;
 
+    u += "?w=" + encodeURIComponent(id);
     if (params instanceof Object) {
       const wp = [];
       for (let p in params) wp.push(encodeURIComponent(p) + "=" + encodeURIComponent(params[p]));

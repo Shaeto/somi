@@ -216,7 +216,7 @@
          "type" : "boolean",
          "widget" : "somi.widgets.control.bool",
          "scope" : "somi:dicom:local",
-         "x-group" : "dicom"
+         "x-group" : "dicom scp"
       },
       "aeDefaultManufacturer" : {
          "default" : "NS",
@@ -246,7 +246,8 @@
          "title" : "DICOM C-Store (on C-Move) algorithm",
          "type" : "string",
          "scope" : "somi:dicom:remote",
-         "x-group" : "dicom scp"
+         "x-group" : "dicom scp",
+         "widget" : "somi.widgets.control.dicom.assoc.cstore-no-def"
       },
       "aeDefaultRemotePreferredSyntaxes" : {
          "additionalProperties": true,
@@ -293,7 +294,8 @@
          "title" : "Default charset for DICOM",
          "type" : "string",
          "scope" : "somi:dicom:local",
-         "x-group" : "dicom scp"
+         "x-group" : "dicom scp",
+         "widget" : "somi.widgets.control.dicom.charset"
       },
       "aeDefaultTimeout" : {
          "default" : 60,
@@ -648,8 +650,9 @@
       },
       "priorMaxWorkers" : {
          "default" : 5,
-         "description" : "Defines maximum number of prior request threads.",
+         "description" : "Specifies the maximum number of workers for the manager responsible for requesting the retrieval of prior DICOM studies.",
          "minimum" : 0,
+         "title" : "Number of DICOM prior requests scheduler workers",
          "type" : "integer",
          "scope" : "somi:dicom:priors",
          "x-group" : "dicom priors"
@@ -1074,7 +1077,8 @@
          "title" : "Password policy",
          "type" : "string",
          "scope" : "somi:auth",
-         "x-group" : "somi"
+         "x-group" : "somi",
+         "widget" : "somi.widgets.control.policy.password"
       },
       "authTokensPerClientAddressLimit" : {
          "default" : 20,

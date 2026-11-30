@@ -71,8 +71,9 @@
 #include <utility>
 #include <vector>
 
-BEGIN_EXTERN_C
-END_EXTERN_C
+/*
+  Менеджер исполнения заявок на скачивание предыдущих DICOM исследований
+*/
 
 class SomiDcmFindSCUPriormanCallback : public SomiDcmFindSCUCallback, public SomiLogger
 {

@@ -64,7 +64,15 @@ OFCondition UserAccount::audit(
             switch (getPropertiesManager()->persistence().get_passwordPolicyPattern().get().passwordPolicyPattern)
             {
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kAny:
-                    // дозволен любой пароль
+                    // дозволен любой пароль длиной не менее 4 символов
+                    {
+                        bool ok_len = userAccountPassword.length() >= 4;
+                        if (!ok_len)
+                            return makeOFCondition(OFM_somiprops,
+                                EPropCond_InvalidValue,
+                                OF_error,
+                                "Password must contain minimum four characters");
+                    }
                     break;
                 case PasswordPolicyPatternProp::PasswordPolicyPattern::kMin8_1l_1n:
                     // минимум 8 символов из них минимум 1 буква 1 цифра

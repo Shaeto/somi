@@ -756,7 +756,14 @@ sub draw_assoc_cstore_mode {
     my $self = shift;
     my $page = shift;
 
-    return $self->_draw_select( $page, [ default => '{=!Default!=}', once => '{=!Once!=}', renegotiate => '{=!Renegotiate!=}' ] );
+    return $self->_draw_select( $page, [ default => '{=!Use general setting!=}', once => '{=!Negotiate association only once!=}', renegotiate => '{=!Renegotiate association for new classes or transfer syntaxes!=}' ] );
+}
+
+sub draw_assoc_cstore_mode_no_def {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->_draw_select( $page, [ once => '{=!Negotiate association only once!=}', renegotiate => '{=!Renegotiate association for new classes or transfer syntaxes!=}' ] );
 }
 
 # отрисовка выбора периодичности проверки связи с удаленным устройством
@@ -1398,6 +1405,24 @@ sub draw_certificate_x509v3extensions {
 <textarea class="form-control" rows="10" <%= $widget->html_attrs %> aria-label="<%== $ctrl_label %>" disabled>
 </textarea>
 EOF
+}
+
+# отрисовка элемента редактирования политики пароля
+sub draw_policy_password {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->_draw_select(
+        $page,
+        [
+            'any'             => '{=!At least 4 any characters.!=}',
+            'min8_1l_1n'      => '{=!Minimum 8 characters, at least one letter and one number!=}',
+            'min8_1l_1n_1s'   => '{=!Minimum 8 characters, at least one letter, one number and one special character!=}',
+            'min8_1ul_1ll_1n' => '{=!Minimum 8 characters, at least one uppercase letter, one lowercase letter and one number!=}',
+            'min8_1ul_1ll_1n_1s' =>
+'{=!Minimum eight characters, at least one uppercase letter, one lowercase letter, one number and one special character!=}',
+        ]
+    );
 }
 
 1;

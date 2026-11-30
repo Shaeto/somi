@@ -376,6 +376,12 @@ widget:
       # меняем базовый метод 'draw'
       handler: draw_assoc_cstore_mode
 
+  # выбор режима переустановки связи DICOM C-STORE (без выбора default)
+  - name: somi.widgets.control.dicom.assoc.cstore-no-def
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_assoc_cstore_mode_no_def
+
   # выбор периодичности проверки связи с удаленным устройством
   - name: somi.widgets.control.dicom.remote.check_time
     # имя perl модуля который реализует логику данного элемента
@@ -790,5 +796,13 @@ widget:
     package: SOMI::Widgets::Controls
     view:
       handler: draw_certificate_x509v3extensions
+      assets:
+        - name: bootstrap
+
+  # выбор политики пароля
+  - name: somi.widgets.control.policy.password
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_policy_password
       assets:
         - name: bootstrap

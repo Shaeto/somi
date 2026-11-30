@@ -66,6 +66,10 @@
 #include <utility>
 #include <vector>
 
+/*
+  Менеджер составления заявок на получение предыдущих DICOM исследований согласно правилам таблицы priorTable
+*/
+
 SomiPriorManager::SomiPriorManager(unsigned int max_workers, somi::props::PriorTable& table)
 : TableManager<somi::props::PriorTable>(table)
 , somi::parallel::activemanager(max_workers, 500)
