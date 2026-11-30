@@ -1400,6 +1400,24 @@ sub draw_certificate_x509v3extensions {
 EOF
 }
 
+# отрисовка элемента редактирования политики пароля
+sub draw_policy_password {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->_draw_select(
+        $page,
+        [
+            'any'             => '{=!At least 4 any characters.!=}',
+            'min8_1l_1n'      => '{=!Minimum 8 characters, at least one letter and one number!=}',
+            'min8_1l_1n_1s'   => '{=!Minimum 8 characters, at least one letter, one number and one special character!=}',
+            'min8_1ul_1ll_1n' => '{=!Minimum 8 characters, at least one uppercase letter, one lowercase letter and one number!=}',
+            'min8_1ul_1ll_1n_1s' =>
+'{=!Minimum eight characters, at least one uppercase letter, one lowercase letter, one number and one special character!=}',
+        ]
+    );
+}
+
 1;
 __END__
 

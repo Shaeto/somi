@@ -107,7 +107,7 @@
          "description" : "Password",
          "format" : "password",
          "help" : "Leave the password empty to keep it unchanged.",
-         "maxLength" : 64,
+         "maxLength" : 256,
          "title" : "Password",
          "type" : "string",
          "createAllowed" : true,

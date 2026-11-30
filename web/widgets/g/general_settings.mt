@@ -57,8 +57,8 @@ my $gt = genutils->new;
       push @scalars, '<%= $sn %>';
 %%>
  <div class="row mb-3">
-  <label for="<%%= $baseId %>.<%= $sn %>" class="col-sm-4 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
-  <div class="col-sm-8">
+  <label for="<%%= $baseId %>.<%= $sn %>" class="col-sm-3 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
+  <div class="col-sm-9">
 <%
     my $add_attributes = [];
     foreach my $attr (keys %{$scalar}) {
@@ -131,24 +131,13 @@ my $gt = genutils->new;
 % }
 </form>
 <script type="module">
-  import { somi } from "#somi/somiweb.mjs";
-  import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+  import { ScalarsFormController } from "<%%= $widget->import_uri('js/control.mjs') %>";
 
-  // управляющий класс
-  class ScalarsControl extends SomiUIControl {
-    #scalars = [];
-    constructor(scalars) {
-      super();
-      this.#scalars = scalars;
-    }
+  const base_id = "<%%= $baseId %>";
 
-    init() {
-      // somi.controllers.call('somi.widgets.logs.list').subscribe({ onvalue: (data) => { this.loadTableData(data) } });
-    }
-  }
-
-  const control = new ScalarsControl(
+  const control = new ScalarsFormController(
+    base_id,
     <%%= SOMI::Widgets::Util::perl_to_js \@scalars %>
   );
-  somi.controls.add('<%%= $baseId %>', control);
+  somi.controls.add(base_id, control);
 </script>

@@ -792,3 +792,11 @@ widget:
       handler: draw_certificate_x509v3extensions
       assets:
         - name: bootstrap
+
+  # выбор политики пароля
+  - name: somi.widgets.control.policy.password
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_policy_password
+      assets:
+        - name: bootstrap
