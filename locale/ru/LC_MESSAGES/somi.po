@@ -1173,7 +1173,7 @@ msgstr ""
 #: schemas/scalars.json:1
 msgid ""
 "Defines a database connection string used for 'key/value' stores engine."
-msgstr ""
+msgstr "Задает строку подключения к базе данных, используемую для механизма хранения пар 'ключ-значение'."
 
 #: schemas/scalars.json:1
 msgid "Defines a database connection string used for data storages engine."
@@ -1245,8 +1245,12 @@ msgid "Defines logging level."
 msgstr ""
 
 #: schemas/scalars.json:1
-msgid "Defines maximum number of prior request threads."
-msgstr ""
+msgid "Specifies the maximum number of workers for the manager responsible for requesting the retrieval of prior DICOM studies."
+msgstr "Определяет максимальное количество работников менеджера составления заказов на получение предыдущих DICOM исследований."
+
+#: schemas/scalars.json:1
+msgid "Number of DICOM prior requests scheduler workers"
+msgstr "Количество процессов планировщика запросов на получение предыдущих исследований DICOM"
 
 #: schemas/priorTable.json:1
 msgid "Defines prior studies fetch destination network address."
