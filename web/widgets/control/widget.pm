@@ -756,7 +756,14 @@ sub draw_assoc_cstore_mode {
     my $self = shift;
     my $page = shift;
 
-    return $self->_draw_select( $page, [ default => '{=!Default!=}', once => '{=!Once!=}', renegotiate => '{=!Renegotiate!=}' ] );
+    return $self->_draw_select( $page, [ default => '{=!Use general setting!=}', once => '{=!Negotiate association only once!=}', renegotiate => '{=!Renegotiate association for new classes or transfer syntaxes!=}' ] );
+}
+
+sub draw_assoc_cstore_mode_no_def {
+    my $self = shift;
+    my $page = shift;
+
+    return $self->_draw_select( $page, [ once => '{=!Negotiate association only once!=}', renegotiate => '{=!Renegotiate association for new classes or transfer syntaxes!=}' ] );
 }
 
 # отрисовка выбора периодичности проверки связи с удаленным устройством

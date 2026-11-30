@@ -14,7 +14,7 @@ body {
           <h1>{=!<%= $page->widgets->title($active_widget_id) %>!=}</h1>
         </div>
       </div>
-      <div class="row">
+      <div class="row g-0">
         <div class="col">
 {{<%= $active_widget_id %>><%= $active_widget_params %>}}
         </div>

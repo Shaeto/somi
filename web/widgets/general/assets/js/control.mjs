@@ -20,11 +20,14 @@
 import { somi } from "#somi/somiweb.mjs";
 import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
 
-class ScalarsFormController extends SomiUIControl {
+class Controller extends SomiUIControl {
   // базовый идентификатор элементов ввода данных скаляров
   #base_id;
-  // идентификаторы скаляров
+  // свойства скаляров
   #scalars = [];
+  // данные скаляров
+  #data = {};
+
   constructor(base_id, scalars, options) {
     super(options);
     this.#base_id = base_id;
@@ -37,10 +40,17 @@ class ScalarsFormController extends SomiUIControl {
     return true;
   }
 
+  submit() {
+    // проходим по данным всех скаляров и
+    // собираем информацию об реально изменённых пользователем
+    this.#scalars.forEach((name, index) => {});
+  }
+
   #subscribe() {
-    this.#scalars.forEach((name, index) => {
-      somi.properties.scalar(name).subscribe({
+    this.#scalars.forEach((scalar, index) => {
+      somi.properties.scalar(scalar.name).subscribe({
         onvalue: (value) => {
+          const name = scalar.name;
           this.#load(name, value);
         },
         onset: (data) => {},
@@ -50,6 +60,10 @@ class ScalarsFormController extends SomiUIControl {
   }
 
   #load(name, value) {
+    if (!Object.hasOwn(name, this.#data)) {
+      // сохраняем информацию о начальном значении скаляра
+      this.#data[name] = { loaded: true, init_value: value };
+    }
     const scalar_id = this.#base_id + "." + name;
     const scalar_controller = somi.controls.get(scalar_id);
     if (scalar_controller) {
@@ -59,4 +73,4 @@ class ScalarsFormController extends SomiUIControl {
   }
 }
 
-export { ScalarsFormController };
+export { Controller };

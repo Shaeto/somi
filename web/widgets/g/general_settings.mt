@@ -2,6 +2,7 @@
 # создание шаблона для шаблона для формы управления общими настройками
 use Mojo::Util qw(xml_escape);
 use SOMI::Scope;
+use SOMI::Widgets::Util;
 use POSIX qw(strftime);
 use genutils;
 my ($schema) = @_;
@@ -16,9 +17,41 @@ my $gt = genutils->new;
  use SOMI::Widgets::Util;
 
  my ($page, $widget) = @_;
- my $baseId = $widget->id . '-form';
+ my $baseId = $widget->id;
+ my $formId = $baseId . '-form';
  my @scalars;
+
+ # группировка полей одного типа цветом левого бордюра
+ my $prev_group;
+ my $group_ui_props = {};
+ my @group_colors = ('primary', 'secondary');
+ my ($group_color, $group_num, $elem_num) = (0, 1, 1);
 %%>
+%% my $start_group = begin
+%%   my $name = shift;
+%%   if (!defined($prev_group) || $prev_group ne $name) {
+%%      $group_ui_props->{ $name } = {} unless exists($group_ui_props->{ $name });
+%%      if (exists($group_ui_props->{ $name }->{ color })) {
+%%        $group_color = $group_ui_props->{ $name }->{ color };
+%%      } else {
+%%        $group_ui_props->{ $name }->{ color } = $group_color;
+%%        $group_color = ($group_color + 1) % scalar(@group_colors);
+%%      }
+%%      if (defined($prev_group)) {
+</div></div>
+%%      }
+%%      $elem_num = 1;
+%%      $prev_group = $name;
+<div class="d-flex flex-nowrap">
+ <div class="flex-shrink-0 border-end border-4 border-<%%= $group_colors[$group_color] %> fs-2 text-body-tertiary pe-1 text-end" style="width: 3ch;"><%%= $group_num++ %></div>
+ <div class="flex-grow-1 ps-2 w-100" style="min-width: 0;">
+%%   }
+%% end
+%% my $end_group = begin
+%%   if (defined($prev_group)) {
+</div></div>
+%%   }
+%% end
 <%
   my $properties = $schema->{order};
   if (!defined($properties)) {
@@ -33,7 +66,16 @@ my $gt = genutils->new;
     # на выходе список имен скаляров сортированный по зонам доступа и именам
     $properties = [ map { $_->[2] } sort { $a->[0] cmp $b->[0] || ($a->[1]->cmp($b->[1])) || ($a->[2] cmp $b->[2]) } @props ];
   }
-%><form id="<%%= $baseId %>"><%
+%>
+<form id="<%%= $formId %>">
+<div class="d-flex flex-column gap-3">
+<div class="d-flex flex-nowrap">
+ <div class="flex-shrink-0 fs-2 pe-1 text-end" style="width: 3ch;"></div>
+ <div class="flex-grow-1 ps-2 w-100" style="min-width: 0;">
+{{somi.widgets.control.form.submit><%%= $page->widgets->make_wparams([ form => $formId, 'no-reload' => 1, exit => 1 ]) %>}}
+ </div>
+</div>
+<%
   my $row_num = 0;
   foreach my $sn ( @$properties ) {
     my $scalar = $schema->{properties}->{$sn};
@@ -54,10 +96,12 @@ my $gt = genutils->new;
   if ($page->user->roles->canWrite('<%= $scalar->{ scope } // 'somi' %>')) {
     my ($value, $cond) = $page->config->get_scalar('<%= $sn %>');
     if ( defined($value) ) {
-      push @scalars, '<%= $sn %>';
+      my $title = $page->locale_messages->gettext(<%= SOMI::Widgets::Util::escape_perl_string($wt) %>);
+      push @scalars, { name => '<%= $sn %>', title => $title };
 %%>
- <div class="row mb-3">
-  <label for="<%%= $baseId %>.<%= $sn %>" class="col-sm-3 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>">{=!<%== $wt %>!=}<%= $req_info %></label>
+ <%%= $start_group->('<%= $scalar->{ 'x-group' } %>') %>
+ <div class="row mb-3 gx-0">
+  <label for="<%%= $baseId %>.<%= $sn %>" class="col-sm-3 col-form-label<%= ($row_num % 2) ? ' bg-body-tertiary' : '' %>"><%%== $title %><%= $req_info %></label>
   <div class="col-sm-9">
 <%
     my $add_attributes = [];
@@ -94,7 +138,7 @@ my $gt = genutils->new;
 
       $add_params .= ', readonly => 1' unless $writeAllowed;
       $add_params .= ', help => \'{=!' . xml_escape($help) . '!=}\'' if length($help);
-%>{{<%= $scalar->{ widget } %>><%%= $page->widgets->make_wparams( [ id => "$baseId.<%= $sn %>", dataid => $baseId, name => '<%= $sn %>', label => '{=!<%== $wt %>!=}'<%= $add_params %> ] ) %>}}
+%>{{<%= $scalar->{ widget } %>><%%= $page->widgets->make_wparams( [ id => "$baseId.<%= $sn %>", dataid => $baseId, name => '<%= $sn %>', label => $title<%= $add_params %> ] ) %>}}
 <%
     } else {
       my $add_params = '';
@@ -112,6 +156,8 @@ my $gt = genutils->new;
 %   }
   </div>
 %  if (defined($desc) && length($desc)) {
+ <div class="col-sm-3"></div>
+ <div class="col-sm-9">
   <div id="<%%= $baseId %>.<%= $sn %>Help" class="form-text"><%= $gt->hloc($desc) %></div>
 %  }
 %  if ((defined($def_value) && length($def_value)) || (defined($units) && length($units))) {
@@ -124,20 +170,24 @@ my $gt = genutils->new;
 %  }
   </div>
 %  }
- </div>
+ </div></div>
 %% }
 %% }
 %   $row_num++;
 % }
+ <%%= $end_group->() %>
+</div>
 </form>
 <script type="module">
-  import { ScalarsFormController } from "<%%= $widget->import_uri('js/control.mjs') %>";
+  import { Controller as GeneralSettingsController } from "<%%= $widget->import_uri('js/control.mjs') %>";
 
   const base_id = "<%%= $baseId %>";
+  const form_id = "<%%= $formId %>";
 
-  const control = new ScalarsFormController(
+  const control = new GeneralSettingsController(
     base_id,
     <%%= SOMI::Widgets::Util::perl_to_js \@scalars %>
   );
-  somi.controls.add(base_id, control);
+  // somi.controls.add(base_id, control);
+  somi.stash.add(form_id, control);
 </script>
