@@ -406,7 +406,7 @@ msgstr ""
 msgid "BCP 195 RFC 8996"
 msgstr ""
 
-#: web/widgets/control/form_submit.mt:4 web/widgets/control/form_view.mt:6
+#: web/widgets/control/form_submit.mt:8 web/widgets/control/form_view.mt:6
 msgid "Back"
 msgstr "Назад"
 
@@ -2624,7 +2624,7 @@ msgstr ""
 msgid "Name of the instance platform."
 msgstr ""
 
-#: web/widgets/control/widget.pm:759
+#: web/widgets/control/widget.pm:759 web/widgets/control/widget.pm:766
 msgid "Negotiate association only once"
 msgstr "Согласовывать ассоциацию только один раз"
 
@@ -3423,7 +3423,7 @@ msgstr "Отказано исх. запросов"
 msgid "Rejected requests"
 msgstr "Отказано запросов"
 
-#: web/widgets/control/form_submit.mt:5 web/widgets/control/form_view.mt:7
+#: web/widgets/control/form_submit.mt:11 web/widgets/control/form_view.mt:7
 #: web/widgets/g/table_list.mt:68
 msgid "Reload"
 msgstr "Обновить"
@@ -3613,7 +3613,7 @@ msgstr ""
 msgid "STORAGE :: new HL7 message received"
 msgstr ""
 
-#: web/widgets/app/chpsw/form.mt:58 web/widgets/control/form_submit.mt:6
+#: web/widgets/app/chpsw/form.mt:58 web/widgets/control/form_submit.mt:13
 msgid "Save"
 msgstr "Сохранить"
 
@@ -4431,6 +4431,10 @@ msgstr ""
 msgid "Timestamp"
 msgstr ""
 
+#: web/widgets/control/form_submit.mt:6
+msgid "To Home"
+msgstr "Домой"
+
 #: schemas/oauthAccessTable.json:1
 msgid "Token expiration date/time"
 msgstr ""
@@ -4862,7 +4866,7 @@ msgstr "любой порт"
 msgid "any registered"
 msgstr "любой известный"
 
-#: web/widgets/g/general_settings.mt:120
+#: web/widgets/g/general_settings.mt:166
 msgid "by default"
 msgstr "по умолчанию"
 
@@ -4970,7 +4974,7 @@ msgstr "секунды"
 msgid "studies"
 msgstr "исследования"
 
-#: web/widgets/g/general_settings.mt:123
+#: web/widgets/g/general_settings.mt:169
 msgid "units"
 msgstr "единицы"
 
