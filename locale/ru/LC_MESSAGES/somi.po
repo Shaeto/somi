@@ -318,6 +318,10 @@ msgstr ""
 msgid "Async storage commitment (in separate association)"
 msgstr "Асинх. подтверждение сохранения (отдельное соединение)"
 
+#: web/widgets/control/widget.pm:1411
+msgid "At least 4 any characters."
+msgstr "Как минимум 4 любых символа"
+
 #: web/widgets/control/widget.pm:475
 msgid "Audit"
 msgstr "Аудит"
@@ -1173,7 +1177,9 @@ msgstr ""
 #: schemas/scalars.json:1
 msgid ""
 "Defines a database connection string used for 'key/value' stores engine."
-msgstr "Задает строку подключения к базе данных, используемую для механизма хранения пар 'ключ-значение'."
+msgstr ""
+"Задает строку подключения к базе данных, используемую для механизма хранения "
+"пар 'ключ-значение'."
 
 #: schemas/scalars.json:1
 msgid "Defines a database connection string used for data storages engine."
@@ -1243,14 +1249,6 @@ msgstr "Определяет уровень логов для системных
 #: schemas/aeLocalTable.json:1
 msgid "Defines logging level."
 msgstr ""
-
-#: schemas/scalars.json:1
-msgid "Specifies the maximum number of workers for the manager responsible for requesting the retrieval of prior DICOM studies."
-msgstr "Определяет максимальное количество работников менеджера составления заказов на получение предыдущих DICOM исследований."
-
-#: schemas/scalars.json:1
-msgid "Number of DICOM prior requests scheduler workers"
-msgstr "Количество процессов планировщика запросов на получение предыдущих исследований DICOM"
 
 #: schemas/priorTable.json:1
 msgid "Defines prior studies fetch destination network address."
@@ -1957,7 +1955,7 @@ msgstr "ID оборудования:"
 msgid "Has PrivKey"
 msgstr ""
 
-#: lib/perl/SOMI/UI/Element.pm:297
+#: lib/perl/SOMI/UI/Element.pm:298
 msgid "Hello World!"
 msgstr ""
 
@@ -2559,6 +2557,28 @@ msgstr ""
 msgid "Metric value"
 msgstr "Значение метрики"
 
+#: web/widgets/control/widget.pm:1412
+msgid "Minimum 8 characters, at least one letter and one number"
+msgstr "Минимум 8 символов, обязательно одна буква и одна цифра"
+
+#: web/widgets/control/widget.pm:1413
+msgid ""
+"Minimum 8 characters, at least one letter, one number and one special "
+"character"
+msgstr "Минимум 8 символов, обязательно одна буква, одна цифра, один спец символ"
+
+#: web/widgets/control/widget.pm:1414
+msgid ""
+"Minimum 8 characters, at least one uppercase letter, one lowercase letter "
+"and one number"
+msgstr "Минимум 8 символов, обязательно одна буква верхнего регистра, одна нижнего и одна цифра"
+
+#: web/widgets/control/widget.pm:1416
+msgid ""
+"Minimum eight characters, at least one uppercase letter, one lowercase "
+"letter, one number and one special character"
+msgstr "Минимум 8 символов, обязательно одна буква верхнего регистра, одна нижнего, одна цифра, один спец символ"
+
 #: web/widgets/dicom/studies/tracking.mt:35
 msgid "Modified"
 msgstr "Изменено"
@@ -2709,6 +2729,12 @@ msgstr "Количество процессов поиска предыдущи�
 #: schemas/scalars.json:1
 msgid "Number of DICOM prior puller workers"
 msgstr "Количество процессов \"DICOM prior puller\""
+
+#: schemas/scalars.json:1
+msgid "Number of DICOM prior requests scheduler workers"
+msgstr ""
+"Количество процессов планировщика запросов на получение предыдущих "
+"исследований DICOM"
 
 #: schemas/scalars.json:1
 msgid "Number of DICOM proxy workers"
@@ -4006,6 +4032,14 @@ msgstr ""
 
 #: schemas/scalars.json:1
 msgid ""
+"Specifies the maximum number of workers for the manager responsible for "
+"requesting the retrieval of prior DICOM studies."
+msgstr ""
+"Определяет максимальное количество работников менеджера составления заказов "
+"на получение предыдущих DICOM исследований."
+
+#: schemas/scalars.json:1
+msgid ""
 "Specifies the maximum time a task may remain in the DICOM routing queue."
 msgstr ""
 "Задает максимальное время нахождения задачи в очереди DICOM маршрутизации."
@@ -4819,7 +4853,7 @@ msgstr "любой порт"
 msgid "any registered"
 msgstr "любой известный"
 
-#: web/widgets/g/general_settings.mt:142
+#: web/widgets/g/general_settings.mt:120
 msgid "by default"
 msgstr "по умолчанию"
 
@@ -4886,7 +4920,7 @@ msgstr "минут назад"
 msgid "month ago"
 msgstr "месяц назад"
 
-#: web/widgets/g/genutils.pm:127
+#: web/widgets/g/genutils.pm:126
 msgid "no"
 msgstr "нет"
 
@@ -4927,7 +4961,7 @@ msgstr "секунды"
 msgid "studies"
 msgstr "исследования"
 
-#: web/widgets/g/general_settings.mt:145
+#: web/widgets/g/general_settings.mt:123
 msgid "units"
 msgstr "единицы"
 
@@ -4947,7 +4981,7 @@ msgstr "только запись - сохранение новых сообще
 msgid "year ago"
 msgstr "год назад"
 
-#: web/widgets/g/genutils.pm:127
+#: web/widgets/g/genutils.pm:126
 msgid "yes"
 msgstr "да"
 
