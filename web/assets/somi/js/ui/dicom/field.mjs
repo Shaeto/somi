@@ -17,7 +17,7 @@
  * along with this program. If not, see <https://gnu.org>.
  */
 
-import { SomiUIUtils } from "../util.mjs";
+import { SomiUIUtil } from "../util.mjs";
 
 import parseDA from "../../dicom/util/parseDA.mjs";
 import parseTM from "../../dicom/util/parseTM.mjs";
@@ -123,7 +123,7 @@ class SomiUIDicomField {
     } catch (error) {
       console.error(error);
     }
-    return SomiUIUtils.encodeHTMLEntities(value);
+    return SomiUIUtil.encodeHTMLEntities(value);
   }
 }
 

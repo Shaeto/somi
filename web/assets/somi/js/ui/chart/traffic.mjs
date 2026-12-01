@@ -22,7 +22,7 @@
 
 import * as d3 from "d3";
 
-import { SomiUIControl, SomiUIUtil } from "../../control.mjs";
+import { SomiUIControl } from "../../control.mjs";
 import { RationalNumber } from "../../math/rational.mjs";
 import { SomiDataTimeSeriesIntervals } from "../../data/timeseries.mjs";
 

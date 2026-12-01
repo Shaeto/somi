@@ -31,6 +31,7 @@ class SomiPropertyTable extends SomiHTTPData {
     this.#name = name;
     this.#url = url;
     if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
+    this.next();
   }
 
   // перекрываем метод подписки на данные
@@ -149,6 +150,7 @@ class SomiPropertyEntry extends SomiHTTPData {
     this.#id = id;
     this.#url = url;
     if (options !== null && typeof options === "object" && "client" in options) this.#client = options["client"];
+    this.next();
   }
 
   // перекрываем метод подписки на данные

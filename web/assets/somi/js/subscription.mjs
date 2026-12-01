@@ -56,7 +56,7 @@ class SomiObservableValue extends SomiObservable {
     if (this.#value !== undefined) {
       if ("onvalue" in events) events.onvalue(this.#value);
     } else {
-      this.next();
+      // this.next();
     }
     return sub;
   }
