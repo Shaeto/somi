@@ -18,7 +18,9 @@
  */
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
+import { SomiUIUtil } from "#somi/ui/util.mjs";
+import { SomiDataUtil } from "#somi/data/util.mjs";
 
 class Controller extends SomiUIControl {
   // базовый идентификатор элементов ввода данных скаляров
@@ -44,25 +46,47 @@ class Controller extends SomiUIControl {
     // проходим по данным всех скаляров и
     // собираем информацию об реально изменённых пользователем
     this.#scalars.forEach((name, index) => {});
+    /*
+    const scalar_controller = somi.controls.get(scalar_id);
+    if (scalar_controller) {
+    } else {
+      const elem = document.getElementById(scalar_id);
+      if (elem != null) {
+      }
+    }
+*/
   }
 
   #subscribe() {
     this.#scalars.forEach((scalar, index) => {
       somi.properties.scalar(scalar.name).subscribe({
         onvalue: (value) => {
+          // первичное значение
           const name = scalar.name;
           this.#load(name, value);
         },
-        onset: (data) => {},
+        onset: (data) => {
+          // пришло новое значение
+          const name = scalar.name;
+          this.#load(name, data.value);
+        },
         onupdate: (data) => {},
       });
     });
   }
 
+  // метод реакции на поступление значение скаляра из хранилища
   #load(name, value) {
-    if (!Object.hasOwn(name, this.#data)) {
+    if (!Object.hasOwn(this.#data, name)) {
       // сохраняем информацию о начальном значении скаляра
       this.#data[name] = { loaded: true, init_value: value };
+    } else {
+      const props = this.#data[name];
+      if (this.#user_changed(name)) {
+        // пользователь уже поменял значение, выходим ничего не трогая
+        // TODO: уведомить ? проверить ?
+        return;
+      }
     }
     const scalar_id = this.#base_id + "." + name;
     const scalar_controller = somi.controls.get(scalar_id);
@@ -70,6 +94,26 @@ class Controller extends SomiUIControl {
       somi.stash.add(scalar_id, value);
       scalar_controller.load(value);
     } else SomiUIUtil.set(scalar_id, value);
+  }
+
+  // проверяет было ли изменено пользователем значение
+  #user_changed(name) {
+    if (!Object.hasOwn(this.#data, name))
+      // считаем что нет если значение еще даже не загружено из хранилища
+      return false;
+    const props = this.#data[name];
+    if (props.init_value === undefined) return false;
+    return !SomiDataUtil.deepEqual(props.init_value, this.#current_value(name));
+  }
+
+  // уведомляем пользователя о списке предстоящих изменений
+  #user_notification() {
+  }
+
+  // текущее значение установленное в UI
+  #current_value(name) {
+    const scalar_id = this.#base_id + "." + name;
+    return SomiUIUtil.get(scalar_id);
   }
 }
 
