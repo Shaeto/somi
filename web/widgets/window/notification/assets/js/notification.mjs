@@ -94,35 +94,34 @@ class SomiNotificationInterface {
       if (typeof body !== "undefined") {
         body.innerHTML = "";
 
-        if ("body" in options) {
+        if (Object.hasOwn(options, "body")) {
           // за тела уведомления построение отвечает вызывающий
           if (typeof options.body === "function") {
             body.appendChild(options.body());
           } else if (options.body !== undefined) {
             body.appendChild(document.createElement("p").appendChild(document.createTextNode(options.body)));
           }
-        } else if ("table" in options) {
+        } else if (Object.hasOwn(options, "table")) {
           // строим таблицу на основе информации о колонках и ссылке на данные
           const columns = options.table.columns;
           const entries = options.table.data;
+          let header_msg;
+          if (Object.hasOwn(options.table, "description")) {
+            header_msg = options.table.description;
+          } else {
+            header_msg = somi.locale
+              .ngettext(
+                "You have selected to delete one record",
+                "You have selected to delete %d records",
+                entries.length,
+              )
+              .replace("%d", entries.length);
+          }
 
           let d1 = document.createElement("div");
-          d1.appendChild(
-            document
-              .createElement("p")
-              .appendChild(
-                document.createTextNode(
-                  somi.locale
-                    .ngettext(
-                      "You have selected to delete one record",
-                      "You have selected to delete %d records",
-                      entries.length,
-                    )
-                    .replace("%d", entries.length),
-                ),
-              ),
-          );
-
+          if (header_msg) {
+            d1.appendChild(document.createElement("p").appendChild(document.createTextNode(header_msg)));
+          }
           let tbl = document.createElement("table");
           tbl.setAttribute("class", "table");
 

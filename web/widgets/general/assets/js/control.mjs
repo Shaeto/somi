@@ -34,6 +34,9 @@ class Controller extends SomiUIControl {
     super(options);
     this.#base_id = base_id;
     this.#scalars = scalars;
+    this.#scalars.forEach((scalar, index) => {
+      this.#data[scalar.name] = { index: index, loaded: false };
+    });
   }
 
   init() {
@@ -43,18 +46,43 @@ class Controller extends SomiUIControl {
   }
 
   submit() {
+    const changed_scalars = [];
     // проходим по данным всех скаляров и
     // собираем информацию об реально изменённых пользователем
-    this.#scalars.forEach((name, index) => {});
-    /*
-    const scalar_controller = somi.controls.get(scalar_id);
-    if (scalar_controller) {
-    } else {
-      const elem = document.getElementById(scalar_id);
-      if (elem != null) {
+    this.#scalars.forEach((scalar, index) => {
+      if (this.#user_changed(scalar.name)) {
+        changed_scalars.push(index);
       }
+    });
+    if (changed_scalars.length === 0) {
+      somi.home.goto();
+      return;
     }
-*/
+    this.#user_notification(changed_scalars).then((confirmed) => {
+      if (confirmed) {
+        this.#submit_all(changed_scalars);
+        somi.home.goto();
+      }
+    });
+  }
+
+  // инициирует запись всех параметров по списку и дожидается окончания
+  async #submit_all(indexes) {
+    const promises = [];
+
+    for (const index of indexes) {
+      promises.push(this.#submit_scalar(index));
+    }
+
+    const results = await Promise.all(promises);
+  }
+
+  // возвращает обещание записи
+  #submit_scalar(index) {
+    const name = this.#scalars[index].name;
+    const value = this.#normalizeInput(name, this.#current_value(name));
+
+    return somi.properties.scalar(name).set(value);
   }
 
   #subscribe() {
@@ -77,11 +105,12 @@ class Controller extends SomiUIControl {
 
   // метод реакции на поступление значение скаляра из хранилища
   #load(name, value) {
-    if (!Object.hasOwn(this.#data, name)) {
+    const props = this.#data[name];
+    if (!props.loaded) {
       // сохраняем информацию о начальном значении скаляра
-      this.#data[name] = { loaded: true, init_value: value };
+      props.loaded = true;
+      props.init_value = value;
     } else {
-      const props = this.#data[name];
       if (this.#user_changed(name)) {
         // пользователь уже поменял значение, выходим ничего не трогая
         // TODO: уведомить ? проверить ?
@@ -96,6 +125,43 @@ class Controller extends SomiUIControl {
     } else SomiUIUtil.set(scalar_id, value);
   }
 
+  // нормализация значения из поля ввода до типа свойства
+  #normalizeInput(name, formValue) {
+    const props = this.#data[name];
+    const scalar_type = this.#scalars[props.index].type;
+    if (scalar_type === "object" || scalar_type === "array") {
+      return formValue;
+    }
+
+    if (scalar_type === "string") {
+      return String(formValue);
+    }
+
+    if (typeof formValue === "string") {
+      const trimmed = formValue.trim();
+
+      if (scalar_type === "number" || scalar_type === "integer") {
+        if (trimmed === "") return null;
+        const parsed = Number(trimmed.replace(",", "."));
+        return Number.isFinite(parsed) ? parsed : trimmed;
+      }
+
+      if (scalar_type === "boolean") {
+        if (trimmed === "true") return true;
+        if (trimmed === "false") return false;
+      }
+      return trimmed;
+    }
+
+    if (scalar_type === "number") return Number(formValue);
+
+    if (scalar_type === "integer") return Integer(formValue);
+
+    if (scalar_type === "boolean") return Boolean(formValue);
+
+    return formValue;
+  }
+
   // проверяет было ли изменено пользователем значение
   #user_changed(name) {
     if (!Object.hasOwn(this.#data, name))
@@ -103,11 +169,40 @@ class Controller extends SomiUIControl {
       return false;
     const props = this.#data[name];
     if (props.init_value === undefined) return false;
-    return !SomiDataUtil.deepEqual(props.init_value, this.#current_value(name));
+    const curr_value = this.#normalizeInput(name, this.#current_value(name));
+    return !SomiDataUtil.deepEqual(props.init_value, curr_value);
   }
 
   // уведомляем пользователя о списке предстоящих изменений
-  #user_notification() {
+  #user_notification(indexes) {
+    const columns = [
+      {
+        title: somi.locale.gettext("Parameter Name"),
+        render: function (entry) {
+          return entry;
+        },
+      },
+    ];
+    const entries = [];
+    for (let i = 0; i < indexes.length; i++) {
+      entries.push(this.#scalars[indexes[i]].title);
+    }
+
+    // обещаем сообщить вызывающему когда пользователь отреагирует
+    return somi.notification.show({
+      titleIcon: "exclamation-triangle",
+      title: somi.locale.gettext("Confirm modification"),
+      btn1_text: somi.locale.gettext("Confirm"),
+      btn2_text: somi.locale.gettext("Cancel"),
+
+      table: {
+        columns: columns,
+        data: entries,
+        description: somi.locale
+          .ngettext("You will change one parameter", "You will change %d parameters", entries.length)
+          .replace("%d", entries.length),
+      },
+    });
   }
 
   // текущее значение установленное в UI
