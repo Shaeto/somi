@@ -20,7 +20,7 @@
 // элемент редактирования адреса
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { SomiUIInputGroup } from "#somi/ui/input_group.mjs";
 import { SomiDicomAddress } from "#somi/dicom/address.mjs";
 import { SomiHL7Address } from "#somi/hl7/address.mjs";

@@ -20,7 +20,7 @@
 // работа со списками сертификатов
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { certificateEntry } from "../../../auth/certs/assets/js/certificateTable.mjs";
 
 class SomiUICertificates extends SomiUIControl {

@@ -62,6 +62,7 @@
 </div>
 <script type="module">
   import { somi } from "#somi/somiweb.mjs";
+  import { SomiUIUtil } from "#somi/ui/util.mjs";
   import { SomiStudyTrackingInfo } from "<%= $widget->import_uri('js/tracking.mjs') %>";
 
   // создаем визуальный элемент связанный с DOM

@@ -23,7 +23,7 @@
 
 import { somi } from "#somi/somiweb.mjs";
 import { SomiViewType, SomiViewUnit, SomiViewStatus } from "#somi/view.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { SomiUIChartTraffic } from "#somi/ui/chart/traffic.mjs";
 import {
   SomiUINumberTableColumn,
@@ -34,7 +34,7 @@ import {
 } from "#somi/ui/table/column.mjs";
 import { SomiUIToolTableColumn } from "#somi/ui/table/tool_column.mjs";
 import { SomiUITableColumns } from "#somi/ui/table/columns.mjs";
-import { SomiUIUtils } from "#somi/ui/util.mjs";
+import { SomiUIUtil } from "#somi/ui/util.mjs";
 import { SomiDicomAddress } from "#somi/dicom/address.mjs";
 
 import * as uidprops from "#somi/dicom/uid/prop.mjs";
@@ -199,7 +199,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
                 name: "reset_search",
                 text:
                   '<svg class="bi"><title>' +
-                  SomiUIUtils.encodeHTMLEntities(somi.locale.gettext("Clear")) +
+                  SomiUIUtil.encodeHTMLEntities(somi.locale.gettext("Clear")) +
                   '</title><use href="#x" width="100%" height="100%"></use></svg>',
                 enabled: false,
                 action: (e, dt, node, config) => {
@@ -212,7 +212,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
                 name: "search",
                 text:
                   '<svg class="bi"><title>' +
-                  SomiUIUtils.encodeHTMLEntities(somi.locale.gettext("Search")) +
+                  SomiUIUtil.encodeHTMLEntities(somi.locale.gettext("Search")) +
                   '</title><use href="#search" width="100%" height="100%"></use></svg>',
                 enabled: true,
                 action: (e, dt, node, config) => {
@@ -419,7 +419,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
                 name: "reset_search",
                 text:
                   '<svg class="bi"><title>' +
-                  SomiUIUtils.encodeHTMLEntities(somi.locale.gettext("Clear")) +
+                  SomiUIUtil.encodeHTMLEntities(somi.locale.gettext("Clear")) +
                   '</title><use href="#x" width="100%" height="100%"></use></svg>',
                 enabled: false,
                 action: (e, dt, node, config) => {
@@ -432,7 +432,7 @@ class SomiStudyTrackingInfo extends SomiUIControl {
                 name: "search",
                 text:
                   '<svg class="bi"><title>' +
-                  SomiUIUtils.encodeHTMLEntities(somi.locale.gettext("Search")) +
+                  SomiUIUtil.encodeHTMLEntities(somi.locale.gettext("Search")) +
                   '</title><use href="#search" width="100%" height="100%"></use></svg>',
                 enabled: true,
                 action: (e, dt, node, config) => {

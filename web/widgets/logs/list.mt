@@ -24,7 +24,7 @@
 </table>
 <script type="module">
   import { somi } from "#somi/somiweb.mjs";
-  import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+  import { SomiUIControl } from "#somi/control.mjs";
   import { SomiViewType, SomiViewUnit } from "#somi/view.mjs";
 
   let table;

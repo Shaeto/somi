@@ -23,7 +23,7 @@ my $readonly = $widget->readonly ? 1 : 0;
 </div>
 <script type="module">
   import { somi } from "#somi/somiweb.mjs";
-  import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+  import { SomiUIControl } from "#somi/control.mjs";
   import { SomiDicomUID } from "#somi/dicom/uid.mjs";
   import { SomiDicomConformanceSCU, SomiDicomConformanceSCP } from "#somi/dicom/conformance.mjs";
   import { SomiSyntaxConfiguration } from "#somi/dicom/syntaxconf.mjs";

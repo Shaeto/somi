@@ -118,7 +118,7 @@ table.table.dataTable.table-striped > tbody > tr:nth-of-type(2n+1).selected.dt-s
   import { SomiDicomUID } from "#somi/dicom/uid.mjs";
   import { SomiSyntaxConfiguration, SomiAbstractSyntax, SomiTransferSyntax } from "#somi/dicom/syntaxconf.mjs";
   import { SomiDicomConformanceSCU, SomiDicomConformanceSCP } from "#somi/dicom/conformance.mjs";
-  import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+  import { SomiUIControl } from "#somi/control.mjs";
 
   const ctrl_id = "<%= $ctrl_id %>";
   const table_id = "<%= $table_id %>";

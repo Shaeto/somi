@@ -19,7 +19,7 @@
 
 // работа со списками ролей
 
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 
 class SomiUIAccounts extends SomiUIControl {
   // этот идентификатор задает базу для прочих подэлементов

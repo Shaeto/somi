@@ -125,7 +125,7 @@
 </form>
 <script type="module">
   import { somi } from "#somi/somiweb.mjs";
-  import { SomiUIUtil } from "#somi/control.mjs";
+  import { SomiUIUtil } from "#somi/ui/util.mjs";
   import { <%= $entry_id %> } from "<%%= $widget->import_uri('js/<%= $table_id %>.mjs') %>";
 
   {
