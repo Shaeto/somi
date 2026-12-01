@@ -22,7 +22,7 @@
  */
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { SomiViewType, SomiViewUnit } from "#somi/view.mjs";
 import { SomiLogStream } from "#somi/log/stream.mjs";
 

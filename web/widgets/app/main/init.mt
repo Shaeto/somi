@@ -2,7 +2,7 @@
 <script type="module">
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIUtil } from "#somi/ui/util.mjs";
 
 // таким образом пытаемся объявить экземпляр приложения доступным для всех типом скрипта
 // возможно не совместимо

@@ -97,7 +97,11 @@ my $gt = genutils->new;
     my ($value, $cond) = $page->config->get_scalar('<%= $sn %>');
     if ( defined($value) ) {
       my $title = $page->locale_messages->gettext(<%= SOMI::Widgets::Util::escape_perl_string($wt) %>);
-      push @scalars, { name => '<%= $sn %>', title => $title };
+      my $scalar_ui_props = { name => '<%= $sn %>', title => $title, type => '<%== $scalar->{ type } %>' };
+% if (length($units)) {
+      $scalar_ui_props->{ units } = '<%== $units %>';
+% }
+      push @scalars, $scalar_ui_props;
 %%>
  <%%= $start_group->('<%= $scalar->{ 'x-group' } %>') %>
  <div class="row mb-3 gx-0">

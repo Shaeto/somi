@@ -24,7 +24,7 @@
 import { somi } from "#somi/somiweb.mjs";
 import { SomiUIDataTable } from "#somi/ui/table/storagable.mjs";
 import { SomiUITableColumns } from "#somi/ui/table/columns.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { SomiDicomField } from "#somi/dicom/field.mjs";
 import { SomiUIDicomFieldTableColumn } from "#somi/ui/table/dicom_column.mjs";
 import { SomiUIDicomDatePlusTimeFieldTableColumn } from "#somi/ui/table/dicom_column_datm.mjs";

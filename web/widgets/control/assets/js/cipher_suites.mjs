@@ -19,7 +19,8 @@
 
 // работа со списками шифров на основе имени профиля
 
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
+import { SomiUIUtil } from "#somi/ui/util.mjs";
 
 class SomiUICipherSuites extends SomiUIControl {
   // идентификатор элемента хранящего имя активного профиля

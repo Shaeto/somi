@@ -22,7 +22,7 @@
  */
 
 import { somi } from "#somi/somiweb.mjs";
-import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+import { SomiUIControl } from "#somi/control.mjs";
 import { SomiUITableColumns } from "#somi/ui/table/columns.mjs";
 import { SomiUIDicomFieldTableColumn } from "#somi/ui/table/dicom_column.mjs";
 import { SomiUIRecordNumberTableColumn } from "#somi/ui/table/recnum_column.mjs";

@@ -14,7 +14,7 @@
 </div>
 <script type="module">
   import { somi } from "#somi/somiweb.mjs";
-  import { SomiUIControl, SomiUIUtil } from "#somi/control.mjs";
+  import { SomiUIControl } from "#somi/control.mjs";
 
   const ctrl_id = "<%= $ctrl_id %>";
 

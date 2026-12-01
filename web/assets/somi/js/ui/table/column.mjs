@@ -22,7 +22,6 @@
  */
 
 import { somi } from "../../somiweb.mjs";
-import { SomiUIUtils } from "../util.mjs";
 import { SomiViewType, SomiViewUnit } from "../../view.mjs";
 
 class SomiUITableColumn {
