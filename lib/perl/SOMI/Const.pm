@@ -35,6 +35,8 @@ use constant WORKFLOW_ALGORITHMS_PATH => VAR_LIB_PATH . '/workflow/algorithms';
 
 use constant WORKFLOW_BLOCKS_PATH => SHARE_PATH . '/workflow/blocks';
 
+use constant NOTICE_PATH => SHARE_PATH . '/notice';
+
 use constant TEMPLATES_PATH => VAR_LIB_PATH . '/conf/templates';
 
 use constant WEB_PATH        => SHARE_PATH . '/web';
