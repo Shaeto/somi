@@ -13,4 +13,4 @@ widget:
     # список ресурсов необходимых элементу для работы
     assets:
       # нужна последняя версия bootstrap
-      - bootstrap
+      - name: bootstrap

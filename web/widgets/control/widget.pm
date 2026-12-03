@@ -1425,6 +1425,21 @@ sub draw_policy_password {
     );
 }
 
+# отрисовка элемента отображения сообщения
+sub draw_callout {
+    my $self = shift;
+    my $page = shift;
+
+    my $style = $self->wparams->param('style') // 'info';
+    my $id = $self->wparams->param('id') // 'login';
+
+    require SOMI::Notice;
+
+    my $str = SOMI::Notice->new->get($id, $page->lang) // '';
+
+    return $self->template('callout.mt')->process( $page, $self, $str, $style );
+}
+
 1;
 __END__
 

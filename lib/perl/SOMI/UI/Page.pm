@@ -175,6 +175,10 @@ sub get_predef_asset {
         $r = '';
         push @imap, [ 'wampy', $self->base_url('/assets/wampy/wampy.mjs') ];
     }
+    elsif ( $asset eq 'marked' ) {
+        $r = '';
+        push @imap, [ 'marked', $self->base_url('/assets/marked/marked.esm.js') ];
+    }
 
     return ($r, \@imap);
 }
