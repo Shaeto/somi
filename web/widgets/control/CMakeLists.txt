@@ -37,6 +37,7 @@ install(
     certificate_uri.mt
     cryptokey_uri.mt
     scalar.mt
+    callout.mt
   DESTINATION ${SOMI_DATADIR}/web/widgets/control
   PERMISSIONS OWNER_WRITE OWNER_READ GROUP_READ WORLD_READ
 )

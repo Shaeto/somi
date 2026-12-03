@@ -82,6 +82,7 @@ body {
       <input type="hidden" name="login_target" value="<%== $login_target %>">
     </form>
    </div>
+  {{somi.widgets.control.callout><%%= $page->widgets->make_wparams([ id => 'login', style => 'info' ]) %>}}
   </main>
   {{somi.widgets.style.colormodes>}}
 </body>

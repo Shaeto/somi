@@ -10,5 +10,5 @@ widget:
     # список ресурсов необходимых элементу для работы
     assets:
       # нужна последняя версия bootstrap
-      - bootstrap
-      - 'assets/somi/css/somi.css'
+      - name: bootstrap
+      - name: 'assets/somi/css/somi.css'

@@ -806,3 +806,13 @@ widget:
       handler: draw_policy_password
       assets:
         - name: bootstrap
+
+  # вывод сообщения типа callout
+  - name: somi.widgets.control.callout
+    package: SOMI::Widgets::Controls
+    view:
+      handler: draw_callout
+      assets:
+        - name: bootstrap
+        - name: marked
+        - name: 'assets/somi/css/somi.css'
