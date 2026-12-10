@@ -183,11 +183,38 @@ done:
     }
 }
 
-static std::int64_t get_local_utc_offset_seconds()
+static bool get_local_utc_offset_seconds(std::int64_t& offset_seconds) noexcept
 {
     const auto now = std::chrono::system_clock::now();
-    const std::chrono::sys_info info = std::chrono::current_zone()->get_info(now);
-    return info.offset.count();
+
+#if defined(__cpp_lib_chrono) && (__cpp_lib_chrono >= 201907L)
+    try
+    {
+        const auto* zone = std::chrono::current_zone();
+        if (zone == nullptr)
+        {
+            return false;
+        }
+        const std::chrono::sys_info info = zone->get_info(now);
+        offset_seconds = std::chrono::duration_cast<std::chrono::seconds>(info.offset).count();
+        return true;
+    }
+    catch (...)
+    {
+        return false;
+    }
+#else
+    const std::time_t tt = std::chrono::system_clock::to_time_t(now);
+    std::tm local_tm{};
+
+    if (localtime_r(&tt, &local_tm) == nullptr)
+    {
+        return false;
+    }
+
+    offset_seconds = local_tm.tm_gmtoff;
+    return true;
+#endif
 }
 
 // convert dicom DT to Unix Epoch (UTC based)
@@ -217,7 +244,10 @@ bool dtvr2epoch(time_t& r, const std::string& dt, bool empty_zone_utc)
         {
             if (!empty_zone_utc)
             {
-                stp -= std::chrono::seconds(get_local_utc_offset_seconds());
+                std::int64_t local_utc_offs_;
+                if (!get_local_utc_offset_seconds(local_utc_offs_))
+                    return false;
+                stp -= std::chrono::seconds(local_utc_offs_);
             }
         }
 
