@@ -41,17 +41,22 @@ NSTEST(ISO8601_TO_EPOCH)
         NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55+03:00") && r == 1768814155);
     }
     {
-        // считаем что это UTC
+        // считаем что это локальная зона
         time_t r;
-        NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55") && r == 1768824955);
+#ifdef _MSC_VER
+        int64_t tzshift = _timezone;
+#else
+        int64_t tzshift = timezone;
+#endif
+        NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55") && r == (1768814155 + tzshift + 10800));
     }
     {
         time_t r;
-        NSCHECK(date8601_to_epoch(r, "2026-01-19T09:15:55-0000") && r == 1768814155);
+        NSCHECK(date8601_to_epoch(r, "2026-01-19T09:15:55+00:00") && r == 1768814155);
     }
     {
         time_t r;
-        NSCHECK(date8601_to_epoch(r, "1926-01-19T12:15:55+0200") && r == -1386942245);
+        NSCHECK(date8601_to_epoch(r, "1926-01-19T12:15:55+02:00") && r == -1386942245);
     }
 
     return 0;

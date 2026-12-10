@@ -183,13 +183,15 @@ done:
     }
 }
 
-// convert dicom DT to Unix Epoch (UTC based)
-bool dtvr2epoch(time_t& r, const char* dt, int len)
+static std::int64_t get_local_utc_offset_seconds()
 {
-    return dtvr2epoch(r, std::string(dt, len >= 0 ? static_cast<size_t>(len) : strlen(dt)));
+    const auto now = std::chrono::system_clock::now();
+    const std::chrono::sys_info info = std::chrono::current_zone()->get_info(now);
+    return info.offset.count();
 }
 
-bool dtvr2epoch(time_t& r, const std::string& dt)
+// convert dicom DT to Unix Epoch (UTC based)
+bool dtvr2epoch(time_t& r, const std::string& dt, bool empty_zone_utc)
 {
     OFDateTime datetime;
 
@@ -199,94 +201,56 @@ bool dtvr2epoch(time_t& r, const std::string& dt)
     const OFTime t = datetime.getTime();
     const OFDate d = datetime.getDate();
 
-    if (d.getYear() >= 1970)
+    try
     {
-        struct tm info;
+        std::chrono::sys_days dp
+            = std::chrono::sys_days{ std::chrono::year_month_day{ std::chrono::year(static_cast<int>(d.getYear()))
+                / std::chrono::month(d.getMonth()) / std::chrono::day(d.getDay()) } };
+        std::chrono::system_clock::time_point stp = dp + std::chrono::hours(t.getHour()) + std::chrono::minutes(t.getMinute())
+            + std::chrono::seconds(static_cast<long>(t.getSecond()));
 
-        info.tm_wday = info.tm_yday = 0;
-        info.tm_year = static_cast<int>(d.getYear()) - 1900;
-        info.tm_mon = static_cast<int>(d.getMonth()) - 1;
-        info.tm_mday = static_cast<int>(d.getDay());
-        info.tm_hour = static_cast<int>(t.getHour());
-        info.tm_min = static_cast<int>(t.getMinute());
-        info.tm_sec = static_cast<int>(t.getSecond());
-        info.tm_isdst = -1;  // (info.tm_mday == 1 && info.tm_mon == 0 && info.tm_year == 70) ? 0 : -1;
-
-        int64_t tzshift;
-
-        if (dt.find_first_of("+-") != std::string::npos)
+        if (t.hasTimeZone())
         {
-            info.tm_isdst = 0;
-
-            r = mktime(&info);
-
-            tzshift = static_cast<int64_t>(t.getTimeZone() * 3600.0);
-
-#ifdef _MSC_VER
-            tzshift += _timezone;
-#else
-            tzshift += timezone;
-#endif
-
-            if (tzshift < r)
-            {
-                r -= tzshift;
-            }
-            else
-                r = 0;
+            stp -= std::chrono::seconds(static_cast<long int>(t.getTimeZone() * 3600.0));
         }
         else
         {
-            r = mktime(&info);
-        }
-    }
-    else
-    {
-        try
-        {
-            std::chrono::sys_days dp
-                = std::chrono::sys_days{ std::chrono::year_month_day{ std::chrono::year(static_cast<int>(d.getYear()))
-                    / std::chrono::month(d.getMonth()) / std::chrono::day(d.getDay()) } };
-            std::chrono::system_clock::time_point stp = dp + std::chrono::hours(t.getHour())
-                + std::chrono::minutes(t.getMinute()) + std::chrono::seconds(static_cast<long>(t.getSecond()));
-
-            if (dt.find_first_of("+-") != std::string::npos)
+            if (!empty_zone_utc)
             {
-                stp -= std::chrono::seconds(static_cast<long int>(t.getTimeZone() * 3600.0));
+                stp -= std::chrono::seconds(get_local_utc_offset_seconds());
             }
+        }
 
-            auto elapsed_sec
-                = std::chrono::duration_cast<std::chrono::seconds>(stp - std::chrono::system_clock::from_time_t(0));
-            r = std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(elapsed_sec));
-        }
-        catch (const std::out_of_range& /*e*/)
-        {
-            return false;
-        }
+        auto elapsed_sec = std::chrono::duration_cast<std::chrono::seconds>(stp - std::chrono::system_clock::from_time_t(0));
+        r = std::chrono::system_clock::to_time_t(std::chrono::system_clock::time_point(elapsed_sec));
+    }
+    catch (const std::out_of_range& /*e*/)
+    {
+        return false;
     }
 
     return true;
 }
 
-bool dt_or_da_to_epoch(time_t& r, const std::string& dt)
+bool dt_or_da_to_epoch(time_t& r, const std::string& dt, bool empty_zone_utc)
 {
     if (dt.length() == 6)
     {
         // HHMMSS
-        return dtvr2epoch(r, "19700101" + dt);
+        return dtvr2epoch(r, "19700101" + dt, empty_zone_utc);
     }
     if (dt.length() == 8)
     {
         // YYYYMMDD or HH:MM:SS
         if (dt[2] == ':')
-            return dtvr2epoch(r, "1970-01-01 " + dt);
+            return dtvr2epoch(r, "1970-01-01 " + dt, empty_zone_utc);
         else
-            return dtvr2epoch(r, dt + "000000");
+            return dtvr2epoch(r, dt + "000000", empty_zone_utc);
     }
     else if (dt.length() == 10)
     {
         // YYYY-MM-DD
-        return dtvr2epoch(r, dt + " 00:00:00");
+        return dtvr2epoch(r, dt + " 00:00:00", empty_zone_utc);
     }
     else if (dt == "today")
     {
@@ -295,7 +259,7 @@ bool dt_or_da_to_epoch(time_t& r, const std::string& dt)
         ldt.setCurrentDate();
         char buf[64];
         snprintf(buf, sizeof(buf) - 1, "%04u%02u%02u000000", ldt.getYear(), ldt.getMonth(), ldt.getDay());
-        return dtvr2epoch(r, buf);
+        return dtvr2epoch(r, buf, empty_zone_utc);
     }
     else if (dt == "now")
     {
@@ -303,7 +267,7 @@ bool dt_or_da_to_epoch(time_t& r, const std::string& dt)
         return true;
     }
     // full date/time ?
-    return dtvr2epoch(r, dt);
+    return dtvr2epoch(r, dt, empty_zone_utc);
 }
 
 // converts DICOM VR AS to seconds
@@ -474,12 +438,12 @@ static bool parse_p8601(unsigned int& years,
 // P3Y/2011-12-15 = 3 years before 2011-12-15
 // 2011-12-15
 // etc etc
-bool date8601_to_epoch(time_t& r, const std::string& dt)
+bool date8601_to_epoch(time_t& r, const std::string& dt, bool empty_zone_utc)
 {
     size_t dp = dt.find('/');
     if (dp == std::string::npos)
     {
-        return dt_or_da_to_epoch(r, dt);
+        return dt_or_da_to_epoch(r, dt, empty_zone_utc);
     }
 
     std::string ldt = dt.substr(0, dp), rdt = dt.substr(dp + 1);
@@ -491,7 +455,7 @@ bool date8601_to_epoch(time_t& r, const std::string& dt)
         time_t rt = 0;
         if (!parse_p8601(years, months, days, hours, minutes, seconds, ldt))
             return false;
-        if (!dt_or_da_to_epoch(rt, rdt))
+        if (!dt_or_da_to_epoch(rt, rdt, empty_zone_utc))
             return false;
 
         try
@@ -525,7 +489,7 @@ bool date8601_to_epoch(time_t& r, const std::string& dt)
     time_t rt = 0;
     if (!parse_p8601(years, months, days, hours, minutes, seconds, rdt))
         return false;
-    if (!dt_or_da_to_epoch(rt, ldt))
+    if (!dt_or_da_to_epoch(rt, ldt, empty_zone_utc))
         return false;
 
     try
