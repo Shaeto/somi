@@ -54,9 +54,10 @@ int64_t dayNumber(unsigned int year, unsigned int month, unsigned int day, bool 
 int64_t dayNumber(OFDate* date, bool gregorian = false);
 // convert day number into date
 void dayDate(int n, OFDate* date, bool gregorian = false);
+
 // convert dicom DT to UTC
-bool dtvr2epoch(time_t& r, const char* dt, int len = -1);
-bool dtvr2epoch(time_t& r, const std::string& dt);
+// если empty_zone_utc - true, зона считается UTC если false то берется локальная
+bool dtvr2epoch(time_t& r, const std::string& dt, bool empty_zone_utc = false);
 
 uint64_t getTimeMilliseconds();
 uint64_t getUpTimeMilliseconds(bool coarse = true);
@@ -78,9 +79,9 @@ std::string epochms2utc8601_str(time_t dt);
 // formats epoch sec timestamp dt as required by ISO 8601 (YYYYmmddTHHMMSS.SSSz) using UTC
 std::string epoch2utc8601_str(time_t dt);
 
-bool dt_or_da_to_epoch(time_t& r, const std::string& dt);
+bool dt_or_da_to_epoch(time_t& r, const std::string& dt, bool empty_zone_utc = false);
 bool dicom_age_to_seconds(uint64_t& r, const std::string& as);
-bool date8601_to_epoch(time_t& r, const std::string& dt);
+bool date8601_to_epoch(time_t& r, const std::string& dt, bool empty_zone_utc = false);
 
 std::string i2ostr(int value);
 std::string u2ostr(unsigned int value);

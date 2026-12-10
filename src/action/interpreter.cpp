@@ -398,7 +398,7 @@ public:
                             (std::string("Function DICOM_DATE invalid first parameter: ") + cond.text()).c_str());
 
                     time_t t;
-                    if (!date8601_to_epoch(t, str_date))
+                    if (!date8601_to_epoch(t, str_date, true))
                     {
                         // дата неверная, если указан второй параметр функции - возвращаем его, если нет то ошибку
                         if (m_params.size() < 2)
@@ -447,7 +447,7 @@ public:
                             (std::string("Function DICOM_TIME invalid first parameter: ") + cond.text()).c_str());
 
                     time_t t;
-                    if (!date8601_to_epoch(t, str_time))
+                    if (!date8601_to_epoch(t, str_time, true))
                     {
                         // дата неверная, если указан второй параметр функции - возвращаем его, если нет то ошибку
                         if (m_params.size() < 2)
@@ -497,7 +497,7 @@ public:
                             (std::string("Function DICOM_DATETIME invalid first parameter: ") + cond.text()).c_str());
 
                     time_t t;
-                    if (!date8601_to_epoch(t, str_dt))
+                    if (!date8601_to_epoch(t, str_dt, true))
                     {
                         // дата неверная, если указан второй параметр функции - возвращаем его, если нет то ошибку
                         if (m_params.size() < 2)
