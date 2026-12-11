@@ -48,6 +48,9 @@ NSTEST(EPOCH_TO_ISO8601)
     s = epoch2utc8601_str(1748875393);
     NSCHECK(s == "2025-06-02T14:43:13Z");
 
+    s = epoch2local8601_str(1748875393);
+    NSCHECK(!s.empty());
+
     return 0;
 }
 

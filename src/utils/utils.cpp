@@ -620,11 +620,7 @@ std::string epochms2local8601_str(time_t dt)
 
 std::string epoch2local8601_str(time_t dt)
 {
-    std::string str;
-
     time_t now = dt;
-
-    str.resize(128);
 
     struct tm t;
 #ifdef _MSC_VER
@@ -633,24 +629,26 @@ std::string epoch2local8601_str(time_t dt)
     localtime_r(&now, &t);
 #endif
 
+    char buf[32];
+    std::size_t len = std::strftime(buf, sizeof(buf), "%FT%T%z", &t);
+
+    // добавляем символ : в представление зоны hhmm -> hh:mm
+    if (len >= 5 && (buf[len - 5] == '+' || buf[len - 5] == '-'))
     {
-        size_t printed = std::strftime(str.data(), str.length() - 1, "%FT%T%z", &t);
-        if (printed == 0)
-            return "";
-        str.resize(printed);
+        buf[len + 1] = '\0';
+        buf[len] = buf[len - 1];
+        buf[len - 1] = buf[len - 2];
+        buf[len - 2] = ':';
+        ++len;
     }
 
-    return str;
+    return std::string(buf, len);
 }
 
 std::string epochms2utc8601_str(time_t dt)
 {
-    std::string str;
-
     time_t now = dt / 1000;
     time_t short_now = dt % 1000;
-
-    str.resize(128);
 
     struct tm t;
 #ifdef _MSC_VER
@@ -658,8 +656,10 @@ std::string epochms2utc8601_str(time_t dt)
 #else
     gmtime_r(&now, &t);
 #endif
-    int printed = snprintf(str.data(),
-        str.length() - 1,
+
+    char buf[32];
+    int len = snprintf(buf,
+        sizeof(buf),
         "%04d-%02d-%02dT%02d:%02d:%02d.%dZ",
         t.tm_year + 1900,
         t.tm_mon + 1,
@@ -669,48 +669,31 @@ std::string epochms2utc8601_str(time_t dt)
         t.tm_sec,
         static_cast<int>(short_now));
 
-    if (printed < 0)
-    {
-        str = "";
-    }
-    else
-        str.resize(static_cast<size_t>(printed));
+    if (len < 0)
+        return std::string{};
 
-    return str;
+    std::size_t ulen = static_cast<std::size_t>(len);
+    if (ulen >= sizeof(buf))
+        return std::string{};
+
+    return std::string(buf, ulen);
 }
 
 std::string epoch2utc8601_str(time_t dt)
 {
-    std::string str;
-
     time_t now = dt;
-
-    str.resize(128);
-
     struct tm t;
+
 #ifdef _MSC_VER
     gmtime_s(&t, &now);
 #else
     gmtime_r(&now, &t);
 #endif
-    int printed = snprintf(str.data(),
-        str.length() - 1,
-        "%04d-%02d-%02dT%02d:%02d:%02dZ",
-        t.tm_year + 1900,
-        t.tm_mon + 1,
-        t.tm_mday,
-        t.tm_hour,
-        t.tm_min,
-        t.tm_sec);
 
-    if (printed < 0)
-    {
-        str = "";
-    }
-    else
-        str.resize(static_cast<size_t>(printed));
+    char buf[32];
+    std::size_t len = std::strftime(buf, sizeof(buf), "%FT%TZ", &t);
 
-    return str;
+    return std::string(buf, len);
 }
 
 uint64_t getTimeMilliseconds(void)
