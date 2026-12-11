@@ -262,7 +262,7 @@ sub print_group_members {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -323,7 +323,7 @@ sub print_group_roles {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -362,7 +362,7 @@ sub add_group_member {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -427,7 +427,7 @@ sub remove_group_member {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -498,7 +498,7 @@ sub clear_group_members {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -549,7 +549,7 @@ sub add_group_role {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -604,7 +604,7 @@ sub remove_group_role {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );
@@ -659,7 +659,7 @@ sub clear_group_roles {
 
     my ( $group, $group_name ) = ( $params->{group} // '', $params->{'group-name'} // '' );
     if ( !length($group) && length($group_name) ) {
-        $group = _get_group_id( $cli, $group_name );
+        $group = _get_group_id( $cli, { name => $group_name } );
         if ( !defined($group) || !length($group) ) {
             $cli->error("unknown group $group_name");
             return ( 0, undef );

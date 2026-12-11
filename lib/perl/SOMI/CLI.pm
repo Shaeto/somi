@@ -1480,7 +1480,7 @@ sub get_param_ids {
 
     my %ids;
 
-    if ( exists( $params->{''} ) && length( $params->{''} ) ) {
+    if ( ref($params) eq 'HASH' && exists( $params->{''} ) && length( $params->{''} ) ) {
         my $id = $params->{''};
         if ( ref($id) eq 'ARRAY' ) {
             foreach my $i (@$id) {
