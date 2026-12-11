@@ -22,6 +22,23 @@
 #include <stdint.h>
 #include <time.h>
 #include <string>
+#include <ctime>
+#include <system_error>
+
+static bool get_local_utc_offset_seconds(std::int64_t& offset_seconds) noexcept
+{
+    const auto now = std::chrono::system_clock::now();
+    const std::time_t tt = std::chrono::system_clock::to_time_t(now);
+    std::tm local_tm{};
+
+    if (localtime_r(&tt, &local_tm) == nullptr)
+    {
+        return false;
+    }
+
+    offset_seconds = local_tm.tm_gmtoff;
+    return true;
+}
 
 NSTEST(EPOCH_TO_ISO8601)
 {
@@ -41,14 +58,16 @@ NSTEST(ISO8601_TO_EPOCH)
         NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55+03:00") && r == 1768814155);
     }
     {
-        // считаем что это локальная зона
+        // вычисляем для UTC
         time_t r;
-#ifdef _MSC_VER
-        int64_t tzshift = _timezone;
-#else
-        int64_t tzshift = timezone;
-#endif
-        NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55") && r == (1768814155 + tzshift + 10800));
+        NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55", true) && r == 1768824955);
+    }
+    {
+        // вычисляем исходя из предположения что время в локальной зоне
+        time_t r;
+        std::int64_t tzshift;
+        NSCHECK(get_local_utc_offset_seconds(tzshift));
+        NSCHECK(date8601_to_epoch(r, "2026-01-19T12:15:55", false) && r == (1768824955 - tzshift));
     }
     {
         time_t r;
@@ -69,13 +88,11 @@ NSTEST(DICOM_DT_TO_EPOCH)
         NSCHECK(dtvr2epoch(r, "20260119121555+0300") && r == 1768814155);
     }
     {
+        // вычисляем для локальной зоны
         time_t r;
-#ifdef _MSC_VER
-        int64_t tzshift = _timezone;
-#else
-        int64_t tzshift = timezone;
-#endif
-        NSCHECK(dtvr2epoch(r, "20260119121555") && r == (1768814155 + tzshift + 10800));
+        std::int64_t tzshift;
+        NSCHECK(get_local_utc_offset_seconds(tzshift));
+        NSCHECK(dtvr2epoch(r, "20260119121555") && r == (1768824955 - tzshift));
     }
     {
         time_t r;
