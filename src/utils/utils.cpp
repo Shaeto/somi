@@ -186,24 +186,6 @@ done:
 static bool get_local_utc_offset_seconds(std::int64_t& offset_seconds) noexcept
 {
     const auto now = std::chrono::system_clock::now();
-
-#if defined(__cpp_lib_chrono) && (__cpp_lib_chrono >= 201907L)
-    try
-    {
-        const auto* zone = std::chrono::current_zone();
-        if (zone == nullptr)
-        {
-            return false;
-        }
-        const std::chrono::sys_info info = zone->get_info(now);
-        offset_seconds = std::chrono::duration_cast<std::chrono::seconds>(info.offset).count();
-        return true;
-    }
-    catch (...)
-    {
-        return false;
-    }
-#else
     const std::time_t tt = std::chrono::system_clock::to_time_t(now);
     std::tm local_tm{};
 
@@ -214,7 +196,6 @@ static bool get_local_utc_offset_seconds(std::int64_t& offset_seconds) noexcept
 
     offset_seconds = local_tm.tm_gmtoff;
     return true;
-#endif
 }
 
 // convert dicom DT to Unix Epoch (UTC based)
