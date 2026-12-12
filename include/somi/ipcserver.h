@@ -32,6 +32,15 @@ class SomiTCPSocket;
 
 class SomiIPCEventPusher
 {
+public:
+    SomiIPCEventPusher() noexcept
+    {
+    }
+
+    virtual ~SomiIPCEventPusher()
+    {
+    }
+
 protected:
     friend class SomiIPCServerEventSender;
 

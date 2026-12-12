@@ -201,10 +201,10 @@ private:
     uint8_t* backup_;
 
     /// number of bytes read from the backup buffer
-    offile_off_t backupIndex_;
+    size_t backupIndex_;
 
     /// index of first valid byte in backup buffer, for putback
-    offile_off_t backupStart_;
+    size_t backupStart_;
 
     /// the stream we're actually writing to
     std::shared_ptr<InputStream> stream_;
@@ -241,7 +241,7 @@ public:
      *  stream is not seekable), returns NULL.
      *  @return pointer to new factory object if successful, NULL otherwise.
      */
-    virtual DcmInputStreamFactory* newFactory() const;
+    DcmInputStreamFactory* newFactory() const override;
 
 private:
     /// private unimplemented copy constructor

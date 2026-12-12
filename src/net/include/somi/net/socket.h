@@ -72,6 +72,15 @@ public:
     static void setTCPBufferLength(DcmNativeSocketType sock, int bufLen);
 
     static void setBlockingMode(DcmNativeSocketType sock, bool blockingEnabled);
+
+    [[nodiscard]] constexpr bool is_would_block(int err) noexcept
+    {
+        return err == EAGAIN
+#if EAGAIN != EWOULDBLOCK
+            || err == EWOULDBLOCK
+#endif
+            ;
+    }
 };
 
 }

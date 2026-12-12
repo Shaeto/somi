@@ -109,7 +109,7 @@ void DcmQueryRetrieveDatabaseStatus::addStatusDetail(const DcmElement& elem)
             if (lo->getLength() > vr.getMaxValueLength())
             {
                 somiVLOG_WARN("AddStatusDetail: value too large (max %lu) for %s: (%04X,%04X)",
-                    (unsigned long) (vr.getMaxValueLength()),
+                    static_cast<unsigned long>(vr.getMaxValueLength()),
                     vr.getVRName(),
                     lo->getGTag(),
                     lo->getETag());
@@ -121,7 +121,7 @@ void DcmQueryRetrieveDatabaseStatus::addStatusDetail(const DcmElement& elem)
             if (at->getLength() > vr.getMaxValueLength())
             {
                 somiVLOG_WARN("AddStatusDetail: INTERNAL ERROR: value too large (max %lu) for %s: (%04X,%04X)",
-                    (unsigned long) (vr.getMaxValueLength()),
+                    static_cast<unsigned long>(vr.getMaxValueLength()),
                     vr.getVRName(),
                     at->getGTag(),
                     at->getETag());
@@ -339,7 +339,7 @@ void DcmQueryRetrieveDatabaseStatus::putErrorComments(const std::string& errorMs
     if (!errorComment)
         errorComment = new DcmLongString(DCM_ErrorComment, 0);
 
-    errorComment->putString(errorMsg.c_str(), errorMsg.size());
+    errorComment->putOFStringArray(errorMsg);
 
     addStatusDetail(*errorComment);
 

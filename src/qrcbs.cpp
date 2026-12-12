@@ -24,6 +24,7 @@
 #include <somi/dcmqrdbs.h>
 #include <somi/dcmqrdba.h>
 #include <somi/utils/utils.h>
+#include <somi/invocable.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcfilefo.h>
 #include <dcmtk/dcmdata/dctypes.h>
@@ -93,7 +94,7 @@ void SomiQueryRetrieveStoreContext::updateDisplay(T_DIMSE_StoreProgress* progres
                 getIncomingCallManager()->updateExpectedData(*m_aeicProgressStatus, progress->totalBytes, false);
             }
             m_transferEndTime = getTimeMilliseconds();
-            m_transferBytes = static_cast<uint64_t>(progress->progressBytes);
+            m_transferBytes = progress->progressBytes;
             break;
         default:
             break;
@@ -136,41 +137,39 @@ void SomiQueryRetrieveStoreContext::callbackHandler(
     /* in */
     T_DIMSE_StoreProgress* progress, /* progress state */
     // cppcheck-suppress constParameterPointer
-    T_DIMSE_C_StoreRQ* req,    /* original store request */
-    const char* imageFileName, /* being received into */
-    DcmDataset** imageDataSet, /* being received into */
+    T_DIMSE_C_StoreRQ* req,                     /* original store request */
+    [[maybe_unused]] const char* imageFileName, /* being received into */
+    DcmDataset** imageDataSet,                  /* being received into */
     /* out */
     T_DIMSE_C_StoreRSP* rsp, /* final store response */
     DcmDataset** stDetail)
 {
     DcmQueryRetrieveDatabaseStatus dbStatus(m_dimse_status);
 
-    // функтор установки статуса исполнения на выходе из функции
-    auto cleanup = [this, &dbStatus, &stDetail, &rsp](void*)
-    {
-        /* cleanup code here */
-
-        /* set response status */
-        rsp->DimseStatus = dbStatus.status();
-        *stDetail = dbStatus.extractStatusDetail();
-
-        // запоминаем статус выхода
-        m_dimse_status = dbStatus.status();
-
-        if (infoLevelVerbosity())
-        {
-            std::string temp_str;
-            _somiLOG_INFO(DIMSE_dumpMessage(temp_str, *rsp, DIMSE_OUTGOING));
-        }
-        else if (rsp->DimseStatus != STATUS_Success)
-        {
-            std::string temp_str;
-            _somiVLOG_WARN("NOTICE: StoreSCP: %s", DIMSE_dumpMessage(temp_str, *rsp, DIMSE_OUTGOING).c_str());
-        }
-    };
-
     // исполнитель кода очистки состояния функции на выходе
-    std::unique_ptr<void, decltype(cleanup)> scope_guard(reinterpret_cast<void*>((std::uintptr_t) 1), cleanup);
+    somi::scope_guard scope_guard(
+        [this, &dbStatus, &stDetail, &rsp]()
+        {
+            /* cleanup code here */
+
+            /* set response status */
+            rsp->DimseStatus = dbStatus.status();
+            *stDetail = dbStatus.extractStatusDetail();
+
+            // запоминаем статус выхода
+            m_dimse_status = dbStatus.status();
+
+            if (infoLevelVerbosity())
+            {
+                std::string temp_str;
+                _somiLOG_INFO(DIMSE_dumpMessage(temp_str, *rsp, DIMSE_OUTGOING));
+            }
+            else if (rsp->DimseStatus != STATUS_Success)
+            {
+                std::string temp_str;
+                _somiVLOG_WARN("NOTICE: StoreSCP: %s", DIMSE_dumpMessage(temp_str, *rsp, DIMSE_OUTGOING).c_str());
+            }
+        });
 
     if (!m_hasAccessPermissions)
     {

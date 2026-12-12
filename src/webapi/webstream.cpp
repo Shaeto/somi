@@ -81,7 +81,7 @@ bool MultipartRelatedDocumentOutputStream::begin_document(
 
     ssize_t r = m_wos->write(reinterpret_cast<const uint8_t*>(tmp_str.c_str()), tmp_str.length());
 
-    return r >= 0 && (size_t) r >= tmp_str.length();
+    return r >= 0 && static_cast<size_t>(r) >= tmp_str.length();
 }
 
 ssize_t MultipartRelatedDocumentOutputStream::write(const uint8_t* s, size_t count)
@@ -89,7 +89,7 @@ ssize_t MultipartRelatedDocumentOutputStream::write(const uint8_t* s, size_t cou
     ssize_t r = m_wos->write(s, count);
 
     if (r > 0)
-        m_pos += r;
+        m_pos += static_cast<size_t>(r);
 
     return r;
 }
@@ -112,7 +112,7 @@ bool MultipartRelatedDocumentOutputStream::finish()
 
     m_wos->wfinish();
 
-    return r >= 0 && (size_t) r >= tmp_str.length();
+    return r >= 0 && static_cast<size_t>(r) >= tmp_str.length();
 }
 
 MultipartRelatedDocumentInputStream::MultipartRelatedDocumentInputStream(
@@ -287,12 +287,12 @@ bool MultipartRelatedDocumentInputStream::end_document()
     return true;
 }
 
-size_t MultipartRelatedDocumentInputStream::rtellp() const
+ssize_t MultipartRelatedDocumentInputStream::rtellp() const
 {
     if (!m_document_started)
         return 0;
 
-    return m_document_stream_pos;
+    return static_cast<ssize_t>(m_document_stream_pos);
 }
 
 ssize_t MultipartRelatedDocumentInputStream::read(uint8_t* s, size_t count)
@@ -312,7 +312,7 @@ ssize_t MultipartRelatedDocumentInputStream::read(uint8_t* s, size_t count)
             m_document_length = -1;
             return 0;
         }
-        size_t want_bytes = std::min((ssize_t) count, m_document_length);
+        size_t want_bytes = std::min(count, static_cast<size_t>(m_document_length));
         if (want_bytes > m_deque->size())
         {
             ssize_t r;
@@ -320,13 +320,13 @@ ssize_t MultipartRelatedDocumentInputStream::read(uint8_t* s, size_t count)
 
             while (want_bytes > m_deque->size() && (r = m_wis->read(buf, 4096)) > 0)
             {
-                m_deque->push_back(buf, r);
+                m_deque->push_back(buf, static_cast<size_t>(r));
             }
         }
-        ssize_t r = m_deque->pop_front(s, want_bytes);
+        ssize_t r = static_cast<ssize_t>(m_deque->pop_front(s, want_bytes));
         if (r > 0)
         {
-            m_stream_pos += r;
+            m_stream_pos += static_cast<size_t>(r);
             m_document_length -= r;
         }
         return r;
@@ -339,26 +339,25 @@ ssize_t MultipartRelatedDocumentInputStream::read(uint8_t* s, size_t count)
 
     while (want_bytes > m_deque->size() && (r = m_wis->read(buf, 4096)) > 0)
     {
-        m_deque->push_back(buf, r);
+        m_deque->push_back(buf, static_cast<size_t>(r));
     }
 
     ssize_t bp = m_deque->find(m_message_end_boundary);
     if (bp > 0)
     {
-        size_t avail_bytes = std::min(count, (size_t) bp);
-        r = m_deque->pop_front(s, avail_bytes);
+        size_t avail_bytes = std::min(count, static_cast<size_t>(bp));
+        r = static_cast<ssize_t>(m_deque->pop_front(s, avail_bytes));
         if (r < 0)
             return r;
         m_document_length = bp - r;
-        m_stream_pos += r;
+        m_stream_pos += static_cast<size_t>(r);
         return r;
     }
     size_t avail_bytes = std::min(count, m_deque->size());
-    r = m_deque->pop_front(s, avail_bytes);
-
+    r = static_cast<ssize_t>(m_deque->pop_front(s, avail_bytes));
     if (r > 0)
     {
-        m_stream_pos += r;
+        m_stream_pos += static_cast<size_t>(r);
     }
     return r;
 }
@@ -372,7 +371,7 @@ bool MultipartRelatedDocumentInputStream::read_line(std::string& s)
         ssize_t r = m_wis->read(buf, sizeof(buf));
         if (r <= 0)
             return false;
-        m_deque->push_back(buf, r);
+        m_deque->push_back(buf, static_cast<size_t>(r));
     }
 
     m_stream_pos += s.length();
@@ -461,7 +460,7 @@ bool SimpleDocumentOutputStream::finish()
 }
 
 SimpleDocumentInputStream::SimpleDocumentInputStream(
-    std::shared_ptr<InputStream> stream, std::string content_name, std::string content_type, size_t content_length)
+    std::shared_ptr<InputStream> stream, std::string content_name, std::string content_type, ssize_t content_length)
 : m_wis(stream)
 , m_content_name(content_name)
 , m_content_type(content_type)
@@ -494,7 +493,7 @@ ssize_t SimpleDocumentInputStream::read(uint8_t* s, size_t count)
 
     if (m_content_length > 0)
     {
-        want_bytes = std::min((size_t) m_content_length, count);
+        want_bytes = std::min(static_cast<size_t>(m_content_length), count);
     }
 
     ssize_t r = m_wis->read(s, want_bytes);
@@ -521,17 +520,16 @@ DoubleEndedInputOutputStream::DoubleEndedInputOutputStream() : m_deque(std::make
     rpos = wpos = 0;
 }
 
-size_t DoubleEndedInputOutputStream::rtellp() const
+ssize_t DoubleEndedInputOutputStream::rtellp() const
 {
-    return rpos;
+    return static_cast<ssize_t>(rpos);
 }
 
 ssize_t DoubleEndedInputOutputStream::read(uint8_t* s, size_t count)
 {
-    ssize_t r = m_deque->pop_front(s, count);
-    if (r > 0)
-        rpos += r;
-    return r;
+    size_t r = m_deque->pop_front(s, count);
+    rpos += r;
+    return static_cast<ssize_t>(r);
 }
 
 size_t DoubleEndedInputOutputStream::avail() const
@@ -539,16 +537,16 @@ size_t DoubleEndedInputOutputStream::avail() const
     return m_deque->size();
 }
 
-size_t DoubleEndedInputOutputStream::wtellp() const
+ssize_t DoubleEndedInputOutputStream::wtellp() const
 {
-    return wpos;
+    return static_cast<ssize_t>(wpos);
 }
 
 ssize_t DoubleEndedInputOutputStream::write(const uint8_t* s, size_t count)
 {
     m_deque->push_back(s, count);
     wpos += count;
-    return count;
+    return static_cast<ssize_t>(count);
 }
 
 // ZIP CONTAINER STREAMER
@@ -603,7 +601,7 @@ static void _zip_put(std::vector<uint8_t>& v, const std::string& s)
         std::back_inserter(v),
         [](const char c)
         {
-            return (uint8_t) c;
+            return static_cast<uint8_t>(c);
         });
 }
 
@@ -611,7 +609,7 @@ static void _zip_put(std::vector<uint8_t>& v, const char* s, size_t len)
 {
     for (size_t i = 0; i < len; i++)
     {
-        v.push_back((uint8_t) s[i]);
+        v.push_back(static_cast<uint8_t>(s[i]));
     }
 }
 
@@ -622,28 +620,28 @@ static void _zip_put(std::vector<uint8_t>& v, const char* s, size_t len)
 
 static void _zip_put_16(std::vector<uint8_t>& v, uint16_t i)
 {
-    v.push_back((uint8_t) (i & 0xff));
-    v.push_back((uint8_t) ((i >> 8) & 0xff));
+    v.push_back(static_cast<uint8_t>(i & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 8) & 0xff));
 }
 
 static void _zip_put_32(std::vector<uint8_t>& v, uint32_t i)
 {
-    v.push_back((uint8_t) (i & 0xff));
-    v.push_back((uint8_t) ((i >> 8) & 0xff));
-    v.push_back((uint8_t) ((i >> 16) & 0xff));
-    v.push_back((uint8_t) ((i >> 24) & 0xff));
+    v.push_back(static_cast<uint8_t>(i & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 8) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 16) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 24) & 0xff));
 }
 
 [[maybe_unused]] static void _zip_put_64(std::vector<uint8_t>& v, uint64_t i)
 {
-    v.push_back((uint8_t) (i & 0xff));
-    v.push_back((uint8_t) ((i >> 8) & 0xff));
-    v.push_back((uint8_t) ((i >> 16) & 0xff));
-    v.push_back((uint8_t) ((i >> 24) & 0xff));
-    v.push_back((uint8_t) ((i >> 32) & 0xff));
-    v.push_back((uint8_t) ((i >> 40) & 0xff));
-    v.push_back((uint8_t) ((i >> 48) & 0xff));
-    v.push_back((uint8_t) ((i >> 56) & 0xff));
+    v.push_back(static_cast<uint8_t>(i & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 8) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 16) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 24) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 32) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 40) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 48) & 0xff));
+    v.push_back(static_cast<uint8_t>((i >> 56) & 0xff));
 }
 
 static void _zip_u2d_time(time_t intime, uint16_t& dtime, uint16_t& ddate)
@@ -670,8 +668,8 @@ static void _zip_u2d_time(time_t intime, uint16_t& dtime, uint16_t& ddate)
         tpm->tm_year = 80;
     }
 
-    ddate = (uint16_t) (((tpm->tm_year + 1900 - 1980) << 9) + ((tpm->tm_mon + 1) << 5) + tpm->tm_mday);
-    dtime = (uint16_t) (((tpm->tm_hour) << 11) + ((tpm->tm_min) << 5) + ((tpm->tm_sec) >> 1));
+    ddate = static_cast<uint16_t>(((tpm->tm_year + 1900 - 1980) << 9) + ((tpm->tm_mon + 1) << 5) + tpm->tm_mday);
+    dtime = static_cast<uint16_t>(((tpm->tm_hour) << 11) + ((tpm->tm_min) << 5) + ((tpm->tm_sec) >> 1));
 
     return;
 }
@@ -732,17 +730,21 @@ bool ZipDocumentOutputStream::begin_document(
     if (_filename.length() > UINT16_MAX)
         return false;
 
+    ssize_t wtellp = m_wos->wtellp();
+    if (wtellp < 0)
+        return false;
+
 #ifndef _MSC_VER
     _zip_dirent dir = { .comp_method = ZIP_CM_DEFLATE,
         .crc = 0,
         .comp_size = 0,
         .uncomp_size = 0,
         .filename = _filename,
-        .offset = m_wos->wtellp(),
+        .offset = static_cast<size_t>(wtellp),
         .file_time = file_time,
         .file_date = file_date };
 #else
-    _zip_dirent dir = { ZIP_CM_DEFLATE, 0, 0, 0, _filename, m_wos->wtellp(), file_time, file_date };
+    _zip_dirent dir = { ZIP_CM_DEFLATE, 0, 0, 0, _filename, static_cast<size_t>(wtellp), file_time, file_date };
 #endif
 
     // Local file header
@@ -770,7 +772,7 @@ bool ZipDocumentOutputStream::begin_document(
 
     ssize_t r = m_wos->write(dirent.data(), dirent.size());
 
-    return r > 0 && (size_t) r == dirent.size();
+    return r > 0 && static_cast<size_t>(r) == dirent.size();
 }
 
 #define CHUNK_SIZE 65536
@@ -789,7 +791,7 @@ ssize_t ZipDocumentOutputStream::write(const uint8_t* s, size_t count)
     z_stream* stream = static_cast<z_stream*>(m_z_strm);
 
     stream->next_in = const_cast<Bytef*>(s);
-    stream->avail_in = (unsigned int) count;
+    stream->avail_in = static_cast<unsigned int>(count);
 
     do
     {
@@ -815,7 +817,7 @@ ssize_t ZipDocumentOutputStream::write(const uint8_t* s, size_t count)
         }
     } while (stream->avail_out == 0);
 
-    return count;
+    return static_cast<ssize_t>(count);
 }
 
 bool ZipDocumentOutputStream::end_document()
@@ -872,7 +874,7 @@ bool ZipDocumentOutputStream::end_document()
 
     if (m_crc32)
     {
-        zd.crc = static_cast<uint32_t>(static_cast<CRC32Hash*>(m_crc32)->Evaluate());
+        zd.crc = static_cast<CRC32Hash*>(m_crc32)->Evaluate();
     }
 
     _zip_put(data_descr, DATADES_MAGIC, 4);          // data des header signature       4 bytes  (0x08074b50)

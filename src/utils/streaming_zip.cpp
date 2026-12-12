@@ -648,7 +648,7 @@ bool SomiStreamingZip::addFooter()
 
     auto& zd = static_cast<std::vector<_zip_dirent>*>(m_cdr)->back();
 
-    zd.crc = static_cast<uint32_t>(static_cast<CRC32Hash*>(m_crc32)->Evaluate());
+    zd.crc = static_cast<CRC32Hash*>(m_crc32)->Evaluate();
 
     // Data descriptor
     std::vector<uint8_t> data_descr;

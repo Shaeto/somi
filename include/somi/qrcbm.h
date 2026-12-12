@@ -113,7 +113,7 @@ public:
         DcmQueryRetrieveDatabaseHandle& handle,
         bool restrictMoveToSameAE,
         bool restrictMoveToSameHost,
-        bool restrictMoveToSameVendor,
+        [[maybe_unused]] bool restrictMoveToSameVendor,
         T_DIMSE_Priority priority,
         bool hasAccess,
         std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus = std::nullopt)

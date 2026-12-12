@@ -27,6 +27,7 @@
 #include <somi/automan.h>
 #include <somi/proxies.h>
 #include <somi/proxyman.h>
+#include <somi/invocable.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <dcmtk/dcmdata/dcobject.h>
@@ -283,45 +284,43 @@ void QRList::callbackHandler(
 {
     DcmQueryRetrieveDatabaseStatus dbStatus(STATUS_Pending);
 
-    // функтор установки статуса исполнения на выходе из функции
-    auto cleanup = [this, &dbStatus, &stDetail, responseCount, &response, &responseIdentifiers](void*)
-    {
-        /* cleanup code here */
-
-        /* set response status */
-        response->DimseStatus = dbStatus.status();
-        *stDetail = dbStatus.extractStatusDetail();
-
-        if (infoLevelVerbosity())
-        {
-            _somiVLOG_INFO("Find SCP Response %d [status: %s]", responseCount, DU_cfindStatusString(dbStatus.status()));
-
-            std::string temp_str;
-
-            DIMSE_dumpMessage(temp_str, *response, DIMSE_INCOMING);
-
-            if (DICOM_PENDING_STATUS(dbStatus.status()) && (responseIdentifiers != nullptr)
-                && (*responseIdentifiers != nullptr))
-            {
-                std::stringstream stream;
-                stream << "Find SCP Response Identifiers: ";
-                stream << DcmObject::PrintHelper(**responseIdentifiers, DCMTypes::PF_shortenLongTagValues);
-                temp_str += stream.str();
-            }
-            if (*stDetail)
-            {
-                std::stringstream stream;
-                stream << "Status detail: ";
-                stream << DcmObject::PrintHelper(**stDetail, DCMTypes::PF_shortenLongTagValues);
-                temp_str += stream.str();
-            }
-
-            _somiLOG_INFO(temp_str);
-        }
-    };
-
     // исполнитель кода очистки состояния функции на выходе
-    std::unique_ptr<void, decltype(cleanup)> scope_guard(reinterpret_cast<void*>((std::uintptr_t) 1), cleanup);
+    somi::scope_guard scope_guard(
+        [this, &dbStatus, &stDetail, responseCount, &response, &responseIdentifiers]()
+        {
+            /* cleanup code here */
+
+            /* set response status */
+            response->DimseStatus = dbStatus.status();
+            *stDetail = dbStatus.extractStatusDetail();
+
+            if (infoLevelVerbosity())
+            {
+                _somiVLOG_INFO("Find SCP Response %d [status: %s]", responseCount, DU_cfindStatusString(dbStatus.status()));
+
+                std::string temp_str;
+
+                DIMSE_dumpMessage(temp_str, *response, DIMSE_INCOMING);
+
+                if (DICOM_PENDING_STATUS(dbStatus.status()) && (responseIdentifiers != nullptr)
+                    && (*responseIdentifiers != nullptr))
+                {
+                    std::stringstream stream;
+                    stream << "Find SCP Response Identifiers: ";
+                    stream << DcmObject::PrintHelper(**responseIdentifiers, DCMTypes::PF_shortenLongTagValues);
+                    temp_str += stream.str();
+                }
+                if (*stDetail)
+                {
+                    std::stringstream stream;
+                    stream << "Status detail: ";
+                    stream << DcmObject::PrintHelper(**stDetail, DCMTypes::PF_shortenLongTagValues);
+                    temp_str += stream.str();
+                }
+
+                _somiLOG_INFO(temp_str);
+            }
+        });
 
     if (!request || !requestIdentifiers)
     {
@@ -394,8 +393,8 @@ void QRList::callbackHandler(
             {
                 // сценарий установил DIMSE Status
                 dbStatus.setStatus(req_ctx.DIMSE_Status.value());
-                _somiVLOG_INFO(
-                    "C-Find request scenario changed DIMSE status to %04X", (unsigned int) req_ctx.DIMSE_Status.value());
+                _somiVLOG_INFO("C-Find request scenario changed DIMSE status to %04X",
+                    static_cast<unsigned int>(req_ctx.DIMSE_Status.value()));
             }
             if (req_ctx.DIMSE_Details.has_value())
             {
@@ -499,7 +498,7 @@ void QRList::callbackHandler(
                         // сценарий установил DIMSE Status
                         dbStatus.setStatus(rsp_ctx.DIMSE_Status.value());
                         _somiVLOG_INFO("C-Find response scenario changed DIMSE status to %04X",
-                            (unsigned int) req_ctx.DIMSE_Status.value());
+                            static_cast<unsigned int>(req_ctx.DIMSE_Status.value()));
                     }
                     if (rsp_ctx.DIMSE_Details.has_value())
                     {

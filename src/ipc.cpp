@@ -226,13 +226,13 @@ public:
         return m_cancelled;
     }
 
-    void setTcpPort(int tcpPort)
+    void setTcpPort(unsigned int tcpPort)
     {
         m_tcpPort = tcpPort;
     }
 
 #ifndef _MSC_VER
-    void setUnixPath(const char* unixPath)
+    void setUnixPath(std::string_view unixPath)
     {
         m_unixPath = unixPath;
     }
@@ -251,15 +251,15 @@ private:
     bool unixSocket;
     std::list<std::unique_ptr<SomiIPCServer>> m_servers;
 
-    int m_tcpPort;
+    unsigned int m_tcpPort;
     std::string m_unixPath;
 
-    virtual void run()
+    void run() override
     {
         SomiTCPSocket s;
 
-        DCMIPC_WARN((std::string)(unixSocket ? "Unix Domain" : "TCP Domain") + " socket ["
-            + (unixSocket ? (std::string) m_unixPath : i2ostr(m_tcpPort)) + "] IPC server started");
+        DCMIPC_WARN((unixSocket ? "Unix Domain" : "TCP Domain")
+            << " socket [" << (unixSocket ? m_unixPath : std::to_string(m_tcpPort)) << "] IPC server started");
 
         while (!workCancelled())
         {
@@ -349,8 +349,8 @@ private:
         }
         m_servers.clear();
 
-        DCMIPC_WARN((std::string)(unixSocket ? "Unix DOMAIN" : "TCP Domain") + " socket IPC server stopped ["
-            << deGetHeapSize(true) << "]");
+        DCMIPC_WARN(
+            (unixSocket ? "Unix DOMAIN" : "TCP Domain") << " socket IPC server stopped [" << deGetHeapSize(true) << "]");
     }
 };
 
@@ -394,14 +394,14 @@ static bool RunService()
     SomiIPCManager man(m, true);
 
     if (opt_ipcport > 0)
-        man.setTcpPort(opt_ipcport);
+        man.setTcpPort(static_cast<unsigned int>(opt_ipcport));
     if (!opt_ipcpath.empty())
-        man.setUnixPath(opt_ipcpath.c_str());
+        man.setUnixPath(opt_ipcpath);
 #else
     SomiIPCManager man(m, false);
 
     if (opt_ipcport > 0)
-        man.setTcpPort(opt_ipcport);
+        man.setTcpPort(static_cast<unsigned int>(opt_ipcport));
 #endif
 
     man.start();
@@ -469,7 +469,7 @@ int main(int argc, char* argv[])
     WSAStartup(winSockVersionNeeded, &winSockData);
 #endif
 
-    srand(time(0));
+    srand(static_cast<unsigned int>(time(0)));
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;

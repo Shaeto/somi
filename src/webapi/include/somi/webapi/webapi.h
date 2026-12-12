@@ -193,7 +193,7 @@ public:
 
     /** get request multi-part content
      */
-    virtual int content(std::vector<multipart_content_t>& vContent,
+    virtual size_t content(std::vector<multipart_content_t>& vContent,
         std::string& sReport,
         const std::function<std::string()>& fGetFileName) const
         = 0;
@@ -436,7 +436,7 @@ public:
         Sends HTTP response using the body data stream
         Use body_size >= 0 to limit the body size or -1 to send all available data
     */
-    virtual bool reply(std::istream& stream_body, size_t body_size = -1) = 0;
+    virtual bool reply(std::istream& stream_body, ssize_t body_size = -1) = 0;
 
     /**
         Sends HTTP response using current headers and body from data buffer
@@ -723,11 +723,15 @@ protected:
         return m_scopes;
     }
 
-    virtual void audit(const somi::access::Credential& credential, const HTTPRequest& req, const HTTPResponse& rsp) const
+    using HTTPRequestHandler::audit;
+
+    virtual void audit([[maybe_unused]] const somi::access::Credential& credential,
+        [[maybe_unused]] const HTTPRequest& req,
+        [[maybe_unused]] const HTTPResponse& rsp) const
     {
     }
 
-    virtual std::unique_ptr<somi::access::Credential> credential(const HTTPRequest& req) const
+    virtual std::unique_ptr<somi::access::Credential> credential([[maybe_unused]] const HTTPRequest& req) const
     {
         return std::make_unique<somi::access::Credential>();
     }

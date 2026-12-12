@@ -149,12 +149,12 @@ bool somi_init_capabilities(int uid, int gid)
         {
             if (gid >= 0)
             {
-                if (setgid(gid))
+                if (setgid(static_cast<gid_t>(gid)))
                 {
                     somiVLOG_ERR("Can't change effective group ID to %d", gid);
                 }
             }
-            if (setreuid(uid, uid))
+            if (setreuid(static_cast<uid_t>(uid), static_cast<uid_t>(uid)))
             {
                 somiVLOG_ERR("Can't change effective user ID to %d", uid);
                 return false;

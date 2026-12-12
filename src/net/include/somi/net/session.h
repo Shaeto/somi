@@ -150,12 +150,12 @@ public:
         m_destAddress.port(value);
     }
 
-    unsigned int msgId() const
+    uint16_t msgId() const
     {
         return m_msgId;
     }
 
-    void msgId(unsigned int value)
+    void msgId(uint16_t value)
     {
         m_msgId = value;
     }
@@ -194,7 +194,7 @@ protected:
     somi::net::Address m_calledAddress;
     somi::net::Address m_destAddress;
 
-    unsigned int m_msgId;
+    uint16_t m_msgId;
     uint64_t m_cid;
 
     // session start&end time (epoch in ms)

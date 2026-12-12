@@ -48,28 +48,28 @@ public:
 
 #ifndef _MSC_VER
     /// create unix socket and bind to file name
-    bool create(const char* filename, bool blocking = true);
+    bool create(const std::string& filename, bool blocking = true);
 #endif
 
     /// create tcp socket and bind to port
-    bool create(int nPort, bool blocking = true);
+    bool create(unsigned int nPort, bool blocking = true);
 
     bool attach(SomiTCPSocket& sock);
 
     bool listen();
-    bool waitConnection(int ms_timeout);
+    bool waitConnection(unsigned int ms_timeout);
     bool accept();
 
     bool set_blocking(bool block);
 
-    bool connect(int nPort, std::string Hostname, int ms_timeout = 0);
+    bool connect(int nPort, std::string Hostname, unsigned int ms_timeout = 0);
 
 #ifndef _MSC_VER
-    bool connect(std::string filename, int ms_timeout = 0);
+    bool connect(std::string filename, unsigned int ms_timeout = 0);
 #endif
 
-    size_t send(const void* Message, size_t nLength, int ms_timeout);
-    size_t recv(void* Buffer, size_t nLength, int ms_timeout);
+    size_t send(const void* Message, size_t nLength, unsigned int ms_timeout);
+    size_t recv(void* Buffer, size_t nLength, unsigned int ms_timeout);
 
     bool close();
     bool inboundClose();
@@ -77,16 +77,16 @@ public:
     {
         return m_connected;
     }
-    bool writeByte(unsigned char i, int ms_timeout);
-    bool writeInt(uint32_t i, int ms_timeout);
-    bool writeString(const std::string& str, int ms_timeout);
-    bool writeBuf(const unsigned char* buf, size_t size, int ms_timeout);
+    bool writeByte(unsigned char i, unsigned int ms_timeout);
+    bool writeInt(uint32_t i, unsigned int ms_timeout);
+    bool writeString(const std::string& str, unsigned int ms_timeout);
+    bool writeBuf(const unsigned char* buf, size_t size, unsigned int ms_timeout);
 
-    bool readString(std::string& str, int ms_timeout);
+    bool readString(std::string& str, unsigned int ms_timeout);
 
-    bool readByte(unsigned char& c, int ms_timeout);
-    bool readInt(uint32_t& value, int ms_timeout);
-    bool readBuf(unsigned char* buf, size_t size, int ms_timeout);
+    bool readByte(unsigned char& c, unsigned int ms_timeout);
+    bool readInt(uint32_t& value, unsigned int ms_timeout);
+    bool readBuf(unsigned char* buf, size_t size, unsigned int ms_timeout);
 
 protected:
 #ifdef _MSC_VER
@@ -98,9 +98,9 @@ protected:
     {
         return sockfd;
     }
-    int get_num_avail_bytes(size_t& bytes, int ms_timeout);
+    int get_num_avail_bytes(size_t& bytes, unsigned int ms_timeout);
 
-    int wait_send_avail(int ms_timeout);
+    int wait_send_avail(unsigned int ms_timeout);
 
     void close_socket_on_exit(bool enable)
     {

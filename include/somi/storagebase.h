@@ -290,6 +290,10 @@ public:
     virtual OFCondition modifyDicomTag(std::string path, const std::string& value) = 0;
     virtual OFCondition insertDicomTag(std::string path, const std::string& value) = 0;
 
+    virtual ~SomiStorageObjectUpdater()
+    {
+    }
+
 private:
 protected:
 };
@@ -474,7 +478,7 @@ public:
     {
         return m_started;
     }
-    void setStarted(int64_t value)
+    void setStarted(uint64_t value)
     {
         m_started = value;
     }
@@ -483,7 +487,7 @@ public:
     {
         return m_finished;
     }
-    void setFinished(int64_t value)
+    void setFinished(uint64_t value)
     {
         m_finished = value;
     }

@@ -262,7 +262,7 @@ bool SomiIPCEvent::writePacket(SomiTCPSocket& s, const unsigned char* buf, size_
     } packet_header;
 
     packet_header.magic = 0xF00D4ADE;
-    packet_header.size = (uint32_t) size;
+    packet_header.size = static_cast<uint32_t>(size);
 
     CRC32Hash crc;
 
@@ -356,16 +356,16 @@ bool SomiIPCEvent::read(SomiTCPSocket& s, unsigned int ms_timeout)
     return parsePacket(t_pkt.get(), packet_size);
 }
 
-#define EVENT_PACKET_WRITE_STRING(variable, head, tail)            \
-    {                                                              \
-        if ((head + 4 + variable.length()) > tail)                 \
-            return false;                                          \
-        *(reinterpret_cast<uint32_t*>(head)) = variable.length();  \
-        if (variable.length())                                     \
-        {                                                          \
-            memcpy(head + 4, variable.c_str(), variable.length()); \
-        }                                                          \
-        head += 4 + variable.length();                             \
+#define EVENT_PACKET_WRITE_STRING(variable, head, tail)                                  \
+    {                                                                                    \
+        if ((head + 4 + variable.length()) > tail)                                       \
+            return false;                                                                \
+        *(reinterpret_cast<uint32_t*>(head)) = static_cast<uint32_t>(variable.length()); \
+        if (variable.length())                                                           \
+        {                                                                                \
+            memcpy(head + 4, variable.c_str(), variable.length());                       \
+        }                                                                                \
+        head += 4 + variable.length();                                                   \
     }
 
 #define EVENT_PACKET_WRITE_UINT(variable, head, tail)    \
@@ -379,7 +379,7 @@ bool SomiIPCEvent::read(SomiTCPSocket& s, unsigned int ms_timeout)
 bool SomiIPCEvent::unparsePacket(std::vector<unsigned char>& packet) const
 {
     uint32_t version = 2;
-    unsigned int size = 0;
+    size_t size = 0;
 
     size += 4;
     size += 4 + m_uid.length();
@@ -415,7 +415,7 @@ bool SomiIPCEvent::unparsePacket(std::vector<unsigned char>& packet) const
     EVENT_PACKET_WRITE_STRING(m_flags, head, tail);
     EVENT_PACKET_WRITE_STRING(m_body, head, tail);
 
-    EVENT_PACKET_WRITE_UINT(m_other.size(), head, tail);
+    EVENT_PACKET_WRITE_UINT(static_cast<uint32_t>(m_other.size()), head, tail);
 
     for (auto it = m_other.cbegin(); it != m_other.cend(); it++)
     {
@@ -471,7 +471,7 @@ bool SomiIPCEvent::store(std::string path)
 
     XmlNewNodePtr hdr = event->addNode("header");
 
-    sprintf(buf, "%lld", (long long) m_time);
+    sprintf(buf, "%lld", static_cast<long long>(m_time));
     hdr->addNode("created", buf);
     hdr->addNode("uid", getUid().c_str());
     hdr->addNode("in-reply-to-uid", m_inreplyto_uid);
@@ -483,7 +483,7 @@ bool SomiIPCEvent::store(std::string path)
     sprintf(buf, "%u", m_timeout);
     hdr->addNode("timeout", buf);
 
-    int num_other_fields = m_other.size();
+    auto num_other_fields = m_other.size();
 
     if (num_other_fields)
     {
@@ -608,7 +608,7 @@ bool SomiIPCEvent::read(std::string path)
                 n = h.getChildByName("timeout");
                 if (n)
                 {
-                    m_timeout = atoi(n.getString().c_str());
+                    m_timeout = static_cast<unsigned int>(std::max(0, atoi(n.getString().c_str())));
                 }
             }
             else
