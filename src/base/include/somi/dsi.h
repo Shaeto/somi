@@ -119,7 +119,8 @@ enum class data_type_t : uint8_t
     INTEGER = 2,
     DOUBLE = 3,
     BINARY = 4,
-    INT64 = 5
+    INT64 = 5,
+    UINT64 = 6
 };
 
 enum DsiEVR : uint8_t
@@ -499,16 +500,21 @@ public:
     bool add(std::string_view name, double value);
 
     bool add64(std::string_view name, int64_t value);
+    bool add64(std::string_view name, uint64_t value);
 
     int64_t findi64(std::string_view name, int64_t def = 0) const;
     uint64_t findu64(std::string_view name, uint64_t def = 0) const;
 
     bool add64(unsigned int name, int64_t value, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
+    bool add64(unsigned int name, uint64_t value, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
+
     int64_t findi64(unsigned int name, int64_t def = 0) const;
+    uint64_t findu64(unsigned int name, uint64_t def = 0) const;
 
     bool add(unsigned int name, const int* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     bool add(unsigned int name, const double* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
     bool add(unsigned int name, const int64_t* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
+    bool add(unsigned int name, const uint64_t* values, unsigned int multiplicy, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
 
     bool addb(unsigned int name, const void* value, unsigned int len, DsiEVR dsi_vr = DSI_EVR_UNKNOWN);
 
@@ -581,6 +587,7 @@ public:
     bool add(const DcmTagKey& name, double value, DcmEVR evr = EVR_UNKNOWN);
 
     bool add64(const DcmTagKey& name, int64_t value, DcmEVR evr = EVR_UNKNOWN);
+    bool add64(const DcmTagKey& name, uint64_t value, DcmEVR evr = EVR_UNKNOWN);
 
     node* setMap(const DcmTagKey& name,
         bool createItem = true,
@@ -818,6 +825,10 @@ T node::get_value(const I item, const unsigned int pos, const T& def) const
             if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
                 return def;
             return static_cast<T>((reinterpret_cast<const int64_t*>(m_values + item->offset))[pos]);
+        case somi::dsi::data_type_t::UINT64:
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return def;
+            return static_cast<T>((reinterpret_cast<const uint64_t*>(m_values + item->offset))[pos]);
         case somi::dsi::data_type_t::DOUBLE:
             if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
                 return def;
@@ -888,6 +899,22 @@ bool node::set_value(I item, const unsigned int pos, const T& value)
         case somi::dsi::data_type_t::INT64:
         {
             using D = int64_t;
+            D* next = reinterpret_cast<D*>(m_values + item->offset);
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                next[pos] = static_cast<D>(value);
+            }
+        }
+        break;
+        case somi::dsi::data_type_t::UINT64:
+        {
+            using D = uint64_t;
             D* next = reinterpret_cast<D*>(m_values + item->offset);
             if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
             {
@@ -1039,6 +1066,41 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
             }
         }
         break;
+        case somi::dsi::data_type_t::UINT64:
+        {
+            using D = uint64_t;
+
+            D value_;
+            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+            {
+                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
+                if (ec != std::errc())
+                    return false;
+            }
+            else
+            {
+                value_ = static_cast<D>(value);
+            }
+            // вычисляем размер памяти необходимый чтобы установить значение в позицию
+            req_size = (item->multiplicy + 1) * sizeof(D);
+            // запрашиваем
+            if (!want_add_value(req_size, offset))
+                return false;
+            m_values_size += req_size;
+            // копируем данные
+            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
+            D* next = reinterpret_cast<D*>(m_values + offset);
+            for (unsigned int i = 0; i < pos; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+            *(next++) = value_;
+            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
+            {
+                *(next++) = *(prev++);
+            }
+        }
+        break;
         case somi::dsi::data_type_t::DOUBLE:
         {
             using D = double;
@@ -1130,6 +1192,22 @@ bool node::remove_value(I item, unsigned int pos)
         case somi::dsi::data_type_t::INT64:
         {
             using T = int64_t;
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+                return false;
+            size_t elements_to_move = item->multiplicy - pos - 1;
+            if (elements_to_move > 0)
+            {
+                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
+                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
+                    elements_to_move * sizeof(T));
+            }
+            item->len -= static_cast<unsigned int>(sizeof(T));
+            item->multiplicy -= 1;
+        }
+        break;
+        case somi::dsi::data_type_t::UINT64:
+        {
+            using T = uint64_t;
             if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
                 return false;
             size_t elements_to_move = item->multiplicy - pos - 1;

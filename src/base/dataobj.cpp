@@ -1372,6 +1372,16 @@ object::match_result object::getElement(
             out_result.emplace<int64_t>(intRes);
             return morFound;
         }
+        else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::UINT64)
+        {
+            // считаем itemNo < 0 за индекс 0
+            unsigned int itemNo = static_cast<unsigned int>(std::max(0l, node.getItemNo()));
+            if (itemNo >= m_index->get_vm(item))
+                return morNotFound;
+            uint64_t intRes = m_index->get_value<uint64_t>(item, itemNo);
+            out_result.emplace<uint64_t>(intRes);
+            return morFound;
+        }
         else if (DSI_DATA_TYPE(item) == somi::dsi::data_type_t::DOUBLE)
         {
             // считаем itemNo < 0 за индекс 0
@@ -1591,6 +1601,12 @@ object::match_result object::getDsiNamedElement(const std::string& path, get_res
             {
                 int64_t intRes = dsi->get_value<int64_t>(node);
                 out_result.emplace<int64_t>(intRes);
+                return morFound;
+            }
+            else if (DSI_DATA_TYPE(node) == somi::dsi::data_type_t::UINT64)
+            {
+                uint64_t intRes = dsi->get_value<uint64_t>(node);
+                out_result.emplace<uint64_t>(intRes);
                 return morFound;
             }
         }
