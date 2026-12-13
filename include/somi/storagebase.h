@@ -194,7 +194,7 @@ public:
         m_storage_item_removed = 1;
     }
 
-    time_t getLastAccessTime() const
+    uint64_t getLastAccessTime() const
     {
         return m_last_access;
     }
@@ -203,7 +203,7 @@ public:
 
 private:
     bool m_read_only;
-    volatile time_t m_last_access;
+    volatile uint64_t m_last_access;
     volatile int m_storage_item_removed;
 };
 
@@ -520,11 +520,11 @@ public:
         m_bytes_sent = value;
     }
 
-    int64_t getCloseTime() const
+    uint64_t getCloseTime() const
     {
         return m_close_time;
     }
-    void setCloseTime(int64_t value)
+    void setCloseTime(uint64_t value)
     {
         m_close_time = value;
     }
@@ -541,7 +541,7 @@ private:
     uint64_t m_created;
     uint64_t m_started;
     uint64_t m_finished;
-    int64_t m_close_time;
+    uint64_t m_close_time;
     uint64_t m_bytes_sent;
     unsigned int m_time_spent;
     unsigned int m_objects_sent;
@@ -574,12 +574,12 @@ public:
 
     virtual uint64_t getSize() const = 0;
 
-    virtual int isOnHold() const = 0;
+    virtual unsigned int isOnHold() const = 0;
 
-    virtual int getRouteStatus() const = 0;
-    virtual int updateRouteStatus() = 0;
+    virtual unsigned int getRouteStatus() const = 0;
+    virtual unsigned int updateRouteStatus() = 0;
 
-    virtual int getCommitStatus() const = 0;
+    virtual unsigned int getCommitStatus() const = 0;
 
     virtual bool sendStudy(
         const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, int priority)
@@ -672,7 +672,7 @@ public:
 
     // status
     virtual bool setCompressed(bool value) = 0;
-    virtual bool setHold(int value) = 0;
+    virtual bool setHold(unsigned int value) = 0;
 
     virtual bool setComplete() = 0;
     virtual bool resetComplete() = 0;
@@ -891,7 +891,7 @@ public:
 
     virtual bool setStudyCompressed(const std::string& studyUid, bool value) = 0;
     virtual bool setCompleteStudy(SomiStorageStudy& study) = 0;
-    virtual bool setHoldStudy(SomiStorageStudy& study, int value) = 0;
+    virtual bool setHoldStudy(SomiStorageStudy& study, unsigned int value) = 0;
     virtual bool closeStudyRoutePath(SomiStorageStudy& study, const std::string& routeUid, const char* reason) = 0;
 
     virtual std::string getIncomingPath() const = 0;
@@ -941,8 +941,8 @@ public:
     virtual uint64_t getMaxSize() const = 0;
     virtual void setMaxSize(uint64_t value) = 0;
 
-    virtual unsigned int getMaxNumStudies() const = 0;
-    virtual void setMaxNumStudies(unsigned int num) = 0;
+    virtual unsigned long getMaxNumStudies() const = 0;
+    virtual void setMaxNumStudies(unsigned long num) = 0;
 
     virtual bool getOverwriteImages() const = 0;
     virtual void setOverwriteImages(bool value) = 0;
@@ -969,11 +969,11 @@ public:
         m_unroutedStudyMode = value;
     }
 
-    virtual unsigned int getNumImages(void) const = 0;
+    virtual unsigned long getNumImages(void) const = 0;
 
-    virtual unsigned int getNumStudies(void) const = 0;
+    virtual unsigned long getNumStudies(void) const = 0;
 
-    virtual unsigned int getNumHL7() const = 0;
+    virtual unsigned long getNumHL7() const = 0;
 
     virtual unsigned int getNumReadRequests(void) const = 0;
 

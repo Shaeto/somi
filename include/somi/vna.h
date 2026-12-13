@@ -43,7 +43,7 @@ public:
         return m_retentionSettings.get();
     }
 
-    int get_vnaDefaultRetentionPeriod(void) const;
+    unsigned int get_vnaDefaultRetentionPeriod(void) const;
 
     std::string get_vnaDefaultCompressionMethod(void) const;
 

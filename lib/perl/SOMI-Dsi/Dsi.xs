@@ -1009,6 +1009,10 @@ PPCODE:
         int64_t v = THIS->owner()->get_value<int64_t>(THIS->obj(), pos);
         mXPUSHi(v);
         mXPUSHi(0);
+    } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::UINT64) {
+        uint64_t v = THIS->owner()->get_value<uint64_t>(THIS->obj(), pos);
+        mXPUSHi(v);
+        mXPUSHi(0);
     #endif
     } else if (THIS->obj()->config.bits.data_type == somi::dsi::data_type_t::DOUBLE) {
         double v = THIS->owner()->get_value<double>(THIS->obj(), pos);

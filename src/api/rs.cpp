@@ -58,7 +58,7 @@ bool SomiWebRSHandler::reportError(
     return somi::web::HTTPRequestHandler::reportError(rsp, status_code, text, err_code, detail);
 }
 
-static std::string getStatusString(int status, const char* def = NULL)
+static std::string getStatusString(unsigned int status, const char* def = nullptr)
 {
     switch (status)
     {
@@ -76,7 +76,7 @@ static std::string getStatusString(int status, const char* def = NULL)
     return !def ? "unknown" : def;
 }
 
-static std::string getHoldString(int hold)
+static std::string getHoldString(unsigned int hold)
 {
     switch (hold)
     {
@@ -87,7 +87,7 @@ static std::string getHoldString(int hold)
         case 2:
             return "auto";
     }
-    return i2ostr(hold);
+    return std::to_string(hold);
 }
 
 static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_json)

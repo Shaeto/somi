@@ -193,16 +193,16 @@ public:
     bool getSourceAE(somi::net::Address& addr, off_t n) override;
     bool getSourceCID(uint64_t& cid, off_t n) override;
 
-    int isOnHold() const override;
-    bool setHold(int value) override;
+    unsigned int isOnHold() const override;
+    bool setHold(unsigned int value) override;
 
     bool isRouted() const override;
     void setRouted(bool value);
 
-    int getRouteStatus() const override;
-    int updateRouteStatus() override;
+    unsigned int getRouteStatus() const override;
+    unsigned int updateRouteStatus() override;
 
-    int getCommitStatus() const override;
+    unsigned int getCommitStatus() const override;
 
     uint64_t getSize() const override;
 
@@ -269,14 +269,16 @@ public:
 
     unsigned int getNumImages(void) const override;
 
-    time_t dbChangeTime() const
+    uint64_t dbChangeTime() const
     {
         return m_db_changed;
     }
-    time_t dbInmemoryTime() const
+
+    uint64_t dbInmemoryTime() const
     {
         return m_inmemory_db_timestamp;
     }
+
     unsigned int dbNumChanges() const
     {
         return m_num_db_changes;
@@ -288,8 +290,8 @@ public:
 
 protected:
     uint64_t m_timestamp;
-    volatile time_t m_db_changed;
-    volatile time_t m_inmemory_db_timestamp;
+    volatile uint64_t m_db_changed;
+    volatile uint64_t m_inmemory_db_timestamp;
     volatile unsigned int m_num_db_changes;
     std::unique_ptr<somi::dsi::node> m_index;
 
@@ -297,10 +299,10 @@ protected:
     std::string m_metadataPath;
 
     bool m_routed;
-    int m_onhold;
+    unsigned int m_onhold;
 
-    int calculateTransferStatus() const;
-    int calculateCommitStatus() const;
+    unsigned int calculateTransferStatus() const;
+    unsigned int calculateCommitStatus() const;
 
     bool reloadIndex();
     bool flushIndex(bool force = false);
@@ -322,7 +324,7 @@ protected:
     virtual bool reindex();
 
     virtual bool replaceDicomIndex(DcmFileFormat* dff);
-    virtual int getDataDelay(time_t* last_release_time = NULL) const;
+    virtual unsigned int getDataDelay(time_t* last_release_time = nullptr) const;
 
 private:
     volatile uint64_t m_dicom_size;

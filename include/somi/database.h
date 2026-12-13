@@ -81,7 +81,7 @@ public:
     bool getConfigValue(const std::string& name, std::string& value);
     bool setConfigValue(const std::string& name, const std::string& value);
 
-    bool getOldestStudy(const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset)
+    bool getOldestStudy(const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
     {
         return getOldestStudyHandler(retention, uids, limit, offset);
     }
@@ -205,7 +205,7 @@ protected:
     virtual bool getConfigValueHandler(const std::string& name, std::string& value) = 0;
     virtual bool setConfigValueHandler(const std::string& name, const std::string& value) = 0;
 
-    virtual bool getOldestStudyHandler(const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset)
+    virtual bool getOldestStudyHandler(const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
         = 0;
     virtual bool getUncompressedStudiesHandler(std::list<std::string>& uids) = 0;
     virtual bool getUnfinishedStudyRoutesHandler(unsigned int for_last_sec, std::list<std::string>& uids) = 0;

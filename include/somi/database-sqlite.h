@@ -91,7 +91,7 @@ protected:
     bool getConfigValueHandler(const std::string& name, std::string& value) override;
     bool setConfigValueHandler(const std::string& name, const std::string& value) override;
 
-    bool getOldestStudyHandler(const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset) override;
+    bool getOldestStudyHandler(const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset) override;
     bool getUncompressedStudiesHandler(std::list<std::string>& uids) override;
     bool getUnfinishedStudyRoutesHandler(unsigned int for_last_sec, std::list<std::string>& uids) override;
 

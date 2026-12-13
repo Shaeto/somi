@@ -193,6 +193,20 @@ int64_t list::Findi64(std::string_view name, int64_t def) const
     return val;
 }
 
+uint64_t list::Findu64(std::string_view name, uint64_t def) const
+{
+    const std::string_view sv = Find(name);
+    if (sv.empty())
+        return def;
+
+    uint64_t val = 0;
+    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
+    if (ec != std::errc{})
+        return def;
+
+    return val;
+}
+
 // search for double in list
 double list::Findd(std::string_view name, double def) const
 {

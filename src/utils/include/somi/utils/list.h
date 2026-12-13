@@ -81,6 +81,7 @@ public:
 
     int32_t Findi(std::string_view name, int32_t def = 0) const;
     int64_t Findi64(std::string_view name, int64_t def = 0) const;
+    uint64_t Findu64(std::string_view name, uint64_t def = 0) const;
 
     // search for double in list
     double Findd(std::string_view name, double def = 0.0) const;

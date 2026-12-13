@@ -164,18 +164,17 @@ public:
 
     void setLogStorage(SomiLogStorageInterface* log) override;
 
-    unsigned int getNumStudies(void) const override;
-    unsigned int getNumHL7(void) const override;
-
-    unsigned int getNumImages(void) const override;
+    unsigned long getNumStudies(void) const override;
+    unsigned long getNumHL7(void) const override;
+    unsigned long getNumImages(void) const override;
 
     uint64_t getSize() const override;
 
     uint64_t getMaxSize() const override;
     void setMaxSize(uint64_t value) override;
 
-    unsigned int getMaxNumStudies() const override;
-    void setMaxNumStudies(unsigned int num) override;
+    unsigned long getMaxNumStudies() const override;
+    void setMaxNumStudies(unsigned long num) override;
 
     unsigned int getStudyMaxLiveTime() const override;
     void setStudyMaxLiveTime(unsigned int value) override;
@@ -208,7 +207,7 @@ public:
     void getListOfOrders(somi::list& list, bool onetoone = true) override;
 
     bool setCompleteStudy(SomiStorageStudy& study) override;
-    bool setHoldStudy(SomiStorageStudy& study, int value) override;
+    bool setHoldStudy(SomiStorageStudy& study, unsigned int value) override;
     bool closeStudyRoutePath(SomiStorageStudy& study, const std::string& routeUid, const char* reason) override;
 
     void askToDeleteStudy(const std::string& studyUid, const std::string& seriesUid, const std::string& objectUid) override;
@@ -314,11 +313,11 @@ protected:
     deletionStatus tryRemoveStudy(const std::string& SOPInstanceUID) override;
 
     // flush meta data from memory cache to disk
-    void flushMeta(int max_sec_db_unflushed);
+    void flushMeta(unsigned int max_sec_db_unflushed);
     // unload oldest studies for memory
     void unloadOldest(int max_lag_sec);
 
-    void changeSizes(int delta_studies, int delta_images, int delta_hl7, int64_t delta_size);
+    void changeSizes(long delta_studies, long delta_images, long delta_hl7, int64_t delta_size);
 
 private:
     SomiStorageManager::index_type m_entry_index;
@@ -340,12 +339,12 @@ private:
     volatile uint64_t m_size;
 
     // lets assume that writes to ints being atomic
-    volatile unsigned int m_numStudies;
-    volatile unsigned int m_numImages;
-    volatile unsigned int m_numHL7;
+    volatile unsigned long m_numStudies;
+    volatile unsigned long m_numImages;
+    volatile unsigned long m_numHL7;
 
-    volatile unsigned int m_max_images;
-    volatile unsigned int m_max_studies;
+    volatile unsigned long m_max_images;
+    volatile unsigned long m_max_studies;
     volatile unsigned int m_study_max_live_time;
     volatile unsigned int m_order_max_live_time;
     volatile unsigned int m_hl7_max_live_time;

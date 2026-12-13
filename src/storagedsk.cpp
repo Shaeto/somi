@@ -237,7 +237,7 @@ std::string SomiStorageDisk::calcStudyDatasetPath(const std::string& uid) const
 
     // use new dataset path for dataset
     studyPath = somi::fsutil::addElementToFilePath(
-        m_datasetPath, (std::string) s + std::filesystem::path::preferred_separator + SomiStorageStudyDisk::uidToName(uid));
+        m_datasetPath, std::string(s) + std::filesystem::path::preferred_separator + SomiStorageStudyDisk::uidToName(uid));
 
     return studyPath;
 }
@@ -253,7 +253,7 @@ std::string SomiStorageDisk::calcStudyMetadataPath(const std::string& uid) const
 
     // use new metadata path for metadata
     studyPath = somi::fsutil::addElementToFilePath(
-        m_metadataPath, (std::string) s + std::filesystem::path::preferred_separator + SomiStorageStudyDisk::uidToName(uid));
+        m_metadataPath, std::string(s) + std::filesystem::path::preferred_separator + SomiStorageStudyDisk::uidToName(uid));
 
     return studyPath;
 }
@@ -632,8 +632,13 @@ OFCondition SomiStorageDisk::loadHL7Message(const std::string& uid, std::string&
         file.seekg(0, std::ios::end);
         file_size = file.tellg();
         file.seekg(0, std::ios::beg);
+        if (file_size < 0)
+        {
+            _somiVLOG_ERR("Can't get HL7 message file size %s", hl7FilePath.c_str());
+            return EC_InternalError;
+        }
 
-        std::string buffer(file_size, '\0');
+        std::string buffer(static_cast<size_t>(file_size), '\0');
         file.read(buffer.data(), file_size);
 
         if (!file)
@@ -676,14 +681,16 @@ OFCondition SomiStorageDisk::getHL7Message(const std::string& uid, somi::hl7::Me
     return EC_Normal;
 }
 
-OFCondition SomiStorageDisk::getHL7MessageMeta(const std::string& uid, somi::net::HL7Session& session)
+OFCondition SomiStorageDisk::getHL7MessageMeta(
+    [[maybe_unused]] const std::string& uid, [[maybe_unused]] somi::net::HL7Session& session)
 {
     // const std::string hl7MetaFilePath = getHL7MetadataFilePathByUid(uid);
 
     return EC_NotYetImplemented;
 }
 
-OFCondition SomiStorageDisk::updateHL7Message(const std::string& uid, const somi::hl7::Message& msg)
+OFCondition SomiStorageDisk::updateHL7Message(
+    [[maybe_unused]] const std::string& uid, [[maybe_unused]] const somi::hl7::Message& msg)
 {
     return EC_NotYetImplemented;
 }
@@ -892,7 +899,7 @@ bool SomiStorageStudyDisk::create(const somi::net::DicomSession& session,
         if (m_index->createFromDataset(dff->getDataset()).good())
         {
             m_timestamp = getTimeMilliseconds();
-            m_index->add64("created"sv, (int64_t) m_timestamp);
+            m_index->add64("created"sv, m_timestamp);
         }
         DcmItem* metaInfo = dff->getMetaInfo();
         if (metaInfo)
@@ -939,7 +946,7 @@ bool SomiStorageStudyDisk::reindex()
 
     if (somi::fsutil::readDirectory(m_metadataPath, files))
     {
-        _somiVLOG_INFO("reindexing from folder %s : %u files", m_metadataPath.c_str(), (unsigned int) files.size());
+        _somiVLOG_INFO("reindexing from folder %s : %u files", m_metadataPath.c_str(), static_cast<unsigned int>(files.size()));
 
         for (const auto& name : files)
         {
@@ -957,7 +964,7 @@ bool SomiStorageStudyDisk::reindex()
                     *m_index = index;
 
                     m_timestamp = getTimeMilliseconds();
-                    m_index->add64("created"sv, (int64_t) m_timestamp);
+                    m_index->add64("created"sv, m_timestamp);
 
                     if (m_index->find(0x0020000d, str))
                     {
@@ -1081,7 +1088,7 @@ bool SomiStorageStudyDisk::open(const std::string& datasetPath,
 
     m_routed = m_index->findi("routed"sv, 0) != 0;
 
-    m_onhold = m_index->findi("onhold"sv, 0);
+    m_onhold = static_cast<unsigned int>(m_index->findi("onhold"sv, 0));
 
     bool imageListChanged = false;
     somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
@@ -1156,9 +1163,9 @@ bool SomiStorageStudyDisk::open(const std::string& datasetPath,
                 {
                     if (!(st.st_mode & S_IFDIR))
                     {
-                        study_size_ += st.st_size;
+                        study_size_ += static_cast<size_t>(st.st_size);
                         if (countDicomSize)
-                            m_dicom_size = m_dicom_size + st.st_size;
+                            m_dicom_size = m_dicom_size + static_cast<size_t>(st.st_size);
                     }
                     else
                     {
@@ -1176,7 +1183,7 @@ bool SomiStorageStudyDisk::open(const std::string& datasetPath,
     {
         _somiVLOG_ERR("Unable to scan folder %s", m_datasetPath.c_str());
     }
-    m_timestamp = m_index->findi64("created"sv);
+    m_timestamp = m_index->findu64("created"sv);
 
     if (imageListChanged)
     {
@@ -1273,7 +1280,7 @@ SomiStorageStudyDisk::entryCheckResult SomiStorageStudyDisk::checkEntry(const st
             time_t fileMTime = 0;
             if (somi::fsutil::getFileMTime(dcm_name, fileMTime))
             {
-                imageParams.add64("t1"sv, (uint64_t) (fileMTime) * 1000);
+                imageParams.add64("t1"sv, static_cast<uint64_t>(fileMTime) * 1000);
             }
         }
     }
@@ -1497,14 +1504,14 @@ bool SomiStorageStudyDisk::setMPPSStatus(const std::string& destUid, const std::
 
 uint64_t SomiStorageStudyDisk::timeCreated() const
 {
-    return m_index->findi64("created"sv, 0);
+    return m_index->findu64("created"sv, 0);
 }
 
 uint64_t SomiStorageStudyDisk::timeModified() const
 {
-    uint64_t t = m_index->findi64("modified"sv, 0);
+    uint64_t t = m_index->findu64("modified"sv, 0);
 
-    return t ? t : m_index->findi64("created"sv, 0);
+    return t ? t : m_index->findu64("created"sv, 0);
 }
 
 uint64_t SomiStorageStudyDisk::timeLastRouted() const
@@ -1527,9 +1534,9 @@ uint64_t SomiStorageStudyDisk::timeLastRouted() const
                 {
                     if (routeItem->findString("reason"sv) == "ok")
                     {
-                        uint64_t finished = routeItem->findi64("last_t2"sv, 0);
+                        uint64_t finished = routeItem->findu64("last_t2"sv, 0);
                         if (!finished)
-                            finished = routeItem->findi64("finished"sv, 0);
+                            finished = routeItem->findu64("finished"sv, 0);
                         if (finished && finished > max_finished)
                             max_finished = finished;
                     }
@@ -1547,7 +1554,7 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeCreated() const
     OFDateTime dt;
 
     uint64_t created = timeCreated();
-    time_t epoch_time = created / 1000;
+    time_t epoch_time = static_cast<time_t>(created / 1000);
 
 #ifdef HAVE_WINDOWS_H
     if (!localtime_s(&t, &epoch_time))
@@ -1556,12 +1563,12 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeCreated() const
     if (localtime_r(&epoch_time, &t))
     {
 #endif
-        dt.setDateTime(t.tm_year + 1900,
-            t.tm_mon + 1,
-            t.tm_mday,
-            t.tm_hour,
-            t.tm_min,
-            t.tm_sec + ((created / 1000.0) - epoch_time),
+        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+            static_cast<unsigned int>(t.tm_mon) + 1,
+            static_cast<unsigned int>(t.tm_mday),
+            static_cast<unsigned int>(t.tm_hour),
+            static_cast<unsigned int>(t.tm_min),
+            t.tm_sec + static_cast<double>(created - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
             OFTime::getLocalTimeZone());
     }
 
@@ -1574,7 +1581,7 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeModified() const
     OFDateTime dt;
 
     uint64_t modified = timeModified();
-    time_t epoch_time = modified / 1000;
+    time_t epoch_time = static_cast<time_t>(modified / 1000);
 
 #ifdef HAVE_WINDOWS_H
     if (!localtime_s(&t, &epoch_time))
@@ -1583,12 +1590,12 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeModified() const
     if (localtime_r(&epoch_time, &t))
     {
 #endif
-        dt.setDateTime(t.tm_year + 1900,
-            t.tm_mon + 1,
-            t.tm_mday,
-            t.tm_hour,
-            t.tm_min,
-            t.tm_sec + ((modified / 1000.0) - epoch_time),
+        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+            static_cast<unsigned int>(t.tm_mon) + 1,
+            static_cast<unsigned int>(t.tm_mday),
+            static_cast<unsigned int>(t.tm_hour),
+            static_cast<unsigned int>(t.tm_min),
+            t.tm_sec + static_cast<double>(modified - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
             OFTime::getLocalTimeZone());
     }
 
@@ -1601,7 +1608,7 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeLastRouted() const
     OFDateTime dt;
 
     uint64_t routed = timeLastRouted();
-    time_t epoch_time = routed / 1000;
+    time_t epoch_time = static_cast<time_t>(routed / 1000);
 
     if (routed)
     {
@@ -1612,12 +1619,12 @@ OFDateTime SomiStorageStudyDisk::getOFDateTimeLastRouted() const
         if (gmtime_r(&epoch_time, &t))
         {
 #endif
-            dt.setDateTime(t.tm_year + 1900,
-                t.tm_mon + 1,
-                t.tm_mday,
-                t.tm_hour,
-                t.tm_min,
-                t.tm_sec + ((routed / 1000.0) - epoch_time),
+            dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+                static_cast<unsigned int>(t.tm_mon) + 1,
+                static_cast<unsigned int>(t.tm_mday),
+                static_cast<unsigned int>(t.tm_hour),
+                static_cast<unsigned int>(t.tm_min),
+                t.tm_sec + static_cast<double>(routed - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
                 0.0);
         }
     }
@@ -1642,15 +1649,15 @@ uint64_t SomiStorageStudyDisk::getDateTimeLastRouted() const
 
 uint64_t SomiStorageStudyDisk::getDateTimeCompleted() const
 {
-    return m_index->findi64("completed"sv, 0);
+    return m_index->findu64("completed"sv, 0);
 }
 
-int SomiStorageStudyDisk::isOnHold() const
+unsigned int SomiStorageStudyDisk::isOnHold() const
 {
     return m_onhold;
 }
 
-bool SomiStorageStudyDisk::setHold(int value)
+bool SomiStorageStudyDisk::setHold(unsigned int value)
 {
     if (m_onhold == value)
         return true;
@@ -1662,16 +1669,16 @@ bool SomiStorageStudyDisk::setHold(int value)
 
     m_onhold = value;
 
-    m_index->add("onhold"sv, m_onhold);
+    m_index->add("onhold"sv, static_cast<int>(m_onhold));
 
     changeIndex();
 
     return true;
 }
 
-int SomiStorageStudyDisk::getDataDelay(time_t* last_release_time) const
+unsigned int SomiStorageStudyDisk::getDataDelay(time_t* last_release_time) const
 {
-    int max_delay = 0;
+    unsigned int max_delay = 0;
 
     if (last_release_time)
         *last_release_time = 0;
@@ -1688,13 +1695,13 @@ int SomiStorageStudyDisk::getDataDelay(time_t* last_release_time) const
 
         if (filterItem)
         {
-            time_t finished = filterItem->findi64("finished"sv, 0);
+            time_t finished = static_cast<time_t>(filterItem->findu64("finished"sv, 0));
 
             if (!finished)
             {
                 int delay = filterItem->findi("delay", 0);
-                if (delay > max_delay)
-                    max_delay = delay;
+                if (delay > 0 && static_cast<unsigned int>(delay) > max_delay)
+                    max_delay = static_cast<unsigned int>(delay);
             }
             else
             {
@@ -1722,8 +1729,8 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     if (!ritem)
         return false;
 
-    uint64_t added = ritem->findi64("added"sv, 0);
-    uint64_t finished = ritem->findi64("finished"sv, 0);
+    uint64_t added = ritem->findu64("added"sv, 0);
+    uint64_t finished = ritem->findu64("finished"sv, 0);
 
     int64_t data_delay = getDataDelay();
     int64_t route_delay = ritem->findi64("delay"sv, 0);
@@ -1731,7 +1738,7 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     if (data_delay > route_delay)
         route_delay = data_delay;
 
-    uint64_t created = m_index->findi64("created"sv, 0);
+    uint64_t created = m_index->findu64("created"sv, 0);
     if (created == 0)
         created = getTimeMilliseconds();
 
@@ -1749,7 +1756,7 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     uint64_t route_finished = 0;
     uint64_t route_bytes = 0;
 
-    int images_sent = 0;
+    unsigned int images_sent = 0;
     const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
 
     // TODO: very very ineffectively!!!!! rewrite!
@@ -1764,13 +1771,13 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
                 const somi::dsi::node* image_route_info_item = ritem->findSubStr(imageUid);
                 if (image_route_info_item)
                 {
-                    uint64_t image_finish_time = image_route_info_item->findi64("t2"sv);
+                    uint64_t image_finish_time = image_route_info_item->findu64("t2"sv);
 
-                    route_bytes += image_route_info_item->findi64("s1"sv);
+                    route_bytes += image_route_info_item->findu64("s1"sv);
 
                     if (image_finish_time)
                     {
-                        uint64_t image_start_time = image_route_info_item->findi64("t1"sv);
+                        uint64_t image_start_time = image_route_info_item->findu64("t1"sv);
                         std::string image_route_status = image_route_info_item->findString("s"sv, "ok");
 
                         if (image_route_status == "ok"sv)
@@ -1797,14 +1804,14 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     params.setCaller(somi::net::Address(caller));
     params.setCallee(somi::net::Address(callee));
     params.setPriority(priority);
-    params.setRouteDelay(route_delay);
+    params.setRouteDelay((route_delay > 0) ? static_cast<unsigned int>(route_delay) : 0);
     params.setCreated(created / 1000);
     params.setStarted(route_started / 1000);
     params.setFinished(route_finished / 1000);
     params.setCloseTime(finished);
     if (route_finished > 0)
     {
-        params.setTimeSpent((unsigned int) ((route_finished - route_started) / 1000));
+        params.setTimeSpent(static_cast<unsigned int>((route_finished - route_started) / 1000));
     }
     params.setObjectsSent(images_sent);
     params.setBytesSent(route_bytes);
@@ -1929,39 +1936,39 @@ bool SomiStorageStudyDisk::getObjectReceiveInfo(const std::function<void(
     return true;
 }
 
-int SomiStorageStudyDisk::getRouteStatus() const
+unsigned int SomiStorageStudyDisk::getRouteStatus() const
 {
-    int status = m_index->findi("route_status"sv, -1);
+    unsigned int status = static_cast<unsigned int>(m_index->findi("route_status"sv, 0));
 
     if (status > 0)
         return status;
 
-    int cstatus = calculateTransferStatus();
+    unsigned int cstatus = calculateTransferStatus();
 
     return cstatus;
 }
 
-int SomiStorageStudyDisk::updateRouteStatus()
+unsigned int SomiStorageStudyDisk::updateRouteStatus()
 {
-    int status = m_index->findi("route_status"sv, -1);
+    unsigned int status = static_cast<unsigned int>(m_index->findi("route_status"sv, 0));
 
     if (status > 0)
         return status;
 
-    int cstatus = calculateTransferStatus();
+    unsigned int cstatus = calculateTransferStatus();
 
-    if (cstatus >= 0 && status != cstatus && !isReadOnly())
+    if (status != cstatus && !isReadOnly())
     {
-        m_index->add("route_status"sv, cstatus);
+        m_index->add("route_status"sv, static_cast<int>(cstatus));
         changeIndex();
     }
 
     return cstatus;
 }
 
-int SomiStorageStudyDisk::getCommitStatus() const
+unsigned int SomiStorageStudyDisk::getCommitStatus() const
 {
-    int status = m_index->findi("commit_status"sv, 0);
+    unsigned int status = static_cast<unsigned int>(m_index->findi("commit_status"sv, 0));
 
     return status;
 }
@@ -2043,7 +2050,7 @@ bool SomiStorageStudyDisk::makeDSIFromDCM(const std::string& src, const std::str
     if (!src.length() || !dst.length())
         return false;
 
-    // make index
+        // make index
 
 #ifndef _DSI_TEST_ENVIRONMENT_
     if (!dsi.createFromDicom(src, ERM_autoDetect, EXS_Unknown, false).good())
@@ -2259,8 +2266,8 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
 
     if (!data_params.IsEmpty())
     {
-        t1 = data_params.Findi64("t1"sv);
-        t2 = data_params.Findi64("t2"sv);
+        t1 = data_params.Findu64("t1"sv);
+        t2 = data_params.Findu64("t2"sv);
     }
 
     {
@@ -2276,7 +2283,7 @@ bool SomiStorageStudyDisk::addImage(const somi::net::DicomSession& session,
 
         if (t1)
         {
-            uint64_t s1 = data_params.Findi64("s1"sv);
+            uint64_t s1 = data_params.Findu64("s1"sv);
 
             // store image arrival time - we'll need it for routing
             imageItem->add64("t1"sv, t1);
@@ -2612,27 +2619,27 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
 
                 if (dup)
                 {
-                    int64_t i = imageItem->findi64("cid"sv, -1);
+                    uint64_t i = imageItem->findu64("cid"sv);
                     if (i > 0)
                         dup->add64("cid"sv, i);
 
-                    i = imageItem->findi64("crt"sv, -1);
+                    i = imageItem->findu64("crt"sv);
                     if (i > 0)
                         dup->add64("crt"sv, i);
 
-                    i = imageItem->findi64("t1"sv, -1);
+                    i = imageItem->findu64("t1"sv);
                     if (i > 0)
                         dup->add64("t1"sv, i);
 
-                    i = imageItem->findi64("t2"sv, -1);
+                    i = imageItem->findu64("t2"sv);
                     if (i > 0)
                         dup->add64("t2"sv, i);
 
-                    i = imageItem->findi64("t3"sv, -1);
+                    i = imageItem->findu64("t3"sv);
                     if (i > 0)
                         dup->add64("t3"sv, i);
 
-                    i = imageItem->findi64("s1"sv, -1);
+                    i = imageItem->findu64("s1"sv);
                     if (i > 0)
                         dup->add64("s1"sv, i);
 
@@ -2676,7 +2683,7 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
             if (register_duplicate)
             {
                 _somiVLOG_WARN("Empty CID for %s", SOPInstanceUID.c_str());
-                imageItem->add64("cid"sv, 0);
+                imageItem->add64("cid"sv, uint64_t{ 0 });
             }
             else
             {
@@ -2752,11 +2759,11 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
         _somiVLOG_ERR("Unable to get file size %s", dcmFileName.c_str());
     }
 
-    int64_t t1 = 0, t2 = 0;
+    uint64_t t1 = 0, t2 = 0;
     if (!data_params.IsEmpty())
     {
-        t1 = data_params.Findi64("t1"sv);
-        t2 = data_params.Findi64("t2"sv);
+        t1 = data_params.Findu64("t1"sv);
+        t2 = data_params.Findu64("t2"sv);
     }
 
     somi::dsi::node* imageItem = imageList->findSubStr(SOPInstanceUID);
@@ -2767,7 +2774,7 @@ OFCondition SomiStorageStudyDisk::replaceImage(bool register_duplicate,
             imageItem->add64("t1"sv, t1);
             imageItem->add64("t2"sv, t2);
             imageItem->add64("t3"sv, timestamp_before_final_image_registration);
-            if (imageItem->findi64("s1"sv) == 0)
+            if (imageItem->findu64("s1"sv) == 0)
             {
                 imageItem->add64("s1"sv, dcmFileSize);
             }
@@ -2921,7 +2928,7 @@ bool SomiStorageStudyDisk::getListOfModalitiesSeries(std::map<std::string, std::
         if (modality.length() == 0)
             return false;
 
-        list.emplace(std::move(modality), (std::vector<std::string>) {});
+        list.emplace(std::move(modality), std::vector<std::string>{});
 
         return true;
     }
@@ -2966,7 +2973,7 @@ bool SomiStorageStudyDisk::getListOfModalitiesSeries(std::map<std::string, std::
         auto it = list.find(serie.second);
         if (it == list.end())
         {
-            list.emplace(std::move(serie.second), (std::vector<std::string>) { std::move(serie.first) });
+            list.emplace(std::move(serie.second), std::vector<std::string>{ std::move(serie.first) });
         }
         else
         {
@@ -3121,7 +3128,7 @@ unsigned int SomiStorageStudyDisk::getNumberOfSeries() const
         }
     }
 
-    return series.size();
+    return static_cast<unsigned int>(series.size());
 }
 
 unsigned int SomiStorageStudyDisk::getNumberOfSeriesInstances(const std::string& series_uid) const
@@ -3309,7 +3316,7 @@ bool SomiStorageStudyDisk::markImageSent(const somi::net::DicomSession& session,
             }
             route_time_stats->add64("c"sv, session.cid());
         }
-        route_paths->add64("last_t2"sv, (int64_t) end_time_ms);
+        route_paths->add64("last_t2"sv, end_time_ms);
     }
 
     changeIndex();
@@ -3371,7 +3378,7 @@ bool SomiStorageStudyDisk::updateSendPath(
     return true;
 }
 
-int SomiStorageStudyDisk::calculateCommitStatus() const
+unsigned int SomiStorageStudyDisk::calculateCommitStatus() const
 {
     const somi::dsi::node* path = m_index->findSubStr("route_paths"sv);
 
@@ -3461,7 +3468,7 @@ int SomiStorageStudyDisk::calculateCommitStatus() const
     return 0;
 }
 
-int SomiStorageStudyDisk::calculateTransferStatus() const
+unsigned int SomiStorageStudyDisk::calculateTransferStatus() const
 {
     int num_complete_paths = 0;
     int num_failed_paths = 0;
@@ -3558,14 +3565,14 @@ int SomiStorageStudyDisk::calculateTransferStatus() const
                             continue;
                         }
 
-                        int64_t rimage_time = -1;
+                        uint64_t rimage_time = 0;
 
                         if (strchr(rimage_params.c_str(), '|'))
                         {
                             somi::list rparams;
                             rparams.Parse(rimage_params);
 
-                            rimage_time = rparams.Findi64("t2"sv, -1);
+                            rimage_time = rparams.Findu64("t2"sv, 0);
                             auto image_route_status = rparams.Find("s"sv, "");
 
                             if (image_route_status.length() && image_route_status != "ok")
@@ -3582,7 +3589,7 @@ int SomiStorageStudyDisk::calculateTransferStatus() const
                                 }
                             }
 
-                            if (rimage_time < 0)
+                            if (rimage_time == 0)
                             {
                                 num_notrouted_images++;
                                 continue;
@@ -3590,7 +3597,7 @@ int SomiStorageStudyDisk::calculateTransferStatus() const
                         }
                         else
                         {
-                            rimage_time = ostr2int64(rimage_params);
+                            rimage_time = ostr2uint64(rimage_params);
                         }
 
                         if (rimage_time > 0)
@@ -3756,7 +3763,7 @@ bool SomiStorageStudyDisk::getRoutePathImages(
             sopClassUID = itemToNode(imageItemStr)->findString("sop"sv);
             seriesUID = itemToNode(imageItemStr)->findString("serie"sv);
             xfr = itemToNode(imageItemStr)->findString("xfr"sv);
-            uint64_t t1 = itemToNode(imageItemStr)->findi64("t1"sv, 0);
+            uint64_t t1 = itemToNode(imageItemStr)->findu64("t1"sv, 0);
 
             imagePriority = t1;
         }
@@ -3803,7 +3810,7 @@ bool SomiStorageStudyDisk::getRoutePathImages(
     // find first instance of "image" type, move it to top
     auto it = list.begin();
     for (; it != list.end() && somi::dicom::Utils::sopClassToRecordType((*it).SOPClassUID) != somi::dicom::Utils::ORT_Image;
-        it++)
+         it++)
         ;
     if (it != list.end())
     {
@@ -3900,7 +3907,7 @@ bool SomiStorageStudyDisk::getSendPathImages(bool onlyNotSent,
             // new style image info
             sopClassUID = itemToNode(imageItemStr)->findString("sop"sv);
             xfr = itemToNode(imageItemStr)->findString("xfr"sv);
-            uint64_t t1 = itemToNode(imageItemStr)->findi64("t1"sv, 0);
+            uint64_t t1 = itemToNode(imageItemStr)->findu64("t1"sv, 0);
 
             imagePriority = t1;
         }
@@ -3917,7 +3924,7 @@ bool SomiStorageStudyDisk::getSendPathImages(bool onlyNotSent,
     // find first instance of "image" type, move it to top
     auto it = list.begin();
     for (; it != list.end() && somi::dicom::Utils::sopClassToRecordType((*it).SOPClassUID) != somi::dicom::Utils::ORT_Image;
-        it++)
+         it++)
         ;
     if (it != list.end())
     {
@@ -3977,7 +3984,7 @@ bool SomiStorageStudyDisk::getListOfNotCommitedImages(
 
         if (subitem)
         {
-            uint64_t t1 = subitem->findi64("t1"sv);
+            uint64_t t1 = subitem->findu64("t1"sv);
             if (t1)
             {
                 std::string send_status = subitem->findString("s"sv);
@@ -4205,7 +4212,7 @@ bool SomiStorageStudyDisk::commitFinish(const std::string& transactionUid, Uint1
             const somi::dsi::node* image = pathRoot->findSubStr((*vfirst).InstanceUID);
             if (image)
             {
-                uint64_t c = image->findi64("ct"sv);
+                uint64_t c = image->findu64("ct"sv);
                 std::string cs = image->findString("cs"sv);
 
                 if (c && cs.length())
@@ -4234,7 +4241,7 @@ bool SomiStorageStudyDisk::commitFinish(const std::string& transactionUid, Uint1
             vfirst++;
         }
 
-        int commit_status = 0;
+        unsigned int commit_status = 0;
 
         if (num_of_fail_commited)
         {
@@ -4267,8 +4274,8 @@ bool SomiStorageStudyDisk::commitFinish(const std::string& transactionUid, Uint1
         commitItem->add("s"sv, status);
 
         // store commit status
-        pathRoot->add("commit_status"sv, commit_status);
-        m_index->add("commit_status"sv, calculateCommitStatus());
+        pathRoot->add("commit_status"sv, static_cast<int>(commit_status));
+        m_index->add("commit_status"sv, static_cast<int>(calculateCommitStatus()));
 
         changeIndex();
         return true;
@@ -4514,12 +4521,12 @@ bool SomiStorageStudyDisk::getSourceAE(somi::net::Address& addr, off_t n)
 
             if (nc)
             {
-                if (n == (off_t) -1)
+                if (n == static_cast<off_t>(-1))
                     n = nc - 1;
 
-                if (n < (off_t) nc)
+                if (n >= 0 && static_cast<unsigned int>(n) < nc)
                 {
-                    somi::dsi::str_item* cid_path = cid_paths->get_str(n);
+                    somi::dsi::str_item* cid_path = cid_paths->get_str(static_cast<unsigned int>(n));
                     const somi::dsi::node* cidItem = itemToNode(cid_path);
                     if (cidItem)
                     {
@@ -4547,7 +4554,7 @@ bool SomiStorageStudyDisk::getSourceAE(somi::net::Address& addr, off_t n)
 
 bool SomiStorageStudyDisk::getSourceCID(uint64_t& cid, off_t n)
 {
-    cid = (uint64_t) (-1);
+    cid = 0;
 
     // search by position will fallback to src_ae if n is wrong or cids is not available
     if (n)
@@ -4559,12 +4566,12 @@ bool SomiStorageStudyDisk::getSourceCID(uint64_t& cid, off_t n)
 
             if (nc)
             {
-                if (n == (off_t) -1)
+                if (n == static_cast<off_t>(-1))
                     n = nc - 1;
 
-                if (n < (off_t) nc)
+                if (n >= 0 && static_cast<unsigned int>(n) < nc)
                 {
-                    const somi::dsi::str_item* cid_path = cid_paths->get_str(n);
+                    const somi::dsi::str_item* cid_path = cid_paths->get_str(static_cast<unsigned int>(n));
                     auto cid_name = cid_paths->get_str_name(cid_path);
                     if (!cid_name.empty())
                     {
@@ -4577,15 +4584,15 @@ bool SomiStorageStudyDisk::getSourceCID(uint64_t& cid, off_t n)
         }
     }
 
-    cid = (uint64_t) m_index->findi64("cid"sv, -1);
+    cid = m_index->findu64("cid"sv);
 
-    return cid == (uint64_t) (-1) ? false : true;
+    return cid == 0 ? false : true;
 }
 
 void SomiStorageStudyDisk::changeIndex()
 {
     // db will be flushed on study unlock
-    time_t now = getUpTimeSeconds();
+    uint64_t now = getUpTimeSeconds();
 
     if (m_db_changed == 0)
         m_db_changed = now;
@@ -4626,7 +4633,7 @@ bool SomiStorageStudyDisk::flushIndex(bool force)
 
     if (m_db_changed)
     {
-        m_index->add64("modified"sv, (int64_t) getTimeMilliseconds());
+        m_index->add64("modified"sv, getTimeMilliseconds());
 
         if (!m_index->write(getIndexFilePath(), true, true).good())
         {

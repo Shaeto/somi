@@ -1592,7 +1592,7 @@ bool deDatabaseSQLite::setConfigValueHandler(
     return false;
 }
 
-bool deDatabaseSQLite::getOldestStudyHandler([[maybe_unused]] const std::list<int>& retention,
+bool deDatabaseSQLite::getOldestStudyHandler([[maybe_unused]] const std::list<unsigned int>& retention,
     [[maybe_unused]] std::list<std::string>& uids,
     [[maybe_unused]] int limit,
     [[maybe_unused]] int offset)

@@ -65,7 +65,7 @@ namespace api
 
 // cppcheck-suppress constParameterReference
 <%= $scalar_class_name %>REST::<%= $scalar_class_name %>REST(somi::props::<%= $scalar_class_name %> & <%= $sn %>)
-: scopes_((std::vector<somi::access::Scope>) { somi::access::Scope("<%= $scope %>"sv), somi::access::Scope("somi:property:<%= $sn %>"sv) })
+: scopes_(std::vector<somi::access::Scope>{ somi::access::Scope("<%= $scope %>"sv), somi::access::Scope("somi:property:<%= $sn %>"sv) })
 , <%= $sn %>_(<%= $sn %>)
 {
 }
@@ -119,12 +119,12 @@ bool <%= $scalar_class_name %>REST::waPut(const somi::access::Credential& creden
         OFCondition cond = <%= $sn %>_.setMeta([&credential, &req_json](<%= $property_name %>& ss, somi::props::ScalarMeta& m) {
               <%= $property_name %> s;
 % if ($ext_class) {
-              OFCondition cond = somi::props::from_json(req_json["value"], s, false);
+              OFCondition cond_ = somi::props::from_json(req_json["value"], s, false);
 % } else {
-              OFCondition cond = somi::props::from_json(req_json["value"], s, false);
+              OFCondition cond_ = somi::props::from_json(req_json["value"], s, false);
 % }
-              if (cond.bad())
-                  throw std::invalid_argument(std::string("scalar value : ") + cond.text());
+              if (cond_.bad())
+                  throw std::invalid_argument(std::string("scalar value : ") + cond_.text());
               ss = s;
               m.update_date = std::time(nullptr);
               m.updater = credential.get_auth_name();

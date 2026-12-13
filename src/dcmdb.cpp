@@ -1825,7 +1825,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                             r->add(0x00080005, charSet);
                         }
 
-                        r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                        r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
 
                         if (hasSOMIFields)
                         {
@@ -3315,12 +3315,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                    r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid);
+                                    r->add64("cid"sv, s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3336,12 +3336,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                 r->create(256, 256, 512);
                                 r->copy(*object, &moveRequestList, false);
 
-                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                 r->add("path"sv, study->pathObject(imageUID));
                                 r->add(0x00020010, object->findString(0x00020010));
                                 r->add(0x00080018, imageUID);
 
-                                r->add64("cid"sv, (int64_t) s_cid);
+                                r->add64("cid"sv, s_cid);
                                 r->add("caller"sv, src_addr.toString());
                                 r->add("callee"sv, local_addr.toString());
 
@@ -3362,12 +3362,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                    r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid);
+                                    r->add64("cid"sv, s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3468,12 +3468,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                    r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                     r->add(0x00080018, oi.uid);
                                     r->add(0x00020010, oi.xfr);
                                     r->add("path"sv, oi.path);
 
-                                    r->add64("cid"sv, (int64_t) s_cid);
+                                    r->add64("cid"sv, s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 
@@ -3489,12 +3489,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                 r->create(256, 256, 512);
                                 r->copy(*object, &moveRequestList, false);
 
-                                r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                 r->add("path"sv, study->pathObject(imageUID));
                                 r->add(0x00020010, object->findString(0x00020010));
                                 r->add(0x00080018, imageUID);
 
-                                r->add64("cid"sv, (int64_t) s_cid);
+                                r->add64("cid"sv, s_cid);
                                 r->add("caller"sv, src_addr.toString());
                                 r->add("callee"sv, local_addr.toString());
 
@@ -3515,12 +3515,12 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
                                     r->create(256, 256, 512);
                                     r->copy(*object, &moveRequestList, false);
 
-                                    r->add64("created"sv, study->getIndex()->findi64("created"sv, 0));
+                                    r->add64("created"sv, study->getIndex()->findu64("created"sv, 0));
                                     r->add("path"sv, oi.path);
                                     r->add(0x00020010, oi.xfr);
                                     r->add(0x00080018, oi.uid);
 
-                                    r->add64("cid"sv, (int64_t) s_cid);
+                                    r->add64("cid"sv, s_cid);
                                     r->add("caller"sv, src_addr.toString());
                                     r->add("callee"sv, local_addr.toString());
 

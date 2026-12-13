@@ -73,7 +73,7 @@ protected:
     {
         // важнейший метод: создаем экземпляр класса передачи данных по сокету и информации об адресе
 
-        int transferTimeoutNorm = getAES()->getTimeout(transferTimeout);
+        unsigned int transferTimeoutNorm = getAES()->getTimeout(static_cast<unsigned int>(std::max(0, transferTimeout)));
         _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%d",
             calling.toString().c_str(),
             called.toString().c_str(),
@@ -97,7 +97,7 @@ protected:
         if (!tcon)
         {
             _somiVLOG_INFO("Transport layer %p failed to create connection object for [%s -> %s, %s]",
-                layer.get(),
+                reinterpret_cast<void *>(layer.get()),
                 calling.toString().c_str(),
                 called.toString().c_str(),
                 socket_addr.toString().c_str());
@@ -118,7 +118,7 @@ protected:
         if (cond.bad())
         {
             _somiVLOG_WARN("Transport connection %p failed to negotiate handshake for [%s -> %s, %s]: %s",
-                con.get(),
+                reinterpret_cast<void *>(con.get()),
                 calling.toString().c_str(),
                 tAddress.toString().c_str(),
                 socket_addr.toString().c_str(),
@@ -191,7 +191,7 @@ protected:
         }
 
         somi::net::DicomSession session(
-            somi::data::getSequences()->getValue("__CID__", true, false) + 1, calling_service_address, called_service_address);
+            static_cast<uint64_t>(somi::data::getSequences()->getValue("__CID__", true, false)) + 1, calling_service_address, called_service_address);
         session.startTime(getTimeMilliseconds());
 
         DEFINE_LOCAL_LOG(cid_log);
@@ -237,16 +237,16 @@ private:
         std::unique_ptr<somi::worker>& accept_worker) override final
     {
         _somiVLOG_INFO("create DICOM protocol network acceptor [%" PRIu64 ", %s]", id, address.toString().c_str());
-        auto worker = std::make_unique<SocketAcceptWorker>(id, this);
-        chainLog(*worker);
-        OFCondition cond = worker->open(address, acceptTimeout, transferTimeout, backlog);
+        auto worker_ = std::make_unique<SocketAcceptWorker>(id, this);
+        chainLog(*worker_);
+        OFCondition cond = worker_->open(address, acceptTimeout, transferTimeout, backlog);
         if (cond.bad())
         {
             _somiVLOG_ERR(
                 "open DICOM protocol network acceptor [%" PRIu64 ", %s]: %s", id, address.toString().c_str(), cond.text());
             return cond;
         }
-        accept_worker = std::move(worker);
+        accept_worker = std::move(worker_);
         return EC_Normal;
     }
 
@@ -259,9 +259,9 @@ private:
         {
             somi::net::Address service_addr;
             getAES()->getLocalAEManager()->getEntry(index,
-                [&service_addr](const auto& index, const auto& entry)
+                [&service_addr]([[maybe_unused]] const auto& index_, const auto& entry_)
                 {
-                    service_addr = entry.address;
+                    service_addr = entry_.address;
                 });
             _somiVLOG_ERR("Failed to start DICOM service [%s]: %s", service_addr.toString().c_str(), state.details.c_str());
         }
@@ -309,7 +309,7 @@ void RequestReceiver::open()
                 case TableEntity<AeLocalTable>::EventType::kLoad:
                     if (entry.enabled)
                     {
-                        m_acceptor->acceptorAdd(std::to_string(index), entry.address, entry.timeout);
+                        m_acceptor->acceptorAdd(std::to_string(index), entry.address, static_cast<int>(entry.timeout));
                     }
                     else
                     {

@@ -2219,7 +2219,7 @@ bool SomiDatabasePgSQL::getUncompressedStudiesHandler(std::list<std::string>& ui
 }
 
 bool SomiDatabasePgSQL::getOldestStudyHandler(
-    const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset)
+    const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
 {
     if (!isDbOpened())
     {
