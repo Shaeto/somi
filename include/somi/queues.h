@@ -272,12 +272,12 @@ public:
         return m_num_attempts;
     }
 
-    void setNumImages(int value)
+    void setNumImages(unsigned int value)
     {
         m_num_images = value;
     }
 
-    int getNumImages() const
+    unsigned int getNumImages() const
     {
         return m_num_images;
     }

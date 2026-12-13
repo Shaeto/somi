@@ -62,6 +62,7 @@ public:
         somi::net::Address& transportAddress,
         std::shared_ptr<somi::net::Layer>& transportLayer);
 
+    using somi::net::AddressResolver::resolve;
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
     OFCondition updateStatusMessage(const index_type& index, std::string msg, bool failed);

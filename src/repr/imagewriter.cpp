@@ -40,22 +40,33 @@ namespace somi
 namespace repr
 {
 
-DicomImageWriter::DicomImageWriter(DcmFileFormat& source) : m_source(&source), m_window_center(0), m_window_width(0)
+DicomImageWriter::DicomImageWriter(DcmFileFormat& source)
+: m_source(&source)
+, m_frames{}
+, m_has_viewport{ false }
+, m_vw{}
+, m_vh{}
+, m_has_scale{ false }
+, m_sx{}
+, m_sy{}
+, m_sw{}
+, m_sh{}
+, m_has_window{ false }
+, m_window_center{ 0 }
+, m_window_width{ 0 }
 {
-    m_has_window = false;
     set_frame(0);
-    set_viewport(-1, -1, -1, -1, 0, 0);
 }
 
-void DicomImageWriter::set_frame(int frame)
+void DicomImageWriter::set_frame(unsigned int frame)
 {
     m_frames.clear();
     m_frames.push_back(frame);
 }
 
-void DicomImageWriter::set_frames(std::vector<int> frames)
+void DicomImageWriter::set_frames(std::vector<unsigned int> frames)
 {
-    m_frames = frames;
+    m_frames = std::move(frames);
 }
 
 void DicomImageWriter::set_window(float window_center, float window_width)
@@ -65,20 +76,19 @@ void DicomImageWriter::set_window(float window_center, float window_width)
     m_window_width = window_width;
 }
 
-void DicomImageWriter::set_viewport(int vw, int vh)
+void DicomImageWriter::set_viewport(unsigned long vw, unsigned long vh)
 {
+    m_has_viewport = true;
     m_vw = vw;
     m_vh = vh;
-    m_sx = -1;
-    m_sy = -1;
-    m_sw = 0;
-    m_sh = 0;
 }
 
-void DicomImageWriter::set_viewport(int vw, int vh, int sx, int sy, int sw, int sh)
+void DicomImageWriter::set_viewport(unsigned long vw, unsigned long vh, unsigned long sx, unsigned long sy, long sw, long sh)
 {
+    m_has_viewport = true;
     m_vw = vw;
     m_vh = vh;
+    m_has_scale = true;
     m_sx = sx;
     m_sy = sy;
     m_sw = sw;
@@ -88,7 +98,7 @@ void DicomImageWriter::set_viewport(int vw, int vh, int sx, int sy, int sw, int 
 OFCondition DicomImageWriter::write(std::ostream& output)
 {
     unsigned long opt_compatibilityMode = CIF_MayDetachPixelData;  // do not take over, | CIF_TakeOverExternalDataset;
-    int opt_frame = 0;
+    unsigned int opt_frame = 0;
     unsigned int opt_frameCount = 1; /* default: one frame */
 
     DcmDataset* dataset = m_source->getDataset();
@@ -107,7 +117,7 @@ OFCondition DicomImageWriter::write(std::ostream& output)
 
     // ?
     opt_frame = m_frames[0];
-    if (opt_frame < 0 || opt_frame >= frameCount)
+    if (static_cast<int>(opt_frame) >= frameCount)
     {
         return makeOFCondition(OFM_somirepr,
             ERepresentationCond_InvalidParam,
@@ -154,23 +164,23 @@ OFCondition DicomImageWriter::write(std::ostream& output)
 
     int flip_x = 0, flip_y = 0;
     {
-        if (m_vw <= 0)
+        if (!m_has_viewport || m_vw == 0)
             m_vw = di->getWidth();
 
-        if (m_vh <= 0)
+        if (!m_has_viewport || m_vh == 0)
             m_vh = di->getHeight();
 
-        if (m_sx < 0)
+        if (!m_has_scale)
             m_sx = 0;
 
-        if (m_sy < 0)
+        if (!m_has_scale)
             m_sy = 0;
 
-        if (m_sw == 0)
-            m_sw = di->getWidth() - m_sx;
+        if (!m_has_scale || m_sw == 0)
+            m_sw = static_cast<long>(di->getWidth() - m_sx);
 
-        if (m_sh == 0)
-            m_sh = di->getHeight() - m_sy;
+        if (!m_has_scale || m_sh == 0)
+            m_sh = static_cast<long>(di->getHeight() - m_sy);
 
         if (m_sw < 0)
         {
@@ -185,9 +195,13 @@ OFCondition DicomImageWriter::write(std::ostream& output)
         }
     }
     // clipping
-    if (m_sx || m_sy || (m_sx + m_sw) != (int) di->getWidth() || (m_sy + m_sh) != (int) di->getHeight())
+    if (m_sx || m_sy || (m_sx + static_cast<unsigned long>(m_sw)) != di->getWidth()
+        || (m_sy + static_cast<unsigned long>(m_sh)) != di->getHeight())
     {
-        std::unique_ptr<DicomImage> newimage(di->createClippedImage(m_sx, m_sy, m_sw, m_sh));
+        std::unique_ptr<DicomImage> newimage(di->createClippedImage(static_cast<long>(m_sx),
+            static_cast<long>(m_sy),
+            static_cast<unsigned long>(m_sw),
+            static_cast<unsigned long>(m_sh)));
         if (newimage == nullptr)
         {
             return makeOFCondition(OFM_somirepr, ERepresentationCond_FailedClipImage, OF_error, "failed to clip image");
@@ -196,20 +210,19 @@ OFCondition DicomImageWriter::write(std::ostream& output)
     }
 
     // scaling
-    if (m_vw != (int) di->getWidth() || m_vh != (int) di->getHeight())
+    if (m_vw != di->getWidth() || m_vh != di->getHeight())
     {
         unsigned int opt_useInterpolation = 1;
         std::unique_ptr<DicomImage> newimage;
         // we want to keep aspect ratio
-        if (((double) di->getWidth() / m_vh) > ((double) di->getHeight() / m_vh))
+        if ((static_cast<double>(di->getWidth()) / static_cast<double>(m_vh))
+            > (static_cast<double>(di->getHeight()) / static_cast<double>(m_vh)))
         {
-            newimage.reset(di->createScaledImage(
-                (long unsigned int) m_vw, (long unsigned int) 0, OFstatic_cast(int, opt_useInterpolation), 1));
+            newimage.reset(di->createScaledImage(m_vw, 0, OFstatic_cast(int, opt_useInterpolation), 1));
         }
         else
         {
-            newimage.reset(di->createScaledImage(
-                (long unsigned int) 0, (long unsigned int) m_vw, OFstatic_cast(int, opt_useInterpolation), 1));
+            newimage.reset(di->createScaledImage(0, m_vw, OFstatic_cast(int, opt_useInterpolation), 1));
         }
 
         if (newimage == nullptr)

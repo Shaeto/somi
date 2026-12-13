@@ -205,21 +205,21 @@ static OFCondition determineStartFragment(
 }
 
 // clone of DJLSDecoderBase::computeNumberOfFragments method
-static Uint32 computeNumberOfFragments(
-    Sint32 numberOfFrames, Uint32 currentFrame, Uint32 startItem, bool ignoreOffsetTable, DcmPixelSequence* pixSeq)
+static unsigned int computeNumberOfFragments(
+    int numberOfFrames, unsigned int currentFrame, unsigned int startItem, bool ignoreOffsetTable, DcmPixelSequence* pixSeq)
 {
-    unsigned long numItems = pixSeq->card();
+    unsigned int numItems = static_cast<unsigned int>(pixSeq->card());
     DcmPixelItem* pixItem = NULL;
 
     // We first check the simple cases, that is, a single-frame image,
     // the last frame of a multi-frame image and the standard case where we do have
     // a single fragment per frame.
-    if ((numberOfFrames <= 1) || (currentFrame + 1 == OFstatic_cast(Uint32, numberOfFrames)))
+    if ((numberOfFrames <= 1) || (currentFrame + 1 == OFstatic_cast(unsigned int, numberOfFrames)))
     {
         // single-frame image or last frame. All remaining fragments belong to this frame
         return (numItems - startItem);
     }
-    if (OFstatic_cast(Uint32, numberOfFrames + 1) == numItems)
+    if (OFstatic_cast(unsigned int, numberOfFrames + 1) == numItems)
     {
         // multi-frame image with one fragment per frame
         return 1;
@@ -233,8 +233,8 @@ static Uint32 computeNumberOfFragments(
         result = pixSeq->getItem(pixItem, 0);
         if (result.good() && pixItem)
         {
-            Uint32 offsetTableLength = pixItem->getLength();
-            if (offsetTableLength == (OFstatic_cast(Uint32, numberOfFrames) * 4))
+            unsigned int offsetTableLength = pixItem->getLength();
+            if (offsetTableLength == (OFstatic_cast(unsigned int, numberOfFrames) * 4))
             {
                 // offset table is non-empty and contains one entry per frame
                 Uint8* offsetData = NULL;
@@ -320,9 +320,9 @@ OFCondition DicomBulkDataWriter::bulk_uri(std::string uri)
     return EC_Normal;
 }
 
-OFCondition DicomBulkDataWriter::frame(int _frame)
+OFCondition DicomBulkDataWriter::frame(unsigned int _frame)
 {
-    if (_frame < 0 || _frame >= m_num_frames)
+    if (_frame >= m_num_frames)
     {
         return makeOFCondition(
             OFM_somirepr, ERepresentationCond_InvalidParam, OF_error, ("Wrong frame number " + std::to_string(_frame)).c_str());
@@ -333,7 +333,7 @@ OFCondition DicomBulkDataWriter::frame(int _frame)
     return EC_Normal;
 }
 
-OFCondition DicomBulkDataWriter::frames(std::vector<int>& frames) const
+OFCondition DicomBulkDataWriter::frames(std::vector<unsigned int>& frames) const
 {
     auto dataset = getDcmDataset();
     if (dataset == nullptr)
@@ -341,19 +341,20 @@ OFCondition DicomBulkDataWriter::frames(std::vector<int>& frames) const
         return EC_InvalidValue;
     }
 
-    int startFrame = 0, endFrame;
+    unsigned int startFrame = 0;
+    Sint32 endFrame;
 
     if (dataset->findAndGetSint32(DCM_NumberOfFrames, endFrame).bad())
     {
         endFrame = 1;
     }
 
-    if (endFrame <= startFrame)
+    if (endFrame < 0 || static_cast<unsigned int>(endFrame) <= startFrame)
         return EC_InvalidValue;
 
     frames.clear();
-    frames.reserve(endFrame - startFrame);
-    for (int i = startFrame; i < endFrame; i++)
+    frames.reserve(static_cast<unsigned int>(endFrame) - startFrame);
+    for (unsigned int i = startFrame; i < static_cast<unsigned int>(endFrame); i++)
     {
         frames.push_back(i + 1);
     }
@@ -373,7 +374,8 @@ OFCondition DicomBulkDataWriter::writeUncompressedPixelData(DcmDataset* dataset,
         unsigned int startFragment = 0;
         std::string colorModel;
 
-        OFCondition cond = el->getUncompressedFrame(dataset, m_current_frame, startFragment, buffer.get(), frameSize, colorModel);
+        OFCondition cond
+            = el->getUncompressedFrame(dataset, m_current_frame, startFragment, buffer.get(), frameSize, colorModel);
         if (cond.bad())
         {
             return cond;
@@ -395,11 +397,9 @@ OFCondition DicomBulkDataWriter::writeUncompressedPixelData(DcmDataset* dataset,
     return EC_Normal;
 }
 
-OFCondition DicomBulkDataWriter::writeOtherData(DcmDataset* dataset, DcmElement* el, std::ostream& output)
+OFCondition DicomBulkDataWriter::writeOtherData([[maybe_unused]] DcmDataset* dataset, DcmElement* el, std::ostream& output)
 {
-    (void) dataset;
-
-    unsigned long size = el->getLength();
+    Uint32 size = el->getLength();
     if (size == 0)
         return EC_Normal;
 
@@ -440,7 +440,7 @@ OFCondition DicomBulkDataWriter::writeCompressedPixelData(DcmDataset* dataset, D
     cond = pixelData->getEncapsulatedRepresentation(syntax, rp.get(), fromPixSeq);
     if (cond.bad())
     {
-        std::string tmpstr = (std::string) "getEncapsulatedRepresentation FAILED: " + cond.text();
+        std::string tmpstr = std::string("getEncapsulatedRepresentation FAILED: ") + cond.text();
         return makeOFCondition(OFM_somirepr, ERepresentationCond_FailedGetPixelData, OF_error, tmpstr.c_str());
     }
 
@@ -455,7 +455,7 @@ OFCondition DicomBulkDataWriter::writeCompressedPixelData(DcmDataset* dataset, D
 
     if (imageFrames >= OFstatic_cast(Sint32, fromPixSeq->card()))
     {
-        imageFrames = fromPixSeq->card() - 1;  // limit number of frames to number of pixel items - 1
+        imageFrames = static_cast<Sint32>(fromPixSeq->card()) - 1;  // limit number of frames to number of pixel items - 1
     }
 
     if (imageFrames < 1)
@@ -567,12 +567,12 @@ OFCondition DicomBulkDataWriter::prepare(E_TransferSyntax syntax)
     }
 
     Sint32 endFrame = 1;
-    if (dataset->findAndGetSint32(DCM_NumberOfFrames, endFrame).bad())
+    if (dataset->findAndGetSint32(DCM_NumberOfFrames, endFrame).bad() || endFrame < 0)
     {
         endFrame = 1;
     }
 
-    m_num_frames = endFrame;
+    m_num_frames = static_cast<unsigned int>(endFrame);
 
     return cond;
 }

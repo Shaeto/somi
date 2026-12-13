@@ -143,11 +143,11 @@ OFCondition DicomMetadataDocument::prepare_best_of(
         if (params[i].first.doc_type == DocumentType::ApplicationDicomJSON
             || params[i].first.doc_type == DocumentType::ApplicationDicomXML)
         {
-            float q = 0.0;
+            float q = 0.0f;
             if (params[i].first.syntax == EXS_Unknown || current_syntax == params[i].first.syntax)
-                q += 0.5;
+                q += 0.5f;
             if (!params[i].first.charset.length() || params[i].first.charset == source_charset)
-                q += 0.25;
+                q += 0.25f;
             ql.emplace_back(i, q);
         }
     }

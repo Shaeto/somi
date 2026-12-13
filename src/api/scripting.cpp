@@ -85,8 +85,9 @@ bool SomiWebScriptExecutionHandler::reportError(
 
 // HTTP POST - executes lua script in the router environment
 // see doc/api/scripting/openapi.yaml
-bool SomiWebScriptExecutionHandler::waPost(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebScriptExecutionHandler::waPost([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     _somiVLOG_INFO("API SCRIPTING POST - %s", req.uri().c_str());
 
@@ -119,13 +120,13 @@ bool SomiWebScriptExecutionHandler::waPost(
 
     if (cond.bad())
     {
-        reportError(rsp, 400, (std::string) "Failed to request document from .code: " + cond.text());
+        reportError(rsp, 400, std::string("Failed to request document from .code: ") + cond.text());
         return false;
     }
 
     if (!somi::document::URN::matches(somi::document::URN::LuaCode, code_meta.urn()))
     {
-        reportError(rsp, 400, (std::string)("Not supported URN in .code.urn: " + code_meta.urn()).c_str());
+        reportError(rsp, 400, std::string("Not supported URN in .code.urn: ") + code_meta.urn());
         return false;
     }
 
@@ -145,7 +146,7 @@ bool SomiWebScriptExecutionHandler::waPost(
     cond = code_storage.getDocumentStream(code_meta.urn(), strm);
     if (cond.bad())
     {
-        reportError(rsp, 400, (std::string) "CODE document urn=" + code_meta.urn() + ", failed to open: " + cond.text());
+        reportError(rsp, 400, std::string("CODE document urn=") + code_meta.urn() + ", failed to open: " + cond.text());
         return false;
     }
 
@@ -162,7 +163,7 @@ bool SomiWebScriptExecutionHandler::waPost(
         return false;
     }
 
-    dscr->setExecutionTimeout(m_exec_timeout);
+    dscr->setExecutionTimeout(static_cast<int>(m_exec_timeout));
     dscr->enableStdout(true);
 
     // lets try to get a code (optional) name from urn
@@ -184,7 +185,7 @@ bool SomiWebScriptExecutionHandler::waPost(
     cond = dscr->loadStream(*strm.get(), lua_code_name);
     if (cond.bad())
     {
-        reportError(rsp, 400, (std::string) "Failed to load script from .code.url: " + cond.text());
+        reportError(rsp, 400, std::string("Failed to load script from .code.url: ") + cond.text());
         return false;
     }
 
@@ -224,13 +225,13 @@ bool SomiWebScriptExecutionHandler::waPost(
 
                 if (cond.bad())
                 {
-                    reportError(rsp, 400, (std::string) "Failed to load document from .context.data: " + cond.text());
+                    reportError(rsp, 400, std::string("Failed to load document from .context.data: ") + cond.text());
                     return false;
                 }
             }
             catch (std::exception& e)
             {
-                reportError(rsp, 400, (std::string) "Failed to load document from .context.data: " + e.what());
+                reportError(rsp, 400, std::string("Failed to load document from .context.data: ") + e.what());
                 return false;
             }
         }
@@ -244,7 +245,7 @@ bool SomiWebScriptExecutionHandler::waPost(
 
     if (cond.bad())
     {
-        reportError(rsp, 400, (std::string) "Context execution failed: " + cond.text());
+        reportError(rsp, 400, std::string("Context execution failed: ") + cond.text());
         return false;
     }
 

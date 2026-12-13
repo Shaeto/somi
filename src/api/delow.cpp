@@ -32,6 +32,7 @@ END_EXTERN_C
 #include <somi/utils/utils.h>
 #include <somi/globals.h>
 #include <somi/api/delow.h>
+#include <somi/api/utils.h>
 #include <somi/storages.h>
 #include <vector>
 #include <memory>
@@ -161,7 +162,7 @@ int SomiWebDELOWhandler::deleteSeries(SomiStorageStudy& pStudy, const std::strin
                 return oi.uid;
             });
 
-        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", (int) vObjects.size(), seriesUID.c_str());
+        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", static_cast<int>(vObjects.size()), seriesUID.c_str());
         nCount = deleteImages(pStudy, vObjects);
         _somiVLOG_DEBUG("%d obects deleted for SeriesID : %s", nCount, seriesUID.c_str());
     }
@@ -354,66 +355,63 @@ int SomiWebDELOWhandler::processDELOW(const delow_parameters_t& params, somi::we
     return result;
 }
 
-bool SomiWebDELOWhandler::waGet(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waGet([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     return false;
 }
 
-bool SomiWebDELOWhandler::waPost(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waPost([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     return false;
 }
 
-bool SomiWebDELOWhandler::waHead(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waHead([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     return false;
 }
 
-bool SomiWebDELOWhandler::waPut(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waPut([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     return false;
 }
 
-bool SomiWebDELOWhandler::waDelete(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebDELOWhandler::waDelete([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
-    int64_t tStart = getTimeMilliseconds();
-    _somiVLOG_DEBUG("waDelete START - %s", req.uri().c_str());
+    StopWatch(*this, credential, req);
 
     delow_parameters_t params;
     bool bRet = true;
-    int result = -1;
 
     if (getParameters(req, rsp, params))
     {
-        result = processDELOW(params, rsp);
+        processDELOW(params, rsp);
     }
     else
     {
         _somiLOG_ERR("getParameters FAILED");
     }
 
-    _somiVLOG_DEBUG("waDelete STOP - %d, execution time : %d ms", result, (int) (getTimeMilliseconds() - tStart));
-
     return bRet;
 }
 
-bool SomiWebDELOWhandler::waOptions(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waOptions([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     return false;
 }
 
-bool SomiWebDELOWhandler::waPatch(const somi::access::Credential& credential,
+bool SomiWebDELOWhandler::waPatch([[maybe_unused]] const somi::access::Credential& credential,
     [[maybe_unused]] const somi::web::HTTPRequest& req,
     [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {

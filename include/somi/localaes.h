@@ -56,6 +56,7 @@ public:
     bool updateEntry(const somi::net::Address& address,
         std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)> updater);
 
+    using somi::net::AddressResolver::resolve;
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
     /** доступ до объекта транспортного уровня соответствующего настройкам искомого локального DICOM TCP сервиса

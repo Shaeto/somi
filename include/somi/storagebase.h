@@ -711,9 +711,16 @@ public:
     virtual OFDateTime getOFDateTimeModified() const = 0;
     virtual OFDateTime getOFDateTimeLastRouted() const = 0;
 
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeCreated() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeModified() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeLastRouted() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeCompleted() const = 0;
 
     // commitment

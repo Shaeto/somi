@@ -92,6 +92,12 @@ public:
         }
     }
 
+    uint64_t started() const noexcept
+    {
+        return started_;
+    }
+
+private:
     uint64_t started_;
 };
 

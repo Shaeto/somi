@@ -53,128 +53,136 @@ public:
     {
     }
 
-    virtual ipcRequestResultStatus requestStringFromHL7Source(const std::string& storageName,
-        const std::string& studyUid,
-        const std::string& reqname,
-        int idx,
-        int timeout,
-        std::string& result,
-        const somi::data::object* mo = NULL,
-        std::string* refuid = NULL,
-        int* delay_time = NULL)
+    virtual ipcRequestResultStatus requestStringFromHL7Source([[maybe_unused]] const std::string& storageName,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& reqname,
+        [[maybe_unused]] int idx,
+        [[maybe_unused]] int timeout,
+        [[maybe_unused]] std::string& result,
+        [[maybe_unused]] const somi::data::object* mo = nullptr,
+        [[maybe_unused]] std::string* refuid = nullptr,
+        [[maybe_unused]] int* delay_time = nullptr)
     {
         return irs_failed;
     }
 
     // notifications
-    virtual void notifyNewStudy(const somi::net::DicomSession& session,
-        const std::string& studyUid,
-        const std::string& storage,
-        const somi::data::object* mo = NULL)
+    virtual void notifyNewStudy([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifyDuplicateStudy(const somi::net::DicomSession& session,
-        const std::string& studyUid,
-        const std::string& storage,
-        const somi::data::object* mo = NULL)
+    virtual void notifyDuplicateStudy([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifyNewSR(const somi::net::DicomSession& session,
-        const std::string& studyUid,
-        const std::string& instanceUid,
-        const std::string& storage,
-        const somi::data::object* mo = NULL)
+    virtual void notifyNewSR([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& instanceUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifyCompleteStudy(const somi::net::DicomSession& session,
-        const std::string& studyUid,
-        const std::string& storage,
-        unsigned int num_images,
-        const somi::data::object* mo = NULL)
+    virtual void notifyCompleteStudy([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] unsigned int num_images,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifyStudySent(
-        const std::string& studyUid, const std::string& storage, const std::string& remoteUid, const std::string& logUid)
+    virtual void notifyStudySent([[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& remoteUid,
+        [[maybe_unused]] const std::string& logUid)
     {
     }
 
-    virtual void notifyStudyRouted(
-        const std::string& studyUid, const std::string& storage, const std::string& routeUid, int transfer_status)
+    virtual void notifyStudyRouted([[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& routeUid,
+        [[maybe_unused]] int transfer_status)
     {
     }
 
-    virtual void notifyCStoreSCP(const somi::net::DicomSession& session,
-        const std::string& storage,
-        const std::string& sop_class_uid,
-        const std::string& sop_instance_uid)
+    virtual void notifyCStoreSCP([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& sop_class_uid,
+        [[maybe_unused]] const std::string& sop_instance_uid)
     {
     }
 
-    virtual void notifyCEchoSCP(const somi::net::DicomSession& session, const std::string& storage)
+    virtual void notifyCEchoSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage)
     {
     }
 
-    virtual void notifyCFindSCP(const somi::net::DicomSession& session, const std::string& storage)
+    virtual void notifyCFindSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage)
     {
     }
 
-    virtual void notifyCMoveSCP(const somi::net::DicomSession& session, const std::string& storage)
+    virtual void notifyCMoveSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage)
     {
     }
 
-    virtual void notifyNewHL7(const somi::net::HL7Session& session,
-        const std::string& storage,
-        const std::string& mcid,
-        const std::string& hl7_message)
+    virtual void notifyNewHL7([[maybe_unused]] const somi::net::HL7Session& session,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& mcid,
+        [[maybe_unused]] const std::string& hl7_message)
     {
     }
 
-    virtual void notifyNewORU(const somi::net::HL7Session& session,
-        const std::string& storage,
-        const std::string& mcid,
-        const std::string& hl7_file_name)
+    virtual void notifyNewORU([[maybe_unused]] const somi::net::HL7Session& session,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& mcid,
+        [[maybe_unused]] const std::string& hl7_file_name)
     {
     }
 
-    virtual void notifyCustomEvent(const somi::net::DicomSession& session,
-        const std::string& recipient,
-        const std::string& eventName,
-        const std::string& studyUid,
-        const std::string& storage,
-        const somi::data::object* mo = NULL)
+    virtual void notifyCustomEvent([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& recipient,
+        [[maybe_unused]] const std::string& eventName,
+        [[maybe_unused]] const std::string& studyUid,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifyCustomEvent(const std::string& event_name,
-        const std::string& event_uid,
-        const std::string& inreplyto_uid,
-        const std::string& event_body,
-        const std::string& sender,
-        const std::string& recipient,
-        unsigned int event_timeout,
-        std::string event_flags,
-        std::unordered_map<std::string, std::string> data,
-        const std::string& mo_name,
-        const somi::data::object* mo = nullptr)
+    virtual void notifyCustomEvent([[maybe_unused]] const std::string& event_name,
+        [[maybe_unused]] const std::string& event_uid,
+        [[maybe_unused]] const std::string& inreplyto_uid,
+        [[maybe_unused]] const std::string& event_body,
+        [[maybe_unused]] const std::string& sender,
+        [[maybe_unused]] const std::string& recipient,
+        [[maybe_unused]] unsigned int event_timeout,
+        [[maybe_unused]] std::string event_flags,
+        [[maybe_unused]] std::unordered_map<std::string, std::string> data,
+        [[maybe_unused]] const std::string& mo_name,
+        [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
 
-    virtual void notifySwitchRouteChannel(const std::string& routeUid,
-        int channel,
-        const std::string& prev_ae,
-        const std::string& prev_host,
-        int prev_port,
-        const std::string& new_ae,
-        const std::string& new_host,
-        int new_port)
+    virtual void notifySwitchRouteChannel([[maybe_unused]] const std::string& routeUid,
+        [[maybe_unused]] int channel,
+        [[maybe_unused]] const std::string& prev_ae,
+        [[maybe_unused]] const std::string& prev_host,
+        [[maybe_unused]] int prev_port,
+        [[maybe_unused]] const std::string& new_ae,
+        [[maybe_unused]] const std::string& new_host,
+        [[maybe_unused]] int new_port)
     {
     }
 
-    virtual void notifyDestinationStatus(bool isDown, const std::string& routeUid, somi::net::Address address)
+    virtual void notifyDestinationStatus(
+        [[maybe_unused]] bool isDown, [[maybe_unused]] const std::string& routeUid, [[maybe_unused]] somi::net::Address address)
     {
     }
 };
@@ -243,22 +251,25 @@ public:
     void notifyStudyRouted(
         const std::string& studyUid, const std::string& storage, const std::string& routeUid, int transfer_status) override;
 
-    void notifyCStoreSCP(const somi::net::DicomSession& session,
-        const std::string& storage,
-        const std::string& sop_class_uid,
-        const std::string& sop_instance_uid) override
+    void notifyCStoreSCP([[maybe_unused]] const somi::net::DicomSession& session,
+        [[maybe_unused]] const std::string& storage,
+        [[maybe_unused]] const std::string& sop_class_uid,
+        [[maybe_unused]] const std::string& sop_instance_uid) override
     {
     }
 
-    void notifyCEchoSCP(const somi::net::DicomSession& session, const std::string& storage) override
+    void notifyCEchoSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage) override
     {
     }
 
-    void notifyCFindSCP(const somi::net::DicomSession& session, const std::string& storage) override
+    void notifyCFindSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage) override
     {
     }
 
-    void notifyCMoveSCP(const somi::net::DicomSession& session, const std::string& storage) override
+    void notifyCMoveSCP(
+        [[maybe_unused]] const somi::net::DicomSession& session, [[maybe_unused]] const std::string& storage) override
     {
     }
 

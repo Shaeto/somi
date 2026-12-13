@@ -106,8 +106,8 @@ OFCondition DicomXmlReader::checkNode(xmlNodePtr current, const char* name)
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_XMLParseError,
                 OF_error,
-                ((std::string) "document of the wrong type, was '" + reinterpret_cast<const char*>(current->name) + "', '"
-                    + name + "' expected")
+                (std::string("document of the wrong type, was '") + reinterpret_cast<const char*>(current->name) + "', '" + name
+                    + "' expected")
                     .c_str());
         }
     }
@@ -116,7 +116,7 @@ OFCondition DicomXmlReader::checkNode(xmlNodePtr current, const char* name)
         result = makeOFCondition(OFM_somirepr,
             ESOMI_XMLParseError,
             OF_error,
-            ((std::string) "document of the wrong type, '" + name + "' expected").c_str());
+            (std::string("document of the wrong type, '") + name + "' expected").c_str());
     }
     return result;
 }
@@ -141,7 +141,7 @@ OFCondition DicomXmlReader::createNewElement(xmlNodePtr current, DcmElement*& ne
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_XMLParseError,
                 OF_error,
-                ((std::string) "missing 'tag' attribute for node '" + reinterpret_cast<const char*>(current->name) + "'")
+                (std::string("missing 'tag' attribute for node '") + reinterpret_cast<const char*>(current->name) + "'")
                     .c_str());
         }
         /* determine group and element number from "tag" */
@@ -190,7 +190,7 @@ OFCondition DicomXmlReader::createNewElement(xmlNodePtr current, DcmElement*& ne
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_XMLParseError,
                 OF_error,
-                ((std::string) "invalid 'tag' attribute (" + reinterpret_cast<const char*>(elemTag) + ") for node '"
+                (std::string("invalid 'tag' attribute (") + reinterpret_cast<const char*>(elemTag) + ") for node '"
                     + reinterpret_cast<const char*>(current->name) + "'")
                     .c_str());
         }
@@ -276,7 +276,7 @@ OFCondition DicomXmlReader::putElementContent(const xmlNodePtr current, DcmEleme
                             result = makeOFCondition(OFM_somirepr,
                                 ESOMI_XMLCorruptedData,
                                 OF_error,
-                                ((std::string) "cannot read binary data file: " + filename + ": "
+                                (std::string("cannot read binary data file: ") + filename + ": "
                                     + OFStandard::getLastSystemErrorCode().message())
                                     .c_str());
                         }
@@ -294,7 +294,7 @@ OFCondition DicomXmlReader::putElementContent(const xmlNodePtr current, DcmEleme
                     result = makeOFCondition(OFM_somirepr,
                         ESOMI_XMLInvalidTag,
                         OF_error,
-                        ((std::string) "cannot open binary data file: " + filename).c_str());
+                        (std::string("cannot open binary data file: ") + filename).c_str());
                 }
             }
             else
@@ -830,7 +830,7 @@ OFCondition DicomXmlReader::readXmlFile(const char* ifname,
         return makeOFCondition(OFM_somirepr,
             ESOMI_XMLParseError,
             OF_error,
-            ((std::string) "XML document '" + ifname + "' open error: " + ex.what()).c_str());
+            (std::string("XML document '") + ifname + "' open error: " + ex.what()).c_str());
     }
 
     return readXmlStream(istrm, fileformat, xfer, metaInfo, checkNamespace, validateDocument, stopOnError);

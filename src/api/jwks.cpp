@@ -45,7 +45,7 @@ void SomiWebJwksHandler::audit(std::string_view message) const
 }
 
 bool SomiWebJwksHandler::reportError(
-    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, [[maybe_unused]] int err_code, std::string detail)
 {
     Json::Value j;
 
@@ -63,8 +63,9 @@ bool SomiWebJwksHandler::reportError(
     return rsp.reportErrorJson(status_code, j);
 }
 
-bool SomiWebJwksHandler::waGet(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebJwksHandler::waGet([[maybe_unused]] const somi::access::Credential& credential,
+    [[maybe_unused]] const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     Json::Value reply = Json::objectValue;
     reply["keys"] = Json::arrayValue;

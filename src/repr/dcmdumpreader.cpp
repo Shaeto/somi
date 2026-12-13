@@ -68,7 +68,7 @@ OFCondition DicomDumpReader::readDumpFile(
     istrm.open(ifname);
     if (!istrm.is_open())
     {
-        return makeOFCondition(OFM_somirepr, ESOMI_DUMPParseError, OF_error, ((std::string) "File open: " + ifname).c_str());
+        return makeOFCondition(OFM_somirepr, ESOMI_DUMPParseError, OF_error, (std::string("File open: ") + ifname).c_str());
     }
 
     return readDumpStream(istrm, fileformat, xfer, stopOnError);
@@ -526,7 +526,7 @@ OFCondition DicomDumpReader::readDumpStream(
                 return makeOFCondition(OFM_somirepr,
                     ESOMI_DUMPParseError,
                     OF_error,
-                    ((std::string) "Parse error in line " + std::to_string(lineNumber) + ": " + e.what()).c_str());
+                    (std::string("Parse error in line ") + std::to_string(lineNumber) + ": " + e.what()).c_str());
             }
         }
     }

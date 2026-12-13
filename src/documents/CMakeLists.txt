@@ -23,5 +23,6 @@ target_link_libraries(somidocuments
 )
 
 target_link_options(somidocuments
+  PRIVATE nssomi_warnings
   PUBLIC ${SOMIPQXX_LDFLAGS}
 )
