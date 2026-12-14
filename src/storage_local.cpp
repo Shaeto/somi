@@ -1481,7 +1481,7 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
             break;
         case gesFoundUpdated:
             updateStudyDB = true;
-        // TODO: or add [[fallthrough]]; or break;
+            [[fallthrough]];
         case gesFound:
             if (study->isComplete())
             {
@@ -3255,7 +3255,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
 
         if (filterItem)
         {
-            uint64_t finished = filterItem->findu64("finished", 0, 8);
+            time_t finished = filterItem->findi64("finished", 0, 8);
             if (!finished && filterItem->findString("refuid", "", 6) == refuid)
             {
                 int fIndex = filterItem->findi("index", 0, 5);
@@ -3431,10 +3431,10 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
 
         if (filterItem)
         {
-            uint64_t finished = filterItem->findu64("finished"sv, 0);
+            time_t finished = filterItem->findi64("finished"sv, 0);
             if (!finished && filterItem->findString("refuid"sv, "") == refuid)
             {
-                filterItem->add64("finished"sv, static_cast<uint64_t>(time(0)));
+                filterItem->add64("finished"sv, time(0));
                 changeIndex();
             }
         }
@@ -3485,7 +3485,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
                     {
                         route_path = route_path2;
                     }
-                    route_path2->add64("finished"sv, static_cast<uint64_t>(time(NULL)));
+                    route_path2->add64("finished"sv, time(0));
                     if (reason)
                         route_path2->add("reason"sv, reason);
                 }
@@ -3494,7 +3494,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
 #endif
         if (route_path)
         {
-            route_path->add64("finished"sv, static_cast<uint64_t>(time(NULL)));
+            route_path->add64("finished"sv, time(0));
             if (reason)
                 route_path->add("reason"sv, reason);
 
@@ -3587,7 +3587,7 @@ bool SomiStorageStudyLocal::closeSendPath(const std::string& remoteUid, const st
         return false;
     }
 
-    path->add64("finished"sv, static_cast<uint64_t>(time(NULL)));
+    path->add64("finished"sv, time(0));
     if (reason)
         path->add("reason"sv, reason);
 
@@ -3770,8 +3770,8 @@ bool SomiStorageStudyLocal::sendStudy(
         logUID.c_str(),
         priority);
 
-    uint64_t timeNow = static_cast<uint64_t>(time(0)), delayTime = 0;
-    uint64_t created = m_index->findu64("created", 0);
+    time_t timeNow = time(0), delayTime = 0;
+    time_t created = static_cast<time_t>(getDateTimeCreated() / 1000);
     if (!created || created > timeNow)
     {
         created = timeNow;
@@ -3819,8 +3819,8 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
         {
             somi::dsi::str_item* item = route_paths->get_str(i);
             somi::dsi::node* ritem = itemToNode(item);
-            uint64_t finished = ritem->findu64("finished", 0);
-            uint64_t updated = ritem->findu64("updated", 0);
+            time_t finished = ritem->findi64("finished", 0);
+            time_t updated = ritem->findi64("updated", 0);
 
             if (force || !finished || updated)
             {
@@ -3837,13 +3837,13 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
 
                 _somiVLOG_DEBUG("Okay, route delay = %" PRIi64, study_delay);
 
-                uint64_t timeNow = static_cast<uint64_t>(time(0)), delayTime = 0;
-                uint64_t created = m_index->findu64("created", 0);
-                uint64_t last_added = m_index->findu64("last_added", 0);
+                time_t timeNow = time(0), delayTime = 0;
+                time_t created = static_cast<time_t>(getDateTimeCreated() / 1000);
+                time_t last_added = static_cast<time_t>(m_index->findu64("last_added", 0) / 1000);
 
                 if (!last_added)
                 {
-                    last_added = m_index->findu64("modified", 0);
+                    last_added = static_cast<time_t>(getDateTimeModified() / 1000);
                 }
 
                 if (!created || (created > timeNow))

@@ -158,7 +158,7 @@ somi::net::Addresses SomiHL7RemoteManager::resolve(const somi::net::Address& add
     return ra;
 }
 
-void SomiHL7RemoteManager::updateTableNetworkStatistic(unsigned int entry_index,
+void SomiHL7RemoteManager::updateTableNetworkStatistic(unsigned long entry_index,
     uint64_t received,
     uint64_t receive_time,
     uint64_t sent,

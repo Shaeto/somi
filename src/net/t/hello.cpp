@@ -398,7 +398,7 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
 
 // функция превращения сокета согласно данным профиля в класс соединения
 static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
-    int transferTimeout,
+    unsigned int transferTimeout,
     T_ASC_NetworkRole role,
     const std::string& profile_name,
     std::unique_ptr<somi::net::Connection>& con)
@@ -521,7 +521,7 @@ NSTEST(CONNECTION)
     class ClientSocketConnector : public somi::net::SocketConnector
     {
     public:
-        ClientSocketConnector(int connectTimeout, int transferTimeout, std::string profile_name)
+        ClientSocketConnector(unsigned int connectTimeout, unsigned int transferTimeout, std::string profile_name)
         : somi::net::SocketConnector(connectTimeout, transferTimeout)
         , m_profile_name(profile_name)
         {
@@ -533,7 +533,7 @@ NSTEST(CONNECTION)
         OFCondition createConnection(const somi::net::Address& calling,
             const somi::net::Address& called,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
         {
             return makeConnectionFromProfile(sock, transferTimeout, NET_REQUESTOR, m_profile_name, con);
@@ -544,7 +544,8 @@ NSTEST(CONNECTION)
     class ServerSocketAcceptor : public somi::net::SocketAcceptor
     {
     public:
-        ServerSocketAcceptor(int connectTimeout, int transferTimeout, int backlog, std::string profile_name)
+        ServerSocketAcceptor(
+            unsigned int connectTimeout, unsigned int transferTimeout, unsigned int backlog, std::string profile_name)
         : somi::net::SocketAcceptor(connectTimeout, transferTimeout, backlog)
         , m_profile_name(profile_name)
         {
@@ -557,7 +558,7 @@ NSTEST(CONNECTION)
             const somi::net::Address& called,
             const somi::net::Address& socket_addr,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
         {
             return makeConnectionFromProfile(sock, transferTimeout, NET_ACCEPTOR, m_profile_name, con);

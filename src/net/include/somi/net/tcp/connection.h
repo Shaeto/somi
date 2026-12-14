@@ -36,10 +36,10 @@ namespace net
 class ConnectionTCP : public Connection
 {
 public:
-    ConnectionTCP(int socketTimeout, std::shared_ptr<somi::net::Layer> tl, std::unique_ptr<DcmTransportConnection> tc);
+    ConnectionTCP(unsigned int socketTimeout, std::shared_ptr<somi::net::Layer> tl, std::unique_ptr<DcmTransportConnection> tc);
 
     ConnectionTCP(const somi::net::Scheme& transfer_scheme,
-        int socketTimeout,
+        unsigned int socketTimeout,
         std::shared_ptr<somi::net::Layer> tl,
         std::unique_ptr<DcmTransportConnection> tc);
 
@@ -77,11 +77,11 @@ public:
 
     OFCondition getConnectionAddressName(std::string& str) override;
 
-    int getTransferTimeout() const override;
+    unsigned int getTransferTimeout() const override;
 
 protected:
     /// timeout for data read/write
-    int m_socketTimeout;
+    unsigned int m_socketTimeout;
 
     /// length of the TCP socket send/recv buffers
     // int m_bufLen;

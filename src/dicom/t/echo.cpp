@@ -250,8 +250,11 @@ static OFCondition acceptAssociation(T_ASC_Network* net, int timeout, int maxPDU
         };
 
         /* accept the Verification SOP Class if presented */
-        cond = ASC_acceptContextsWithPreferredTransferSyntaxes(
-            assoc->params, knownAbstractSyntaxes, std::size(knownAbstractSyntaxes), transferSyntaxes, std::size(transferSyntaxes));
+        cond = ASC_acceptContextsWithPreferredTransferSyntaxes(assoc->params,
+            knownAbstractSyntaxes,
+            std::size(knownAbstractSyntaxes),
+            transferSyntaxes,
+            std::size(transferSyntaxes));
 
         if (cond.good())
             cond = ASC_acknowledgeAssociation(assoc);
@@ -552,7 +555,7 @@ NSTEST(SCUDCM)
     class ClientSocketConnector : public somi::net::SocketConnector
     {
     public:
-        ClientSocketConnector(int connectTimeout, int transferTimeout, std::string profile_name)
+        ClientSocketConnector(unsigned int connectTimeout, unsigned int transferTimeout, std::string profile_name)
         : somi::net::SocketConnector(connectTimeout, transferTimeout)
         , m_profile_name(profile_name)
         {
@@ -564,7 +567,7 @@ NSTEST(SCUDCM)
         OFCondition createConnection(const somi::net::Address& calling,
             const somi::net::Address& called,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
         {
             return makeConnectionFromProfile(sock, transferTimeout, NET_REQUESTOR, m_profile_name, con);
@@ -588,7 +591,7 @@ NSTEST(SCUDCM)
             const somi::net::Address& called,
             const somi::net::Address& socket_addr,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
         {
             return makeConnectionFromProfile(sock, transferTimeout, NET_ACCEPTOR, m_profile_name, con);

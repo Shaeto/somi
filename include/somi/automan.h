@@ -157,6 +157,9 @@ public:
     // результаты обработки единичного объекта DICOM
     struct EventDICOMObject : Result
     {
+        EventDICOMObject(index_type index_, OFCondition rc_) : Result{ index_, rc_ }, dataset{}
+        {
+        }
         // набор данных полученный в результате исполнения сценария
         std::unique_ptr<somi::data::object> dataset;
     };

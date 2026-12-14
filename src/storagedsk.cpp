@@ -1502,19 +1502,103 @@ bool SomiStorageStudyDisk::setMPPSStatus(const std::string& destUid, const std::
     return mpps_dest->add("uid"sv, mppsUid) && mpps_dest->add("status"sv, status);
 }
 
-uint64_t SomiStorageStudyDisk::timeCreated() const
+OFDateTime SomiStorageStudyDisk::getOFDateTimeCreated() const
+{
+    tm t;
+    OFDateTime dt;
+
+    uint64_t created = getDateTimeCreated();
+    time_t epoch_time = static_cast<time_t>(created / 1000);
+
+#ifdef HAVE_WINDOWS_H
+    if (!localtime_s(&t, &epoch_time))
+    {
+#else
+    if (localtime_r(&epoch_time, &t))
+    {
+#endif
+        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+            static_cast<unsigned int>(t.tm_mon) + 1,
+            static_cast<unsigned int>(t.tm_mday),
+            static_cast<unsigned int>(t.tm_hour),
+            static_cast<unsigned int>(t.tm_min),
+            t.tm_sec + static_cast<double>(created - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
+            OFTime::getLocalTimeZone());
+    }
+
+    return dt;
+}
+
+OFDateTime SomiStorageStudyDisk::getOFDateTimeModified() const
+{
+    tm t;
+    OFDateTime dt;
+
+    uint64_t modified = getDateTimeModified();
+    time_t epoch_time = static_cast<time_t>(modified / 1000);
+
+#ifdef HAVE_WINDOWS_H
+    if (!localtime_s(&t, &epoch_time))
+    {
+#else
+    if (localtime_r(&epoch_time, &t))
+    {
+#endif
+        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+            static_cast<unsigned int>(t.tm_mon) + 1,
+            static_cast<unsigned int>(t.tm_mday),
+            static_cast<unsigned int>(t.tm_hour),
+            static_cast<unsigned int>(t.tm_min),
+            t.tm_sec + static_cast<double>(modified - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
+            OFTime::getLocalTimeZone());
+    }
+
+    return dt;
+}
+
+OFDateTime SomiStorageStudyDisk::getOFDateTimeLastRouted() const
+{
+    tm t;
+    OFDateTime dt;
+
+    uint64_t routed = getDateTimeLastRouted();
+    time_t epoch_time = static_cast<time_t>(routed / 1000);
+
+    if (routed)
+    {
+#ifdef HAVE_WINDOWS_H
+        if (!gmtime_s(&t, &epoch_time))
+        {
+#else
+        if (gmtime_r(&epoch_time, &t))
+        {
+#endif
+            dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
+                static_cast<unsigned int>(t.tm_mon) + 1,
+                static_cast<unsigned int>(t.tm_mday),
+                static_cast<unsigned int>(t.tm_hour),
+                static_cast<unsigned int>(t.tm_min),
+                t.tm_sec + static_cast<double>(routed - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
+                0.0);
+        }
+    }
+
+    return dt;
+}
+
+uint64_t SomiStorageStudyDisk::getDateTimeCreated() const
 {
     return m_index->findu64("created"sv, 0);
 }
 
-uint64_t SomiStorageStudyDisk::timeModified() const
+uint64_t SomiStorageStudyDisk::getDateTimeModified() const
 {
     uint64_t t = m_index->findu64("modified"sv, 0);
 
     return t ? t : m_index->findu64("created"sv, 0);
 }
 
-uint64_t SomiStorageStudyDisk::timeLastRouted() const
+uint64_t SomiStorageStudyDisk::getDateTimeLastRouted() const
 {
     uint64_t last_routed = 0;
 
@@ -1546,105 +1630,6 @@ uint64_t SomiStorageStudyDisk::timeLastRouted() const
         last_routed = max_finished;
     }
     return last_routed;
-}
-
-OFDateTime SomiStorageStudyDisk::getOFDateTimeCreated() const
-{
-    tm t;
-    OFDateTime dt;
-
-    uint64_t created = timeCreated();
-    time_t epoch_time = static_cast<time_t>(created / 1000);
-
-#ifdef HAVE_WINDOWS_H
-    if (!localtime_s(&t, &epoch_time))
-    {
-#else
-    if (localtime_r(&epoch_time, &t))
-    {
-#endif
-        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
-            static_cast<unsigned int>(t.tm_mon) + 1,
-            static_cast<unsigned int>(t.tm_mday),
-            static_cast<unsigned int>(t.tm_hour),
-            static_cast<unsigned int>(t.tm_min),
-            t.tm_sec + static_cast<double>(created - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
-            OFTime::getLocalTimeZone());
-    }
-
-    return dt;
-}
-
-OFDateTime SomiStorageStudyDisk::getOFDateTimeModified() const
-{
-    tm t;
-    OFDateTime dt;
-
-    uint64_t modified = timeModified();
-    time_t epoch_time = static_cast<time_t>(modified / 1000);
-
-#ifdef HAVE_WINDOWS_H
-    if (!localtime_s(&t, &epoch_time))
-    {
-#else
-    if (localtime_r(&epoch_time, &t))
-    {
-#endif
-        dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
-            static_cast<unsigned int>(t.tm_mon) + 1,
-            static_cast<unsigned int>(t.tm_mday),
-            static_cast<unsigned int>(t.tm_hour),
-            static_cast<unsigned int>(t.tm_min),
-            t.tm_sec + static_cast<double>(modified - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
-            OFTime::getLocalTimeZone());
-    }
-
-    return dt;
-}
-
-OFDateTime SomiStorageStudyDisk::getOFDateTimeLastRouted() const
-{
-    tm t;
-    OFDateTime dt;
-
-    uint64_t routed = timeLastRouted();
-    time_t epoch_time = static_cast<time_t>(routed / 1000);
-
-    if (routed)
-    {
-#ifdef HAVE_WINDOWS_H
-        if (!gmtime_s(&t, &epoch_time))
-        {
-#else
-        if (gmtime_r(&epoch_time, &t))
-        {
-#endif
-            dt.setDateTime(static_cast<unsigned int>(t.tm_year) + 1900,
-                static_cast<unsigned int>(t.tm_mon) + 1,
-                static_cast<unsigned int>(t.tm_mday),
-                static_cast<unsigned int>(t.tm_hour),
-                static_cast<unsigned int>(t.tm_min),
-                t.tm_sec + static_cast<double>(routed - static_cast<uint64_t>(epoch_time) * 1000) / 1000.0,
-                0.0);
-        }
-    }
-
-    return dt;
-}
-
-uint64_t SomiStorageStudyDisk::getDateTimeCreated() const
-{
-    return timeCreated();
-}
-
-uint64_t SomiStorageStudyDisk::getDateTimeModified() const
-{
-    return timeModified();
-}
-
-uint64_t SomiStorageStudyDisk::getDateTimeLastRouted() const
-{
-    return timeLastRouted();
 }
 
 uint64_t SomiStorageStudyDisk::getDateTimeCompleted() const
@@ -2984,7 +2969,7 @@ bool SomiStorageStudyDisk::getListOfModalitiesSeries(std::map<std::string, std::
     return true;
 }
 
-unsigned int SomiStorageStudyDisk::getNumImages() const
+unsigned long SomiStorageStudyDisk::getNumImages() const
 {
     const somi::dsi::node* imageList = m_index->findSubStr("objects"sv);
     if (!imageList)

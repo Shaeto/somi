@@ -98,7 +98,7 @@ public:
 
     void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
 
-    void updateTableNetworkStatistic(unsigned int entry_index,
+    void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,

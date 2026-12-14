@@ -48,12 +48,12 @@ OFCondition ConnectionSSL::serverSideHandshake()
         cond = m_tc->serverSideHandshake();
         if (cond == DCMTLS_EC_TLSReadOperationDidNotComplete)
         {
-            if (!networkDataAvailable(m_socketTimeout))
+            if (!networkDataAvailable(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_ReadTimeoutExpired;
         }
         else if (cond == DCMTLS_EC_TLSWriteOperationDidNotComplete)
         {
-            if (!networkReadyForWrite(m_socketTimeout))
+            if (!networkReadyForWrite(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_WriteTimeoutExpired;
         }
         else
@@ -75,12 +75,12 @@ OFCondition ConnectionSSL::clientSideHandshake()
         cond = m_tc->clientSideHandshake();
         if (cond == DCMTLS_EC_TLSReadOperationDidNotComplete)
         {
-            if (!networkDataAvailable(m_socketTimeout))
+            if (!networkDataAvailable(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_ReadTimeoutExpired;
         }
         else if (cond == DCMTLS_EC_TLSWriteOperationDidNotComplete)
         {
-            if (!networkReadyForWrite(m_socketTimeout))
+            if (!networkReadyForWrite(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_WriteTimeoutExpired;
         }
         else
@@ -102,12 +102,12 @@ OFCondition ConnectionSSL::renegotiate(const char* newSuite)
         cond = m_tc->renegotiate(newSuite);
         if (cond == DCMTLS_EC_TLSReadOperationDidNotComplete)
         {
-            if (!networkDataAvailable(m_socketTimeout))
+            if (!networkDataAvailable(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_ReadTimeoutExpired;
         }
         else if (cond == DCMTLS_EC_TLSWriteOperationDidNotComplete)
         {
-            if (!networkReadyForWrite(m_socketTimeout))
+            if (!networkReadyForWrite(static_cast<int>(m_socketTimeout)))
                 return EC_SOMI_NET_WriteTimeoutExpired;
         }
         else
@@ -134,11 +134,11 @@ ssize_t ConnectionSSL::read(void* buf, size_t nbyte)
             switch (m_lastErrorCode)
             {
                 case SSL_ERROR_WANT_READ:
-                    if (networkDataAvailable(m_socketTimeout))
+                    if (networkDataAvailable(static_cast<int>(m_socketTimeout)))
                         continue;
                     break;
                 case SSL_ERROR_WANT_WRITE:
-                    if (networkReadyForWrite(m_socketTimeout))
+                    if (networkReadyForWrite(static_cast<int>(m_socketTimeout)))
                         continue;
                     break;
                 case SSL_ERROR_NONE:
@@ -181,7 +181,7 @@ ssize_t ConnectionSSL::write(void* buf, size_t nbyte)
             switch (m_lastErrorCode)
             {
                 case SSL_ERROR_WANT_READ:
-                    if (networkDataAvailable(m_socketTimeout))
+                    if (networkDataAvailable(static_cast<int>(m_socketTimeout)))
                         continue;
                     break;
 #ifdef HAVE_WINSOCK_H
@@ -190,7 +190,7 @@ ssize_t ConnectionSSL::write(void* buf, size_t nbyte)
                 case EINTR:
 #endif
                 case SSL_ERROR_WANT_WRITE:
-                    if (networkReadyForWrite(m_socketTimeout))
+                    if (networkReadyForWrite(static_cast<int>(m_socketTimeout)))
                         continue;
                     break;
                 case SSL_ERROR_NONE:

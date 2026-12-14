@@ -271,15 +271,15 @@ void QueueDestination::getPenalties()
         }                                                                      \
     }
 
-QueueItem::QueueItem(int index,
-    int priority,
+QueueItem::QueueItem(unsigned long index,
+    unsigned int priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
     const std::string& seriesUid,
     const std::string& objectUid,
     const char* studyDetails,
-    int num_images,
+    unsigned long num_images,
     bool isComplete,
     const std::string& routeUid,
     time_t delayTime,
@@ -317,7 +317,7 @@ QueueItem::QueueItem(int index,
     m_routeIndex = 0;
     m_remoteIndex = 0;
     m_transfer_speed = 0;
-    m_priority = (priority < 0 || priority > 99) ? -1 : priority;
+    m_priority = (priority > 99) ? 99 : priority;
     m_penalty = 0;
     m_studyStatisticsUpdated = false;
     m_isRouting = false;
@@ -326,9 +326,9 @@ QueueItem::QueueItem(int index,
     {
         m_isRouting = true;
         if (!getRouteManager()->getEntry(m_routeUid,
-                [this, &priority](const auto& index, const auto& entry)
+                [this, &priority](const auto& entry_index, const auto& entry)
                 {
-                    m_routeIndex = index;
+                    m_routeIndex = entry_index;
                     if (entry.dstAddress.size())
                     {
                         m_destination_address = entry.dstAddress[0];
@@ -338,7 +338,7 @@ QueueItem::QueueItem(int index,
                     if (priority < 0)
                     {
                         priority = entry.priority;
-                        if (priority >= 0 && priority <= 99)
+                        if (priority <= 99)
                         {
                             m_priority = priority;
                         }
@@ -365,10 +365,6 @@ QueueItem::QueueItem(int index,
             _somiVLOG_ERR("Can't get remote entry #%s", m_remoteUid.c_str());
         }
     }
-
-    if (m_priority < 0)
-        m_priority = 0;
-
 
     if (!m_storageName.length())
     {
@@ -397,9 +393,9 @@ QueueItem::QueueItem(int index,
     m_num_attempts = 0;
 }
 
-void QueueItem::set_priority(int new_priority)
+void QueueItem::set_priority(unsigned int new_priority)
 {
-    if (new_priority >= 0 && new_priority < 100)
+    if (new_priority < 100)
     {
         // change task priority
         m_priority = new_priority;
@@ -1739,14 +1735,14 @@ RoutingQueue::~RoutingQueue(void)
 
 bool RoutingQueue::queueRoute(time_t added,
     time_t released,
-    int priority,
+    unsigned int priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
     const std::string& seriesUid,
     const std::string& objectUid,
     const char* studyDetails,
-    int num_images,
+    unsigned long num_images,
     bool isComplete,
     const std::string& routeUid,
     time_t delayTime)
@@ -1780,14 +1776,14 @@ bool RoutingQueue::queueRoute(time_t added,
 
 bool RoutingQueue::queueSend(time_t added,
     time_t released,
-    int priority,
+    unsigned int priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
     const std::string& seriesUid,
     const std::string& objectUid,
     const char* studyDetails,
-    int num_images,
+    unsigned long num_images,
     bool isComplete,
     const std::string& remoteUid,
     const std::string& logUid,
@@ -1956,9 +1952,9 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                         (*study_insert_pos)->getStudyUid().c_str(),
                         (*study_insert_pos)->getStudyDetails().c_str(),
                         epoch2localtime_str(delayTime).c_str(),
-                        (long long) delayTime,
+                        static_cast<long long>(delayTime),
                         epoch2localtime_str(now).c_str(),
-                        (long long) now);
+                        static_cast<long long>(now));
                 }
             }
         }
@@ -2004,7 +2000,7 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                     (*study_insert_pos)->getStudyUid().c_str(),
                     (*study_insert_pos)->getStudyDetails().c_str(),
                     epoch2localtime_str(delayTime).c_str(),
-                    (long long) delayTime);
+                    static_cast<long long>(delayTime));
             }
             else
             {
@@ -2013,9 +2009,9 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                     (*study_insert_pos)->getStudyUid().c_str(),
                     (*study_insert_pos)->getStudyDetails().c_str(),
                     epoch2localtime_str(delayTime).c_str(),
-                    (long long) delayTime,
+                    static_cast<long long>(delayTime),
                     epoch2localtime_str(now).c_str(),
-                    (long long) now);
+                    static_cast<long long>(now));
             }
         }
     }
@@ -2773,11 +2769,11 @@ void RoutingQueue::manage()
     somi::parallel::activemanager::manage();
 }
 
-void RoutingQueue::cancelRoute(Uint32 rqIndex)
+void RoutingQueue::cancelRoute(unsigned long rqIndex)
 {
     auto locker = acquireManagerWriteLock();
 
-    std::map<int, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
+    std::map<unsigned long, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
     if (it != m_indexed_tasks.end())
     {
         QueueItem* task = (*it).second;
@@ -2803,11 +2799,11 @@ void RoutingQueue::cancelRoute(Uint32 rqIndex)
     }
 }
 
-void RoutingQueue::pauseRoute(Uint32 rqIndex)
+void RoutingQueue::pauseRoute(unsigned long rqIndex)
 {
     auto locker = acquireManagerWriteLock();
 
-    std::map<int, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
+    std::map<unsigned long, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
     if (it != m_indexed_tasks.end())
     {
         QueueItem* task = (*it).second;
@@ -2832,11 +2828,11 @@ void RoutingQueue::pauseRoute(Uint32 rqIndex)
     }
 }
 
-void RoutingQueue::resumeRoute(Uint32 rqIndex)
+void RoutingQueue::resumeRoute(unsigned long rqIndex)
 {
     auto locker = acquireManagerWriteLock();
 
-    std::map<int, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
+    std::map<unsigned long, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
     if (it != m_indexed_tasks.end())
     {
         QueueItem* task = (*it).second;
@@ -2861,18 +2857,18 @@ void RoutingQueue::resumeRoute(Uint32 rqIndex)
     }
 }
 
-void RoutingQueue::set_priority(Uint32 rqIndex, int new_priority)
+void RoutingQueue::set_priority(unsigned long rqIndex, unsigned int new_priority)
 {
     auto locker = acquireManagerWriteLock();
 
-    std::map<int, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
+    std::map<unsigned long, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
     if (it != m_indexed_tasks.end())
     {
         QueueItem* task = (*it).second;
 
         if (task)
         {
-            _somiVLOG_WARN("Updating task %s(%s):%s(%u,%u):[%s:%s:%s] priority %d",
+            _somiVLOG_WARN("Updating task %s(%s):%s(%u,%u):[%s:%s:%s] priority %u",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2892,11 +2888,11 @@ void RoutingQueue::set_priority(Uint32 rqIndex, int new_priority)
     }
 }
 
-void RoutingQueue::set_destination(Uint32 rqIndex, int new_destination)
+void RoutingQueue::set_destination(unsigned long rqIndex, int new_destination)
 {
     auto locker = acquireManagerWriteLock();
 
-    std::map<int, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
+    std::map<unsigned long, QueueItem*>::iterator it = m_indexed_tasks.find(rqIndex);
     if (it != m_indexed_tasks.end())
     {
         QueueItem* task = (*it).second;
@@ -3034,7 +3030,7 @@ unsigned int RoutingQueue::getMaxSenders()
     return getPropertiesManager()->persistence().get_routeNumberOfSenders().get().routeNumberOfSenders;
 }
 
-unsigned int RoutingQueue::getQueueSize() const
+size_t RoutingQueue::getQueueSize() const
 {
     std::shared_lock locker(m_theStatusMutex);
 

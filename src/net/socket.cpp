@@ -181,7 +181,7 @@ OFCondition Socket::bind(const somi::net::Address& net_addr, OFSockAddr& sock_ad
 
 OFCondition Socket::connect(const somi::net::Address& calling,
     const somi::net::Address& called,
-    int connectTimeout,
+    unsigned int connectTimeout,
     std::function<bool(unsigned long)> canContinue,
     int& connectSocketDomain,
     DcmNativeSocketType& connectSock)

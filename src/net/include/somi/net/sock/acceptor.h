@@ -36,7 +36,7 @@ namespace net
 class SocketAcceptor : public Acceptor
 {
 public:
-    SocketAcceptor(int acceptTimeout, int transferTimeout, unsigned int backlog);
+    SocketAcceptor(unsigned int acceptTimeout, unsigned int transferTimeout, unsigned int backlog);
 
     ~SocketAcceptor() override;
 
@@ -47,7 +47,7 @@ public:
             const somi::net::Address& calling, const somi::net::Address& called, std::unique_ptr<Connection> con)> onAccept)
         override;
 
-    void transferTimeout(int transferTimeout) override;
+    void transferTimeout(unsigned int transferTimeout) override;
 
 protected:
     /** метод создания экземпляра класса somi::net::Connection по сокету
@@ -65,12 +65,12 @@ protected:
         const somi::net::Address& called,
         const somi::net::Address& socket_addr,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const;
 
 private:
-    int m_acceptTimeout;
-    std::atomic<int> m_transferTimeout;
+    unsigned int m_acceptTimeout;
+    std::atomic<unsigned int> m_transferTimeout;
     unsigned int m_backlog;
 };
 

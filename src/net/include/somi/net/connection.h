@@ -55,7 +55,7 @@ public:
     /** returns the connection transfer timeout in seconds
      *  can return 0 if not applicable
      */
-    virtual int getTransferTimeout() const;
+    virtual unsigned int getTransferTimeout() const;
 
     /** returns the connection transfer scheme
      *  can return 0 if not applicable

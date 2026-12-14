@@ -81,7 +81,7 @@ bool Manager::open()
         "somi::automation::Manager",
         [this](auto event,
             const auto& index,
-            const auto& entry,
+            [[maybe_unused]] const auto& entry,
             [[maybe_unused]] const auto& change_mask,
             [[maybe_unused]] const auto& entry_meta)
         {
@@ -92,7 +92,7 @@ bool Manager::open()
                 {
                     // удаляем измененную запись из общего кэша
                     m_cache.erase(index,
-                        [this, &index](const auto& cache_value)
+                        [this, &index]([[maybe_unused]] const auto& cache_value)
                         {
                             _somiVLOG_DEBUG("Invalidate automation cache entry %s", std::to_string(index).c_str());
                         });
@@ -150,7 +150,7 @@ void Manager::updateExecutionStats(
     typename somi::props::AutomationTable::index_type index, [[maybe_unused]] const OFCondition& rc)
 {
     updateEntry(index,
-        [](const auto& entry_index, auto& entry, auto& change_mask) -> bool
+        []([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.numStarts++;
@@ -299,12 +299,13 @@ bool Manager::findEntry(const somi::net::Address& caller,
                     // пока мы делали вычисления версия кэша изменилась
                     // поэтому мы сохранять новое значение не будем
                     // в худшем случае оно будет пересчитано в следующий раз
-                    _somiVLOG_DEBUG("Cache version change detected %u != %u", cache_version, (unsigned int) m_cache_version);
+                    _somiVLOG_DEBUG(
+                        "Cache version change detected %u != %u", cache_version, static_cast<unsigned int>(m_cache_version));
                     return false;
                 }
                 return true;
             },
-            [this](const auto& index, const auto& value)
+            [this](const auto& index, [[maybe_unused]] const auto& value)
             {
                 // может помочь с настройкой размера кэша
                 _somiVLOG_DEBUG("Automation event cache item %s removed", EventKey::to_string(index).c_str());
@@ -335,9 +336,9 @@ bool Manager::findEntry(const somi::net::Address& caller,
     {
         if (m_table
                 .get(idx,
-                    [&reader, &entry_found](const auto& idx, const entry_type& e)
+                    [&reader, &entry_found](const auto& idx_, const entry_type& e)
                     {
-                        if (reader(idx, e))
+                        if (reader(idx_, e))
                             entry_found = true;
                     })
                 .bad())
@@ -397,10 +398,10 @@ OFCondition Manager::initScenario(const index_type& index, const entry_type& ent
     // в кэш-хранилище по индексу
     m_cache.set(index,
         scn,
-        [this](const auto& index, const auto& value)
+        [this](const auto& entry_index, [[maybe_unused]] const auto& value)
         {
             // может помочь с настройкой размера кэша
-            _somiVLOG_DEBUG("Automation cache item %s removed", std::to_string(index).c_str());
+            _somiVLOG_DEBUG("Automation cache item %s removed", std::to_string(entry_index).c_str());
         });
     return EC_Normal;
 }
@@ -523,36 +524,37 @@ OFCondition Manager::eventInDICOMListRequestTask(std::shared_ptr<Scenario> scn,
     _somiVLLOG_DEBUG(ext, "Preparing task %s for execution", std::to_string(scn->index).c_str());
 
     std::packaged_task<EventInDICOMListRequestResult(EventInDICOMListRequestContext&&, std::shared_ptr<Scenario>)> task(
-        [this, &LOCAL_LOG(ext)](auto request, auto scn)
+        [this, &LOCAL_LOG(ext)](auto request_, auto scn_)
         {
             // подготовка данных и контекста исполнения сценария действий
             somi::data::AutomationContainer data;
             // отдаём владение DICOM данными запроса в контейнер документов контекста автоматизации
-            if (request.dataset.get() != nullptr)
-                data.insert(std::move(request.dataset), "dicom", 0);
+            if (request_.dataset.get() != nullptr)
+                data.insert(std::move(request_.dataset), "dicom", 0);
 
-            if (request.list.get() != nullptr)
-                data.insert(std::move(*request.list), "list");
+            if (request_.list.get() != nullptr)
+                data.insert(std::move(*request_.list), "list");
 
-            if (request.DIMSE_Status.has_value())
-                data.insert(request.DIMSE_Status.value(), "DIMSE_Status", 0);
+            if (request_.DIMSE_Status.has_value())
+                data.insert(request_.DIMSE_Status.value(), "DIMSE_Status", 0);
 
-            if (request.DIMSE_Details.has_value())
-                data.insert(request.DIMSE_Status.value(), "DIMSE_Details", 0);
+            if (request_.DIMSE_Details.has_value())
+                data.insert(request_.DIMSE_Status.value(), "DIMSE_Details", 0);
 
             somi::action::Context ctx(
                 &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
 
             // собственно исполнения сценария в подготовленном контексте
-            OFCondition rce = scn->action->execute(ctx);
+            OFCondition rce = scn_->action->execute(ctx);
             if (rce.bad())
             {
-                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
-                _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
+                _somiVLLOG_ERR(
+                    ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
             }
-            updateExecutionStats(scn->index, rce);
+            updateExecutionStats(scn_->index, rce);
 
-            EventInDICOMListRequestResult res(scn->index, rce);
+            EventInDICOMListRequestResult res(scn_->index, rce);
 
             // забираем данные запроса обратно
             data.take(res.dataset, "dicom", 0);
@@ -599,32 +601,32 @@ OFCondition Manager::eventInDICOMListResponseTask(std::shared_ptr<Scenario> scn,
     _somiVLLOG_DEBUG(ext, "Preparing task %s for execution", std::to_string(scn->index).c_str());
 
     std::packaged_task<EventInDICOMListResponseResult(EventInDICOMListResponseContext&&, std::shared_ptr<Scenario>)> task(
-        [this, &LOCAL_LOG(ext)](auto response, auto scn)
+        [this, &LOCAL_LOG(ext)](auto response_, auto scn_)
         {
             // подготовка данных и контекста исполнения сценария действий
             somi::data::AutomationContainer data;
             // отдаём без права на владение данные DICOM запроса в контейнер документов контекста автоматизации
-            if (response.dataset != nullptr)
-                data.insert(response.dataset, "dicom", 0);
-
+            if (response_.dataset != nullptr)
+                data.insert(response_.dataset, "dicom", 0);
 
             // отдаём владение предварительный список результатов DICOM запроса если он уже известен
-            if (response.list.get() != nullptr)
-                data.insert(std::move(*response.list), "list");
+            if (response_.list.get() != nullptr)
+                data.insert(std::move(*response_.list), "list");
 
             somi::action::Context ctx(
                 &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
 
             // собственно исполнение сценария в подготовленном контексте
-            OFCondition rce = scn->action->execute(ctx);
+            OFCondition rce = scn_->action->execute(ctx);
             if (rce.bad())
             {
-                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
-                _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
+                _somiVLLOG_ERR(
+                    ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
             }
-            updateExecutionStats(scn->index, rce);
+            updateExecutionStats(scn_->index, rce);
 
-            EventInDICOMListResponseResult res(scn->index, rce, response.dataset);
+            EventInDICOMListResponseResult res(scn_->index, rce, response_.dataset);
 
             // забираем список-результат поиска
             std::vector<std::unique_ptr<somi::data::object>> list2;
@@ -668,7 +670,7 @@ OFCondition Manager::eventDICOMObjectProcessingTask(std::shared_ptr<Scenario> sc
     _somiVLLOG_DEBUG(ext, "Preparing task %s for execution", std::to_string(scn->index).c_str());
 
     std::packaged_task<EventDICOMObject(std::unique_ptr<somi::data::object>, std::shared_ptr<Scenario>)> task(
-        [this, &LOCAL_LOG(ext)](auto dset, auto scn)
+        [this, &LOCAL_LOG(ext)](auto dset, auto scn_)
         {
             // подготовка данных и контекста исполнения сценария действий
             somi::data::AutomationContainer data;
@@ -680,15 +682,16 @@ OFCondition Manager::eventDICOMObjectProcessingTask(std::shared_ptr<Scenario> sc
                 &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
 
             // собственно исполнения сценария в подготовленном контексте
-            OFCondition rce = scn->action->execute(ctx);
+            OFCondition rce = scn_->action->execute(ctx);
             if (rce.bad())
             {
-                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
-                _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
+                _somiVLLOG_ERR(
+                    ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
             }
-            updateExecutionStats(scn->index, rce);
+            updateExecutionStats(scn_->index, rce);
 
-            EventDICOMObject res{ scn->index, rce };
+            EventDICOMObject res{ scn_->index, rce };
 
             // забираем данные запроса обратно
             data.take(res.dataset, "dicom", 0);
@@ -1668,30 +1671,31 @@ OFCondition Manager::eventInHL7AcceptMessageTask(std::shared_ptr<Scenario> scn,
     _somiVLLOG_DEBUG(ext, "Preparing task %s for execution", std::to_string(scn->index).c_str());
 
     std::packaged_task<EventInHL7AcceptResult(std::unique_ptr<somi::hl7::Message>, std::shared_ptr<Scenario> scn)> task(
-        [this, &LOCAL_LOG(ext)](auto hl7In, auto scn)
+        [this, &LOCAL_LOG(ext)](auto hl7In_, auto scn_)
         {
             // подготовка данных и контекста исполнения
             somi::data::AutomationContainer data;
             // отдаём владение HL7 сообщением в контейнер документов контекста автоматизации
-            if (hl7In.get() != nullptr)
-                data.insert(std::move(hl7In), "hl7", 0);
+            if (hl7In_.get() != nullptr)
+                data.insert(std::move(hl7In_), "hl7", 0);
             somi::action::Context ctx(
                 &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
             // собственно исполнения сценария в подготовленном контексте
-            OFCondition rce = scn->action->execute(ctx);
+            OFCondition rce = scn_->action->execute(ctx);
             if (rce.bad())
             {
-                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
-                _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
+                _somiVLLOG_ERR(
+                    ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
             }
-            updateExecutionStats(scn->index, rce);
+            updateExecutionStats(scn_->index, rce);
 
             std::string ackCode;
             std::string ackCodeReason;
             std::unique_ptr<somi::hl7::Message> ack;
 
             // забираем сообщение обратно
-            data.take(hl7In, "hl7", 0);
+            data.take(hl7In_, "hl7", 0);
             // опциональный MSA.1 - Acknowledgment Code
             data.take(ackCode, "hl7AckCode", 0);
             // опциональное текстовое описание проблемы
@@ -1699,7 +1703,7 @@ OFCondition Manager::eventInHL7AcceptMessageTask(std::shared_ptr<Scenario> scn,
             // опциональное ACK сообщение для возврата клиенту
             data.take(ack, "hl7Ack", 0);
             return EventInHL7AcceptResult{
-                scn->index, rce, std::move(hl7In), std::move(ackCode), std::move(ackCodeReason), std::move(ack)
+                scn_->index, rce, std::move(hl7In_), std::move(ackCode), std::move(ackCodeReason), std::move(ack)
             };
         });
 
@@ -1798,22 +1802,23 @@ OFCondition Manager::eventInHL7ProcessMessageTask(std::shared_ptr<Scenario> scn,
     _somiVLLOG_DEBUG(ext, "Preparing task %s for execution", std::to_string(scn->index).c_str());
 
     std::packaged_task<EventInHL7ProcessResult(const somi::hl7::Message&, std::shared_ptr<Scenario> scn)> task(
-        [this, &LOCAL_LOG(ext)](auto hl7In, auto scn)
+        [this, &LOCAL_LOG(ext)](auto hl7In_, auto scn_)
         {
             // подготовка данных и контекста исполнения
             somi::data::AutomationContainer data;
             // отдаём HL7 сообщение (без владения) в контейнер документов контекста автоматизации
-            data.insert(&hl7In, "hl7", 0);
+            data.insert(&hl7In_, "hl7", 0);
             somi::action::Context ctx(
                 &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
             // собственно исполнения сценария в подготовленном контексте
-            OFCondition rce = scn->action->execute(ctx);
+            OFCondition rce = scn_->action->execute(ctx);
             if (rce.bad())
             {
-                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
-                _somiVLLOG_ERR(ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
+                _somiVLLOG_ERR(
+                    ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
             }
-            updateExecutionStats(scn->index, rce);
+            updateExecutionStats(scn_->index, rce);
 
             std::string ackCode;
             std::string ackCodeReason;
@@ -1825,7 +1830,7 @@ OFCondition Manager::eventInHL7ProcessMessageTask(std::shared_ptr<Scenario> scn,
             data.take(ackCodeReason, "hl7AckCodeReason", 0);
             // опциональное ACK сообщение для возврата клиенту
             data.take(ack, "hl7Ack", 0);
-            return EventInHL7ProcessResult{ scn->index, rce, std::move(ackCode), std::move(ackCodeReason), std::move(ack) };
+            return EventInHL7ProcessResult{ scn_->index, rce, std::move(ackCode), std::move(ackCodeReason), std::move(ack) };
         });
 
     task(hl7In, scn);
@@ -1925,31 +1930,31 @@ OFCondition Manager::eventInHL7AcceptAcknowledgmentTask(std::shared_ptr<Scenario
     std::packaged_task<EventInHL7AckResult(
         const somi::hl7::Message*, std::unique_ptr<somi::hl7::Message>, std::shared_ptr<Scenario> scn)>
         task(
-            [this, &LOCAL_LOG(ext)](auto hl7In, auto hl7Ack, auto scn)
+            [this, &LOCAL_LOG(ext)](auto hl7In_, auto hl7Ack_, auto scn_)
             {
                 // подготовка данных и контекста исполнения
                 somi::data::AutomationContainer data;
                 // регистрируем HL7 сообщение в контейнере документов контекста автоматизации
-                if (hl7In)
-                    data.insert(hl7In, "hl7", 0);
-                if (hl7Ack.get() != nullptr)
-                    data.insert(std::move(hl7Ack), "hl7Ack", 0);
+                if (hl7In_)
+                    data.insert(hl7In_, "hl7", 0);
+                if (hl7Ack_.get() != nullptr)
+                    data.insert(std::move(hl7Ack_), "hl7Ack", 0);
                 somi::action::Context ctx(
                     &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
                 // собственно исполнения сценария в подготовленном контексте
-                OFCondition rce = scn->action->execute(ctx);
+                OFCondition rce = scn_->action->execute(ctx);
                 if (rce.bad())
                 {
-                    _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                    _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
                     _somiVLLOG_ERR(
-                        ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                        ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
                 }
-                updateExecutionStats(scn->index, rce);
+                updateExecutionStats(scn_->index, rce);
 
                 std::unique_ptr<somi::hl7::Message> ack;
                 // забираем ACK сообщение из контекста обратно
                 data.take(ack, "hl7Ack", 0);
-                return EventInHL7AckResult{ scn->index, rce, std::move(ack) };
+                return EventInHL7AckResult{ scn_->index, rce, std::move(ack) };
             });
 
     task(hl7In, std::move(hl7Ack), scn);
@@ -2051,31 +2056,31 @@ OFCondition Manager::eventInHL7ApplicationAcknowledgmentTask(std::shared_ptr<Sce
     std::packaged_task<EventInHL7AckResult(
         const somi::hl7::Message*, std::unique_ptr<somi::hl7::Message>, std::shared_ptr<Scenario> scn)>
         task(
-            [this, &LOCAL_LOG(ext)](auto hl7In, auto hl7Ack, auto scn)
+            [this, &LOCAL_LOG(ext)](auto hl7In_, auto hl7Ack_, auto scn_)
             {
                 // подготовка данных и контекста исполнения
                 somi::data::AutomationContainer data;
                 // регистрируем HL7 сообщение в контейнере документов контекста автоматизации
-                if (hl7In)
-                    data.insert(hl7In, "hl7", 0);
-                if (hl7Ack.get() != nullptr)
-                    data.insert(std::move(hl7Ack), "hl7Ack", 0);
+                if (hl7In_)
+                    data.insert(hl7In_, "hl7", 0);
+                if (hl7Ack_.get() != nullptr)
+                    data.insert(std::move(hl7Ack_), "hl7Ack", 0);
                 somi::action::Context ctx(
                     &data, nullptr, somi::lua::getFactory(), somi::data::getKeyValues(), somi::data::getSequences(), nullptr);
                 // собственно исполнения сценария в подготовленном контексте
-                OFCondition rce = scn->action->execute(ctx);
+                OFCondition rce = scn_->action->execute(ctx);
                 if (rce.bad())
                 {
-                    _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                    _somiVLOG_ERR("Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
                     _somiVLLOG_ERR(
-                        ext, "Failed to execute action scenario %s: %s", std::to_string(scn->index).c_str(), rce.text());
+                        ext, "Failed to execute action scenario %s: %s", std::to_string(scn_->index).c_str(), rce.text());
                 }
-                updateExecutionStats(scn->index, rce);
+                updateExecutionStats(scn_->index, rce);
 
                 std::unique_ptr<somi::hl7::Message> ack;
                 // опциональное ACK сообщение для возврата клиенту
                 data.take(ack, "hl7Ack", 0);
-                return EventInHL7AckResult{ scn->index, rce, std::move(ack) };
+                return EventInHL7AckResult{ scn_->index, rce, std::move(ack) };
             });
 
     task(hl7In, std::move(hl7Ack), scn);

@@ -105,15 +105,15 @@ public:
 
     unsigned int getTimeout(unsigned int value) const;
 
-    int get_aeDefaultMaxNumPatientsInFindResult(void) const;
+    unsigned int get_aeDefaultMaxNumPatientsInFindResult(void) const;
 
-    int get_aeDefaultMaxNumStudiesInFindResult(void) const;
+    unsigned int get_aeDefaultMaxNumStudiesInFindResult(void) const;
 
-    int get_aeDefaultMaxNumSeriesInFindResult(void) const;
+    unsigned int get_aeDefaultMaxNumSeriesInFindResult(void) const;
 
-    int get_aeDefaultMaxNumImagesInFindResult(void) const;
+    unsigned int get_aeDefaultMaxNumImagesInFindResult(void) const;
 
-    int get_aeDefaultMaxNumOrdersInFindResult(void) const;
+    unsigned int get_aeDefaultMaxNumOrdersInFindResult(void) const;
 
     bool get_aeTCPNagleDelay(void) const;
 

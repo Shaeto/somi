@@ -39,7 +39,7 @@ namespace somi
 namespace net
 {
 
-SocketAcceptor::SocketAcceptor(int acceptTimeout, int transferTimeout, unsigned int backlog)
+SocketAcceptor::SocketAcceptor(unsigned int acceptTimeout, unsigned int transferTimeout, unsigned int backlog)
 : m_acceptTimeout(acceptTimeout)
 , m_transferTimeout(transferTimeout)
 , m_backlog(backlog)
@@ -50,7 +50,7 @@ SocketAcceptor::~SocketAcceptor()
 {
 }
 
-void SocketAcceptor::transferTimeout(int transferTimeout)
+void SocketAcceptor::transferTimeout(unsigned int transferTimeout)
 {
     m_transferTimeout.store(transferTimeout, std::memory_order_relaxed);
 }
@@ -77,7 +77,7 @@ OFCondition SocketAcceptor::accept(const somi::net::Address& listenAddr,
     somi::net::Address socket_addr = assignedAddr, client_addr;
 
     auto start_time = getUpTimeSeconds();
-    unsigned int timeout = m_acceptTimeout > 0 ? static_cast<unsigned int>(m_acceptTimeout) : 60;
+    unsigned int timeout = m_acceptTimeout > 0 ? m_acceptTimeout : 60;
     bool continue_accept = false;
 
     do
@@ -132,7 +132,7 @@ OFCondition SocketAcceptor::createConnection([[maybe_unused]] const somi::net::A
     [[maybe_unused]] const somi::net::Address& called,
     [[maybe_unused]] const somi::net::Address& socket_addr,
     DcmNativeSocketType sock,
-    int transferTimeout,
+    unsigned int transferTimeout,
     std::unique_ptr<Connection>& con) const
 {
     std::shared_ptr<somi::net::Layer> layer = std::make_shared<somi::net::Layer>();

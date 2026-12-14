@@ -526,7 +526,7 @@ void SomiIPCMessenger::notifyDestinationStatus(bool isDown, const std::string& r
 void SomiIPCMessenger::notifyCompleteStudy(const somi::net::DicomSession& session,
     const std::string& studyUid,
     const std::string& storage,
-    unsigned int num_images,
+    unsigned long num_images,
     const somi::data::object* mo)
 {
     SomiIPCEvent e("COMPLETE-DICOM-STUDY", createGUID(), "", "", "", "HL7ENGINE", 0);
@@ -579,7 +579,7 @@ void SomiIPCMessenger::notifyStudySent(
 }
 
 void SomiIPCMessenger::notifyStudyRouted(
-    const std::string& studyUid, const std::string& storage, const std::string& routeUid, int transfer_status)
+    const std::string& studyUid, const std::string& storage, const std::string& routeUid, unsigned int transfer_status)
 {
     SomiIPCEvent e("ROUTED-DICOM-STUDY", createGUID(), "", "", "", "AUDIT-*", 0);
 

@@ -51,7 +51,7 @@ public:
     using somi::net::AddressResolver::resolve;
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
-    void updateTableNetworkStatistic(unsigned int entry_index,
+    void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,

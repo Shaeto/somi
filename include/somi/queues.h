@@ -88,15 +88,15 @@ enum QueueItemStatus
 class QueueItem : public SomiLogger
 {
 public:
-    QueueItem(int index,
-        int priority,
+    QueueItem(unsigned long index,
+        unsigned int priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,
         const std::string& seriesUid,
         const std::string& objectUid,
         const char* studyDetails,
-        int num_images,
+        unsigned long num_images,
         bool isComplete,
         const std::string& routeUid,
         time_t delayTime,
@@ -107,12 +107,12 @@ public:
 
     bool update(const QueueItem& src);
 
-    int getIndex() const
+    unsigned long getIndex() const
     {
         return m_index;
     }
 
-    void setIndex(int value)
+    void setIndex(unsigned long value)
     {
         m_index = value;
     }
@@ -156,7 +156,7 @@ public:
         return m_routeUid.length() ? m_routeUid : m_remoteUid;
     }
 
-    unsigned int getRouteIndex() const
+    unsigned long getRouteIndex() const
     {
         return m_routeIndex;
     }
@@ -165,7 +165,7 @@ public:
             return m_remoteUid;
         }
     */
-    unsigned int getRemoteIndex() const
+    unsigned long getRemoteIndex() const
     {
         return m_remoteIndex;
     }
@@ -272,12 +272,12 @@ public:
         return m_num_attempts;
     }
 
-    void setNumImages(unsigned int value)
+    void setNumImages(unsigned long value)
     {
         m_num_images = value;
     }
 
-    unsigned int getNumImages() const
+    unsigned long getNumImages() const
     {
         return m_num_images;
     }
@@ -287,7 +287,7 @@ public:
         m_num_sent_images = value;
     }
 
-    unsigned int getNumSentImages() const
+    unsigned long getNumSentImages() const
     {
         return m_num_sent_images;
     }
@@ -347,7 +347,7 @@ public:
         return m_isRouting;
     }
 
-    inline int getPriority() const
+    inline unsigned int getPriority() const
     {
         return m_priority;
     }
@@ -362,7 +362,7 @@ public:
         m_penalty = value;
     }
 
-    void setPriority(int value)
+    void setPriority(unsigned int value)
     {
         m_priority = (value < 0 || value > 99) ? 0 : value;
     }
@@ -407,11 +407,11 @@ public:
     }
 
     void set_destination(int new_destination);
-    void set_priority(int new_priority);
+    void set_priority(unsigned int new_priority);
 
 private:
     // the routing task snmp index
-    int m_index;
+    unsigned long m_index;
     // study uid
     std::string m_studyUid;
     std::string m_seriesUid;
@@ -423,22 +423,22 @@ private:
     std::string m_storageUid;
     // routing path uid
     std::string m_routeUid;
-    unsigned int m_routeIndex;
+    unsigned long m_routeIndex;
     std::string m_remoteUid;
-    unsigned int m_remoteIndex;
+    unsigned long m_remoteIndex;
     std::string m_destination;
     somi::net::Address m_destination_address;
     // study hash string [STORAGEUID_STUDYUID]
     std::string m_hashUid;
     // task priority
-    int m_priority;
+    unsigned int m_priority;
     // task penalty
     double m_penalty;
     // time when start (scheduled or delayed routing)
     time_t m_delayTime;
     bool m_active, m_complete;
     QueueItemStatus m_status;
-    volatile unsigned int m_num_images, m_num_sent_images;
+    volatile unsigned long m_num_images, m_num_sent_images;
     volatile uint64_t m_bytes_sent, m_bytes_originated;
     // is it first routing attempt for this task ?
     bool m_first_attempt;
@@ -517,15 +517,15 @@ public:
     {
     }
 
-    int getIndex() const
+    unsigned long getIndex() const
     {
         return m_index;
     }
-    unsigned int getRouteIndex() const
+    unsigned long getRouteIndex() const
     {
         return m_routeIndex;
     }
-    unsigned int getRemoteIndex() const
+    unsigned long getRemoteIndex() const
     {
         return m_remoteIndex;
     }
@@ -545,7 +545,7 @@ public:
     {
         return m_objectUid;
     }
-    int getPriority() const
+    unsigned int getPriority() const
     {
         return m_priority;
     }
@@ -566,11 +566,11 @@ public:
         return m_studyDetails;
     }
 
-    unsigned int getNumImages() const
+    unsigned long getNumImages() const
     {
         return m_num_images;
     }
-    unsigned int getNumSentImages() const
+    unsigned long getNumSentImages() const
     {
         return m_num_sent_images;
     }
@@ -582,11 +582,11 @@ public:
     {
         return m_bytes_originated;
     }
-    unsigned int getTransferSpeed() const
+    unsigned long getTransferSpeed() const
     {
         return m_transfer_speed;
     }
-    unsigned int getNumAttempts() const
+    unsigned long getNumAttempts() const
     {
         return m_num_attempts;
     }
@@ -614,8 +614,9 @@ private:
     std::string m_storageName, m_studyUid, m_seriesUid, m_objectUid, m_destination, m_studyDetails;
     somi::net::Address m_destination_address;
     uint64_t m_bytes_sent, m_bytes_originated;
-    int m_priority, m_index;
-    unsigned int m_routeIndex, m_remoteIndex, m_num_images, m_num_sent_images, m_transfer_speed, m_num_attempts;
+    unsigned int m_priority;
+    unsigned long m_index, m_routeIndex, m_remoteIndex;
+    unsigned long m_num_images, m_num_sent_images, m_transfer_speed, m_num_attempts;
     time_t m_time_added, m_expiration_time;
     uint64_t m_last_attempt_time;
     double m_penalty;
@@ -624,9 +625,9 @@ private:
 class QueuePathStatusItem
 {
 public:
-    QueuePathStatusItem(int index,
-        unsigned int routeIndex,
-        unsigned int sendIndex,
+    QueuePathStatusItem(unsigned long index,
+        unsigned long routeIndex,
+        unsigned long sendIndex,
         somi::net::Address dstAddress,
         const std::string& penalty,
         unsigned int queueSize)
@@ -649,15 +650,15 @@ public:
     {
     }
 
-    int getIndex() const
+    unsigned long getIndex() const
     {
         return m_index;
     }
-    unsigned int getRouteIndex() const
+    unsigned long getRouteIndex() const
     {
         return m_routeIndex;
     }
-    unsigned int getSendIndex() const
+    unsigned long getSendIndex() const
     {
         return m_sendIndex;
     }
@@ -669,7 +670,7 @@ public:
     {
         return m_penalty;
     }
-    unsigned int getQueueSize() const
+    size_t getQueueSize() const
     {
         return m_queueSize;
     }
@@ -680,10 +681,11 @@ public:
 
 protected:
 private:
-    int m_index;
+    unsigned long m_index;
     somi::net::Address m_dstAddress;
     std::string m_penalty;
-    unsigned int m_routeIndex, m_sendIndex, m_queueSize;
+    unsigned long m_routeIndex, m_sendIndex;
+    size_t m_queueSize;
 };
 
 class QueueDestinationEvent
@@ -765,7 +767,7 @@ private:
     std::string m_uid;
     int m_maxSenders;
     double m_penalty, m_last_known_penalty;
-    int m_timeout;
+    unsigned int m_timeout;
     bool m_had_events;
     uint64_t m_last_penalty_check, m_last_channel_switch;
     std::list<QueueDestinationEvent> m_events;
@@ -808,7 +810,7 @@ public:
     }
 
 protected:
-    int m_timeout;
+    unsigned int m_timeout;
     int m_channel;
     QW_WORK_STATUS m_status;
     std::unique_ptr<QueueItem> m_queue_item_ptr;
@@ -833,28 +835,28 @@ public:
 
     bool queueRoute(time_t added,
         time_t released,
-        int priority,
+        unsigned int priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,
         const std::string& seriesUid,
         const std::string& objectUid,
         const char* studyDetails,
-        int num_images,
+        unsigned long num_images,
         bool isComplete,
         const std::string& routeUid,
         time_t delayTime);
 
     bool queueSend(time_t added,
         time_t released,
-        int priority,
+        unsigned int priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,
         const std::string& seriesUid,
         const std::string& objectUid,
         const char* studyDetails,
-        int num_images,
+        unsigned long num_images,
         bool isComplete,
         const std::string& remoteUid,
         const std::string& logUid,
@@ -867,21 +869,21 @@ public:
         const std::string& objectUid,
         bool complete);
 
-    void cancelRoute(Uint32 rqIndex);
+    void cancelRoute(unsigned long rqIndex);
 
-    void pauseRoute(Uint32 rqIndex);
+    void pauseRoute(unsigned long rqIndex);
 
-    void resumeRoute(Uint32 rqIndex);
+    void resumeRoute(unsigned long rqIndex);
 
-    void set_priority(Uint32 rqIndex, int new_priority);
+    void set_priority(unsigned long rqIndex, unsigned int new_priority);
 
-    void set_destination(Uint32 rqIndex, int new_destination);
+    void set_destination(unsigned long rqIndex, int new_destination);
 
     void getStatusTable(std::vector<QueueStatusItem>& list) const;
 
     void getPathStatusTable(std::vector<QueuePathStatusItem>& list) const;
 
-    unsigned int getQueueSize() const;
+    size_t getQueueSize() const;
 
     static unsigned int getMaxSenders();
 
@@ -905,7 +907,7 @@ private:
     std::mutex m_incomingMutex;
     std::list<std::unique_ptr<QueueItem>> m_incomings;
     std::list<std::unique_ptr<QueueItem>> m_tasks;
-    std::map<int, QueueItem*> m_indexed_tasks;
+    std::map<unsigned long, QueueItem*> m_indexed_tasks;
     std::vector<QueueStatusItem> m_status_table;
 
     std::unordered_map<std::string, std::unique_ptr<QueueDestination>> m_destinations;

@@ -393,15 +393,11 @@ OFCondition SomiHl7ServiceManager::updateStatusMessage(const index_type& index, 
         });
 }
 
-void SomiHl7ServiceManager::updateTableNetworkStatistic(unsigned int entry_index,
-    uint64_t received,
-    uint64_t receive_time,
-    uint64_t sent,
-    uint64_t sent_orig,
-    uint64_t transmit_time)
+void SomiHl7ServiceManager::updateTableNetworkStatistic(
+    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
 {
     m_table.update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+        [=](const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;

@@ -143,7 +143,7 @@ public:
     virtual OFCondition startFindRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult)
+        unsigned int nMaxRecordsInResult)
         = 0;
 
     /** return the next available FIND response as a new DICOM dataset.
@@ -181,7 +181,7 @@ public:
     virtual OFCondition startWorklistRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult)
+        unsigned int nMaxRecordsInResult)
         = 0;
 
     /** return the next available WORKLIST-FIND response as a new DICOM dataset.
@@ -219,7 +219,7 @@ public:
     virtual OFCondition startUPSWorklistRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult)
+        unsigned int nMaxRecordsInResult)
         = 0;
 
     /** return the next available UPS-WORKLIST-FIND response as a new DICOM dataset.
@@ -261,7 +261,7 @@ public:
         DcmDataset& moveRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
         std::unordered_map<std::string, std::unordered_map<std::string, int>>* SOPClassesAndTheirTransferSyntaxes,
-        int nMaxStudiesInResult)
+        unsigned int nMaxRecordsInResult)
         = 0;
 
     /** Constructs the information required for the next available C-MOVE

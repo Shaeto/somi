@@ -108,7 +108,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
             duplicate_image,
             &paths,
             &hasNewPaths,
-            &hasUpdatedPaths](const auto& entry_index, const auto& entry) -> bool
+            &hasUpdatedPaths]([[maybe_unused]] const auto& entry_index, const auto& entry) -> bool
         {
             // try to find route in the provided study active (previous) route paths, NULL if not found
             somi::dsi::node* ritem = paths.findSubStr(entry.uid);
@@ -247,7 +247,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                         {
                             _somiVLLOG_ERR(cid_log,
                                 "Failed to execute condition: %s, %s. Routing failed!",
-                                ((std::string) entry.condition).c_str(),
+                                std::string(entry.condition).c_str(),
                                 rc.text());
                             return true;
                         }
@@ -326,7 +326,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                             ritem->add("ae", dst_addresses.address(0).path().toString());
                             ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
                             ritem->add("port", dst_addresses.address(0).port().tcp_port());
-                            ritem->add("priority", (int) entry.priority);
+                            ritem->add("priority", static_cast<int>(entry.priority));
 
                             ritem->add("subject", subjname);
                             ritem->add64("added", now);
@@ -365,7 +365,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                         ritem->add("ae", dst_addresses.address(0).path().toString());
                         ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
                         ritem->add("port", dst_addresses.address(0).port().tcp_port());
-                        ritem->add("priority", (int) entry.priority);
+                        ritem->add("priority", static_cast<int>(entry.priority));
 
                         ritem->add("subject", subjname);
                         ritem->add64("added", now);
@@ -391,12 +391,12 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
     return true;
 }
 
-void SomiRouteManager::updateNumErrors(const index_type& index, int value)
+void SomiRouteManager::updateNumErrors(const index_type& index, unsigned int value)
 {
     if (value != 0)
     {
         getPropertiesManager()->persistence().get_routeTable().update(index,
-            [value](const auto& index, auto& entry, auto& change_mask) -> bool
+            [value]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.errors += value;
@@ -422,11 +422,11 @@ void SomiRouteManager::updateNumErrors(const index_type& index, int value)
     }
 }
 
-void SomiRouteManager::updateDICOMRouted(const index_type& index, int studies, int images)
+void SomiRouteManager::updateDICOMRouted(const index_type& index, unsigned int studies, unsigned int images)
 {
     if (studies != 0 || images != 0)
         getPropertiesManager()->persistence().get_routeTable().update(index,
-            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
+            [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.objectsRouted += images;
@@ -453,15 +453,11 @@ void SomiRouteManager::updateDICOMRouted(const index_type& index, int studies, i
             });
 }
 
-void SomiRouteManager::updateTableNetworkStatistic(unsigned int entry_index,
-    uint64_t received,
-    uint64_t receive_time,
-    uint64_t sent,
-    uint64_t sent_orig,
-    uint64_t transmit_time)
+void SomiRouteManager::updateTableNetworkStatistic(
+    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
 {
-    getPropertiesManager()->persistence().get_routeTable().update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+    getPropertiesManager()->persistence().get_routeTable().update(index,
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;

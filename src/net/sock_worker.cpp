@@ -55,7 +55,8 @@ SocketAcceptWorker::~SocketAcceptWorker()
 {
 }
 
-OFCondition SocketAcceptWorker::open(const somi::net::Address& address, int acceptTimeout, int transferTimeout, int backlog)
+OFCondition SocketAcceptWorker::open(
+    const somi::net::Address& address, unsigned int acceptTimeout, unsigned int transferTimeout, unsigned int backlog)
 {
     m_acceptor_address = address;
     OFCondition cond = createNetworkAcceptor(acceptTimeout, transferTimeout, backlog, m_acceptor);
@@ -65,7 +66,7 @@ OFCondition SocketAcceptWorker::open(const somi::net::Address& address, int acce
     return cond;
 }
 
-void SocketAcceptWorker::transferTimeout(int transferTimeout)
+void SocketAcceptWorker::transferTimeout(unsigned int transferTimeout)
 {
     // передаём приёмнику новое рекомендуемое значение таймаута передачи данных для новых соединений
     if (m_acceptor.get())
@@ -115,15 +116,20 @@ void SocketAcceptWorker::run()
         onListenStop(m_acceptor_address);
 }
 
-OFCondition SocketAcceptWorker::createNetworkAcceptor(
-    int acceptTimeout, int transferTimeout, int backlog, std::unique_ptr<somi::net::Acceptor>& acceptor) const
+OFCondition SocketAcceptWorker::createNetworkAcceptor(unsigned int acceptTimeout,
+    unsigned int transferTimeout,
+    unsigned int backlog,
+    std::unique_ptr<somi::net::Acceptor>& acceptor) const
 {
     acceptor = std::make_unique<somi::net::SocketAcceptor>(acceptTimeout, transferTimeout, backlog);
     return EC_Normal;
 }
 
-SocketAcceptManager::SocketAcceptManager(
-    unsigned int max_workers, unsigned int wait_time_ms, int acceptTimeout, int transferTimeout, int backlog)
+SocketAcceptManager::SocketAcceptManager(unsigned int max_workers,
+    unsigned int wait_time_ms,
+    unsigned int acceptTimeout,
+    unsigned int transferTimeout,
+    unsigned int backlog)
 : somi::parallel::activemanager(max_workers, wait_time_ms)
 , m_acceptTimeout(acceptTimeout)
 , m_transferTimeout(transferTimeout)
@@ -235,7 +241,7 @@ void SocketAcceptManager::normalizeAcceptors()
         auto it2 = uniq_addresses.find(addr);
         if (it2 == uniq_addresses.end())
         {
-            uniq_addresses.emplace(addr, std::set<std::string> { it->first });
+            uniq_addresses.emplace(addr, std::set<std::string>{ it->first });
         }
         else
             it2->second.insert(it->first);
@@ -264,7 +270,7 @@ void SocketAcceptManager::normalizeAcceptors()
         if (it == uniq_res.end())
         {
             uniq_res.emplace(
-                res_id, std::list<std::pair<somi::net::Address, std::set<std::string>>> { std::make_pair(addr, uids) });
+                res_id, std::list<std::pair<somi::net::Address, std::set<std::string>>>{ std::make_pair(addr, uids) });
         }
         else
         {
@@ -288,8 +294,8 @@ void SocketAcceptManager::normalizeAcceptors()
             });
 
         if ((res_list.front().first.scheme().typeof() == somi::net::Scheme::Type::tcp)
-                && ((res_list.front().first.host().typeof() == somi::net::Host::Type::any)
-            || (res_list.front().first.host().typeof() == somi::net::Host::Type::anyknown)))
+            && ((res_list.front().first.host().typeof() == somi::net::Host::Type::any)
+                || (res_list.front().first.host().typeof() == somi::net::Host::Type::anyknown)))
         {
             // первый адрес в списке - TCP широковещательный, всё приёмники ресурса размещаем на него
             _AcceptorState state;
@@ -306,7 +312,7 @@ void SocketAcceptManager::normalizeAcceptors()
                 if (it != m_handlers.end())
                     state.transferTimeout = std::min(state.transferTimeout, it->second.transferTimeout);
             }
-            if (state.transferTimeout < 0)
+            if (state.transferTimeout == 0)
                 state.transferTimeout = m_transferTimeout;
 
             // проверяем есть ли уже работник
@@ -335,7 +341,7 @@ void SocketAcceptManager::normalizeAcceptors()
                     if (it != m_handlers.end())
                         state.transferTimeout = std::min(state.transferTimeout, it->second.transferTimeout);
                 }
-                if (state.transferTimeout < 0)
+                if (state.transferTimeout == 0)
                     state.transferTimeout = m_transferTimeout;
                 // проверяем есть ли уже работник
                 findAcceptWorker(r.first,
@@ -357,7 +363,7 @@ void SocketAcceptManager::normalizeAcceptors()
 }
 
 OFCondition SocketAcceptManager::acceptorAdd(
-    const std::string& handler_uid, const somi::net::Address& address, int transferTimeout)
+    const std::string& handler_uid, const somi::net::Address& address, unsigned int transferTimeout)
 {
     auto lock = acquireManagerWriteLock();
 
@@ -478,7 +484,7 @@ std::unique_ptr<somi::worker> SocketAcceptManager::makeNextWorker(somi::worker::
             // использовать для соединений принятых приёмником
             // результат есть минимальное значение из таймаутов всех конфигураций данного адреса
             // и таймаута указанного при создании менеджера приёмников
-            int transferTimeout = m_transferTimeout;
+            unsigned int transferTimeout = m_transferTimeout;
             for (const auto& uid : state.uids)
             {
                 auto it = m_handlers.find(uid);
@@ -487,7 +493,7 @@ std::unique_ptr<somi::worker> SocketAcceptManager::makeNextWorker(somi::worker::
             }
             std::unique_ptr<somi::worker> wptr;
             OFCondition cond = createAcceptWorker(
-                id, addr, m_acceptTimeout, transferTimeout >= 0 ? transferTimeout : m_transferTimeout, m_backlog, wptr);
+                id, addr, m_acceptTimeout, transferTimeout > 0 ? transferTimeout : m_transferTimeout, m_backlog, wptr);
 
             if (cond.good())
             {
@@ -544,15 +550,16 @@ void SocketAcceptManager::onSocketAcceptWorkerState(
 }
 
 // метод вызывается в контексте менеджера
-void SocketAcceptManager::onAcceptorState([[maybe_unused]] const std::string& handler_uid, [[maybe_unused]] const SocketAcceptWorker::State& state) const
+void SocketAcceptManager::onAcceptorState(
+    [[maybe_unused]] const std::string& handler_uid, [[maybe_unused]] const SocketAcceptWorker::State& state) const
 {
 }
 
 OFCondition SocketAcceptManager::createAcceptWorker(uint64_t id,
     const somi::net::Address& address,
-    int acceptTimeout,
-    int transferTimeout,
-    int backlog,
+    unsigned int acceptTimeout,
+    unsigned int transferTimeout,
+    unsigned int backlog,
     std::unique_ptr<somi::worker>& accept_worker)
 {
     auto ptr = std::make_unique<SocketAcceptWorker>(id, this);

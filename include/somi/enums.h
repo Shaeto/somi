@@ -202,7 +202,7 @@ std::string routeBalancing_to_str(enum_routeBalancing value);
 enum_routeDuplicates str_to_routeDuplicates(const char* str);
 std::string routeDuplicates_to_str(enum_routeDuplicates value);
 
-std::string routeStatus_to_str(int value);
+std::string routeStatus_to_str(unsigned int value);
 
 enum_storageUnroutedStudyMode str_to_storageUnroutedStudyMode(const char* str);
 std::string storageUnroutedStudyMode_to_str(enum_storageUnroutedStudyMode value);

@@ -152,7 +152,7 @@ public:
     OFCondition startUPSWorklistRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult) override;
+        unsigned int nMaxRecordsInResult) override;
 
     OFCondition nextUPSWorklistResponse(DcmDataset** findResponseIdentifiers, DcmQueryRetrieveDatabaseStatus* status) override;
 
@@ -161,7 +161,7 @@ public:
     OFCondition startFindRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult) override;
+        unsigned int nMaxRecordsInResult) override;
 
     OFCondition nextFindResponse(DcmDataset** findResponseIdentifiers, DcmQueryRetrieveDatabaseStatus* status) override;
 
@@ -170,7 +170,7 @@ public:
     OFCondition startWorklistRequest(const char* SOPClassUID,
         DcmDataset& findRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
-        int nMaxStudiesInResult) override;
+        unsigned int nMaxRecordsInResult) override;
 
     OFCondition nextWorklistResponse(DcmDataset** findResponseIdentifiers, DcmQueryRetrieveDatabaseStatus* status) override;
 
@@ -180,7 +180,7 @@ public:
         DcmDataset& moveRequestIdentifiers,
         DcmQueryRetrieveDatabaseStatus* status,
         std::unordered_map<std::string, std::unordered_map<std::string, int>>* SOPClassesAndTheirTransferSyntaxes,
-        int nMaxStudiesInResult) override;
+        unsigned int nMaxRecordsInResult) override;
 
     OFCondition nextMoveResponse(somi::net::DicomSession& sopSession,
         std::string& SOPClassUID,

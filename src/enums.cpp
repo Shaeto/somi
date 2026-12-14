@@ -453,7 +453,7 @@ std::string routeDuplicates_to_str(enum_routeDuplicates value)
     return "rdupDisabled";
 }
 
-std::string routeStatus_to_str(int value)
+std::string routeStatus_to_str(unsigned int value)
 {
     switch (value)
     {

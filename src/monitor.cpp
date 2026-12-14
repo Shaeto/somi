@@ -232,9 +232,9 @@ void HostMonitor::manage()
     // обновляем результаты мониторинга в таблице удалённых устройств
     // в контексте функтора установлена блокировка менеджера на запись
     enumWorkers(
-        [this](const auto& worker) -> bool
+        [this](const auto& worker_) -> bool
         {
-            const HostMonitorWorker& w = static_cast<const HostMonitorWorker&>(worker);
+            const HostMonitorWorker& w = static_cast<const HostMonitorWorker&>(worker_);
             if (w.isWorkDone())
             {
                 // сообщаем статус таблице записей устройств

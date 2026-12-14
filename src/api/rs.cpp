@@ -244,7 +244,7 @@ static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_jso
 
     // .state
     {
-        unsigned int num_objects = study.getNumImages();
+        unsigned long num_objects = study.getNumImages();
         j = Json::objectValue;
         j["completed"] = study.getCompleteStatus();
         j["routed"] = study.getRouteStatus();

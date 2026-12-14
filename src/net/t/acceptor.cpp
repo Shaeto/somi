@@ -63,7 +63,7 @@ NSTEST(SOCKET_ACCEPTOR)
                 const somi::net::Address& called,
                 const somi::net::Address& socket_addr,
                 DcmNativeSocketType sock,
-                int transferTimeout,
+                unsigned int transferTimeout,
                 std::unique_ptr<somi::net::Connection>& con) const override final
             {
                 // отказываемся создавать соединение, вызывающий сам позаботится о сокете

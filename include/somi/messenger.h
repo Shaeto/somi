@@ -92,7 +92,7 @@ public:
     virtual void notifyCompleteStudy([[maybe_unused]] const somi::net::DicomSession& session,
         [[maybe_unused]] const std::string& studyUid,
         [[maybe_unused]] const std::string& storage,
-        [[maybe_unused]] unsigned int num_images,
+        [[maybe_unused]] unsigned long num_images,
         [[maybe_unused]] const somi::data::object* mo = nullptr)
     {
     }
@@ -107,7 +107,7 @@ public:
     virtual void notifyStudyRouted([[maybe_unused]] const std::string& studyUid,
         [[maybe_unused]] const std::string& storage,
         [[maybe_unused]] const std::string& routeUid,
-        [[maybe_unused]] int transfer_status)
+        [[maybe_unused]] unsigned int transfer_status)
     {
     }
 
@@ -240,7 +240,7 @@ public:
     void notifyCompleteStudy(const somi::net::DicomSession& session,
         const std::string& studyUid,
         const std::string& storage,
-        unsigned int num_images,
+        unsigned long num_images,
         const somi::data::object* mo = NULL) override;
 
     void notifyStudySent(const std::string& studyUid,
@@ -248,8 +248,10 @@ public:
         const std::string& remoteUid,
         const std::string& logUid) override;
 
-    void notifyStudyRouted(
-        const std::string& studyUid, const std::string& storage, const std::string& routeUid, int transfer_status) override;
+    void notifyStudyRouted(const std::string& studyUid,
+        const std::string& storage,
+        const std::string& routeUid,
+        unsigned int transfer_status) override;
 
     void notifyCStoreSCP([[maybe_unused]] const somi::net::DicomSession& session,
         [[maybe_unused]] const std::string& storage,

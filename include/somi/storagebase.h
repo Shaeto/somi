@@ -570,7 +570,7 @@ public:
     virtual std::string getStudyDetails() const = 0;
     virtual const somi::dsi::node* getIndex() const = 0;
 
-    virtual unsigned int getNumImages() const = 0;
+    virtual unsigned long getNumImages() const = 0;
 
     virtual uint64_t getSize() const = 0;
 

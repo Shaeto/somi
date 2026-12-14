@@ -218,10 +218,6 @@ public:
 
     bool setCompressed(bool value) override;
 
-    uint64_t timeCreated() const;
-    uint64_t timeModified() const;
-    uint64_t timeLastRouted() const;
-
     OFDateTime getOFDateTimeCreated() const override;
     OFDateTime getOFDateTimeModified() const override;
     OFDateTime getOFDateTimeLastRouted() const override;
@@ -267,7 +263,7 @@ public:
             const std::string& seriesUID,
             const std::list<somi::storage::ObjectReceiveInfo>& info)>& reader) const override;
 
-    unsigned int getNumImages(void) const override;
+    unsigned long getNumImages(void) const override;
 
     uint64_t dbChangeTime() const
     {

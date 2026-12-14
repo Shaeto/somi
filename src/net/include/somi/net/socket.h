@@ -49,7 +49,7 @@ public:
 
     static OFCondition connect(const somi::net::Address& calling,
         const somi::net::Address& called,
-        int connectTimeout,
+        unsigned int connectTimeout,
         std::function<bool(unsigned long)> canContinue,
         int& connectSocketDomain,
         DcmNativeSocketType& connectSock);

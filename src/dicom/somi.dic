@@ -30,7 +30,7 @@
 (7D73,"NS SOMI",1040)	ST	SomiDataReceivingHost	1	PrivateTag
 (7D73,"NS SOMI",1041)	US	SomiDataReceivingPort	1	PrivateTag
 
-(7D73,"NS SOMI",1042)	FD	SomiStudySize	1	PrivateTag
+(7D73,"NS SOMI",1042)	UV	SomiStudySize	1	PrivateTag
 (7D73,"NS SOMI",1043)	DT	SomiStudyLastRouted	1	PrivateTag
 (7D73,"NS SOMI",1044)	DT	SomiStudyLastSent	1	PrivateTag
 (7D73,"NS SOMI",1045)	SV	SomiConnectionID	1	PrivateTag

@@ -169,7 +169,7 @@ OFCondition SomiDcmDb::logCorruptedData(const char* imageFileName, DcmDataset* i
 }
 
 OFCondition SomiDcmDb::makeNewStoreFileName(
-    const std::string& SOPClassUID, const std::string& SOPInstanceUID, std::string& newImageFileName)
+    const std::string& SOPClassUID, [[maybe_unused]] const std::string& SOPInstanceUID, std::string& newImageFileName)
 {
     OFFilenameCreator fnamecreator;
     std::string filename;
@@ -181,7 +181,7 @@ OFCondition SomiDcmDb::makeNewStoreFileName(
     snprintf(prefix, sizeof(prefix) - 1, "%.*s_", SOMI_FMT_SV(m));
     // unsigned int seed = fnamecreator.hashString(SOPInstanceUID);
     //      unsigned int seed = (unsigned int)time(NULL);
-    unsigned int seed = rand();
+    unsigned int seed = static_cast<unsigned int>(rand());
 
     newImageFileName[0] = 0;  // return empty string in case of error
 
@@ -519,7 +519,7 @@ static OFCondition DB_GetTagLevel(DcmTagKey tag, DE_QUERY_LEVEL* level)
 
 static OFCondition DB_GetNameAttr(unsigned int name, const DB_FindAttr** attr)
 {
-    return DB_GetTagAttr(DcmTagKey((name >> 16) & 0xffff, name & 0xffff), attr);
+    return DB_GetTagAttr(DcmTagKey(static_cast<uint16_t>((name >> 16) & 0xffff), static_cast<uint16_t>(name & 0xffff)), attr);
 }
 
 /*******************
@@ -938,7 +938,7 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
             match = false;
 
             char msg[256];
-            snprintf(msg, sizeof(msg) - 1, "hierarchicalCompare : No UID Key found at level %d", (int) level);
+            snprintf(msg, sizeof(msg) - 1, "hierarchicalCompare : No UID Key found at level %d", static_cast<int>(level));
             msg[sizeof(msg) - 1] = 0;
 
             return makeOFCondition(OFM_dcmqrdb, EC_SOMI_NoKeyFound, OF_error, msg);
@@ -975,7 +975,7 @@ OFCondition SomiDcmDb::findHierarchicalCompare(const somi::dsi::node& findReques
          ** Try at next level
          */
 
-        return findHierarchicalCompare(findRequestList, record, (DE_QUERY_LEVEL) (level + 1), infLevel, match);
+        return findHierarchicalCompare(findRequestList, record, static_cast<DE_QUERY_LEVEL>(level + 1), infLevel, match);
     }
 
     /**** If current level is the QueryLevel
@@ -1139,7 +1139,7 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
         {
             match = false;
             char msg[256];
-            snprintf(msg, sizeof(msg) - 1, "hierarchicalMoveCompare : No UID Key found at level %d", (int) level);
+            snprintf(msg, sizeof(msg) - 1, "hierarchicalMoveCompare : No UID Key found at level %d", static_cast<int>(level));
             msg[sizeof(msg) - 1] = 0;
 
             return makeOFCondition(OFM_dcmqrdb, EC_SOMI_NoKeyFound, OF_error, msg);
@@ -1166,7 +1166,7 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
          ** Try at next level
          */
 
-        return moveHierarchicalCompare(findRequestList, record, (DE_QUERY_LEVEL) (level + 1), infLevel, match);
+        return moveHierarchicalCompare(findRequestList, record, static_cast<DE_QUERY_LEVEL>(level + 1), infLevel, match);
     }
 
     /**** If current level is the QueryLevel
@@ -1182,7 +1182,9 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
              */
             const somi::dsi::tag_item* reqItem = findRequestList.get_tag(index);
 
-            DB_GetTagLevel(DcmTagKey((reqItem->name >> 16) & 0xFFFF, reqItem->name & 0xFFFF), &XTagLevel);
+            DB_GetTagLevel(
+                DcmTagKey(static_cast<uint16_t>((reqItem->name >> 16) & 0xFFFF), static_cast<uint16_t>(reqItem->name & 0xFFFF)),
+                &XTagLevel);
 
 #if 0
             /** If we are in the Study Root Information Model exception
@@ -1230,7 +1232,7 @@ OFCondition SomiDcmDb::moveHierarchicalCompare(const somi::dsi::node& findReques
 OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
     DcmDataset& findRequestIdentifiers,
     DcmQueryRetrieveDatabaseStatus* status,
-    int nMaxStudiesInResult)
+    unsigned int nMaxRecordsInResult)
 {
     OFCondition cond;
     DE_QUERY_LEVEL qLevel = PATIENT_LEVEL;  // highest legal level for a query in the current model
@@ -1275,8 +1277,8 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
             _somiVLOG_INFO("Find SCP Request Identifiers:\n%s", logstr.str().c_str());
         }
     */
-    int elemCount = (int) (findRequestIdentifiers.card());
-    for (int elemIndex = 0; elemIndex < elemCount; elemIndex++)
+    unsigned long elemCount = findRequestIdentifiers.card();
+    for (unsigned long elemIndex = 0; elemIndex < elemCount; elemIndex++)
     {
         DcmElement* dcelem = findRequestIdentifiers.getElement(elemIndex);
 
@@ -1297,7 +1299,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                 cond = dcelem->getString(pc);
                 if (cond.good())
                 {
-                    int level_len = (dcelem->getLength() < 50) ? (size_t) (dcelem->getLength()) : 49;
+                    size_t level_len = (dcelem->getLength() < 50) ? dcelem->getLength() : 49;
                     strncpy(level, pc, level_len);
                     level[level_len] = 0;
                     /*** Skip this two lines if you want strict comparison
@@ -1404,16 +1406,16 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
     switch (queryLevel_)
     {
         case PATIENT_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case STUDY_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case SERIE_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case IMAGE_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case WORKLIST_LEVEL:
             break;
@@ -1465,15 +1467,15 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
     if (findResultSorted)
     {
         // speed optimized branch of the c-find for preliminary sorted (using database engine) results
-        int offset = queryParameters.offset_of();
+        unsigned int offset = queryParameters.offset_of();
 
         std::map<std::string, int> dupStudies;
-        int limit = queryLimit;
+        unsigned int limit = queryLimit;
 
-        _somiVLOG_DEBUG("use pre-sort optimization + offset: %d, limit: %d", offset, limit);
+        _somiVLOG_DEBUG("use pre-sort optimization + offset: %u, limit: %u", offset, limit);
 
         unsigned int real_num_matched = 0;
-        unsigned int num_matched = dbFindResult.size();
+        size_t num_matched = dbFindResult.size();
         for (const auto& w : dbFindResult)
         {
             studyUID = w.first;
@@ -1526,10 +1528,10 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
 
                         if (hasSOMIFields)
                         {
-                            object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), EVR_US);
-                            object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), EVR_US);
+                            object->add(DCM_SomiStudyHoldStatus, static_cast<int>(study->isOnHold()), EVR_US);
+                            object->add(DCM_SomiStudyRouteStatus, static_cast<int>(study->getRouteStatus()), EVR_US);
                             object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), EVR_US);
-                            object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), EVR_US);
+                            object->add(DCM_SomiStudyCommitStatus, static_cast<int>(study->getCommitStatus()), EVR_US);
                             if (study->getOFDateTimeCreated().getISOFormattedDateTime(tmp_str, true, false, true, false))
                             {
                                 object->add(DCM_SomiStudyArrived, tmp_str, 1, EVR_DT);
@@ -1560,10 +1562,10 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                         if (queryLevel_ <= STUDY_LEVEL)
                         {
                             // NumberOfStudyRelatedInstances
-                            object->add(0x00201208, (int) study->getNumImages());
+                            object->add(0x00201208, static_cast<int>(study->getNumImages()));
                             if (findRequestList.findTag(DCM_SomiStudySize))
                             {
-                                object->add(DCM_SomiStudySize, (double) study->getSize());
+                                object->add64(DCM_SomiStudySize, study->getSize());
                             }
                             if (findRequestList.findTag(DCM_SomiStudyLastRouted))
                             {
@@ -1610,7 +1612,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                             {
                                 if (dupStudies.find(studyUID) == dupStudies.end())
                                 {
-                                    if (queryLimit > 0 && dupStudies.size() >= (size_t) queryLimit)
+                                    if (queryLimit > 0 && dupStudies.size() >= queryLimit)
                                         break;
 
                                     dupStudies[studyUID] = 1;
@@ -1625,7 +1627,8 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                                         if (seriesUID.length())
                                         {
                                             // NumberOfSeriesRelatedInstances
-                                            object->add(0x00201209, (int) study->getNumberOfSeriesInstances(seriesUID));
+                                            object->add(
+                                                0x00201209, static_cast<int>(study->getNumberOfSeriesInstances(seriesUID)));
                                         }
                                     }
                                 }
@@ -1677,7 +1680,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, static_cast<int>(num_matched), EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -1732,10 +1735,10 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
 
                     if (hasSOMIFields)
                     {
-                        object->add(DCM_SomiStudyHoldStatus, study->isOnHold(), EVR_US);
-                        object->add(DCM_SomiStudyRouteStatus, study->getRouteStatus(), EVR_US);
+                        object->add(DCM_SomiStudyHoldStatus, static_cast<int>(study->isOnHold()), EVR_US);
+                        object->add(DCM_SomiStudyRouteStatus, static_cast<int>(study->getRouteStatus()), EVR_US);
                         object->add(DCM_SomiStudyCompleteStatus, study->getCompleteStatus(), EVR_US);
-                        object->add(DCM_SomiStudyCommitStatus, study->getCommitStatus(), EVR_US);
+                        object->add(DCM_SomiStudyCommitStatus, static_cast<int>(study->getCommitStatus()), EVR_US);
                         if (study->getOFDateTimeCreated().getISOFormattedDateTime(tmp_str, true, false, true, false))
                         {
                             object->add(DCM_SomiStudyArrived, tmp_str, 1, EVR_DT);
@@ -1766,10 +1769,10 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                     if (queryLevel_ <= STUDY_LEVEL)
                     {
                         // NumberOfStudyRelatedInstances
-                        object->add(0x00201208, (int) study->getNumImages());
+                        object->add(0x00201208, static_cast<int>(study->getNumImages()));
                         if (findRequestList.findTag(DCM_SomiStudySize))
                         {
-                            object->add(DCM_SomiStudySize, (double) study->getSize());
+                            object->add64(DCM_SomiStudySize, study->getSize());
                         }
                         if (findRequestList.findTag(DCM_SomiStudyLastRouted))
                         {
@@ -1808,7 +1811,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
                                 if (seriesUID.length())
                                 {
                                     // NumberOfSeriesRelatedInstances
-                                    object->add(0x00201209, (int) study->getNumberOfSeriesInstances(seriesUID));
+                                    object->add(0x00201209, static_cast<int>(study->getNumberOfSeriesInstances(seriesUID)));
                                 }
                             }
                         }
@@ -1878,7 +1881,7 @@ OFCondition SomiDcmDb::nextFindResponse(DcmDataset** findResponseIdentifiers, Dc
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
+            r->add(dfnm_tag, static_cast<int>(n), somi::dsi::DSI_EVR_UL);
         }
 
 
@@ -1943,7 +1946,7 @@ struct DB_WorklistAttr
     DB_KEY_CLASS
     keyClass;
     const DB_WorklistAttr* elements;
-    int numOfElement;
+    unsigned int numOfElement;
 
     /* to passify some C++ compilers */
     DB_WorklistAttr(const DcmTagKey& t, DB_WKEY_TYPE kt, DB_KEY_CLASS kc)
@@ -1955,7 +1958,8 @@ struct DB_WorklistAttr
     {
     }
 
-    DB_WorklistAttr(const DcmTagKey& t, DB_WKEY_TYPE kt, DB_KEY_CLASS kc, const DB_WorklistAttr* elements_, int numOfElement_)
+    DB_WorklistAttr(
+        const DcmTagKey& t, DB_WKEY_TYPE kt, DB_KEY_CLASS kc, const DB_WorklistAttr* elements_, unsigned int numOfElement_)
     : tag(t)
     , keyAttr(kt)
     , keyClass(kc)
@@ -2084,17 +2088,13 @@ static const DB_WorklistAttr TbWorklistAttr[] = { DB_WorklistAttr(DCM_Modality, 
     // scheduled procedure step start date/time combined field for sorting and search
     DB_WorklistAttr(DCM_SomiWorkitemSPSStart, MATCHING_KEY, DATETIME_CLASS) };
 
-static int NbWorklistAttr = ((sizeof(TbWorklistAttr)) / (sizeof(TbWorklistAttr[0])));
+static unsigned int NbWorklistAttr = ((sizeof(TbWorklistAttr)) / (sizeof(TbWorklistAttr[0])));
 
 std::string SomiDcmDb::getAllowedMWLFields()
 {
-    auto level = [](int l)
+    auto level = [](unsigned int l)
     {
-        std::string s;
-        s.reserve(l + 1);
-        for (int i = 0; i < l; i++)
-            s += "  ";
-        return s;
+        return std::string(l * 2, ' ');
     };
 
     auto mwlf = [](const DB_WorklistAttr* f)
@@ -2114,38 +2114,38 @@ std::string SomiDcmDb::getAllowedMWLFields()
                 break;
         }
 
-        s += (std::string) " ";
+        s += " ";
         s.append(t.getTagName());
 
         return s;
     };
 
-    std::function<std::string(int, const DB_WorklistAttr*, int)> mwld
-        = [&mwld, &mwlf, &level](int l, const DB_WorklistAttr* lst, int n)
+    std::function<std::string(unsigned int, const DB_WorklistAttr*, unsigned int)> mwld
+        = [&mwld, &mwlf, &level](unsigned int l, const DB_WorklistAttr* lst, unsigned int n)
     {
         std::string s;
 
-        std::vector<int> attri;
-        for (int i = 0; i < n; i++)
+        std::vector<unsigned int> attri;
+        for (unsigned int i = 0; i < n; i++)
         {
             attri.push_back(i);
         }
 
         std::sort(attri.begin(),
             attri.end(),
-            [lst](int a, int b) -> bool
+            [lst](unsigned int a, unsigned int b) -> bool
             {
                 return lst[a].tag < lst[b].tag ? true : false;
             });
 
-        for (int i : attri)
+        for (unsigned int i : attri)
         {
             s += level(l);
             if (lst[i].elements)
             {
                 s += mwlf(&lst[i]);
                 s += " {\n";
-                s += mwld(l + 1, lst[i].elements, (int) lst[i].numOfElement);
+                s += mwld(l + 1, lst[i].elements, lst[i].numOfElement);
                 s += level(l) + "}\n";
             }
             else
@@ -2156,10 +2156,11 @@ std::string SomiDcmDb::getAllowedMWLFields()
         return s;
     };
 
-    return mwld(0, TbWorklistAttr, (int) NbWorklistAttr);
+    return mwld(0, TbWorklistAttr, NbWorklistAttr);
 }
 
-static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, const DB_WorklistAttr* attrs, int numAttrs)
+static bool buildWorklistReqObjects(
+    somi::dsi::node& req, DcmItem& searchMask, const DB_WorklistAttr* attrs, unsigned int numAttrs)
 {
     // remember the number of data elements in the search mask
     unsigned long numOfElementsInSearchMask = searchMask.card();
@@ -2179,7 +2180,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
         {
             int keyType = -1;
             DcmTagKey elementKey = element->getTag().getXTag();
-            for (int iAttr = 0; iAttr < numAttrs; iAttr++)
+            for (unsigned int iAttr = 0; iAttr < numAttrs; iAttr++)
             {
                 if (elementKey == attrs[iAttr].tag)
                 {
@@ -2213,7 +2214,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
         else
         {
             int keyType = -1;
-            int iAttr = 0;
+            unsigned int iAttr = 0;
             DcmTagKey elementKey = element->getTag().getXTag();
             for (; iAttr < numAttrs; iAttr++)
             {
@@ -2241,7 +2242,7 @@ static bool buildWorklistReqObjects(somi::dsi::node& req, DcmItem& searchMask, c
                             DcmItem* item = (reinterpret_cast<DcmSequenceOfItems*>(element))->getItem(is);
                             if (item)
                             {
-                                somi::dsi::node* subitem = dsi->insertMap(is, true);
+                                somi::dsi::node* subitem = dsi->insertMap(static_cast<unsigned int>(is), true);
 
                                 if (!buildWorklistReqObjects(*subitem, *item, attrs[iAttr].elements, attrs[iAttr].numOfElement))
                                 {
@@ -2359,7 +2360,7 @@ OFCondition worklistCompare(const somi::dsi::node& findRequestList, const somi::
 OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClassUID,
     DcmDataset& findRequestIdentifiers,
     DcmQueryRetrieveDatabaseStatus* status,
-    int nMaxStudiesInResult)
+    unsigned int nMaxRecordsInResult)
 {
     bool addSOPInstanceUID = false;
 
@@ -2435,7 +2436,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
         return EC_QRLocalDatabaseError;
     }
 
-    unsigned int queryLimit = nMaxStudiesInResult;
+    unsigned int queryLimit = nMaxRecordsInResult;
 
     if (queryParameters.limit_of() > 0)
     {
@@ -2455,22 +2456,21 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
         return EC_QRLocalDatabaseError;
     }
 
-    _somiVLOG_DEBUG("Preliminary Worklist C-FIND result contains %d records, sorted=%s, matched=%s",
-        (int) dbFindResult.size(),
+    _somiVLOG_DEBUG("Preliminary Worklist C-FIND result contains %u records, sorted=%s, matched=%s",
+        static_cast<unsigned int>(dbFindResult.size()),
         findResultSorted ? "YES" : "NO",
         findResultMatched ? "YES" : "NO");
 
     if (findResultSorted)
     {
         // speed optimized branch of the c-find for preliminary sorted (using database engine) results
-        int offset = queryParameters.offset_of();
+        unsigned int offset = queryParameters.offset_of();
+        unsigned int limit = queryLimit;
 
-        int limit = queryLimit;
-
-        _somiVLOG_DEBUG("use pre-sort optimization + offset: %d, limit: %d", offset, limit);
+        _somiVLOG_DEBUG("use pre-sort optimization + offset: %u, limit: %u", offset, limit);
 
         unsigned int real_num_matched = 0;
-        unsigned int num_matched = dbFindResult.size();
+        unsigned int num_matched = static_cast<unsigned int>(dbFindResult.size());
 
         for (const auto& w : dbFindResult)
         {
@@ -2595,7 +2595,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, static_cast<int>(num_matched), EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -2729,7 +2729,7 @@ OFCondition SomiDcmDb::nextWorklistResponse(DcmDataset** findResponseIdentifiers
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
+            r->add(dfnm_tag, static_cast<int>(n), somi::dsi::DSI_EVR_UL);
         }
 
         /*** Put responses
@@ -2764,7 +2764,7 @@ OFCondition SomiDcmDb::cancelWorklistRequest(DcmQueryRetrieveDatabaseStatus* sta
 OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPClassUID,
     DcmDataset& findRequestIdentifiers,
     DcmQueryRetrieveDatabaseStatus* status,
-    int nMaxStudiesInResult)
+    unsigned int nMaxRecordsInResult)
 {
     reset();
 
@@ -2801,7 +2801,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
         return EC_QRLocalDatabaseError;
     }
 
-    unsigned int queryLimit = nMaxStudiesInResult;
+    unsigned int queryLimit = nMaxRecordsInResult;
 
     if (queryParameters.limit_of() > 0)
     {
@@ -2821,22 +2821,21 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
         return EC_QRLocalDatabaseError;
     }
 
-    _somiVLOG_DEBUG("Preliminary Worklist C-FIND result contains %d records, sorted=%s, matched=%s",
-        (int) dbFindResult.size(),
+    _somiVLOG_DEBUG("Preliminary Worklist C-FIND result contains %u records, sorted=%s, matched=%s",
+        static_cast<unsigned int>(dbFindResult.size()),
         findResultSorted ? "YES" : "NO",
         findResultMatched ? "YES" : "NO");
 
     if (findResultSorted)
     {
         // speed optimized branch of the c-find for preliminary sorted (using database engine) results
-        int offset = queryParameters.offset_of();
+        unsigned int offset = queryParameters.offset_of();
+        unsigned int limit = queryLimit;
 
-        int limit = queryLimit;
-
-        _somiVLOG_DEBUG("use pre-sort optimization + offset: %d, limit: %d", offset, limit);
+        _somiVLOG_DEBUG("use pre-sort optimization + offset: %u, limit: %u", offset, limit);
 
         unsigned int real_num_matched = 0;
-        unsigned int num_matched = dbFindResult.size();
+        unsigned int num_matched = static_cast<unsigned int>(dbFindResult.size());
 
         for (const auto& w : dbFindResult)
         {
@@ -2904,7 +2903,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
         {
             for (size_t i = 0; i < m_result_records.size(); i++)
             {
-                m_result_records[i]->add(DCM_SomiFindNumMatched, (int) num_matched, EVR_UL);
+                m_result_records[i]->add(DCM_SomiFindNumMatched, static_cast<int>(num_matched), EVR_UL);
             }
         }
         m_result_pos = 0;
@@ -2984,7 +2983,7 @@ OFCondition SomiDcmDb::nextUPSWorklistResponse(DcmDataset** findResponseIdentifi
         if (r->findi(dfnm_tag, -1) == 0)
         {
             size_t n = m_result_records.size() - m_result_query_offset;
-            r->add(dfnm_tag, (int) n, somi::dsi::DSI_EVR_UL);
+            r->add(dfnm_tag, static_cast<int>(n), somi::dsi::DSI_EVR_UL);
         }
 
         /*** Put responses
@@ -3020,7 +3019,7 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
     DcmDataset& moveRequestIdentifiers,
     DcmQueryRetrieveDatabaseStatus* status,
     std::unordered_map<std::string, std::unordered_map<std::string, int>>* SOPClassesAndTheirTransferSyntaxes,
-    int nMaxStudiesInResult)
+    unsigned int nMaxRecordsInResult)
 {
     OFCondition cond;
     DE_QUERY_LEVEL qLevel = PATIENT_LEVEL;  // highest legal level for a query in the current model
@@ -3069,8 +3068,8 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
 
     moveRequestList.create();
 
-    int elemCount = (int) (moveRequestIdentifiers.card());
-    for (int elemIndex = 0; elemIndex < elemCount; elemIndex++)
+    unsigned long elemCount = moveRequestIdentifiers.card();
+    for (unsigned long elemIndex = 0; elemIndex < elemCount; elemIndex++)
     {
         DcmElement* dcelem = moveRequestIdentifiers.getElement(elemIndex);
 
@@ -3088,7 +3087,7 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
 
                 if (cond.good())
                 {
-                    int level_len = (dcelem->getLength() < 50) ? (size_t) (dcelem->getLength()) : 49;
+                    size_t level_len = (dcelem->getLength() < 50) ? dcelem->getLength() : 49;
                     strncpy(level, pc, level_len);
                     level[level_len] = 0;
                     /*** Skip this two lines if you want strict comparison
@@ -3164,16 +3163,16 @@ OFCondition SomiDcmDb::startMoveRequest(const char* SOPClassUID,
     switch (queryLevel_)
     {
         case PATIENT_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case STUDY_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case SERIE_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case IMAGE_LEVEL:
-            queryLimit = nMaxStudiesInResult;
+            queryLimit = nMaxRecordsInResult;
             break;
         case WORKLIST_LEVEL:
             break;
@@ -3592,7 +3591,7 @@ OFCondition SomiDcmDb::nextMoveResponse(somi::net::DicomSession& sopSession,
 
     const somi::dsi::node* r = m_result_records[m_result_pos].get();
 
-    sopSession = somi::net::DicomSession((uint64_t) r->findi64("cid"sv, 0),
+    sopSession = somi::net::DicomSession(r->findu64("cid"sv, 0),
         somi::net::Address(r->findString("caller"sv, "")),
         somi::net::Address(r->findString("callee"sv, "")));
 
@@ -4343,7 +4342,7 @@ int dbmatch(const somi::dsi::node& modDSI,
     /*** Get the key class of the element
      **/
 
-    DcmTagKey tagkey((mod->name >> 16) & 0xffff, mod->name & 0xffff);
+    DcmTagKey tagkey(static_cast<uint16_t>((mod->name >> 16) & 0xffff), static_cast<uint16_t>(mod->name & 0xffff));
 
     if (DB_GetTagKeyClass(tagkey, &keyClass).bad())
     {
