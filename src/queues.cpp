@@ -272,7 +272,7 @@ void QueueDestination::getPenalties()
     }
 
 QueueItem::QueueItem(unsigned long index,
-    unsigned int priority,
+    std::optional<unsigned int> priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
@@ -317,7 +317,7 @@ QueueItem::QueueItem(unsigned long index,
     m_routeIndex = 0;
     m_remoteIndex = 0;
     m_transfer_speed = 0;
-    m_priority = (priority > 99) ? 99 : priority;
+    m_priority = (priority.has_value() && priority.value() < 100) ? priority.value() : 99;
     m_penalty = 0;
     m_studyStatisticsUpdated = false;
     m_isRouting = false;
@@ -335,12 +335,11 @@ QueueItem::QueueItem(unsigned long index,
                         m_destination = m_destination_address.toString();
                     }
 
-                    if (priority < 0)
+                    if (!priority.has_value())
                     {
-                        priority = entry.priority;
-                        if (priority <= 99)
+                        if (entry.priority >= 0 && entry.priority <= 99)
                         {
-                            m_priority = priority;
+                            m_priority = entry.priority;
                         }
                     }
                 }))
@@ -353,9 +352,9 @@ QueueItem::QueueItem(unsigned long index,
     else if (m_remoteUid.length())
     {
         if (!getAES()->getRemoteAEManager()->getEntry(m_remoteUid,
-                [this](const auto& index, const auto& entry)
+                [this](const auto& entry_index, const auto& entry)
                 {
-                    m_remoteIndex = index;
+                    m_remoteIndex = entry_index;
                     m_destination = entry.address.toString();
                     m_destination_address = entry.address;
                 }))
@@ -561,7 +560,7 @@ void QueueWorker::updateLinkInfo(uint64_t sentBytes, uint64_t originatedBytes, u
 
     if (m_spentMilliseconds && getQueueItemPtr())
     {
-        getQueueItemPtr()->setTransferSpeed((unsigned int) ((1000 * m_sentBytes) / m_spentMilliseconds));
+        getQueueItemPtr()->setTransferSpeed(static_cast<unsigned int>((1000 * m_sentBytes) / m_spentMilliseconds));
         getQueueItemPtr()->setBytesSent(m_sentBytes);
         getQueueItemPtr()->setBytesOriginated(m_originatedBytes);
     }
@@ -575,7 +574,7 @@ void QueueWorker::setLinkInfo(uint64_t sentBytes, uint64_t originatedBytes, uint
 
     if (m_spentMilliseconds && getQueueItemPtr())
     {
-        getQueueItemPtr()->setTransferSpeed((unsigned int) ((1000 * m_sentBytes) / m_spentMilliseconds));
+        getQueueItemPtr()->setTransferSpeed(static_cast<unsigned int>((1000 * m_sentBytes) / m_spentMilliseconds));
         getQueueItemPtr()->setBytesSent(m_sentBytes);
         getQueueItemPtr()->setBytesOriginated(m_originatedBytes);
     }
@@ -618,7 +617,7 @@ void QueueWorker::run()
     SomiStorageStudy* study = NULL;
 
     bool routeEntryDefined = false;
-    unsigned int routeIndex = 0;
+    unsigned long routeIndex = 0;
     std::string routeCallingAEConversion;
     bool routeCompletedOnly;
     std::vector<somi::net::Address> routeDstAddress;
@@ -626,7 +625,7 @@ void QueueWorker::run()
     unsigned int routeWaitFirstImage;
 
     bool remoteEntryDefined = false;
-    unsigned int aeRemoteIndex = 0;
+    unsigned long aeRemoteIndex = 0;
     std::string aeRemoteUID;
     somi::net::Address aeRemoteAddress;
     std::unordered_map<std::string, std::set<std::string>> aeRemoteDimseStatusOptions;
@@ -638,7 +637,7 @@ void QueueWorker::run()
     somi::props::AeRemoteEntry::StorageCommitMode aeRemoteStorageCommitMode;
 
     bool localEntryDefined = false;
-    unsigned int aeLocalIndex = 0;
+    unsigned long aeLocalIndex = 0;
 
     somi::net::StatisticStopWatch globalUpdater;
     somi::net::StatisticStopWatch routerUpdater;
@@ -648,9 +647,9 @@ void QueueWorker::run()
     uint64_t startTime = 0;
     bool skipUnknownSOPClasses = true;
     bool studyComplete = false;
-    unsigned int sentImages = 0, badImages = 0;
+    unsigned long sentImages = 0, badImages = 0;
     uint64_t bytesReceived = 0, bytesSent = 0, prev_bytesReceived = 0, prev_bytesSent = 0, originatedBytes = 0;
-    unsigned int studyImages, studySentImages;
+    unsigned long studyImages, studySentImages;
     uint64_t lastSendStatusFlushTime = 0;
     somi::net::DicomSession session;
     std::unique_ptr<somi::dicom::scu> scu;
@@ -743,14 +742,14 @@ void QueueWorker::run()
     if (m_queue_item_ptr->getIsRouting())
     {
         if (!getRouteManager()->getEntry(m_queue_item_ptr->getDestinationUid(),
-                [&](const auto& index, const auto& entry)
+                [&](const auto& entry_index, const auto& entry)
                 {
                     routeCallingAEConversion = entry.callingAeconversion;
                     routeCompletedOnly = entry.completedOnly;
                     routeDstAddress = entry.dstAddress;
                     routeEnabled = entry.enabled;
                     routeEntryDefined = true;
-                    routeIndex = index;
+                    routeIndex = entry_index;
                     routeWaitFirstImage = entry.waitFirstImage;
                 }))
         {
@@ -912,7 +911,7 @@ void QueueWorker::run()
 
                 if (r > now)
                 {
-                    _somiVLOG_WARN("Waiting for radiology images, %d seconds left", (int) (r - now));
+                    _somiVLOG_WARN("Waiting for radiology images, %d seconds left", static_cast<int>(r - now));
                     m_status = QWS_WAITING;
                     goto failed;
                 }
@@ -946,7 +945,7 @@ void QueueWorker::run()
 
             somi::net::Address n_filter_src;
 
-            if (study->getSourceAE(n_filter_src, (off_t) -1) && n_filter_src.defined())
+            if (study->getSourceAE(n_filter_src, static_cast<off_t>(-1)) && n_filter_src.defined())
             {
                 // use "last known" study source AE as a calling application name (AE transparent mode)
                 filter_src = n_filter_src;
@@ -1566,7 +1565,7 @@ void QueueWorker::run()
                 transactionParams.Add("log_uid", m_queue_item_ptr->getLogUid(), true);
                 transactionParams.Add("study_uid", m_queue_item_ptr->getStudyUid(), true);
                 transactionParams.Add("storage", m_queue_item_ptr->getStorageName(), true);
-                transactionParams.Add64("time", (int64_t) time(0), true);
+                transactionParams.Add64("time", time(0), true);
 
                 somi::data::getKeyValues()->setValue(transactionUid, 2 * 60 * 60, transactionParams.ToString());
 
@@ -1599,7 +1598,7 @@ void QueueWorker::run()
                 {
                     LOCK_STORAGE_STUDY(true);
 
-                    study->commitFinish(transactionUid, (commit_cond != EC_WaitingForCommitmentData) ? 0 : -1);
+                    study->commitFinish(transactionUid, (commit_cond != EC_WaitingForCommitmentData) ? STATUS_Success : STATUS_Pending);
 
                     studyLocker.unlock(false);
                 }
@@ -1654,12 +1653,12 @@ void QueueWorker::run()
 
     scu->getPeerStatistics(&bytesReceived, &bytesSent);
 
-    _somiVLOG_INFO("%" PRIu64 ": %u images are sent to %s (%lu bytes sent, %lu bytes originated, %u bad images, status=%d",
+    _somiVLOG_INFO("%" PRIu64 ": %lu images are sent to %s (%lu bytes sent, %lu bytes originated, %lu bad images, status=%d",
         getWorkerID(),
         sentImages,
         entryName.c_str(),
-        (unsigned long int) bytesSent,
-        (unsigned long int) originatedBytes,
+        bytesSent,
+        originatedBytes,
         badImages,
         m_status);
 
@@ -1735,7 +1734,7 @@ RoutingQueue::~RoutingQueue(void)
 
 bool RoutingQueue::queueRoute(time_t added,
     time_t released,
-    unsigned int priority,
+    std::optional<unsigned int> priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
@@ -1766,7 +1765,8 @@ bool RoutingQueue::queueRoute(time_t added,
 
     study->setTimeAdded(added);
     study->setTimeReleased(released);
-    study->setLastAttemptTime(added);
+// TODO: важно - возможно это время следует брать из кэша от предыдущих попыток
+    study->setLastAttemptTime(getUpTimeSeconds());
 
     std::unique_lock locker(m_incomingMutex);
     m_incomings.emplace_back(study);
@@ -1776,7 +1776,7 @@ bool RoutingQueue::queueRoute(time_t added,
 
 bool RoutingQueue::queueSend(time_t added,
     time_t released,
-    unsigned int priority,
+    std::optional<unsigned int> priority,
     const std::string& storageName,
     const std::string& storageUid,
     const std::string& studyUid,
@@ -1856,19 +1856,19 @@ void RoutingQueue::updateStudy([[maybe_unused]] const std::string& storageName,
 
 void RoutingQueue::makeTaskIndex(QueueItem& task) const
 {
-    static int snmpRecordIndex = 0;
+    static unsigned long taskRecordIndex = 0;
 
     do
     {
-        snmpRecordIndex++;
+        taskRecordIndex++;
 
-        if (snmpRecordIndex >= 2147483647)
+        if (taskRecordIndex == std::numeric_limits<decltype(taskRecordIndex)>::max())
         {
-            snmpRecordIndex = 1;
+            taskRecordIndex = 1;
         }
-    } while (m_indexed_tasks.find(snmpRecordIndex) != m_indexed_tasks.end());
+    } while (m_indexed_tasks.find(taskRecordIndex) != m_indexed_tasks.end());
 
-    task.setIndex(snmpRecordIndex);
+    task.setIndex(taskRecordIndex);
 }
 
 bool RoutingQueue::removeStudy(const QueueItem& study)
@@ -2084,14 +2084,14 @@ bool RoutingQueue::checkPenalties()
                 _somiVLOG_WARN("Destination %s penalties cleaned!", dest->getUID().c_str());
 
                 if (!getRouteManager()->getEntry(dest->getUID(),
-                        [](const auto& index, const auto& entry)
+                        []([[maybe_unused]] const auto& entry_index, const auto& entry)
                         {
                             if (entry.dstAddress.size())
                                 getIPCMessenger()->notifyDestinationStatus(false, entry.uid, entry.dstAddress.front());
                         }))
                 {
                     getAES()->getRemoteAEManager()->getEntry(dest->getUID(),
-                        [](const auto& index, const auto& entry)
+                        []([[maybe_unused]] const auto& entry_index, const auto& entry)
                         {
                             getIPCMessenger()->notifyDestinationStatus(false, entry.uid, entry.address);
                         });
@@ -2111,7 +2111,7 @@ bool RoutingQueue::checkPenalties()
                 // check if destination is route
 
                 if (!getRouteManager()->getEntry(dest->getUID(),
-                        [](const auto& index, const auto& entry)
+                        []([[maybe_unused]] const auto& entry_index, const auto& entry)
                         {
                             if (entry.dstAddress.size())
                                 getIPCMessenger()->notifyDestinationStatus(true, entry.uid, entry.dstAddress.front());
@@ -2132,7 +2132,7 @@ bool RoutingQueue::checkPenalties()
                         }))
                 {
                     getAES()->getRemoteAEManager()->getEntry(dest->getUID(),
-                        [](const auto& index, const auto& entry)
+                        []([[maybe_unused]] const auto& entry_index, const auto& entry)
                         {
                             getIPCMessenger()->notifyDestinationStatus(true, entry.uid, entry.address);
                         });
@@ -2402,7 +2402,7 @@ int RoutingQueue::getDestinationMaxSenders(std::string uid) const
     somi::net::Address addr;
 
     if (getRouteManager()->getEntry(uid,
-            [&addr](const auto& index, const auto& entry)
+            [&addr]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 if (entry.dstAddress.size())
                     addr = entry.dstAddress.front();
@@ -2410,14 +2410,14 @@ int RoutingQueue::getDestinationMaxSenders(std::string uid) const
     {
         getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
             addr,
-            [&uid](const auto& index, const auto& entry)
+            [&uid]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 uid = entry.uid;
             });
     }
 
     getAES()->getRemoteAEManager()->getEntry(uid,
-        [&max_senders](const auto& index, const auto& entry)
+        [&max_senders]([[maybe_unused]] const auto& entry_index, const auto& entry)
         {
             max_senders = entry.maxConcurrentConnections;
         });
@@ -2453,10 +2453,10 @@ void RoutingQueue::updateStatusTable()
         m_status_table = std::move(list);
     }
 
-    time_t ust_end = getUpTimeSeconds();
+    uint64_t ust_end = getUpTimeSeconds();
     if ((ust_end - uptime) > 5)
     {
-        _somiVLOG_WARN("Queue status table update took %d seconds!", (int) (ust_end - uptime));
+        _somiVLOG_WARN("Queue status table update took %d seconds!", static_cast<int>(ust_end - uptime));
     }
 }
 
@@ -2466,9 +2466,9 @@ void RoutingQueue::takeDataFromCompletedTasks()
 {
     // используем неблокирующий метод
     somi::manager::enumWorkers(
-        [this](auto& worker) -> bool
+        [this](auto& worker_) -> bool
         {
-            QueueWorker& w = static_cast<QueueWorker&>(worker);
+            QueueWorker& w = static_cast<QueueWorker&>(worker_);
 
             if (w.isWorkDone())
             {
@@ -2490,7 +2490,7 @@ void RoutingQueue::takeDataFromCompletedTasks()
                     queueItemPtr->getStudyUid().c_str(),
                     queueItemPtr->getDestinationUid().c_str(),
                     statusStr.c_str(),
-                    (int) status);
+                    static_cast<int>(status));
 
                 switch (status)
                 {
@@ -2634,9 +2634,9 @@ std::unique_ptr<somi::worker> RoutingQueue::makeNextWorker(somi::worker::worker_
     // собираем данные о количестве активных посылателей для каждого направления
     std::unordered_map<std::string, int> dest_stat;
     somi::manager::enumWorkers(
-        [&dest_stat](const auto& worker) -> bool
+        [&dest_stat](const auto& worker_) -> bool
         {
-            const QueueWorker& w = static_cast<const QueueWorker&>(worker);
+            const QueueWorker& w = static_cast<const QueueWorker&>(worker_);
 
             if (!w.isWorkDone())
             {
@@ -2705,7 +2705,7 @@ std::unique_ptr<somi::worker> RoutingQueue::makeNextWorker(somi::worker::worker_
     study->setLastAttemptTime();
     study->setStatus(qisSending);
 
-    std::unique_ptr<QueueWorker> worker = std::make_unique<QueueWorker>(worker_id, std::move(*itstudy), recommended_channel);
+    std::unique_ptr<QueueWorker> worker_ = std::make_unique<QueueWorker>(worker_id, std::move(*itstudy), recommended_channel);
 
     // прибавляем новый элемент к статистике активных посылок направления
     std::unordered_map<std::string, int>::iterator it = dest_stat.find(study->getDestinationUid());
@@ -2719,7 +2719,7 @@ std::unique_ptr<somi::worker> RoutingQueue::makeNextWorker(somi::worker::worker_
     }
     m_tasks.erase(itstudy);
 
-    return worker;
+    return worker_;
 }
 
 void RoutingQueue::manage()
@@ -2780,7 +2780,7 @@ void RoutingQueue::cancelRoute(unsigned long rqIndex)
 
         if (task)
         {
-            _somiVLOG_WARN("Cancelling task %s(%s):%s(%u,%u):[%s:%s:%s]",
+            _somiVLOG_WARN("Cancelling task %s(%s):%s(%lu,%lu):[%s:%s:%s]",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2795,7 +2795,7 @@ void RoutingQueue::cancelRoute(unsigned long rqIndex)
     }
     else
     {
-        _somiVLOG_WARN("Failed to cancel routing task %u!", (unsigned int) rqIndex);
+        _somiVLOG_WARN("Failed to cancel routing task %lu!", rqIndex);
     }
 }
 
@@ -2810,7 +2810,7 @@ void RoutingQueue::pauseRoute(unsigned long rqIndex)
 
         if (task)
         {
-            _somiVLOG_WARN("Pausing task %s(%s):%s(%u,%u):[%s:%s:%s]",
+            _somiVLOG_WARN("Pausing task %s(%s):%s(%lu,%lu):[%s:%s:%s]",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2824,7 +2824,7 @@ void RoutingQueue::pauseRoute(unsigned long rqIndex)
     }
     else
     {
-        _somiVLOG_WARN("Failed to pause routing task %u!", (unsigned int) rqIndex);
+        _somiVLOG_WARN("Failed to pause routing task %lu!", rqIndex);
     }
 }
 
@@ -2839,7 +2839,7 @@ void RoutingQueue::resumeRoute(unsigned long rqIndex)
 
         if (task)
         {
-            _somiVLOG_WARN("Resuming task %s(%s):%s(%u,%u):[%s:%s:%s]",
+            _somiVLOG_WARN("Resuming task %s(%s):%s(%lu,%lu):[%s:%s:%s]",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2853,7 +2853,7 @@ void RoutingQueue::resumeRoute(unsigned long rqIndex)
     }
     else
     {
-        _somiVLOG_WARN("Failed to resume routing task %u!", (unsigned int) rqIndex);
+        _somiVLOG_WARN("Failed to resume routing task %lu!", rqIndex);
     }
 }
 
@@ -2868,7 +2868,7 @@ void RoutingQueue::set_priority(unsigned long rqIndex, unsigned int new_priority
 
         if (task)
         {
-            _somiVLOG_WARN("Updating task %s(%s):%s(%u,%u):[%s:%s:%s] priority %u",
+            _somiVLOG_WARN("Updating task %s(%s):%s(%lu,%lu):[%s:%s:%s] priority %u",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2884,7 +2884,7 @@ void RoutingQueue::set_priority(unsigned long rqIndex, unsigned int new_priority
     }
     else
     {
-        _somiVLOG_WARN("Failed to resume routing task %u!", (unsigned int) rqIndex);
+        _somiVLOG_WARN("Failed to resume routing task %lu!", rqIndex);
     }
 }
 
@@ -2899,7 +2899,7 @@ void RoutingQueue::set_destination(unsigned long rqIndex, int new_destination)
 
         if (task)
         {
-            _somiVLOG_WARN("Updating task %s(%s):%s(%u,%u):[%s:%s:%s]",
+            _somiVLOG_WARN("Updating task %s(%s):%s(%lu,%lu):[%s:%s:%s]",
                 task->getStorageName().c_str(),
                 task->getStorageUid().c_str(),
                 task->getDestinationUid().c_str(),
@@ -2914,7 +2914,7 @@ void RoutingQueue::set_destination(unsigned long rqIndex, int new_destination)
     }
     else
     {
-        _somiVLOG_WARN("Failed to resume routing task %u!", (unsigned int) rqIndex);
+        _somiVLOG_WARN("Failed to resume routing task %lu!", rqIndex);
     }
 }
 
@@ -2985,9 +2985,9 @@ void RoutingQueue::dumpQueue()
         {
             // вызываем неблокирующий метод
             somi::manager::enumWorkers(
-                [&fs](const auto& worker) -> bool
+                [&fs](const auto& worker_) -> bool
                 {
-                    const QueueWorker& w = static_cast<const QueueWorker&>(worker);
+                    const QueueWorker& w = static_cast<const QueueWorker&>(worker_);
 
                     const QueueItem* study = reinterpret_cast<const QueueItem*>((w.getQueueItemPtrConst().get()));
                     if (study)

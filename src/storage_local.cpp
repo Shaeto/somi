@@ -3681,7 +3681,7 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& remoteUID, const std::s
 {
     return getQueueManager()->queueSend(time(0),
         0,
-        -1,
+        std::nullopt,
         getStorageName(),
         getStorageUid(),
         getUID(),
@@ -3696,7 +3696,7 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& remoteUID, const std::s
 }
 
 bool SomiStorageStudyLocal::sendStudy(
-    const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, int priority)
+    const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority)
 {
     if (isReadOnly())
         return false;
@@ -3734,7 +3734,8 @@ bool SomiStorageStudyLocal::sendStudy(
         send_path->add("ae"sv, address.path().toString());
         send_path->add("host"sv, address.host().tcp_hostname());
         send_path->add("port"sv, address.port().tcp_port());
-        send_path->add("priority"sv, priority);
+        if (priority.has_value())
+            send_path->add("priority"sv, static_cast<int>(priority.value()));
 
         changeIndex();
     }
@@ -3762,13 +3763,13 @@ bool SomiStorageStudyLocal::sendStudy(
 
     changeIndex();
 
-    _somiVLOG_WARN("Sending study %s:[%s] to %s:%s:%s priority %d",
+    _somiVLOG_WARN("Sending study %s:[%s] to %s:%s:%s priority %s",
         getUID().c_str(),
         getStudyDetails().c_str(),
         pathUID.c_str(),
         address.toString().c_str(),
         logUID.c_str(),
-        priority);
+        priority.has_value() ? std::to_string(priority.value()).c_str() : "DEF");
 
     time_t timeNow = time(0), delayTime = 0;
     time_t created = static_cast<time_t>(getDateTimeCreated() / 1000);
@@ -3866,7 +3867,7 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
 
                 getQueueManager()->queueRoute((force || updated) ? timeNow : last_added,
                     last_release_time,
-                    -1,
+                    std::nullopt,
                     getStorageName(),
                     getStorageUid(),
                     getUID(),

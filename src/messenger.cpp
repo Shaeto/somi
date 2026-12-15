@@ -171,7 +171,7 @@ void SomiIPCMessenger::processIncomingMessages()
                 req.Parse(req_event_data);
 
                 time_t now = time(0);
-                int timeout = req.Findi("timeout");
+                unsigned int timeout = static_cast<unsigned int>(std::max(0, req.Findi("timeout")));
                 time_t expire = req.Findi64("created") + timeout;
                 int64_t delay = expire - now;
 
@@ -188,7 +188,7 @@ void SomiIPCMessenger::processIncomingMessages()
                             static_cast<int>(sv.length()),
                             sv.data(),
                             timeout,
-                            (int) delay,
+                            static_cast<int>(delay),
                             msg_uid.c_str(),
                             req_event_key.c_str(),
                             e->getBody().c_str());
@@ -213,7 +213,7 @@ void SomiIPCMessenger::processIncomingMessages()
                         somi::data::getKeyValues()->setValue(req_event_key, timeout, req.ToString());
                         _somiVLOG_INFO("Received data from ext source (timeout=%d, %d sec remains), caching '%s:%s = %s'",
                             timeout,
-                            (int) delay,
+                            static_cast<int>(delay),
                             msg_uid.c_str(),
                             req_event_key.c_str(),
                             e->getBody().c_str());
@@ -257,7 +257,7 @@ void SomiIPCMessenger::processIncomingMessages()
                     _somiVLOG_WARN(
                         "Received data from ext source (timeout=%d, expired %d sec ago) request, SKIPPING! '%s:%s = %s'",
                         req.Findi("timeout"),
-                        (int) std::abs(delay),
+                        static_cast<int>(std::abs(delay)),
                         msg_uid.c_str(),
                         req_event_key.c_str(),
                         e->getBody().c_str());
@@ -535,7 +535,7 @@ void SomiIPCMessenger::notifyCompleteStudy(const somi::net::DicomSession& sessio
     e.addOther("storage", storage);
     e.addOther("caller", session.callingAddress().toString());
     e.addOther("callee", session.calledAddress().toString());
-    e.addOther("num_images", i2ostr(num_images));
+    e.addOther("num_images", std::to_string(num_images));
 
 #if 0
     std::string xmlFile = somi::fsutil::getTempFileName(getWorkPath());
@@ -560,7 +560,7 @@ void SomiIPCMessenger::notifyCompleteStudy(const somi::net::DicomSession& sessio
     e1.addOther("storage", storage);
     e1.addOther("caller", session.callingAddress().toString());
     e1.addOther("callee", session.calledAddress().toString());
-    e1.addOther("num_images", i2ostr(num_images));
+    e1.addOther("num_images", std::to_string(num_images));
 
     sendMessage(e1);
 }
@@ -716,13 +716,13 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
     const std::string& studyUid,
     const std::string& reqname,
     int idx,
-    int timeout,
+    unsigned int timeout,
     std::string& result,
     const somi::data::object* mo,
     std::string* refuid,
-    int* delay_time)
+    unsigned int* delay_time)
 {
-    _somiVLOG_DEBUG("Client requests for external HL7 data for [%s, %s] reqname=%s index %d timeout %d",
+    _somiVLOG_DEBUG("Client requests for external HL7 data for [%s, %s] reqname=%s index %d timeout %u",
         storageName.c_str(),
         studyUid.c_str(),
         reqname.c_str(),
@@ -791,10 +791,10 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
 
         _somiVLOG_DEBUG("IPC Request '%s' was precached but we are still waiting (%d sec remain) for result...",
             req_event_key.c_str(),
-            (int) delay);
+            static_cast<int>(delay));
 
         if (delay_time)
-            *delay_time = (int) delay;
+            *delay_time = static_cast<unsigned int>(delay);
 
         if (refuid)
             *refuid = req.Find("refuid", "");
@@ -807,7 +807,7 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
     req.Add("storage", storageName);
     req.Add("study", studyUid);
     req.Add64("created", time(0));
-    req.Add("timeout", (int32_t) timeout);
+    req.Add("timeout", static_cast<int>(timeout));
     req.Add("refuid", e.getUid());
     req.Add("reqname", reqname);
 

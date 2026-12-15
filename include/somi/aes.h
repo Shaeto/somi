@@ -50,9 +50,9 @@ public:
 #endif
 
     // scalars
-    void updateDICOMSent(unsigned studies, unsigned images);
+    void updateDICOMSent(unsigned long studies, unsigned long images);
 
-    void updateDICOMReceived(unsigned studies, unsigned images, unsigned int duplicates);
+    void updateDICOMReceived(unsigned long studies, unsigned long images, unsigned long duplicates);
 
     int get_aeResetToDefaults(void);
 

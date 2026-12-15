@@ -70,7 +70,7 @@ public:
 
     bool fetch(const index_type& index, const entry_type& entry, bool skipMatching, const somi::data::object& mo);
 
-    bool hasScheduled(const entry_type& entry, int minute, int hour, int day, int month, int dayofweek) const;
+    bool hasScheduled(const entry_type& entry, unsigned int minute, unsigned int hour, unsigned int day, unsigned int month, unsigned int dayofweek) const;
 
     bool hasScheduled(const entry_type& entry, time_t schedule_time) const;
 
@@ -84,7 +84,7 @@ private:
     uint64_t m_requested_studies_last_check;
     uint64_t m_nextScheduledPullerCheck;
 
-    std::unordered_map<std::string, time_t> m_requested_studies;
+    std::unordered_map<std::string, uint64_t> m_requested_studies;
 
     std::list<SomiScheduledPriorPullerParameters> m_tasks;
 

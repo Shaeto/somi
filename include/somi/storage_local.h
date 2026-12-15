@@ -93,7 +93,7 @@ public:
 
     bool sendStudy(const std::string& remoteUID, const std::string& logUID) const;
     bool sendStudy(
-        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, int priority) override;
+        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority) override;
 
     bool recreateFromNextObject() const
     {

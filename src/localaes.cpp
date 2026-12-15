@@ -621,31 +621,31 @@ OFCondition SomiAeLocalManager::updateStatusMessage(const index_type& index, con
         });
 }
 
-void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
             [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesSent += images;
+                entry.imagesSent += static_cast<unsigned int>(images);
                 change_mask.set(EntryType::FieldIndex::ImagesSent);
-                entry.studiesSent += studies;
+                entry.studiesSent += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
 
-void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
             [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesReceived += images;
+                entry.imagesReceived += static_cast<unsigned int>(images);
                 change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += studies;
+                entry.studiesReceived += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });

@@ -78,7 +78,7 @@
 class SomiDcmFindSCUPriormanCallback : public SomiDcmFindSCUCallback, public SomiLogger
 {
 public:
-    SomiDcmFindSCUPriormanCallback(somi::net::Address address, int cancelAfterNResponses)
+    SomiDcmFindSCUPriormanCallback(somi::net::Address address, unsigned int cancelAfterNResponses)
     : remote_address(address)
     , cancelAfterNResponses_(cancelAfterNResponses)
     {
@@ -114,7 +114,7 @@ public:
         /* should we send a cancel back ?? */
         if (cancelAfterNResponses_ > 0)
         {
-            if (cancelAfterNResponses_ == responseCount)
+            if (static_cast<int>(cancelAfterNResponses_) == responseCount)
             {
                 _somiVLOG_INFO("Sending Cancel Request, MsgID: %d, PresID: %d", request->MessageID, presId_);
                 OFCondition cond = DIMSE_sendCancelRequest(assoc_, presId_, request->MessageID);
@@ -124,7 +124,7 @@ public:
                     _somiVLOG_ERR("Cancel Request Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
                 }
             }
-            else if (cancelAfterNResponses_ < (responseCount - 10))
+            else if (static_cast<int>(cancelAfterNResponses_) < (responseCount - 10))
             {
                 // wtf? c-find-cancel was ignored
                 ASC_dropAssociation(assoc_);
@@ -139,7 +139,7 @@ public:
 
 private:
     /// if non-negative, a C-FIND-CANCEL will be issued after the given number of incoming C-FIND-RSP messages
-    int cancelAfterNResponses_;
+    unsigned int cancelAfterNResponses_;
 };
 
 // SomiPriorRequestParameters
@@ -351,15 +351,15 @@ void SomiPriorRequestWorker::run()
                 cond = makeOFCondition(OFM_dcmnet,
                     DIMSEC_BADMESSAGE,
                     OF_error,
-                    ((std::string) "Wrong prior study record type [" + cbfindStudyCallback.qrlevel + "]").c_str());
+                    (std::string("Wrong prior study record type [") + cbfindStudyCallback.qrlevel + "]").c_str());
             }
 
             if (cond.good() || (cond == DIMSE_NODATAAVAILABLE && cbfindStudyCallback.responses.size()))
             {
                 std::string aeLocalStorageName;
 
-                _somiVLOG_WARN("Received %d find_prior records for %s (from %u maximum allowed)",
-                    (int) cbfindStudyCallback.responses.size(),
+                _somiVLOG_WARN("Received %u find_prior records for %s (from %u maximum allowed)",
+                    static_cast<unsigned int>(cbfindStudyCallback.responses.size()),
                     m_params->getName().c_str(),
                     m_params->getFindLimit());
 
@@ -384,7 +384,7 @@ void SomiPriorRequestWorker::run()
                 if (m_params->calledAddress().defined())
                 {
                     if (!getAES()->getLocalAEManager()->findEntry(m_params->calledAddress(),
-                            [&aeLocalStorageName](const auto& index, const auto& entry)
+                            [&aeLocalStorageName]([[maybe_unused]] const auto& index, const auto& entry)
                             {
                                 aeLocalStorageName = entry.name;
                             }))
@@ -460,7 +460,7 @@ void SomiPriorRequestWorker::run()
                             }
 
                             // enumerate list of study series
-                            SomiDcmFindSCUPriormanCallback cbfindSeriesCallback(scu->getCalledAddress(), -1);
+                            SomiDcmFindSCUPriormanCallback cbfindSeriesCallback(scu->getCalledAddress(), 0);
 
                             DcmDataset seriesData;
 
@@ -491,7 +491,7 @@ void SomiPriorRequestWorker::run()
                                     if (seriesUID.empty())
                                         continue;
 
-                                    SomiDcmFindSCUPriormanCallback cbfindImagesCallback(scu->getCalledAddress(), -1);
+                                    SomiDcmFindSCUPriormanCallback cbfindImagesCallback(scu->getCalledAddress(), 0);
 
                                     DcmDataset imageData;
 
@@ -518,7 +518,7 @@ void SomiPriorRequestWorker::run()
                                     {
                                         for (const auto& image : cbfindImagesCallback.responses)
                                         {
-                                            std::string sopClassUID = prseries->getElementAsString(DCM_SOPClassUID);
+                                            std::string sopClassUID = image->getElementAsString(DCM_SOPClassUID);
 
                                             if (sopClassUID.empty())
                                                 continue;
@@ -629,7 +629,7 @@ void SomiPriorRequestWorker::run()
                     }
                     else
                     {
-                        _somiVLOG_WARN("Script returned %d records", (int) found_priors.size());
+                        _somiVLOG_WARN("Script returned %u records", static_cast<unsigned int>(found_priors.size()));
                     }
                 }
             }
@@ -638,7 +638,7 @@ void SomiPriorRequestWorker::run()
         if (found_priors.size())
         {
             _somiVLOG_WARN("Have %u priors in the sorted list, will fetch only first %u studies",
-                (unsigned int) found_priors.size(),
+                static_cast<unsigned int>(found_priors.size()),
                 m_params->getFetchLimit());
 
             unsigned int snum = 0;
@@ -695,7 +695,7 @@ void SomiPriorRequestWorker::run()
     }
 }
 
-SomiPriorRequestManager::SomiPriorRequestManager(int workers)
+SomiPriorRequestManager::SomiPriorRequestManager(unsigned int workers)
 : somi::parallel::activemanager(workers, 500)
 , SomiLogger(getLogStorageFactory(), SOMI_DICOMPRIORS_LOG)
 {
@@ -721,13 +721,13 @@ void SomiPriorRequestManager::manage()
 
     if (now > m_time_check_slow_workers)
     {
-        int num_slow_workers = getNumSlowWorkers(PRIOR_PULLER_WORKER_TIME_LIMIT);
+        size_t num_slow_workers = getNumSlowWorkers(PRIOR_PULLER_WORKER_TIME_LIMIT);
         if (num_slow_workers > 0)
         {
-            _somiVLOG_WARN("%d of %d pullers is running > %d secs!",
-                num_slow_workers,
-                (int) numActiveWorkers(),
-                PRIOR_PULLER_WORKER_TIME_LIMIT);
+            _somiVLOG_WARN("%u of %u pullers is running > %u secs!",
+                static_cast<unsigned int>(num_slow_workers),
+                static_cast<unsigned int>(numActiveWorkers()),
+                static_cast<unsigned int>(PRIOR_PULLER_WORKER_TIME_LIMIT));
         }
         m_time_check_slow_workers = now + PRIOR_PULLER_WORKER_TIME_LIMIT + 10;
     }
@@ -750,15 +750,15 @@ std::unique_ptr<somi::worker> SomiPriorRequestManager::makeNextWorker(somi::work
             }
         }
 
-        std::unique_ptr<SomiPriorRequestWorker> worker = std::make_unique<SomiPriorRequestWorker>(worker_id, std::move(*it));
+        std::unique_ptr<SomiPriorRequestWorker> worker_ = std::make_unique<SomiPriorRequestWorker>(worker_id, std::move(*it));
         m_tasks.erase(it);
-        if (worker == nullptr)
+        if (worker_ == nullptr)
         {
             _somiLOG_ERR("Memory exhausted!");
             return nullptr;
         }
-        chainLog(*worker);
-        return worker;
+        chainLog(*worker_);
+        return worker_;
     }
     return nullptr;
 }

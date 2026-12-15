@@ -351,7 +351,7 @@ bool SomiAeRemoteManager::updateEntry(const somi::net::Address& address,
     return false;
 }
 
-void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
@@ -360,13 +360,13 @@ void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned int 
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesSent += images;
                 change_mask.set(EntryType::FieldIndex::ImagesSent);
-                entry.studiesSent += studies;
+                entry.studiesSent += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
 
-void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
@@ -375,7 +375,7 @@ void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned 
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += images;
                 change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += studies;
+                entry.studiesReceived += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });

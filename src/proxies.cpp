@@ -145,7 +145,7 @@ bool SomiProxyManager::matches(const entry_type& entry,
         {
             _somiVLLOG_ERR(cid_log,
                 "Failed to execute condition: %s, %s. Proxying failed!",
-                ((std::string) entry.condition).c_str(),
+                std::string(entry.condition).c_str(),
                 rc.text());
             return false;
         }
@@ -204,5 +204,5 @@ bool SomiProxyManager::matches(const entry_type& entry,
 
 std::string SomiProxyManager::entryName(const index_type& index, const entry_type& entry)
 {
-    return (std::string) "[" + somi::net::to_string(entry.targetAddress) + "]." + std::to_string(index);
+    return std::string("[") + somi::net::to_string(entry.targetAddress) + "]." + std::to_string(index);
 }

@@ -94,9 +94,9 @@ public:
     using somi::net::AddressResolver::resolve;
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
-    void updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images);
 
-    void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images);
 
     void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,

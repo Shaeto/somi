@@ -42,6 +42,10 @@ public:
     {
     }
 
+    virtual ~Handler()
+    {
+    }
+
     OFCondition iteratePresentationContexts(
         T_ASC_Parameters& params, const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const;
 

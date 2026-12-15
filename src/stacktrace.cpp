@@ -83,7 +83,7 @@ static asymbol** syms; /* Symbol table.  */
 static void slurp_symtab(bfd* abfd);
 static void find_address_in_section(bfd* abfd, asection* section, void* data);
 char* read_line_from_file(const char* _filename, unsigned int line_number);
-static char** process_file(const char* file_name, const bfd_vma* addr, int naddr);
+static char** process_file(const char* file_name, const bfd_vma* addr, unsigned int naddr);
 
 /* These global variables are used to pass information between
    translate_addresses and find_address_in_section.  */
@@ -95,18 +95,18 @@ static unsigned int line;
 static int found;
 
 
-static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, int naddr)
+static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, unsigned int naddr)
 {
-    int naddr_orig = naddr;
+    unsigned int naddr_orig = naddr;
     char b;
-    int total = 0;
+    unsigned int total = 0;
     enum
     {
         Count,
         Print
     } state;
     char* buf = &b;
-    int len = 0;
+    unsigned int len = 0;
     char** ret_buf = NULL;
     /* iterate over the formating twice.
      * the first time we count how much space we need
@@ -132,7 +132,9 @@ static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, int naddr)
 
             if (!found)
             {
-                total += snprintf(buf, len, "[0x%llx] \?\?() \?\?:0", (long long unsigned int) addr[naddr - 1]) + 1;
+                total += static_cast<unsigned int>(
+                             snprintf(buf, len, "[0x%llx] \?\?() \?\?:0", static_cast<long long unsigned int>(addr[naddr - 1])))
+                    + 1U;
             }
             else
             {
@@ -173,16 +175,18 @@ static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, int naddr)
                 if (filename)
                     line_text = read_line_from_file(filename, line);
                 if (line_text)
-                    total += snprintf(buf,
+                    total += static_cast<unsigned int>(snprintf(buf,
                                  len,
                                  "  File \"%s\", line %u, in %s\n    %s",
                                  filename ? filename : "??",
                                  line,
                                  name,
-                                 line_text)
-                        + 1;
+                                 line_text))
+                        + 1U;
                 else
-                    total += snprintf(buf, len, "  File \"%s\", line %u, in %s", filename ? filename : "??", line, name) + 1;
+                    total += static_cast<unsigned int>(
+                                 snprintf(buf, len, "  File \"%s\", line %u, in %s", filename ? filename : "??", line, name))
+                        + 1U;
             }
             if (state == Print)
             {
@@ -223,8 +227,10 @@ static int find_matching_file(struct dl_phdr_info* info, [[maybe_unused]] size_t
     {
         if (phdr->p_type == PT_LOAD)
         {
-            ElfW(Addr) vaddr = phdr->p_vaddr + load_base;
-            if ((long unsigned) (match->address) >= vaddr && (long unsigned) (match->address) < vaddr + phdr->p_memsz)
+            const uintptr_t seg_start = phdr->p_vaddr + load_base;
+            const uintptr_t seg_end = seg_start + phdr->p_memsz;
+            if (reinterpret_cast<std::uintptr_t>(match->address) >= seg_start
+                && reinterpret_cast<std::uintptr_t>(match->address) < seg_end)
             {
                 /* we found a match */
                 match->file = info->dlpi_name;
@@ -235,12 +241,15 @@ static int find_matching_file(struct dl_phdr_info* info, [[maybe_unused]] size_t
     return 0;
 }
 
-char** backtrace_symbols(void* const* buffer, int size)
+char** backtrace_symbols(void* const* buffer, size_t size)
 {
-    int stack_depth = size - 1;
-    int x, y;
+    if (size == 0)
+        return nullptr;
+
+    size_t stack_depth = size - 1;
+    ssize_t x, y;
     /* discard calling function */
-    int total = 0;
+    size_t total = 0;
 
     char*** locations;
     char** final;
@@ -251,14 +260,14 @@ char** backtrace_symbols(void* const* buffer, int size)
         return nullptr;
 
     bfd_init();
-    for (x = stack_depth, y = 0; x >= 0; x--, y++)
+    for (x = static_cast<ssize_t>(stack_depth), y = 0; x >= 0; x--, y++)
     {
         struct file_match match;
-        match.address = buffer[x];
+        match.address = buffer[static_cast<size_t>(x)];
         char** ret_buf;
         bfd_vma addr;
         dl_iterate_phdr(find_matching_file, &match);
-        addr = (bfd_vma) ((long unsigned) (buffer[x]) - (long unsigned) (match.base));
+        addr = reinterpret_cast<std::uintptr_t>(buffer[static_cast<size_t>(x)]) - reinterpret_cast<std::uintptr_t>(match.base);
         if (match.file && strlen(match.file))
             ret_buf = process_file(match.file, &addr, 1);
         else
@@ -280,11 +289,11 @@ char** backtrace_symbols(void* const* buffer, int size)
     f_strings = reinterpret_cast<char*>(final + stack_depth + 1);
 
     /* fill in all of strings and pointers */
-    for (x = stack_depth; x >= 0; x--)
+    for (x = static_cast<ssize_t>(stack_depth); x >= 0; x--)
     {
-        strcpy(f_strings, locations[x][0]);  // NOLINT
-        free(locations[x]);
-        final[x] = f_strings;
+        strcpy(f_strings, locations[static_cast<size_t>(x)][0]);  // NOLINT
+        free(locations[static_cast<size_t>(x)]);
+        final[static_cast<size_t>(x)] = f_strings;
         f_strings += strlen(f_strings) + 1;
     }
 
@@ -306,12 +315,12 @@ Everything below this line is MIT licensed.
 
 char* read_line(FILE* fp)
 {
-    int buf_size = INIT_BUF_SIZE;
+    size_t buf_size = INIT_BUF_SIZE;
     char* buf = reinterpret_cast<char*>(calloc(buf_size, sizeof(char)));
     if (buf == nullptr)
         return nullptr;
     *buf = 0;
-    int tail_size = buf_size;
+    size_t tail_size = buf_size;
     char* tail = buf;
 
     /* successively read portions of the line into the tail of the buffer
@@ -319,7 +328,7 @@ char* read_line(FILE* fp)
      * been read) until the end of the line is encountered */
     while (!feof(fp))
     {
-        if (fgets(tail, tail_size, fp) == NULL)
+        if (fgets(tail, static_cast<int>(tail_size), fp) == NULL)
         {
             /* EOF or read error */
             free(buf);
@@ -403,7 +412,7 @@ static void slurp_symtab(bfd* abfd)
 
 /* Process a file.  */
 
-static char** process_file(const char* file_name, const bfd_vma* addr, int naddr)
+static char** process_file(const char* file_name, const bfd_vma* addr, unsigned int naddr)
 {
     // Initialize 'abfd' and do some sanity checks
     bfd* abfd;
@@ -446,7 +455,7 @@ char* read_line_from_file(const char* _filename, unsigned int line_number)
     if (line_number == 0)
     {
         fclose(in);
-        return (char*) "Line number must be positive";
+        return const_cast<char*>("Line number must be positive");
     }
     unsigned int n = 0;
     char* _line;
@@ -457,7 +466,7 @@ char* read_line_from_file(const char* _filename, unsigned int line_number)
         if (_line == NULL)
         {
             fclose(in);  // NOLINT
-            return (char*) "Line not found";
+            return const_cast<char*>("Line not found");
         }
     }
     fclose(in);
@@ -469,7 +478,7 @@ void show_backtrace(void)
 {
     void* array[256];
     char str[512];
-    size_t size = 0;
+    int size = 0;
     char** strings;
     size_t i;
 
@@ -483,18 +492,16 @@ void show_backtrace(void)
     char tm_buf[64];
 
     {
-        time_t now;
         uint64_t good_now = getTimeMilliseconds();
-
-        now = good_now / 1000;
-        int short_now = good_now % 1000;
+        time_t now = static_cast<time_t>(good_now / 1000);
+        unsigned int short_now = static_cast<unsigned int>(good_now % 1000);
 
 #ifdef _MSC_VER
         struct tm t;
         localtime_s(&t, &now);
         int printed = snprintf(tm_buf,
             sizeof(tm_buf),
-            "%04d-%02d-%02d %02d:%02d:%02d.%d",
+            "%04d-%02d-%02d %02d:%02d:%02d.%u",
             t.tm_year + 1900,
             t.tm_mon + 1,
             t.tm_mday,
@@ -507,7 +514,7 @@ void show_backtrace(void)
         localtime_r(&now, &t);
         int printed = snprintf(tm_buf,
             sizeof(tm_buf),
-            "%04d-%02d-%02d %02d:%02d:%02d.%d",
+            "%04d-%02d-%02d %02d:%02d:%02d.%u",
             t.tm_year + 1900,
             t.tm_mon + 1,
             t.tm_mday,
@@ -541,18 +548,18 @@ void show_backtrace(void)
         // Print it in a Python like fashion:
         snprintf(str,
             sizeof(str),
-            "%s, Level: ERROR, Exception. Process: %d, pthread: %x\n",
+            "%s, Level: ERROR, Exception. Process: %d, pthread: %p\n",
             tm_buf,
             getpid(),
-            (int) pthread_self());
+            reinterpret_cast<void*>(pthread_self()));
 
         std::ignore = write(fd, str, strlen(str));
-        snprintf(str, sizeof(str), "Traceback (most recent call last): %" SIZE_T_FMT "u\n", size);
+        snprintf(str, sizeof(str), "Traceback (most recent call last): %" SIZE_T_FMT "u\n", static_cast<size_t>(size));
         std::ignore = write(fd, str, strlen(str));
 
-        for (i = 0; i < size; i++)
+        for (i = 0; i < static_cast<size_t>(size); i++)
         {
-            snprintf(str, sizeof(str), "%s\n", strings[size - i - 1]);
+            snprintf(str, sizeof(str), "%s\n", strings[static_cast<size_t>(size) - i - 1]);
             std::ignore = write(fd, str, strlen(str));
         }
 

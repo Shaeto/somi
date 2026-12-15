@@ -82,9 +82,9 @@ public:
 
     OFCondition updateStatusMessage(const index_type& index, const std::string& msg, bool failed);
 
-    void updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images);
 
-    void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images);
 
     void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,

@@ -35,7 +35,7 @@ public:
 
     bool open();
 
-    unsigned int getCount() const;
+    size_t getCount() const;
 };
 
 #endif  // NSSOMI_VNA_COMPRESSION_H

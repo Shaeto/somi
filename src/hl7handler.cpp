@@ -110,7 +110,7 @@ RequestHandlerWorker::~RequestHandlerWorker(void)
 {
 }
 
-void RequestHandlerWorker::capture_hl7RemoteFields(unsigned int index, const somi::props::Hl7RemoteEntry& entry)
+void RequestHandlerWorker::capture_hl7RemoteFields(unsigned long index, const somi::props::Hl7RemoteEntry& entry)
 {
     m_calling_ae_known = true;
     m_hl7RemoteIndex = index;
@@ -121,7 +121,7 @@ void RequestHandlerWorker::capture_hl7RemoteFields(unsigned int index, const som
     m_hl7RemotePreferredProtocol = entry.preferredProtocol;
 }
 
-void RequestHandlerWorker::capture_hl7ServiceFields(unsigned int index, const somi::props::Hl7ServiceEntry& entry)
+void RequestHandlerWorker::capture_hl7ServiceFields(unsigned long index, const somi::props::Hl7ServiceEntry& entry)
 {
     m_called_ae_known = true;
     m_hl7servIndex = index;
@@ -135,7 +135,7 @@ void RequestHandlerWorker::capture_hl7ServiceFields(unsigned int index, const so
     m_hl7servFacility = entry.facility;
 }
 
-void RequestHandlerWorker::capture_hlcFields(unsigned int index, const somi::props::Hl7ACLEntry& entry)
+void RequestHandlerWorker::capture_hlcFields(unsigned long index, const somi::props::Hl7ACLEntry& entry)
 {
     m_acl_known = true;
     m_hlcIndex = index;
@@ -144,7 +144,6 @@ void RequestHandlerWorker::capture_hlcFields(unsigned int index, const somi::pro
 
 void RequestHandlerWorker::run()
 {
-    OFCondition cond;
     std::string temp_str;
     std::string accessMessage;
     bool requestProcessed = false;
@@ -339,7 +338,7 @@ void RequestHandlerWorker::run()
 
         // прописываем соединению функцию проверки возможности ожидания
         m_con->onContinue(
-            [this](const somi::net::Connection& con, unsigned long waittime) -> bool
+            [this]([[maybe_unused]] const somi::net::Connection& con, [[maybe_unused]] unsigned long waittime) -> bool
             {
                 return !cancelled();
             });
@@ -355,8 +354,9 @@ void RequestHandlerWorker::run()
                     strApplication,
                     strFacility,
                     strHL7PreferredProtocol,
-                    [this](const std::string& msg_uid, const somi::net::HL7Session& session, const somi::hl7::Message& msg)
-                        -> OFCondition
+                    [this](const std::string& msg_uid,
+                        [[maybe_unused]] const somi::net::HL7Session& session,
+                        const somi::hl7::Message& msg) -> OFCondition
                     {
                         OFCondition cond = EC_Normal;
 
@@ -465,7 +465,8 @@ OFCondition RequestHandlerWorker::sendACK(somi::net::Connection& con,
         if (pdef.get() == nullptr)
             return EC_MemoryExhausted;
 
-        ackMsgID = somi::hl7::Utils::makeMessageControlID(somi::data::getSequences()->getValue("DHL7SEQ", true));
+        ackMsgID = somi::hl7::Utils::makeMessageControlID(
+            static_cast<uint64_t>(somi::data::getSequences()->getValue("DHL7SEQ", true)));
         ackMsg = pdef->newMessage(ackMsgID);
         if (ackMsg.get() == nullptr)
             return EC_MemoryExhausted;
@@ -485,7 +486,8 @@ OFCondition RequestHandlerWorker::sendACK(somi::net::Connection& con,
         {
             // если клиент не указал Message Control ID формируем его
             somi::hl7::Definition def(*ackMsg);
-            ackMsgID = somi::hl7::Utils::makeMessageControlID(somi::data::getSequences()->getValue("DHL7SEQ", true));
+            ackMsgID = somi::hl7::Utils::makeMessageControlID(
+                static_cast<uint64_t>(somi::data::getSequences()->getValue("DHL7SEQ", true)));
             def.messageControlID(*ackMsg, ackMsgID);
         }
     }
@@ -959,7 +961,7 @@ RequestHandler::~RequestHandler(void)
 
     if (n)
     {
-        _somiVLOG_WARN("Shutting down %u queued incoming HL7 connections", (unsigned int) n);
+        _somiVLOG_WARN("Shutting down %u queued incoming HL7 connections", static_cast<unsigned int>(n));
     }
 
     _somiLOG_WARN("Stopping HL7 Request Handler Manager");
@@ -969,16 +971,16 @@ std::unique_ptr<somi::worker> RequestHandler::makeNextWorker(somi::worker::worke
 {
     for (auto it = m_incomings.begin(); it != m_incomings.end();)
     {
-        std::unique_ptr<RequestHandlerWorker> worker = std::make_unique<RequestHandlerWorker>(id);
-        chainLog(*worker);
-        worker->setLogChainId((*it)->m_session.cid());
+        std::unique_ptr<RequestHandlerWorker> worker_ = std::make_unique<RequestHandlerWorker>(id);
+        chainLog(*worker_);
+        worker_->setLogChainId((*it)->m_session.cid());
 
         auto con_ptr = (*it)->m_con.get();
-        if (worker->open((*it)->m_session, std::move((*it)->m_con)).bad())
+        if (worker_->open((*it)->m_session, std::move((*it)->m_con)).bad())
         {
             _somiVLOG_ERR("Failed to open worker thread for incoming request - port=%d con=%p workers=%u",
                 (*it)->m_session.calledPort(),
-                con_ptr,
+                reinterpret_cast<void*>(con_ptr),
                 m_last_known_number_of_workers);
 
             // temp workaround: remove 'bad' connection from the queue
@@ -988,7 +990,7 @@ std::unique_ptr<somi::worker> RequestHandler::makeNextWorker(somi::worker::worke
 
         it = m_incomings.erase(it);
 
-        return worker;
+        return worker_;
     }
 
     return nullptr;
@@ -1001,7 +1003,8 @@ bool RequestHandler::processRequest(std::unique_ptr<RequestHandlerWorkerParams> 
 
         if (m_incomings.size() > m_limit)
         {
-            _somiVLOG_WARN("Alarm! Limit for number (%d) of HL7 TCP incoming connections is exceeded!", (int) m_limit);
+            _somiVLOG_WARN(
+                "Alarm! Limit for number (%d) of HL7 TCP incoming connections is exceeded!", static_cast<int>(m_limit));
             // locker.unlock();
             // dumpQueue();
             return false;

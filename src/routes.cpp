@@ -391,7 +391,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
     return true;
 }
 
-void SomiRouteManager::updateNumErrors(const index_type& index, unsigned int value)
+void SomiRouteManager::updateNumErrors(const index_type& index, unsigned long value)
 {
     if (value != 0)
     {
@@ -399,7 +399,7 @@ void SomiRouteManager::updateNumErrors(const index_type& index, unsigned int val
             [value]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.errors += value;
+                entry.errors += static_cast<unsigned int>(value);
                 change_mask.set(EntryType::FieldIndex::Errors);
                 entry.lastErrorDate = std::time(nullptr);
                 change_mask.set(EntryType::FieldIndex::LastErrorDate);
@@ -409,7 +409,7 @@ void SomiRouteManager::updateNumErrors(const index_type& index, unsigned int val
         getPropertiesManager()->persistence().get_routeErrors().set(
             [&value](auto& scalar) -> bool
             {
-                scalar.routeErrors += value;
+                scalar.routeErrors += static_cast<unsigned int>(value);
                 return true;
             });
 
@@ -422,7 +422,7 @@ void SomiRouteManager::updateNumErrors(const index_type& index, unsigned int val
     }
 }
 
-void SomiRouteManager::updateDICOMRouted(const index_type& index, unsigned int studies, unsigned int images)
+void SomiRouteManager::updateDICOMRouted(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies != 0 || images != 0)
         getPropertiesManager()->persistence().get_routeTable().update(index,

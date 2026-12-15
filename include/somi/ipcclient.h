@@ -35,18 +35,18 @@ public:
 
     ~SomiIPCClient();
 
-    bool connect(int ms_timeout, std::string hostname, int port);
+    bool connect(unsigned int ms_timeout, std::string hostname, int port);
 #ifndef _MSC_VER
-    bool connect(int ms_timeout, std::string unix_socket);
+    bool connect(unsigned int ms_timeout, std::string unix_socket);
 #endif
     void disconnect();
 
-    bool new_event(int ms_timeout, const SomiIPCEvent& e, bool can_reconnect = true);
-    bool get_event(int ms_timeout, SomiIPCEvent*& event, bool can_reconnect = true);
-    bool get_event(int ms_timeout, unsigned char*& packet, size_t& packet_size, bool can_reconnect = true);
+    bool new_event(unsigned int ms_timeout, const SomiIPCEvent& e, bool can_reconnect = true);
+    bool get_event(unsigned int ms_timeout, SomiIPCEvent*& event, bool can_reconnect = true);
+    bool get_event(unsigned int ms_timeout, unsigned char*& packet, size_t& packet_size, bool can_reconnect = true);
 
-    void use_tcp_socket(int ms_timeout, std::string hostname, int port);
-    void use_unix_socket(int ms_timeout, std::string unix_socket);
+    void use_tcp_socket(unsigned int ms_timeout, std::string hostname, int port);
+    void use_unix_socket(unsigned int ms_timeout, std::string unix_socket);
 
     const std::string& status_msg() const
     {
@@ -63,7 +63,7 @@ private:
     std::string m_status_msg;
 
     // tcp connect timeout milliseconds
-    int m_connect_timeout;
+    unsigned int m_connect_timeout;
     std::string m_hostname;
     int m_tcpPort;
 #ifndef _MSC_VER

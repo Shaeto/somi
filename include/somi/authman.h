@@ -46,7 +46,7 @@ public:
 
     unsigned int refreshTokenExpiresIn(std::string_view client_id) const;
 
-    unsigned int getAccessTokenCount() const;
+    size_t getAccessTokenCount() const;
 
     unsigned int getAccessTokenMaxNumberPerClientAddress() const;
 

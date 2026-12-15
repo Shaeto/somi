@@ -42,7 +42,7 @@ public:
 
     std::string toString() const;
 
-    bool match(unsigned int group, unsigned int element, const char* name) const;
+    bool match(uint16_t group, uint16_t element, const char* name) const;
 
     bool desc() const
     {
@@ -97,7 +97,7 @@ public:
     size_t size() const;
 
     // get access to sort field XX by position
-    const SomiDicomQuerySorti& at(off_t i) const;
+    const SomiDicomQuerySorti& at(size_t i) const;
 
 protected:
     unsigned int m_offset;

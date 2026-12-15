@@ -200,13 +200,13 @@ SomiAeRemoteManager* SomiAES::getRemoteAEManager()
 
 // scalars
 
-void SomiAES::updateDICOMSent(unsigned studies, unsigned images)
+void SomiAES::updateDICOMSent(unsigned long studies, unsigned long images)
 {
     if (images)
         getPropertiesManager()->persistence().get_aeObjectsSent().set(
             [images](auto& scalar) -> bool
             {
-                scalar.aeObjectsSent += images;
+                scalar.aeObjectsSent += static_cast<uint32_t>(images);
                 return true;
             });
 
@@ -214,18 +214,18 @@ void SomiAES::updateDICOMSent(unsigned studies, unsigned images)
         getPropertiesManager()->persistence().get_aeStudiesSent().set(
             [studies](auto& scalar) -> bool
             {
-                scalar.aeStudiesSent += studies;
+                scalar.aeStudiesSent += static_cast<uint32_t>(studies);
                 return true;
             });
 }
 
-void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigned int duplicates)
+void SomiAES::updateDICOMReceived(unsigned long studies, unsigned long images, unsigned long duplicates)
 {
     if (images)
         getPropertiesManager()->persistence().get_aeObjectsReceived().set(
             [images](auto& scalar) -> bool
             {
-                scalar.aeObjectsReceived += images;
+                scalar.aeObjectsReceived += static_cast<uint32_t>(images);
                 return true;
             });
 
@@ -233,7 +233,7 @@ void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigne
         getPropertiesManager()->persistence().get_aeObjectsDuplicatesReceived().set(
             [duplicates](auto& scalar) -> bool
             {
-                scalar.aeObjectsDuplicatesReceived += duplicates;
+                scalar.aeObjectsDuplicatesReceived += static_cast<uint32_t>(duplicates);
                 return true;
             });
 
@@ -241,7 +241,7 @@ void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigne
         getPropertiesManager()->persistence().get_aeStudiesReceived().set(
             [studies](auto& scalar) -> bool
             {
-                scalar.aeStudiesReceived += studies;
+                scalar.aeStudiesReceived += static_cast<uint32_t>(studies);
                 return true;
             });
 }

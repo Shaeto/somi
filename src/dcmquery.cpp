@@ -76,7 +76,7 @@ std::string SomiDicomQuerySorti::toString() const
                 if (it != m_path.nodes().begin())
                     s += ".";
 
-                sprintf(buf, "(%04X,%04X)", (unsigned int) it->getGroup(), (unsigned int) it->getElement());
+                sprintf(buf, "(%04X,%04X)", it->getGroup(), it->getElement());
                 s += buf;
 
                 long itemNo = it->getItemNo();
@@ -97,7 +97,7 @@ std::string SomiDicomQuerySorti::toString() const
     return s;
 }
 
-bool SomiDicomQuerySorti::match(unsigned int group, unsigned int element, const char* name) const
+bool SomiDicomQuerySorti::match(uint16_t group, uint16_t element, const char* name) const
 {
     // somiVLOG_DEBUG("match %u %u %s | %s", group, element, name, toString().c_str());
 
@@ -222,7 +222,7 @@ bool SomiDicomQuerySorti::operator()(const std::unique_ptr<somi::dsi::node>& a, 
                         {
                             return false;
                         }
-                        rs = (int64_t) dtA - (int64_t) dtB;
+                        rs = dtA - dtB;
                         break;
                     default:
                         rs = resStrA->compare(*resStrB);
@@ -474,8 +474,7 @@ size_t deDicomQuery::size() const
     return m_sort_fields.size();
 }
 
-const SomiDicomQuerySorti& deDicomQuery::at(off_t i) const
+const SomiDicomQuerySorti& deDicomQuery::at(size_t i) const
 {
-    //    return m_sort_fields.at(m_sort_fields.size() - i - 1);
     return m_sort_fields.at(i);
 }

@@ -1735,7 +1735,9 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     ritem->find("callee"sv, callee, "");
 
     ritem->find("reason"sv, status, "");
-    priority = ritem->findi("priority"sv, 1);
+    priority = ritem->findi("priority"sv, 99);
+    if (priority < 0 || priority > 99)
+        priority = 99;
 
     uint64_t route_started = 0;
     uint64_t route_finished = 0;
@@ -1788,7 +1790,7 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     params.setType("route");
     params.setCaller(somi::net::Address(caller));
     params.setCallee(somi::net::Address(callee));
-    params.setPriority(priority);
+    params.setPriority(static_cast<unsigned int>(priority));
     params.setRouteDelay((route_delay > 0) ? static_cast<unsigned int>(route_delay) : 0);
     params.setCreated(created / 1000);
     params.setStarted(route_started / 1000);

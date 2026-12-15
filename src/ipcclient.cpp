@@ -38,7 +38,7 @@ SomiIPCClient::~SomiIPCClient()
         delete m_sock;
 }
 
-bool SomiIPCClient::connect(int ms_timeout, std::string hostname, int port)
+bool SomiIPCClient::connect(unsigned int ms_timeout, std::string hostname, int port)
 {
     if (m_sock)
     {
@@ -87,7 +87,7 @@ bool SomiIPCClient::connect(int ms_timeout, std::string hostname, int port)
 }
 
 #ifndef _MSC_VER
-bool SomiIPCClient::connect(int ms_timeout, std::string unix_socket)
+bool SomiIPCClient::connect(unsigned int ms_timeout, std::string unix_socket)
 {
     if (m_sock)
     {
@@ -142,7 +142,7 @@ void SomiIPCClient::disconnect()
     }
 }
 
-void SomiIPCClient::use_tcp_socket(int ms_timeout, std::string hostname, int port)
+void SomiIPCClient::use_tcp_socket(unsigned int ms_timeout, std::string hostname, int port)
 {
     m_connect_timeout = ms_timeout;
 #ifndef _MSC_VER
@@ -152,7 +152,7 @@ void SomiIPCClient::use_tcp_socket(int ms_timeout, std::string hostname, int por
     m_tcpPort = port;
 }
 
-void SomiIPCClient::use_unix_socket(int ms_timeout, std::string unix_socket)
+void SomiIPCClient::use_unix_socket(unsigned int ms_timeout, std::string unix_socket)
 {
     m_connect_timeout = ms_timeout;
     m_hostname.clear();
@@ -176,7 +176,7 @@ bool SomiIPCClient::reconnect()
     return false;
 }
 
-bool SomiIPCClient::new_event(int ms_timeout, const SomiIPCEvent& e, bool can_reconnect)
+bool SomiIPCClient::new_event(unsigned int ms_timeout, const SomiIPCEvent& e, bool can_reconnect)
 {
     if (!m_sock || !m_sock->connected())
     {
@@ -190,7 +190,7 @@ bool SomiIPCClient::new_event(int ms_timeout, const SomiIPCEvent& e, bool can_re
     return e.write(*m_sock, DEIPC_TIMEOUT_MSG);
 }
 
-bool SomiIPCClient::get_event(int ms_timeout, SomiIPCEvent*& event, bool can_reconnect)
+bool SomiIPCClient::get_event(unsigned int ms_timeout, SomiIPCEvent*& event, bool can_reconnect)
 {
     std::string cmd;
 
@@ -220,7 +220,7 @@ bool SomiIPCClient::get_event(int ms_timeout, SomiIPCEvent*& event, bool can_rec
     return true;
 }
 
-bool SomiIPCClient::get_event(int ms_timeout, unsigned char*& packet, size_t& packet_size, bool can_reconnect)
+bool SomiIPCClient::get_event(unsigned int ms_timeout, unsigned char*& packet, size_t& packet_size, bool can_reconnect)
 {
     std::string cmd;
 

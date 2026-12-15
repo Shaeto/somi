@@ -91,17 +91,17 @@ private:
     // calling device settings
     bool m_calling_ae_known;
     somi::net::Address m_hl7RemoteAddress;
-    unsigned int m_hl7RemoteIndex;
+    unsigned long m_hl7RemoteIndex;
     bool m_hl7RemoteEnabled;
     enum_somiLogLevel m_hl7RemoteLogLevel;
     unsigned int m_hl7RemoteTimeout;
     std::string m_hl7RemotePreferredProtocol;
 
-    void capture_hl7RemoteFields(unsigned int index, const somi::props::Hl7RemoteEntry& entry);
+    void capture_hl7RemoteFields(unsigned long index, const somi::props::Hl7RemoteEntry& entry);
 
     // called service settings
     bool m_called_ae_known;
-    unsigned int m_hl7servIndex;
+    unsigned long m_hl7servIndex;
     bool m_hl7servEnabled;
     enum_somiLogLevel m_hl7servLogLevel;
     unsigned int m_hl7servTimeout;
@@ -111,14 +111,14 @@ private:
     std::string m_hl7servApplication;
     std::string m_hl7servFacility;
 
-    void capture_hl7ServiceFields(unsigned int index, const somi::props::Hl7ServiceEntry& entry);
+    void capture_hl7ServiceFields(unsigned long index, const somi::props::Hl7ServiceEntry& entry);
 
     // acl settings
     bool m_acl_known;
-    unsigned int m_hlcIndex;
+    unsigned long m_hlcIndex;
     somi::props::Hl7ACLEntry::AccessMode m_hlcAccessMode;
 
-    void capture_hlcFields(unsigned int index, const somi::props::Hl7ACLEntry& entry);
+    void capture_hlcFields(unsigned long index, const somi::props::Hl7ACLEntry& entry);
 
     OFCondition sendACK(somi::net::Connection& con,
         const somi::hl7::net::MLLP& mllp,

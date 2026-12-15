@@ -193,7 +193,7 @@ void SomiHL7::update_hl7MessagesReceived(unsigned int value)
             });
 }
 
-void SomiHL7::enableServices(bool value)
+void SomiHL7::enableServices([[maybe_unused]] bool value)
 {
 #if 0
     if (m_hl7_services)
@@ -207,7 +207,7 @@ std::string SomiHL7::getDefaultCharacterSet(const somi::net::HL7Session& session
 
     // 1. Attempt to get a record of a remote device
     if (getHL7RemoteManager()->findEntry(session.callingAddress(),
-            [&characterSet](const auto& index, const auto& entry)
+            [&characterSet]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 characterSet = entry.defaultCharacterSet;
             }))
@@ -218,7 +218,7 @@ std::string SomiHL7::getDefaultCharacterSet(const somi::net::HL7Session& session
 
     // 2. Attempt to get a local service record
     if (getHL7ServiceManager()->findEntry(session.calledAddress(),
-            [&characterSet](const auto& index, const auto& entry)
+            [&characterSet]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 characterSet = entry.defaultCharacterSet;
             }))

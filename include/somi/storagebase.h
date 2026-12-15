@@ -41,6 +41,7 @@
 #include <set>
 #include <list>
 #include <functional>
+#include <optional>
 
 enum class StorageType
 {
@@ -342,7 +343,7 @@ public:
     SomiStorageRouteParams(const std::string& uid, const std::string& type)
     : m_uid(uid)
     , m_type(type)
-    , m_priority(-1)
+    , m_priority(0)
     , m_delay(0)
     , m_created(0)
     , m_started(0)
@@ -358,7 +359,7 @@ public:
         const std::string& uid,
         const somi::net::Address& caller,
         const somi::net::Address& callee,
-        int priority,
+        unsigned int priority,
         unsigned int delay,
         const std::string& status,
         uint64_t created,
@@ -447,11 +448,11 @@ public:
         m_callee = value;
     }
 
-    int getPriority() const
+    unsigned int getPriority() const
     {
         return m_priority;
     }
-    void setPriority(int value)
+    void setPriority(unsigned int value)
     {
         m_priority = value;
     }
@@ -535,7 +536,7 @@ private:
     std::string m_type;
     somi::net::Address m_caller;
     somi::net::Address m_callee;
-    int m_priority;
+    unsigned int m_priority;
     unsigned int m_delay;
     std::string m_status;
     uint64_t m_created;
@@ -582,7 +583,7 @@ public:
     virtual unsigned int getCommitStatus() const = 0;
 
     virtual bool sendStudy(
-        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, int priority)
+        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority)
         = 0;
 
     virtual bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const = 0;

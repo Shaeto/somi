@@ -37,7 +37,7 @@ log4cplus.appender.logfile.layout.ConversionPattern = %D{%Y-%m-%d %H:%M:%S.%q}, 
 class SOMILogAppender : public dcmtk::log4cplus::Appender
 {
 public:
-    SOMILogAppender(const dcmtk::log4cplus::helpers::Properties& properties)
+    SOMILogAppender([[maybe_unused]] const dcmtk::log4cplus::helpers::Properties& properties)
     {
     }
 

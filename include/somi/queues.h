@@ -27,6 +27,7 @@
 #include <vector>
 #include <map>
 #include <unordered_map>
+#include <optional>
 
 class SomiLogStorage;
 
@@ -89,7 +90,7 @@ class QueueItem : public SomiLogger
 {
 public:
     QueueItem(unsigned long index,
-        unsigned int priority,
+        std::optional<unsigned int> priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,
@@ -282,7 +283,7 @@ public:
         return m_num_images;
     }
 
-    void setNumSentImages(unsigned int value)
+    void setNumSentImages(unsigned long value)
     {
         m_num_sent_images = value;
     }
@@ -364,7 +365,7 @@ public:
 
     void setPriority(unsigned int value)
     {
-        m_priority = (value < 0 || value > 99) ? 0 : value;
+        m_priority = (value > 99) ? 0 : value;
     }
 
     const std::string& getLogUid() const
@@ -835,7 +836,7 @@ public:
 
     bool queueRoute(time_t added,
         time_t released,
-        unsigned int priority,
+        std::optional<unsigned int> priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,
@@ -849,7 +850,7 @@ public:
 
     bool queueSend(time_t added,
         time_t released,
-        unsigned int priority,
+        std::optional<unsigned int> priority,
         const std::string& storageName,
         const std::string& storageUid,
         const std::string& studyUid,

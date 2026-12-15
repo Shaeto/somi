@@ -39,7 +39,7 @@ bool SomiVnaStudyCompressionManager::open()
     return true;
 }
 
-unsigned int SomiVnaStudyCompressionManager::getCount() const
+size_t SomiVnaStudyCompressionManager::getCount() const
 {
     return getPropertiesManager()->persistence().get_vnaStudyCompressionTable().size();
 }

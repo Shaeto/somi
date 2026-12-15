@@ -144,7 +144,7 @@ bool SomiCMoveSynchronizedCallbackPostBox::getNextObject(unsigned int timeout_se
     fileName = object->findString("fileName"sv, "");
     removeFile = object->findString("removeFile"sv, "false") == "true";
 
-    objectSession = somi::net::DicomSession((uint64_t) object->findi64("cid"sv, 0),
+    objectSession = somi::net::DicomSession(object->findu64("cid"sv, 0),
         somi::net::Address(object->findString("caller"sv)),
         somi::net::Address(object->findString("callee"sv, "")));
 
@@ -186,7 +186,7 @@ void SomiCMoveSynchronizedCallbackPostBox::addObject(const somi::net::DicomSessi
     object->add("objectUID", SOPInstanceUID);
     object->add("fileName", fileName);
     object->add("removeFile", removeFile ? "true" : "false");
-    object->add64("cid", (int64_t) session.cid());
+    object->add64("cid", session.cid());
     object->add("caller", session.callingAddress().toString());
     object->add("callee", session.calledAddress().toString());
 
@@ -238,7 +238,7 @@ public:
 
     void takeResult(std::vector<std::unique_ptr<somi::data::object>>& list, const somi::net::DicomSession& session)
     {
-        _somiVLOG_DEBUG("Gave %u records to parent", (unsigned int) result.size());
+        _somiVLOG_DEBUG("Gave %u records to parent", static_cast<unsigned int>(result.size()));
         for (size_t i = 0; i < result.size(); i++)
         {
             somi::data::object* mo = new somi::data::object(result[i].release(), nullptr, nullptr, true);
@@ -356,7 +356,7 @@ void SomiDcmProxyGetCallback::callbackData([[maybe_unused]] const char* pData, s
 {
     if (infoLevelVerbosity())
     {
-        _somiVLOG_INFO("callbackData %d bytes", (int) nSize);
+        _somiVLOG_INFO("callbackData %u bytes", static_cast<unsigned int>(nSize));
     }
 }
 
@@ -408,8 +408,6 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
     [[maybe_unused]] T_DIMSE_BlockingMode blockMode,
     [[maybe_unused]] int timeout)
 {
-    OFCondition cond = EC_Normal;
-    std::string temp_str;
     std::string imageFileName;
     std::unique_ptr<DcmFileFormat> dcmff = std::make_unique<DcmFileFormat>();
     somi::list params;
@@ -426,7 +424,7 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
         return;
 
     if (!getAES()->getLocalAEManager()->findEntry(m_dstAddress,
-            [&](const auto& index, const auto& entry)
+            [&]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 storageName = entry.name;
                 completeMode = entry.completeStudyMode;
@@ -471,10 +469,10 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
               uint64_t transferBeginTime,
               uint64_t transferEndTime,
               uint64_t dataSize,
-              DcmDataset** dataSet,
+              DcmDataset** dataSet_,
               DcmQueryRetrieveDatabaseStatus& dbStatus) -> OFCondition
     {
-        if (!dataSet || !*dataSet || !dbHandle)
+        if (!dataSet_ || !*dataSet_ || !dbHandle)
             return EC_IllegalParameter;
 
         params.Add64("t1", transferBeginTime);
@@ -505,6 +503,7 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
         return cond;
     };
 
+    std::string temp_str;
     SomiQueryRetrieveStoreContext context(saver, false, false, true);
     chainLog(&context);
 
@@ -544,7 +543,7 @@ void SomiDcmProxyGetCallback::callbackSubOp(T_ASC_Association* assoc,
     }
 
     /* we must still retrieve the data set even if some error has occured */
-    cond = DIMSE_storeProvider(assoc,
+    OFCondition cond = DIMSE_storeProvider(assoc,
         presID,
         request,
         imageFileName.empty() ? nullptr : imageFileName.c_str(),
@@ -590,7 +589,7 @@ public:
     {
         _somiLOG_WARN("Start N-REPORT-RQ commitment proxy");
 
-        somi::net::DicomSession orig_session = somi::net::DicomSession((uint64_t) parameters.Findi64("cid"sv, 0),
+        somi::net::DicomSession orig_session = somi::net::DicomSession(parameters.Findu64("cid"sv, 0),
             somi::net::Address(parameters.Find("src_address"sv, "")),
             somi::net::Address(parameters.Find("local_address"sv, "")));
 
@@ -713,7 +712,7 @@ public:
                     entryName = SomiProxyManager::entryName(index, entry);
                 }))
         {
-            _somiVLOG_ERR("Failed to get proxy rule by index %d", (int) rule_index);
+            _somiVLOG_ERR("Failed to get proxy rule by index %lu", static_cast<unsigned long>(rule_index));
             return EC_IllegalParameter;
         }
 
@@ -850,7 +849,7 @@ public:
                 transactionParams.Add64("cid"sv, session.cid(), true);
                 transactionParams.Add("src_address"sv, session.callingAddress().toString(), true);
                 transactionParams.Add("local_address"sv, session.calledAddress().toString(), true);
-                transactionParams.Add64("time"sv, (int64_t) time(0), true);
+                transactionParams.Add64("time"sv, time(0), true);
 
                 // keep transaction in cache for the next XX hours, it will wait for N-REPORT-RQ
                 _somiVLOG_WARN("Store N-Action commitment request (%s:%s) parameters in the cache",
@@ -862,8 +861,12 @@ public:
             cond = scu->commitSCU(
                 asyncMode,
                 rqDataset,
-                [](const T_DIMSE_N_ActionRSP& rsp, const DcmDataset* dset, const DcmDataset* statusDetail) {},
-                [&result](const T_DIMSE_N_EventReportRQ& _rq, const DcmDataset* dset, const DcmDataset* statusDetail)
+                []([[maybe_unused]] const T_DIMSE_N_ActionRSP& rsp,
+                    [[maybe_unused]] const DcmDataset* dset,
+                    [[maybe_unused]] const DcmDataset* statusDetail) {},
+                [&result]([[maybe_unused]] const T_DIMSE_N_EventReportRQ& _rq,
+                    const DcmDataset* dset,
+                    [[maybe_unused]] const DcmDataset* statusDetail)
                 {
                     if (dset)
                     {
@@ -913,7 +916,7 @@ public:
                     entryName = SomiProxyManager::entryName(index, entry);
                 }))
         {
-            _somiVLOG_ERR("Failed to get proxy rule by index %d", (int) rule_index);
+            _somiVLOG_ERR("Failed to get proxy rule by index %lu", static_cast<unsigned long>(rule_index));
             return EC_IllegalParameter;
         }
 
@@ -942,8 +945,9 @@ public:
                         aeRemoteLocalAddr = entry.localAddr;
                     }))
             {
-                _somiVLOG_ERR(
-                    "Unable to get remote device record by idx=%u, address=%s", (unsigned int) idx, address.toString().c_str());
+                _somiVLOG_ERR("Unable to get remote device record by idx=%u, address=%s",
+                    static_cast<unsigned int>(idx),
+                    address.toString().c_str());
                 continue;
             }
 
@@ -1062,7 +1066,7 @@ public:
 
                 cbfindCallback.takeResult(moIns, takeSession);
                 _somiVLOG_WARN("CFIND PROXY: Received %u records from [%s->%s], %s",
-                    (unsigned int) moIns.size(),
+                    static_cast<unsigned int>(moIns.size()),
                     scu->getCallingAddress().toString().c_str(),
                     scu->getCalledAddress().toString().c_str(),
                     cond.text());
@@ -1123,7 +1127,8 @@ public:
             // sort results according to the local device settings ?
         }
 
-        _somiVLOG_WARN("C-FIND proxy data collector is finished, %u records will be returned", (unsigned int) res.size());
+        _somiVLOG_WARN(
+            "C-FIND proxy data collector is finished, %u records will be returned", static_cast<unsigned int>(res.size()));
 
         getAES()->update_proxyCFindRequests(1);
 
@@ -1131,7 +1136,7 @@ public:
     }
 
     OFCondition cmove(const SomiProxyManager::index_type& rule_index,
-        std::shared_ptr<SomiCMoveSynchronizedCallbackPostBox> box,
+        [[maybe_unused]] std::shared_ptr<SomiCMoveSynchronizedCallbackPostBox> box,
         DIC_US moveMsgID,
         const std::string& SOPClassUID,
         T_DIMSE_Priority priority,
@@ -1153,13 +1158,13 @@ public:
                     entryName = SomiProxyManager::entryName(index, entry);
                 }))
         {
-            _somiVLOG_ERR("Failed to get proxy rule by index %d", (int) rule_index);
+            _somiVLOG_ERR("Failed to get proxy rule by index %u", static_cast<unsigned int>(rule_index));
             return EC_IllegalParameter;
         }
 
         _somiVLOG_WARN("Start C-MOVE proxy data requestor, [%s], Move MSG ID: %u, priority %d",
             entryName.c_str(),
-            (unsigned int) moveMsgID,
+            static_cast<unsigned int>(moveMsgID),
             priority);
 
         std::string retrieveAETitle;
@@ -1218,7 +1223,7 @@ public:
                 retrieveAETitle.c_str(),
                 retrieveSession.calledAE().c_str(),
                 retrieveSession.calledHost().c_str(),
-                (int) retrieveSession.calledPort());
+                retrieveSession.calledPort());
         }
 
         std::vector<somi::net::Address> targets;
@@ -1231,7 +1236,7 @@ public:
                         somi::net::Host(retrieveSession.calledHost()),
                         somi::net::Port(retrieveSession.calledPort()),
                         somi::net::Path(retrieveAETitle)),
-                    [&targets](const auto& index, const auto& entry)
+                    [&targets]([[maybe_unused]] const auto& entry_index, const auto& entry)
                     {
                         targets.push_back(entry.address);
                     }))
@@ -1243,7 +1248,7 @@ public:
 
                     if (getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
                             tp_address,
-                            [&targets](const auto& index, const auto& entry) {}))
+                            [&targets]([[maybe_unused]] const auto& entry_index, [[maybe_unused]] const auto& entry) {}))
                     {
                         targets.push_back(tp_address);
                         break;
@@ -1258,7 +1263,7 @@ public:
                         somi::net::Host::Type::any,
                         somi::net::Port::Type::any,
                         somi::net::Path(retrieveAETitle)),
-                    [&targets](const auto& index, const auto& entry)
+                    [&targets]([[maybe_unused]] const auto& entry_index, const auto& entry)
                     {
                         targets.push_back(entry.address);
                     }))
@@ -1283,9 +1288,9 @@ public:
             if (!getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
                     idx,
                     [&aeRemoteIndex, &aeRemoteAddress, &aeRemoteLocalAE, &aeRemoteLocalAddr](
-                        const auto& index, const auto& entry)
+                        const auto& entry_index, const auto& entry)
                     {
-                        aeRemoteIndex = index;
+                        aeRemoteIndex = entry_index;
                         aeRemoteAddress = entry.address;
                         aeRemoteLocalAE = entry.localAe;
                         aeRemoteLocalAddr = entry.localAddr;
@@ -1661,12 +1666,12 @@ OFCondition SomiProxyRequestManager::proxyCommitmentNActionRequest(const SomiPro
     if (cancelled())
         return EC_IllegalCall;
 
-    SomiProxyRequest worker;
+    SomiProxyRequest worker_;
 
-    worker.setLogChainId(session.cid());
-    chainLog(&worker);
+    worker_.setLogChainId(session.cid());
+    chainLog(&worker_);
 
-    return worker.commitment(rule_index, session, rq, rqData, result);
+    return worker_.commitment(rule_index, session, rq, rqData, result);
 }
 
 OFCondition SomiProxyRequestManager::proxyCommitmentNReportRequest(const somi::net::DicomSession& session,
@@ -1677,12 +1682,12 @@ OFCondition SomiProxyRequestManager::proxyCommitmentNReportRequest(const somi::n
     if (cancelled())
         return EC_IllegalCall;
 
-    SomiProxyRequest worker;
+    SomiProxyRequest worker_;
 
-    worker.setLogChainId(session.cid());
-    chainLog(&worker);
+    worker_.setLogChainId(session.cid());
+    chainLog(&worker_);
 
-    return worker.commitment_report(session, rq, rqData, parameters);
+    return worker_.commitment_report(session, rq, rqData, parameters);
 }
 
 OFCondition SomiProxyRequestManager::proxyCFindRequest(const SomiProxyManager::index_type& rule_index,
@@ -1695,12 +1700,12 @@ OFCondition SomiProxyRequestManager::proxyCFindRequest(const SomiProxyManager::i
     if (cancelled())
         return EC_IllegalCall;
 
-    SomiProxyRequest worker;
+    SomiProxyRequest worker_;
 
-    worker.setLogChainId(session.cid());
-    chainLog(&worker);
+    worker_.setLogChainId(session.cid());
+    chainLog(&worker_);
 
-    return worker.cfind(rule_index, SOPClassUID, priority, session, req, res, true, false);
+    return worker_.cfind(rule_index, SOPClassUID, priority, session, req, res, true, false);
 }
 
 OFCondition SomiProxyRequestManager::proxyMoveRequest(const SomiProxyManager::index_type& rule_index,
@@ -1714,15 +1719,15 @@ OFCondition SomiProxyRequestManager::proxyMoveRequest(const SomiProxyManager::in
     if (cancelled())
         return EC_IllegalCall;
 
-    std::unique_ptr<SomiProxyRequestMoveWorker> worker
+    std::unique_ptr<SomiProxyRequestMoveWorker> worker_
         = std::make_unique<SomiProxyRequestMoveWorker>(0, rule_index, box, moveMsgID, SOPClassUID, priority, session, req);
 
-    worker->setLogChainId(session.cid());
-    chainLog(*worker);
+    worker_->setLogChainId(session.cid());
+    chainLog(*worker_);
 
     auto locker = acquireManagerWriteLock();
 
-    m_tasks.emplace_back(std::move(worker));
+    m_tasks.emplace_back(std::move(worker_));
 
     return EC_Normal;
 }
@@ -1736,9 +1741,9 @@ void SomiProxyRequestManager::notifyMoveRequest(DIC_US moveMsgID,
     bool removeFile)
 {
     enumWorkers(
-        [&](auto& worker) -> bool
+        [&](auto& worker_) -> bool
         {
-            SomiProxyRequestWorker& w = static_cast<SomiProxyRequestWorker&>(worker);
+            SomiProxyRequestWorker& w = static_cast<SomiProxyRequestWorker&>(worker_);
             if (w.getTaskID() == moveMsgID)
             {
                 w.notify(session, SOPClassUID, TransferSyntax, SOPInstanceUID, fileName, removeFile);
@@ -1759,16 +1764,16 @@ OFCondition SomiProxyRequestManager::proxyGetRequest(const SomiProxyManager::ind
     if (cancelled())
         return EC_IllegalCall;
 
-    std::unique_ptr<SomiProxyRequestMoveWorker> worker
+    std::unique_ptr<SomiProxyRequestMoveWorker> worker_
         = std::make_unique<SomiProxyRequestMoveWorker>(0, rule_index, box, moveMsgID, SOPClassUID, priority, session, req);
 
-    worker->setLogChainId(session.cid());
-    worker->allowCGet(true);
-    chainLog(*worker);
+    worker_->setLogChainId(session.cid());
+    worker_->allowCGet(true);
+    chainLog(*worker_);
 
     auto locker = acquireManagerWriteLock();
 
-    m_tasks.push_back(std::move(worker));
+    m_tasks.push_back(std::move(worker_));
 
     return EC_Normal;
 }

@@ -129,7 +129,7 @@ sub get_property_cpp_type {
         }
         elsif ( $type eq 'integer' ) {
             if ( $subtype eq 'unsigned' ) {
-                $type = 'unsigned int';
+                $type = 'uint32_t';
             }
             elsif ( $subtype eq 'uint64' ) {
                 $type = 'uint64_t';
@@ -144,7 +144,7 @@ sub get_property_cpp_type {
                 $type = $subtype;
             }
             else {
-                $type = 'int';
+                $type = 'int32_t';
             }
         }
         elsif ( $type eq 'boolean' ) {
@@ -172,11 +172,11 @@ sub get_property_cpp_type {
                 $type = 'std::unordered_map<' . $key_type . ', std::set<std::string>>';
             }
             else {
-                $type = 'std::unordered_map<' . $key_type . ', int>';
+                $type = 'std::unordered_map<' . $key_type . ', int32_t>';
             }
         }
         elsif ( $type eq 'integer' ) {
-            my $key_type = 'int';
+            my $key_type = 'int32_t';
 
             if ( $subtype eq 'string' ) {
                 $type = 'std::unordered_map<' . $key_type . ', std::string>';
@@ -188,7 +188,7 @@ sub get_property_cpp_type {
                 $type = 'std::unordered_map<' . $key_type . ', std::set<std::string>>';
             }
             else {
-                $type = 'std::unordered_map<' . $key_type . ', int>';
+                $type = 'std::unordered_map<' . $key_type . ', int32_t>';
             }
         }
         else {

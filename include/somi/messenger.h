@@ -57,11 +57,11 @@ public:
         [[maybe_unused]] const std::string& studyUid,
         [[maybe_unused]] const std::string& reqname,
         [[maybe_unused]] int idx,
-        [[maybe_unused]] int timeout,
+        [[maybe_unused]] unsigned int timeout,
         [[maybe_unused]] std::string& result,
         [[maybe_unused]] const somi::data::object* mo = nullptr,
         [[maybe_unused]] std::string* refuid = nullptr,
-        [[maybe_unused]] int* delay_time = nullptr)
+        [[maybe_unused]] unsigned int* delay_time = nullptr)
     {
         return irs_failed;
     }
@@ -214,34 +214,34 @@ public:
         const std::string& studyUid,
         const std::string& reqname,
         int idx,
-        int timeout,
+        unsigned int timeout,
         std::string& result,
-        const somi::data::object* mo = NULL,
-        std::string* refuid = NULL,
-        int* delay_time = NULL) override;
+        const somi::data::object* mo = nullptr,
+        std::string* refuid = nullptr,
+        unsigned int* delay_time = nullptr) override;
 
     // notifications
     void notifyNewStudy(const somi::net::DicomSession& session,
         const std::string& studyUid,
         const std::string& storage,
-        const somi::data::object* mo = NULL) override;
+        const somi::data::object* mo = nullptr) override;
 
     void notifyDuplicateStudy(const somi::net::DicomSession& session,
         const std::string& studyUid,
         const std::string& storage,
-        const somi::data::object* mo = NULL) override;
+        const somi::data::object* mo = nullptr) override;
 
     void notifyNewSR(const somi::net::DicomSession& session,
         const std::string& studyUid,
         const std::string& instanceUid,
         const std::string& storage,
-        const somi::data::object* mo = NULL) override;
+        const somi::data::object* mo = nullptr) override;
 
     void notifyCompleteStudy(const somi::net::DicomSession& session,
         const std::string& studyUid,
         const std::string& storage,
         unsigned long num_images,
-        const somi::data::object* mo = NULL) override;
+        const somi::data::object* mo = nullptr) override;
 
     void notifyStudySent(const std::string& studyUid,
         const std::string& storage,
@@ -290,7 +290,7 @@ public:
         const std::string& eventName,
         const std::string& studyUid,
         const std::string& storage,
-        const somi::data::object* mo = NULL) override;
+        const somi::data::object* mo = nullptr) override;
 
     void notifyCustomEvent(const std::string& event_name,
         const std::string& event_uid,

@@ -474,7 +474,7 @@ private:
         {
             storage->setStudyCompressed(m_studyUid, true);
 
-            double rate = new_size ? ((double) old_size / new_size) : 0.0;
+            double rate = new_size ? (static_cast<double>(old_size) / static_cast<double>(new_size)) : 0.0;
             _somiVLOG_WARN("Study %s:%s finished, %d images processed %d skipped, compression rate is 1:%3.1f",
                 m_storageName.c_str(),
                 m_studyUid.c_str(),
@@ -527,9 +527,9 @@ std::unique_ptr<somi::worker> SomiStudyCompressor::makeNextWorker(somi::worker::
         std::string task_uid = j->first;
 
         somi::manager::enumWorkers(
-            [&bAlreadyInWork, &task_uid](const auto& worker)
+            [&bAlreadyInWork, &task_uid](const auto& worker_)
             {
-                const SomiStudyCompressorWorker& w = static_cast<const SomiStudyCompressorWorker&>(worker);
+                const SomiStudyCompressorWorker& w = static_cast<const SomiStudyCompressorWorker&>(worker_);
                 if (w.getTaskUID() == task_uid)
                 {
                     bAlreadyInWork = true;
