@@ -164,6 +164,7 @@
          "description" : "Original size of routed objects",
          "format" : "uint64",
          "memOnly" : true,
+         "minimum" : 0,
          "readAllowed" : true,
          "subid" : 31,
          "type" : "string",
@@ -173,6 +174,7 @@
          "description" : "Dicom data in bytes routed through this routing rule since device was started.",
          "format" : "uint64",
          "memOnly" : true,
+         "minimum" : 0,
          "readAllowed" : true,
          "subid" : 30,
          "type" : "string",
@@ -189,11 +191,12 @@
       },
       "objects-routed" : {
          "description" : "Number of images routed for this routing rule since device was started.",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "subid" : 28,
-         "type" : "integer"
+         "type" : "string"
       },
       "last-error-date" : {
          "description" : "Date and time of the last error occurred for this routing rule.",
@@ -223,11 +226,12 @@
       "studies-routed" : {
          "default" : 0,
          "description" : "Number of studies routed for this routing rule since device was started.",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "subid" : 29,
-         "type" : "integer"
+         "type" : "string"
       },
       "transmit-time" : {
          "description" : "Total time in seconds for sending studies through this routing rule since device was started.",
