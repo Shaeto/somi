@@ -4,6 +4,7 @@ target_include_directories(somii2d PUBLIC include)
 # target_include_directories(somii2d PUBLIC ${ImageMagick_Magick++_INCLUDE_DIRS} ${ImageMagick_MagickCore_INCLUDE_DIRS})
 
 target_link_libraries(somii2d
+  PRIVATE nssomi_warnings
   PUBLIC xmlcpp somiutils
   PUBLIC ImageMagick::Magick++ ImageMagick::MagickCore
   PUBLIC -lofstd -loflog -ldcmdata -li2d -ldcmxml

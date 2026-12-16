@@ -22,6 +22,7 @@
 
 #include <string>
 #include <string_view>
+#include <optional>
 
 #include "lua.h"
 
@@ -30,20 +31,18 @@
 #endif
 
 #if LUA_VERSION_NUM > 501
-#define aux_getn(L,n)  \
-    (luaL_checktype(L, n, LUA_TTABLE), luaL_len(L, n))
+#define aux_getn(L, n) (luaL_checktype(L, n, LUA_TTABLE), luaL_len(L, n))
 #else
-#define aux_getn(L,n)  \
-    (luaL_checktype(L, n, LUA_TTABLE), lua_objlen(L, n))
+#define aux_getn(L, n) (luaL_checktype(L, n, LUA_TTABLE), lua_objlen(L, n))
 #endif
 
 #if LUA_VERSION_NUM > 501
-int luaL_typerror (lua_State *L, int narg, const char *tname);
+int luaL_typerror(lua_State* L, int narg, const char* tname);
 #endif
 
-std::string luaL_checkstdstring (lua_State *L, int arg);
+std::string luaL_checkstdstring(lua_State* L, int arg);
 
-std::string lua_numbertostring (double num);
+std::string lua_numbertostring(double num);
 
 inline const char* lua_pushstdstring(lua_State* L, const std::string& str)
 {
@@ -55,5 +54,8 @@ inline const char* lua_pushstdstring(lua_State* L, std::string_view str)
     return lua_pushlstring(L, str.data(), str.length());
 }
 
+std::optional<std::string> luaL_try_get_string(lua_State* L, int idx);
+
+std::optional<lua_Integer> luaL_try_get_integer(lua_State* L, int idx);
 
 #endif

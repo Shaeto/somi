@@ -178,7 +178,7 @@ struct SomiLogModuleConfig
      * @brief Log files are rotated count times before being removed.
      *        If count is 0, old versions are removed rather than rotated.
      */
-    int _rotate_count;
+    unsigned int _rotate_count;
 
     /**
      * @brief _compress == -1  means no compression (default),
@@ -196,21 +196,21 @@ struct SomiLogModuleConfig
     /**
      *  @brief _priority should be in range [0..100], default value is 0 (minimum priority),
      */
-    int _priority;
+    unsigned int _priority;
 
     /**
      * @brief Flush interval in seconds.
      *        If 0, bufferization is turned off.
      *        If > 0, flush is performed after each _flush seconds.
      */
-    int _flush;
+    unsigned int _flush;
 
     /**
      * @brief Exclude this log from any processing.
      */
     bool _exclude;
 
-    SomiLogModuleConfig(size_t size, int rotate_count)
+    SomiLogModuleConfig(size_t size, unsigned int rotate_count)
     : _size(size)
     , _rotate_count(rotate_count)
     , _compress(SOMI_LOGCOMPRESS_OFF)
@@ -421,7 +421,7 @@ protected:
     void writeMessage(std::string& str,
         const tLogMetainfo& metainfo,
         std::string_view message,
-        int indent = 3,
+        unsigned int indent = 3,
         const char* fileName = NULL,
         int lineNo = 0) const;
 
@@ -534,7 +534,7 @@ private:
      * @param result Result in percent.
      * @return false if error
      */
-    bool getAllocatedSpacePercent(float& result) const;
+    bool getAllocatedSpacePercent(double& result) const;
 
     /**
      * @brief Get the allocated partition space in bytes.
@@ -692,7 +692,7 @@ private:
 class SomiLogStorageFactory : public somi::parallel::worker
 {
 public:
-    SomiLogStorageFactory(std::string path, int max_log_size, int rotate_count);
+    SomiLogStorageFactory(std::string path, size_t max_log_size, unsigned int rotate_count);
     ~SomiLogStorageFactory(void) override;
 
     /** initializes internal structures, reads configuration, starts periodic checks

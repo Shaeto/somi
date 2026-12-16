@@ -125,15 +125,15 @@ void deSleep(unsigned int ms);
 #define DAYs(x) (x * 24 * 60 * 60)
 #define WEEKs(x) (x * 7 * 24 * 60 * 60)
 
-#define SCR_GAUGE_INIT(n, s, m) [[maybe_unused]] int scr_gauge_index##n = s, scr_gauge_pos##n = -1, scr_gauge_max##n = m
-#define SCR_GAUGE_UPDATE(n, d)                                             \
-    scr_gauge_index##n += d;                                               \
-    int scr_gauge_npos##n = (scr_gauge_index##n * 100) / scr_gauge_max##n; \
-    if (scr_gauge_npos##n != scr_gauge_pos##n)                             \
-    {                                                                      \
-        scr_gauge_pos##n = scr_gauge_npos##n;                              \
-        printf("\r%02d%% ...", scr_gauge_pos##n);                          \
-        fflush(stdout);                                                    \
+#define SCR_GAUGE_INIT(n, s, m) [[maybe_unused]] size_t scr_gauge_index##n = s, scr_gauge_pos##n = 0, scr_gauge_max##n = m
+#define SCR_GAUGE_UPDATE(n, d)                                                \
+    scr_gauge_index##n += d;                                                  \
+    size_t scr_gauge_npos##n = (scr_gauge_index##n * 100) / scr_gauge_max##n; \
+    if (scr_gauge_npos##n != scr_gauge_pos##n)                                \
+    {                                                                         \
+        scr_gauge_pos##n = scr_gauge_npos##n;                                 \
+        printf("\r%02" PRIu64 "%% ...", scr_gauge_pos##n);                    \
+        fflush(stdout);                                                       \
     }
 
 #ifndef UNUSED

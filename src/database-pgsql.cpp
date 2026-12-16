@@ -1690,7 +1690,7 @@ unsigned long SomiDatabasePgSQL::getNumberOfImagesHandler(int64_t* dicom_size, i
 }
 
 bool SomiDatabasePgSQL::getStudySizeHandler(
-    const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size)
+    const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size)
 {
     if (!isDbOpened())
     {
@@ -1712,7 +1712,7 @@ bool SomiDatabasePgSQL::getStudySizeHandler(
 
             if (!r.empty())
             {
-                objects = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<unsigned int>();
+                objects = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<uint64_t>();
                 dicom_size = r.begin().at(1).is_null() ? 0 : r.begin().at(1).as<uint64_t>();
                 other_size = r.begin().at(2).is_null() ? 0 : r.begin().at(2).as<uint64_t>();
 
@@ -2695,7 +2695,9 @@ static bool hasDBUnmappedFields(
                     // we are in sequence, only path matching is possible
                     char f[256];
                     std::string ttpath = path;
-                    ttpath.append(f, static_cast<size_t>(snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
+                    ttpath.append(f,
+                        static_cast<size_t>(
+                            snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
 
                     for (size_t k = 0; PsqlMappedFields[k].m; k++)
                     {
@@ -2806,7 +2808,9 @@ static void objectToMappingArray(const somi::dsi::node& obj,
                     // we are in sequence, only path matching is possible
                     char f[256];
                     std::string ttpath = path;
-                    ttpath.append(f, static_cast<size_t>(snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
+                    ttpath.append(f,
+                        static_cast<size_t>(
+                            snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
 
                     for (size_t m = 0; m < mapping_size; m++)
                     {
@@ -3129,8 +3133,8 @@ static bool mappingToSQL(pqxx::connection_base& conn,
                         case dmftBool:
                             tag_sql += field_name;
                             tag_sql += "=";
-                            tag_sql
-                                += _sql_safe_value(conn, static_cast<bool>(((value.length() == 0 || atoi(value.c_str()) == 0) ? 0 : 1)));
+                            tag_sql += _sql_safe_value(
+                                conn, static_cast<bool>(((value.length() == 0 || atoi(value.c_str()) == 0) ? 0 : 1)));
                             break;
                     }
                 }

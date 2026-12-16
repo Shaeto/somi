@@ -39,7 +39,7 @@ ModuleFunctor::ModuleFunctor(lua_CFunction p_func)
 ModuleFunctor::ModuleFunctor(void* p_func)
 {
     m_type = LUA_TLIGHTUSERDATA;
-    m_func = reinterpret_cast<void*>(p_func);
+    m_func = p_func;
 }
 
 int ModuleFunctor::typeOf() const
@@ -49,7 +49,7 @@ int ModuleFunctor::typeOf() const
 
 lua_CFunction ModuleFunctor::func() const
 {
-    return (lua_CFunction) m_func;
+    return reinterpret_cast<lua_CFunction>(m_func);
 }
 
 void* ModuleFunctor::lightuserdata() const

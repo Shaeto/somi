@@ -39,8 +39,8 @@ public:
     };
 
 protected:
-    mutable struct alist_entry *m_Where;
-    struct alist_entry *m_First;
+    mutable struct alist_entry* m_Where;
+    struct alist_entry* m_First;
 
 public:
     list() noexcept
@@ -134,7 +134,7 @@ public:
     }
 
     // how many elements are in list
-    int GetCount(void) const;
+    size_t GetCount(void) const;
 
     list& operator=(const list& that);
     list& operator+=(const list& that);

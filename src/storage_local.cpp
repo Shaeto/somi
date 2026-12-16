@@ -268,13 +268,12 @@ bool SomiStorageLocal::find_lost_studies(unsigned int limit)
     {
         // load list of studies from disk storage
         loadListOfStudies(m_study_migration_list);
-        _somiVLOG_WARN("Found %d folders for migration", m_study_migration_list.GetCount());
+        _somiVLOG_WARN("Found %u folders for migration", static_cast<unsigned int>(m_study_migration_list.GetCount()));
         m_study_migration_list.Start();
     }
 
     int studies_migrated = 0;
     int object_counter = 0;
-    int pc = -1;
 
     uint64_t migration_loop_started = getUpTimeSeconds();
 
@@ -372,13 +371,6 @@ bool SomiStorageLocal::find_lost_studies(unsigned int limit)
         {
             _somiVLOG_INFO("Study %s:%s is already registered", studyUid.c_str(), studyPath.c_str());
         }
-
-        int pc_ = (studies_migrated * 100) / m_study_migration_list.GetCount();
-
-        if (pc_ != pc)
-        {
-            pc = pc_;
-        }
     }
     //    m_db->waitQueue();
     _somiVLOG_INFO("Path %s, migrated %u studies, %u objects",
@@ -398,7 +390,7 @@ bool SomiStorageLocal::find_lost_workitems(unsigned int limit)
     {
         // load list of orders from disk storage
         loadListOfWorkitems(m_order_migration_list);
-        _somiVLOG_WARN("Found %d workitems for migration", m_order_migration_list.GetCount());
+        _somiVLOG_WARN("Found %u workitems for migration", static_cast<unsigned int>(m_order_migration_list.GetCount()));
         m_order_migration_list.Start();
     }
 
@@ -2460,7 +2452,7 @@ bool SomiStorageLocal::unlinkStudy(SomiStorageStudyLocal* study, const std::stri
     if (study)
         study->unlink(&count, &studySize);
 
-    unsigned int num_objects = 0;
+    uint64_t num_objects = 0;
     uint64_t dicom_size = 0, other_size = 0;
 
     if (m_db->getStudySize(studyUid, num_objects, dicom_size, other_size))
@@ -2472,11 +2464,11 @@ bool SomiStorageLocal::unlinkStudy(SomiStorageStudyLocal* study, const std::stri
 
     if (size_available)
     {
-        changeSizes(-1, -static_cast<int>(num_objects), 0, -static_cast<int64_t>(dicom_size + other_size));
+        changeSizes(-1, -static_cast<long>(num_objects), 0, -static_cast<int64_t>(dicom_size + other_size));
     }
     else
     {
-        changeSizes(-1, -static_cast<int>(count), 0, -static_cast<int64_t>(studySize));
+        changeSizes(-1, -static_cast<long>(count), 0, -static_cast<int64_t>(studySize));
     }
 
     if (study)
@@ -3695,8 +3687,10 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& remoteUID, const std::s
         0);
 }
 
-bool SomiStorageStudyLocal::sendStudy(
-    const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority)
+bool SomiStorageStudyLocal::sendStudy(const std::string& logUID,
+    const std::string& pathUID,
+    const somi::net::Address& address,
+    std::optional<unsigned int> priority)
 {
     if (isReadOnly())
         return false;

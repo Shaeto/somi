@@ -139,7 +139,7 @@ public:
     /** Returns format of input image. For this class "HLSX" is returned.
      *  @return Returns format of input image, i.e. "HLSX".
      */
-    std::string inputFormat() const;
+    std::string inputFormat() const override;
 
     /** Extracts the raw JPEG pixel data stream from a HLSX file and returns some
      *  further information about this pixel data. Raw means here that all APP
@@ -181,7 +181,7 @@ public:
         Uint16& pixAspectV,
         char*& pixData,
         Uint32& length,
-        E_TransferSyntax& ts);
+        E_TransferSyntax& ts) override;
 
     /** After reading of pixel data, this function can be used for getting
      *  information about lossy compression parameters.
@@ -193,7 +193,7 @@ public:
      *                               Compression Method.
      *  @return EC_Normal if information is available, error otherwise
      */
-    OFCondition getLossyComprInfo(bool& srcEncodingLossy, std::string& srcLossyComprMethod) const;
+    OFCondition getLossyComprInfo(bool& srcEncodingLossy, std::string& srcLossyComprMethod) const override;
 
     /** Enable/Disable support for Extended Sequential JPEG Coding
      *  @param enabled - [in] true: support Extended Sequential,
@@ -237,7 +237,7 @@ public:
     /** Returns a number of frames available in HLSX
      *  @return a number of frames
      */
-    unsigned int getNumberOfFrames();
+    size_t getNumberOfFrames();
 
     /** Sets number of a current frame
      * @param frameNo - [in] a number of required frame
@@ -437,7 +437,7 @@ protected:
     bool m_isJPEGLS;
 
     /// Current frame number
-    int m_hlsxFrameNumber;
+    size_t m_hlsxFrameNumber;
 
     /// Current file name
     std::string m_hlsxFileName;

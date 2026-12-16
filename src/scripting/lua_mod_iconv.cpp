@@ -116,7 +116,7 @@ static int dcmiconv(lua_State* L)
         {
             luaL_error(L,
                 "failed to set conversion flags %d '%s'->'%s' [%s]",
-                (int) flags,
+                static_cast<int>(flags),
                 from_enc.c_str(),
                 to_enc.c_str(),
                 cond.text());

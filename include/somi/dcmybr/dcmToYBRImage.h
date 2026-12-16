@@ -51,7 +51,7 @@ public:
      *
      ** @return status, true if successful, false otherwise
      */
-    virtual int processNextFrames(const unsigned long fcount);
+    int processNextFrames(const unsigned long fcount) override;
 
 
 protected:

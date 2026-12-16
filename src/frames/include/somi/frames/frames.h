@@ -41,19 +41,19 @@ public:
         int64_t contentStart = -1,
         int64_t contentEnd = -1);
 
-    Uint8 getFrameBitsPerSample(DcmDataset* dataSet, int frameNumber = 0);
+    unsigned int getFrameBitsPerSample(DcmDataset* dataSet, unsigned int frameNumber = 0);
 
 protected:
-    Uint8 scanJpeg2000DataForBitDepth(const Uint8* data,
+    unsigned int scanJpeg2000DataForBitDepth(const Uint8* data,
         const Uint32 fragmentLength,
         unsigned int& width,
         unsigned int& height,
         unsigned int& num_components,
         bool& sgnd);
 
-    Uint8 scanJpegDataForBitDepth(const Uint8* data, const Uint32 fragmentLength);
+    unsigned int scanJpegDataForBitDepth(const Uint8* data, const Uint32 fragmentLength);
 
-    Uint8 scanJpegLSDataForBitDepth(const Uint8* data,
+    unsigned int scanJpegLSDataForBitDepth(const Uint8* data,
         const Uint32 fragmentLength,
         unsigned int& width,
         unsigned int& height,

@@ -1318,7 +1318,7 @@ bool deDatabaseSQLite::isStudyExistsHandler(const std::string& uid)
 }
 
 bool deDatabaseSQLite::getStudySizeHandler(
-    [[maybe_unused]] const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size)
+    [[maybe_unused]] const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size)
 {
     if (!isDbOpened())
     {
@@ -1337,7 +1337,7 @@ bool deDatabaseSQLite::getStudySizeHandler(
 
         if (cur.step())
         {
-            objects = cur.getint(0);
+            objects = cur.getint64(0);
             dicom_size = cur.getint64(1);
             other_size = cur.getint64(2);
         }

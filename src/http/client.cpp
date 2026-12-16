@@ -97,23 +97,25 @@ Client::~Client()
 {
 }
 
-OFCondition Client::open(const somi::net::Address& calledAddress, int connectTimeout, int transferTimeout)
+OFCondition Client::open(const somi::net::Address& calledAddress, unsigned int connectTimeout, unsigned int transferTimeout)
 {
     somi::net::TLSConnectionProfile profile;
 
     return open(calledAddress, profile, connectTimeout, transferTimeout);
 }
 
-OFCondition Client::open(
-    const somi::net::Address& calledAddress, somi::net::TLSConnectionProfile& profile, int connectTimeout, int transferTimeout)
+OFCondition Client::open(const somi::net::Address& calledAddress,
+    somi::net::TLSConnectionProfile& profile,
+    unsigned int connectTimeout,
+    unsigned int transferTimeout)
 {
     // класс - посредник создания первичного TCP подключения
     somi::net::SocketTCPLazyConnector stc(connectTimeout,
         transferTimeout,
-        [&profile](const somi::net::Address& calling,
+        [&profile]([[maybe_unused]] const somi::net::Address& calling,
             const somi::net::Address& called,
             DcmNativeSocketType sock,
-            int transferTimeout,
+            unsigned int transferTimeout_,
             std::unique_ptr<somi::net::Connection>& con) -> OFCondition
         {
             // этап второй, первичное подключение свершилось, время использовать профиль TLS,
@@ -131,7 +133,7 @@ OFCondition Client::open(
                 if (tcon == nullptr)
                     return EC_IllegalParameter;
                 // преобразуем его в транспортный класс соединения СОМИ
-                con = std::make_unique<somi::net::ConnectionTCP>(transferTimeout, layer, std::move(tcon));
+                con = std::make_unique<somi::net::ConnectionTCP>(transferTimeout_, layer, std::move(tcon));
                 if (con == nullptr)
                     return EC_MemoryExhausted;
                 return EC_Normal;
@@ -158,7 +160,7 @@ OFCondition Client::open(
                 return EC_IllegalParameter;
 
             // преобразуем его в экземпляр подключения СОМИ
-            con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout, layer, std::move(tcon));
+            con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout_, layer, std::move(tcon));
             if (con == nullptr)
                 return EC_MemoryExhausted;
 
@@ -181,7 +183,7 @@ OFCondition Client::open(
 OFCondition Client::req_get(Method method,
     const somi::net::Address& url,
     const std::vector<std::pair<std::string, std::string>>& headers,
-    std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader)
+    std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader)
 {
     if (m_con == nullptr)
         return EC_IllegalCall;
@@ -253,7 +255,7 @@ OFCondition Client::req_set(Method method,
     const std::vector<std::pair<std::string, std::string>>& headers,
     const std::string& req_content_type,
     const std::string& req_body,
-    std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
+    std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
 {
     if (m_con == nullptr)
         return EC_IllegalCall;

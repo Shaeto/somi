@@ -157,12 +157,12 @@ static void register_class(lua_State* L,
     lua_setfield(L, -2, "__index");
 
     {
-        size_t nrecs = std::count_if(meta_table.cbegin(),
+        size_t nrecs = static_cast<size_t>(std::count_if(meta_table.cbegin(),
             meta_table.cend(),
             [](const auto& v)
             {
                 return v.func.typeOf() == LUA_TFUNCTION;
-            });
+            }));
         if (nrecs)
         {
             std::vector<luaL_Reg> regs;
@@ -181,12 +181,12 @@ static void register_class(lua_State* L,
     lua_pop(L, 1);
 
     {
-        size_t nrecs = std::count_if(class_table.cbegin(),
+        size_t nrecs = static_cast<size_t>(std::count_if(class_table.cbegin(),
             class_table.cend(),
             [](const auto& v)
             {
                 return v.func.typeOf() == LUA_TFUNCTION;
-            });
+            }));
         if (nrecs)
         {
             std::vector<luaL_Reg> regs;
@@ -249,7 +249,7 @@ void Interpreter::addModule(const Module& m)
         {
             lua_register(m_vm, gm.name.c_str(), gm.func.func());
         }
-        m_modules[n] = reinterpret_cast<const somi::lua::Module*>(&m);
+        m_modules[n] = &m;
     }
 
     m.onRegister(vm());
@@ -384,7 +384,7 @@ OFCondition Interpreter::loadStream(std::istream& stream, std::string name) cons
 
         auto read_len = stream.gcount();
         if (read_len > 0)
-            s.append(buffer, read_len);
+            s.append(buffer, static_cast<size_t>(read_len));
         else
             break;
     }
@@ -417,7 +417,7 @@ OFCondition Interpreter::loadString(const std::string& script, std::string name)
 
 // lua function byte code dumping callback
 // ud is pointing to std::string variable
-static int scriptMemoryWriter(lua_State* ls, const void* p, size_t sz, void* ud)
+static int scriptMemoryWriter([[maybe_unused]] lua_State* ls, const void* p, size_t sz, void* ud)
 {
     std::string* sud = reinterpret_cast<std::string*>(ud);
     if (sud && sz && p)

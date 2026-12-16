@@ -293,13 +293,15 @@ bool I2DOutputPlugBTO::supportsMultiframe() const
     return true;
 }
 
-OFBool I2DOutputPlugBTO::colorModelPermitted(const OFString& photometricInterpretation, E_TransferSyntax outputTS) const
+OFBool I2DOutputPlugBTO::colorModelPermitted(
+    [[maybe_unused]] const OFString& photometricInterpretation, [[maybe_unused]] E_TransferSyntax outputTS) const
 {
     // no restrictions for now
     return OFTrue;
 }
 
-OFCondition I2DOutputPlugBTO::updateColorModel(OFString& photometricInterpretation, E_TransferSyntax outputTS) const
+OFCondition I2DOutputPlugBTO::updateColorModel(
+    [[maybe_unused]] OFString& photometricInterpretation, [[maybe_unused]] E_TransferSyntax outputTS) const
 {
     return EC_Normal;
 }

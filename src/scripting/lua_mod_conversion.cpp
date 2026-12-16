@@ -106,7 +106,7 @@ static int _renderPDFToImage(lua_State* L)
     }
 
     // step 2. call renderer cli or script
-    int nExecTout = 60;  // in seconds
+    size_t nExecTout = 60;  // in seconds
     const char* program = "/usr/bin/somi_dcmpdf2img";
     char* argv[] = {
         const_cast<char*>(program), const_cast<char*>(sourceFile.c_str()), const_cast<char*>(destinationFile.c_str()), NULL
@@ -246,7 +246,7 @@ static int _convertTs2Mpeg4(lua_State* L)
     }
 
     // step 2. Call conversion script
-    int nExecTout = 60;  // in seconds
+    size_t nExecTout = 60;  // in seconds
     const char* program = "/usr/bin/somi_ts2mpeg4";
     char* argv[]
         = { const_cast<char*>(program), const_cast<char*>(srcFile.c_str()), const_cast<char*>(destFile.c_str()), NULL };

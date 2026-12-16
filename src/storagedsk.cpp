@@ -4365,12 +4365,12 @@ bool SomiStorageStudyDisk::commitImages(const std::string& transactionUid, somi:
         std::string_view imageUid, commitStatus;
         bool indexChanged = false;
 
-        _somiVLOG_INFO("Process commitment response %s:%s:%s %d success %d fail objects",
+        _somiVLOG_INFO("Process commitment response %s:%s:%s %u success %u fail objects",
             transactionUid.c_str(),
             getStorageName().c_str(),
             getUID().c_str(),
-            success.GetCount(),
-            fail.GetCount());
+            static_cast<unsigned int>(success.GetCount()),
+            static_cast<unsigned int>(fail.GetCount()));
 
         success.Start();
         while (success.Next(imageUid, commitStatus))
@@ -4405,12 +4405,12 @@ bool SomiStorageStudyDisk::commitImages(const std::string& transactionUid, somi:
     }
     else
     {
-        _somiVLOG_INFO("Failed to process commitment reponse %s:%s:%s %d success %d fail objects",
+        _somiVLOG_INFO("Failed to process commitment reponse %s:%s:%s %u success %u fail objects",
             transactionUid.c_str(),
             getStorageName().c_str(),
             getUID().c_str(),
-            success.GetCount(),
-            fail.GetCount());
+            static_cast<unsigned int>(success.GetCount()),
+            static_cast<unsigned int>(fail.GetCount()));
     }
 
     return false;

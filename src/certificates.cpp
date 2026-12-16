@@ -58,8 +58,8 @@ bool CertificateManager::open()
 
     m_table.addEventListener(somi::props::TableEntity<somi::props::CertificateTable>::EventType::kRemove,
         "Certificates",
-        [this](auto event,
-            const auto& index,
+        [this]([[maybe_unused]] auto event,
+            [[maybe_unused]] const auto& index,
             const auto& entry,
             [[maybe_unused]] const auto& change_mask,
             [[maybe_unused]] const auto& entry_meta)
@@ -91,7 +91,7 @@ OFCondition CertificateManager::getCertificateByIndex(
     OFCondition cond = EC_Normal;
 
     if (!getEntry(index,
-            [&cert, &cond](const auto& index, const auto& entry)
+            [&cert, &cond]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 cert = std::make_shared<somi::crypto::x509::Certificate>();
                 if (cert.get() != nullptr)
@@ -164,7 +164,7 @@ OFCondition CertificateManager::getCertificateChain(const std::string& fingerpri
         ChainNode node;
         // ищем узел цепочки подходящий по fingerprint или по SKID
         m_table.getEach(
-            [&fetch_id, &node, &node_found](const auto& index, const entry_type& entry) -> bool
+            [&fetch_id, &node, &node_found]([[maybe_unused]] const auto& index, const entry_type& entry) -> bool
             {
                 if (fetch_id == entry.fingerprint || fetch_id == entry.skid)
                 {
@@ -208,7 +208,7 @@ OFCondition CertificateManager::getKeyByIndex(const index_type& index, std::shar
     OFCondition cond = EC_Normal;
 
     if (!getEntry(index,
-            [&pkey, &cond](const auto& index, const auto& entry)
+            [&pkey, &cond]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 pkey = std::make_shared<somi::crypto::evp::PKey>();
                 if (pkey.get() != nullptr)

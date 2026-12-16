@@ -85,8 +85,8 @@ Scope::operator std::string() const
     std::string str;
     size_t l = std::accumulate(m_path.cbegin(),
         m_path.cend(),
-        0,
-        [](int a, const auto& b)
+        0U,
+        [](size_t a, const auto& b)
         {
             return a + b.length();
         });
@@ -230,7 +230,7 @@ Scopes::Scopes(std::string_view s)
     }
 }
 
-Scopes::Scopes(const std::string& s) : Scopes((std::string_view) s)
+Scopes::Scopes(const std::string& s) : Scopes(std::string_view{ s })
 {
 }
 
@@ -307,7 +307,7 @@ std::string to_string(const std::vector<somi::access::Scope>& scopes)
         if (str.length())
             str += " ";
 
-        str += (std::string) scope;
+        str += std::string{ scope };
     }
 
     return str;

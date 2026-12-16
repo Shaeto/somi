@@ -26,6 +26,7 @@
 #include <somi/utils/utils.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/strutil.h>
+#include <somi/utils/random.h>
 #include <somi/vendor.h>
 #include <time.h>
 #include <dcmtk/dcmdata/dcdatset.h>
@@ -470,7 +471,7 @@ public:
         return true;
     }
 
-    int getNumStudies() const
+    size_t getNumStudies() const
     {
         return m_studies.GetCount();
     }
@@ -503,7 +504,7 @@ int main(int argc, char* argv[])
 
     toolCommandEnum command = tcUnknown;
 
-    srand(time(0));
+    somi::init_legacy_rand();
 
     OFConsoleApplication app(DUMPDSI_CONSOLE_APPLICATION, DUMPDSI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;
@@ -568,7 +569,7 @@ int main(int argc, char* argv[])
     }
 
     printf("Storage '%s', path '%s'\n", storage_name.c_str(), db.getPath().c_str());
-    printf("Loaded %d studies\n", db.getNumStudies());
+    printf("Loaded %u studies\n", static_cast<unsigned int>(db.getNumStudies()));
 
     switch (command)
     {

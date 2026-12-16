@@ -13,6 +13,7 @@ set_source_files_properties(${ANTLR_StringTemplateLexerAndParser_CXX_OUTPUTS} PR
 )
 
 target_link_libraries(somistringtemplate
+#  PRIVATE nssomi_warnings
   PUBLIC somiutils somibase
   PUBLIC ${ANTLR4_LIBS}
 )

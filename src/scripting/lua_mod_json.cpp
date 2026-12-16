@@ -47,7 +47,7 @@ static const char* const* json_array;
 static const char* const* json_object;
 
 #if LONG_MAX > ((1UL << 31) - 1)
-#define json_lightudata_mask(ludata) (reinterpret_cast<void*> (((uintptr_t) (ludata) & ((1UL << 47) - 1))))
+#define json_lightudata_mask(ludata) (reinterpret_cast<void*>((reinterpret_cast<uintptr_t>(ludata) & ((1UL << 47) - 1))))
 
 #else
 #define json_lightudata_mask(ludata) (ludata)
@@ -65,7 +65,7 @@ ModuleJson::ModuleJson()
 {
     m_meta_methods = { { "__gc", Json_gc } };
 
-    m_class_methods = { { "null", reinterpret_cast<void*> (NULL) },
+    m_class_methods = { { "null", reinterpret_cast<void*>(NULL) },
         { "array", Json_new_array },
         { "object", Json_new_object },
         { "decode", Json_decode_to_lua },
@@ -152,7 +152,7 @@ static int json_value_to_lua(lua_State* L, const Json::Value& value)
         break;
         case Json::arrayValue:
         {
-            lua_createtable(L, value.size(), 0);
+            lua_createtable(L, static_cast<int>(value.size()), 0);
 
             // mark table as array (flag for conversion back to json)
             lua_pushlightuserdata(L, json_lightudata_mask(&json_array));
@@ -170,7 +170,7 @@ static int json_value_to_lua(lua_State* L, const Json::Value& value)
         break;
         case Json::objectValue:
         {
-            lua_createtable(L, 0, value.size());
+            lua_createtable(L, 0, static_cast<int>(value.size()));
 
             // mark table as object
             lua_pushlightuserdata(L, json_lightudata_mask(&json_object));
@@ -292,11 +292,11 @@ Json::Value lua_value_to_json(lua_State* L, int index)
             {
                 Json::Value json(Json::arrayValue);
 
-                int n = luaL_len(L, index);
+                int n = static_cast<int>(luaL_len(L, index));
                 for (int i = 1; i <= n; i++)
                 {
                     lua_rawgeti(L, index, i);
-                    json[(Json::ArrayIndex) i - 1] = lua_value_to_json(L, -1);
+                    json[static_cast<Json::ArrayIndex>(i) - 1] = lua_value_to_json(L, -1);
                     lua_pop(L, 1);
                 }
                 return json;
@@ -351,7 +351,7 @@ Json::Value lua_value_to_json(lua_State* L, int index)
 
             if (frac == 0.0)
             {
-                return Json::Value((long) integ);
+                return Json::Value(static_cast<long>(integ));
             }
             else
             {
@@ -394,7 +394,7 @@ static int Json_encode_from_lua(lua_State* L)
 }
 
 // cppcheck-suppress constParameterCallback
-static int Json_gc(lua_State* L)
+static int Json_gc([[maybe_unused]] lua_State* L)
 {
     return 0;
 }

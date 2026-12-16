@@ -114,16 +114,16 @@ static bool isJPXStartOfImage(const Uint8* fragmentData)
 
 static Uint16 readUint16(const Uint8* data)
 {
-    return (((Uint16) (*data) << 8) | ((Uint16) (*(data + 1))));
+    return ((static_cast<uint16_t>(*data) << 8) | static_cast<uint16_t>(*(data + 1)));
 }
 
 static Uint32 readUint32(const Uint8* data)
 {
-    return (
-        ((Uint32) (*data) << 24) | ((Uint32) (*(data + 1)) << 16) | ((Uint32) (*(data + 2)) << 8) | ((Uint32) (*(data + 3))));
+    return ((static_cast<uint32_t>(*data) << 24) | (static_cast<uint32_t>(*(data + 1)) << 16)
+        | (static_cast<uint32_t>(*(data + 2)) << 8) | (static_cast<uint32_t>(*(data + 3))));
 }
 
-Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
+unsigned int SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
     const Uint32 fragmentLength,
     unsigned int& width,
     unsigned int& height,
@@ -160,12 +160,12 @@ Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
             case 0xff90:  // SOT
             case 0xff91:  // SOP
             case 0xff64:  // CME
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             default:
                 if ((data[offset] == 0xff) && (data[offset + 1] >= 0x30) && (data[offset + 1] <= 0x3f))  // RES reserved markers
                 {
-                    offset += 2;
+                    offset += 2U;
                 }
                 else
                 {
@@ -173,11 +173,11 @@ Uint8 SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
                 }
                 break;
         }
-    }  // while
+    }          // while
     return 0;  // no SIZ marker found
 }
 
-Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 fragmentLength)
+unsigned int SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 fragmentLength)
 {
     // first, check whether there is any JPEG data at all
     if (data == NULL)
@@ -209,7 +209,7 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
                 return data[offset + 4];
             /* break; */
             case 0xffc8:  // Reserved for JPEG extentions
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffc9:  // SOF_9: extended sequential, arithmetic
                 return data[offset + 4];
@@ -230,10 +230,10 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
                 return data[offset + 4];
             /* break; */
             case 0xffc4:  // DHT
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffcc:  // DAC
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffd0:  // RST m
             case 0xffd1:
@@ -252,22 +252,22 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
                 offset += 2;
                 break;
             case 0xffda:  // SOS
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffdb:  // DQT
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffdc:  // DNL
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffdd:  // DRI
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffde:  // DHP
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffdf:  // EXP
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffe0:  // APPn
             case 0xffe1:
@@ -285,7 +285,7 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
             case 0xffed:
             case 0xffee:
             case 0xffef:
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xfff0:  // JPGn
             case 0xfff1:
@@ -301,20 +301,20 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
             case 0xfffb:
             case 0xfffc:
             case 0xfffd:
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xfffe:  // COM
-                offset += readUint16(data + offset + 2) + 2;
+                offset += readUint16(data + offset + 2) + 2U;
                 break;
             case 0xffff:  // fill byte 0xff (skip one byte only)
-                offset += 1;
+                offset += 1U;
                 break;
             case 0xff01:  // TEM
                 break;
             default:
                 if ((data[offset] == 0xff) && (data[offset + 1] > 2) && (data[offset + 1] <= 0xbf))  // RES reserved markers
                 {
-                    offset += 2;
+                    offset += 2U;
                 }
                 else
                 {
@@ -325,11 +325,11 @@ Uint8 SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const Uint32 f
                 }
                 break;
         }
-    }  // while
+    }          // while
     return 0;  // no SOF marker found
 }
 
-Uint8 SomiFrameAccess::scanJpegLSDataForBitDepth(const Uint8* data,
+unsigned int SomiFrameAccess::scanJpegLSDataForBitDepth(const Uint8* data,
     const Uint32 fragmentLength,
     unsigned int& width,
     unsigned int& height,
@@ -480,7 +480,7 @@ Uint32 SomiFrameAccess::computeNumberOfFragments(
     if ((numberOfFrames <= 1) || (currentFrame + 1 == OFstatic_cast(Uint32, numberOfFrames)))
     {
         // single-frame image or last frame. All remaining fragments belong to this frame
-        return (numItems - startItem);
+        return static_cast<uint32_t>(numItems - startItem);
     }
     if (OFstatic_cast(Uint32, numberOfFrames + 1) == numItems)
     {
@@ -532,7 +532,7 @@ Uint32 SomiFrameAccess::computeNumberOfFragments(
                         }
                         else
                             break; /* something went wrong, break out of while loop */
-                    } /* while */
+                    }              /* while */
                 }
             }
         }
@@ -601,33 +601,30 @@ OFCondition SomiFrameAccess::getFrameData(
         if (pxel->getUncompressedFrameSize(dataSet, frameSize, true).bad())
             return EC_IllegalParameter;
 
-        Uint32 partialDataLength = pxel->getLength();
+        size_t partialDataLength = pxel->getLength();
 
         Sint32 imageFrames = 0;
 
         dataSet->findAndGetSint32(DCM_NumberOfFrames, imageFrames);
 
-        int possibleFrames = partialDataLength / frameSize;
-
-        if (imageFrames > possibleFrames)
-            imageFrames = possibleFrames;  // limit number of frames to number of pixel items - 1
+        int possibleFrames = static_cast<int>(partialDataLength / frameSize);
         if (imageFrames < 1)
             imageFrames = 1;  // default in case the number of frames attribute is absent or contains garbage
+        if (imageFrames > possibleFrames)
+            imageFrames = possibleFrames;  // limit number of frames to number of pixel items - 1
 
-        static_assert(std::is_unsigned<decltype(frameNumber)>(), "frameNumber must be unsigned");
-
-        if (frameNumber >= (unsigned int) imageFrames)
+        if (frameNumber >= static_cast<unsigned int>(imageFrames))
         {
             _somiVLOG_ERR("Wrong frame number %u for %s, %s", frameNumber, objSOPClass.c_str(), objTransferSyntax.c_str());
             return EC_IllegalParameter;
         }
 
-        Uint32 partialDataOffset = frameSize * frameNumber, partialDataSize = frameSize;
+        size_t partialDataOffset = frameSize * frameNumber, partialDataSize = frameSize;
 
         if (contentStart >= 0 && contentEnd > contentStart)
         {
-            partialDataOffset += contentStart;
-            partialDataSize = contentEnd - contentStart;
+            partialDataOffset += static_cast<size_t>(contentStart);
+            partialDataSize = static_cast<size_t>(contentEnd) - static_cast<size_t>(contentStart);
         }
 
         if (partialDataOffset > partialDataLength)
@@ -642,11 +639,11 @@ OFCondition SomiFrameAccess::getFrameData(
         if (!buf)
             return EC_Normal;
 
-        *buf = reinterpret_cast<void*>(malloc(partialDataSize));
+        *buf = malloc(partialDataSize);
         if (!*buf)
             return EC_MemoryExhausted;
 
-        if (pxel->getPartialValue(*buf, partialDataOffset, partialDataSize).bad())
+        if (pxel->getPartialValue(*buf, static_cast<uint32_t>(partialDataOffset), static_cast<uint32_t>(partialDataSize)).bad())
         {
             free(*buf);
             return EC_MemoryExhausted;
@@ -667,11 +664,11 @@ OFCondition SomiFrameAccess::getFrameData(
     dataSet->findAndGetSint32(DCM_NumberOfFrames, imageFrames);
 
     if (imageFrames >= OFstatic_cast(Sint32, fromPixSeq->card()))
-        imageFrames = fromPixSeq->card() - 1;  // limit number of frames to number of pixel items - 1
+        imageFrames = OFstatic_cast(Sint32, fromPixSeq->card()) - 1;  // limit number of frames to number of pixel items - 1
     if (imageFrames < 1)
         imageFrames = 1;  // default in case the number of frames attribute is absent or contains garbage
 
-    if (frameNumber >= (unsigned int) imageFrames)
+    if (frameNumber >= static_cast<unsigned int>(imageFrames))
     {
         _somiVLOG_ERR("Wrong frame number %u for %s, %s", frameNumber, objSOPClass.c_str(), objTransferSyntax.c_str());
         return EC_IllegalParameter;
@@ -721,8 +718,8 @@ OFCondition SomiFrameAccess::getFrameData(
 
         if (contentStart >= 0)
         {
-            int64_t s_contentStart = data_pos;
-            int64_t s_contentEnd = data_pos + fragmentLength - 1;
+            int64_t s_contentStart = static_cast<int64_t>(data_pos);
+            int64_t s_contentEnd = static_cast<int64_t>(data_pos) + static_cast<int64_t>(fragmentLength) - 1;
 
             if (s_contentStart > contentEnd)
                 break;
@@ -746,9 +743,7 @@ OFCondition SomiFrameAccess::getFrameData(
         }
 
         if (amount > 0)
-        {
-            dataSize += amount;
-        }
+            dataSize += static_cast<uint64_t>(amount);
         data_pos += fragmentLength;
         nf--;
         ci++;
@@ -769,7 +764,7 @@ OFCondition SomiFrameAccess::getFrameData(
 
     _somiVLOG_DEBUG("Allocating %" PRIu64 " bytes memory pool for frame data", dataSize);
 
-    *buf = reinterpret_cast<void*>(malloc((size_t) dataSize));
+    *buf = malloc(dataSize);
 
     if (!*buf)
     {
@@ -808,8 +803,8 @@ OFCondition SomiFrameAccess::getFrameData(
         }
         if (contentStart >= 0)
         {
-            int64_t s_contentStart = data_pos;
-            int64_t s_contentEnd = data_pos + fragmentLength - 1;
+            int64_t s_contentStart = static_cast<int64_t>(data_pos);
+            int64_t s_contentEnd = static_cast<int64_t>(data_pos) + static_cast<int64_t>(fragmentLength) - 1;
 
             if (s_contentStart > contentEnd)
                 break;
@@ -835,7 +830,7 @@ OFCondition SomiFrameAccess::getFrameData(
 
         if (amount > 0)
         {
-            if ((buf_pos + amount) > dataSize)
+            if ((buf_pos + static_cast<size_t>(amount)) > dataSize)
             {
                 free(*buf);
                 *buf = NULL;
@@ -849,8 +844,8 @@ OFCondition SomiFrameAccess::getFrameData(
                 return EC_MemoryExhausted;
             }
 
-            memcpy((reinterpret_cast<unsigned char*>(*buf)) + buf_pos, pxlData, (size_t) amount);
-            buf_pos += amount;
+            memcpy((reinterpret_cast<unsigned char*>(*buf)) + buf_pos, pxlData, static_cast<size_t>(amount));
+            buf_pos += static_cast<size_t>(amount);
         }
         data_pos += fragmentLength;
         nf--;
@@ -860,7 +855,7 @@ OFCondition SomiFrameAccess::getFrameData(
     return EC_Normal;
 }
 
-Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumber)
+unsigned int SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, unsigned int frameNumber)
 {
     Uint8* data;
     uint64_t size;
@@ -879,7 +874,7 @@ Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumbe
             Uint16 imageBitsStored = 0;
             if (dataSet->findAndGetUint16(DCM_BitsStored, imageBitsStored).bad())
                 return 0;
-            return (Uint8) imageBitsStored;
+            return imageBitsStored;
         }
         default:
             break;
@@ -891,7 +886,7 @@ Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumbe
         return 0;
     }
 
-    Uint8 bits = 0;
+    unsigned int bits = 0;
     unsigned int width;
     unsigned int height;
     unsigned int num_components;
@@ -901,13 +896,13 @@ Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumbe
     {
         case EXS_JPEGLSLossless:
         case EXS_JPEGLSLossy:
-            bits = scanJpegLSDataForBitDepth(data, (Uint32) size, width, height, num_components);
+            bits = scanJpegLSDataForBitDepth(data, static_cast<uint32_t>(size), width, height, num_components);
             break;
         case EXS_JPEG2000LosslessOnly:
         case EXS_JPEG2000:
         case EXS_JPEG2000MulticomponentLosslessOnly:
         case EXS_JPEG2000Multicomponent:
-            bits = scanJpeg2000DataForBitDepth(data, (Uint32) size, width, height, num_components, sgnd);
+            bits = scanJpeg2000DataForBitDepth(data, static_cast<uint32_t>(size), width, height, num_components, sgnd);
             break;
         case EXS_JPEGProcess1:
         case EXS_JPEGProcess2_4:
@@ -927,7 +922,7 @@ Uint8 SomiFrameAccess::getFrameBitsPerSample(DcmDataset* dataSet, int frameNumbe
         case EXS_JPEGProcess28:
         case EXS_JPEGProcess29:
         case EXS_JPEGProcess14SV1:
-            bits = scanJpegDataForBitDepth(data, (Uint32) size);
+            bits = scanJpegDataForBitDepth(data, static_cast<uint32_t>(size));
             break;
         default:
             break;

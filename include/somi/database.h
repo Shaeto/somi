@@ -69,7 +69,7 @@ public:
         return getNumberOfImagesHandler(dicom_size, other_size);
     }
 
-    bool getStudySize(const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size)
+    bool getStudySize(const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size)
     {
         return getStudySizeHandler(study_uid, objects, dicom_size, other_size);
     }
@@ -194,7 +194,7 @@ protected:
     virtual unsigned long getNumberOfImagesHandler(int64_t* dicom_size, int64_t* other_size) = 0;
 
     virtual bool getStudySizeHandler(
-        const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size)
+        const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size)
         = 0;
 
     virtual OFCondition addWorkitemHandler(const std::string& uid, const somi::dsi::node& obj) = 0;
@@ -205,7 +205,8 @@ protected:
     virtual bool getConfigValueHandler(const std::string& name, std::string& value) = 0;
     virtual bool setConfigValueHandler(const std::string& name, const std::string& value) = 0;
 
-    virtual bool getOldestStudyHandler(const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
+    virtual bool getOldestStudyHandler(
+        const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
         = 0;
     virtual bool getUncompressedStudiesHandler(std::list<std::string>& uids) = 0;
     virtual bool getUnfinishedStudyRoutesHandler(unsigned int for_last_sec, std::list<std::string>& uids) = 0;

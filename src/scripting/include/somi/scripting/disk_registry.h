@@ -46,7 +46,7 @@ public:
      * @param out     - output, string, text of the requested script
      * @return EC_Normal or error status
      */
-    OFCondition getScript(std::string name, std::string& out) override;
+    OFCondition getScript(const std::string& name, std::string& out) override;
 
     /** load script into interpreter vm
      * @param inter    - input, interpreter

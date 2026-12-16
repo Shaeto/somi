@@ -108,7 +108,8 @@ static int KeyValue_get(lua_State* L)
     somi::lua::ScriptMemoryAccess** ma
         = reinterpret_cast<somi::lua::ScriptMemoryAccess**>(luaL_checkudata(L, -1, somi::lua::ModuleKeyValue::CLASS_TYPE));
 
-    if (ma == nullptr || *ma == nullptr) {
+    if (ma == nullptr || *ma == nullptr)
+    {
         luaL_error(
             L, "bad argument (USERDATA(%s) expected, got %s)", somi::lua::ModuleKeyValue::CLASS_TYPE, luaL_typename(L, -1));
         return 0;
@@ -131,7 +132,8 @@ static int KeyValue_put(lua_State* L)
     somi::lua::ScriptMemoryAccess** ma
         = reinterpret_cast<somi::lua::ScriptMemoryAccess**>(luaL_checkudata(L, -2, somi::lua::ModuleKeyValue::CLASS_TYPE));
 
-    if (ma == nullptr || *ma == nullptr) {
+    if (ma == nullptr || *ma == nullptr)
+    {
         luaL_error(
             L, "bad argument (USERDATA(%s) expected, got %s)", somi::lua::ModuleKeyValue::CLASS_TYPE, luaL_typename(L, -2));
         return 0;
@@ -180,7 +182,7 @@ static int KeyValue_new(lua_State* L)
 
     somi::lua::ScriptMemoryAccess** ma
         = reinterpret_cast<somi::lua::ScriptMemoryAccess**>(lua_newuserdata(L, sizeof(somi::lua::ScriptMemoryAccess*)));
-    *ma = new somi::lua::ScriptMemoryAccess(state->cacheKeyValue, memKey, (int) lifetime);
+    *ma = new somi::lua::ScriptMemoryAccess(state->cacheKeyValue, memKey, static_cast<unsigned int>(lifetime));
 
     luaL_getmetatable(L, somi::lua::ModuleKeyValue::CLASS_TYPE);
     lua_setmetatable(L, -2);
@@ -210,7 +212,7 @@ static int keyvalue(lua_State* L)
     somi::lua::ScriptMemoryAccess** ma
         = reinterpret_cast<somi::lua::ScriptMemoryAccess**>(lua_newuserdata(L, sizeof(somi::lua::ScriptMemoryAccess*)));
 
-    *ma = new somi::lua::ScriptMemoryAccess(state->cacheKeyValue, memKey, (int) lifetime);
+    *ma = new somi::lua::ScriptMemoryAccess(state->cacheKeyValue, memKey, static_cast<unsigned int>(lifetime));
 
     luaL_newmetatable(L, somi::lua::ModuleKeyValue::CLASS_TYPE);
 

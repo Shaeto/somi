@@ -37,7 +37,7 @@ public:
     /** Returns format of input image. For this class "ImageMagick" is returned.
      *  @return Returns format of input image, i.e. "ImageMagick".
      */
-    std::string inputFormat() const;
+    std::string inputFormat() const override;
 
     /** Extracts the raw BMP pixel data stream from a BMP file and returns some
      *  further information about this pixel data. Raw means that any header
@@ -74,7 +74,7 @@ public:
         Uint16& pixAspectV,
         char*& pixData,
         Uint32& length,
-        E_TransferSyntax& ts);
+        E_TransferSyntax& ts) override;
 
     /** After reading of pixel data, this function can be used for getting
      *  information about lossy compression parameters.
@@ -82,7 +82,7 @@ public:
      *  @param srcLossyComprMethod - [out] Unused parameter
      *  @return EC_Normal if information is available, error otherwise
      */
-    virtual OFCondition getLossyComprInfo(bool& srcEncodingLossy, std::string& /* srcLossyComprMethod */) const
+    virtual OFCondition getLossyComprInfo(bool& srcEncodingLossy, std::string& /* srcLossyComprMethod */) const override
     {
         srcEncodingLossy = false;
         return EC_Normal;

@@ -59,7 +59,7 @@ I2DHLSXSource::I2DHLSXSource()
 , m_keepCOM(true)
 , m_lossyCompressed(true)
 , m_isJPEGLS(false)
-, m_hlsxFrameNumber(-1)
+, m_hlsxFrameNumber(0)
 {
     DCMDATA_LIBI2D_DEBUG("I2DHLSXSource: Plugin instantiated");
 }
@@ -84,7 +84,7 @@ OFCondition I2DHLSXSource::openFile(const std::string& filename)
         return makeOFCondition(OFM_dcmdata, 18, OF_error, "Unable to open Hologic HLSX file");
 
     m_hlsxFileOpened = true;
-    m_hlsxFrameNumber = -1;
+    m_hlsxFrameNumber = 0;
     m_hlsxFileName = filename;
 
     return cond;
@@ -139,7 +139,7 @@ OFCondition I2DHLSXSource::readPixelData(Uint16& rows,
         return cond;
     }
 
-    if (m_hlsxFrameNumber != (int) hlsxFile.current_frame())
+    if (m_hlsxFrameNumber != hlsxFile.current_frame())
     {
         clearMap();
 
@@ -947,7 +947,7 @@ OFCondition I2DHLSXSource::nextMarker(const bool& lastWasSOSMarker, E_JPGMARKER&
         } while (c == 0xFF);
         isEscapeSequence = c == 0x00;
         if (isJPEGLS)
-            isEscapeSequence = c >= 0x00 && c <= 0x7f;
+            isEscapeSequence = c <= 0x7f;
     } while (lastWasSOSMarker && isEscapeSequence);
 
     if (discarded_bytes != 0)
@@ -1124,11 +1124,11 @@ void I2DHLSXSource::closeFile()
 {
     hlsxFile.fclose();
     m_hlsxFileOpened = false;
-    m_hlsxFrameNumber = -1;
+    m_hlsxFrameNumber = 0;
     m_hlsxFileName.clear();
 }
 
-unsigned int I2DHLSXSource::getNumberOfFrames()
+size_t I2DHLSXSource::getNumberOfFrames()
 {
     if (openFile(m_imageFile).bad())
         return 0;

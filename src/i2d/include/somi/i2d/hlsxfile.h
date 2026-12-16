@@ -58,21 +58,21 @@ public:
 
     size_t fread(void* ptr, size_t size, size_t n);
 
-    offile_off_t ftell() const;
+    off_t ftell() const;
 
     int fgetc();
 
-    unsigned int frames_count() const
+    size_t frames_count() const
     {
         return m_ft.size();
     }
 
-    unsigned int current_frame() const
+    size_t current_frame() const
     {
         return m_current_frame;
     }
 
-    bool current_frame(unsigned int num);
+    bool current_frame(size_t num);
 
     const std::string& getSOPInstanceUID() const
     {
@@ -101,7 +101,7 @@ private:
 
     struct _HLSXFrame
     {
-        _HLSXFrame(off_t offset,
+        _HLSXFrame(size_t offset,
             size_t size,
             std::array<float, 3> ImagePositionPatient,
             std::array<float, 2> PixelSpacing,
@@ -120,7 +120,7 @@ private:
         }
 
         std::vector<unsigned char> frame_head;
-        off_t frame_offset;
+        size_t frame_offset;
         size_t frame_size;
         std::vector<unsigned char> frame_tail;
 
@@ -141,9 +141,9 @@ private:
     /// frames table
     std::vector<_HLSXFrame> m_ft;
     /// current frame number
-    unsigned int m_current_frame;
+    size_t m_current_frame;
     /// current position in the frame data
-    off_t m_current_off;
+    size_t m_current_off;
 
     /// temporary workaround, original sop instance uid
     std::string m_instanceUid;

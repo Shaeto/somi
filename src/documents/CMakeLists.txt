@@ -15,6 +15,7 @@ target_include_directories(somidocuments
 )
 
 target_link_libraries(somidocuments
+  PRIVATE nssomi_warnings
   PUBLIC jsoncpp
   PUBLIC somiutils
   PUBLIC somibase
@@ -23,6 +24,5 @@ target_link_libraries(somidocuments
 )
 
 target_link_options(somidocuments
-  PRIVATE nssomi_warnings
   PUBLIC ${SOMIPQXX_LDFLAGS}
 )

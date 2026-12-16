@@ -42,25 +42,25 @@ public:
     virtual ~Client();
 
     // создание подключения к HTTP сервису
-    OFCondition open(const somi::net::Address& calledAddress, int connectTimeout, int transferTimeout);
+    OFCondition open(const somi::net::Address& calledAddress, unsigned int connectTimeout, unsigned int transferTimeout);
 
     // создание подключения к HTTP сервису используя TLS
     OFCondition open(const somi::net::Address& calledAddress,
         somi::net::TLSConnectionProfile& profile,
-        int connectTimeout,
-        int transferTimeout);
+        unsigned int connectTimeout,
+        unsigned int transferTimeout);
 
     void close();
 
     OFCondition get(const somi::net::Address& url,
-        std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader)
     {
         return get(url, {}, reader);
     }
 
     virtual OFCondition get(const somi::net::Address& url,
         const std::vector<std::pair<std::string, std::string>>& headers,
-        std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader)
     {
         return req_get(Method::Get, url, headers, reader);
     }
@@ -68,7 +68,7 @@ public:
     OFCondition post(const somi::net::Address& url,
         const std::string& req_content_type,
         const std::string& req_body,
-        std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
     {
         return post(url, {}, req_content_type, req_body, reader);
     }
@@ -77,7 +77,7 @@ public:
         const std::vector<std::pair<std::string, std::string>>& headers,
         const std::string& req_content_type,
         const std::string& req_body,
-        std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
     {
         return req_set(Method::Post, url, headers, req_content_type, req_body, reader);
     }
@@ -85,7 +85,7 @@ public:
     OFCondition put(const somi::net::Address& url,
         const std::string& req_content_type,
         const std::string& req_body,
-        std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
     {
         return post(url, {}, req_content_type, req_body, reader);
     }
@@ -94,20 +94,20 @@ public:
         const std::vector<std::pair<std::string, std::string>>& headers,
         const std::string& req_content_type,
         const std::string& req_body,
-        std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader)
     {
         return req_set(Method::Put, url, headers, req_content_type, req_body, reader);
     }
 
     OFCondition delete_(const somi::net::Address& url,
-        std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader)
     {
         return req_get(Method::Delete, url, {}, reader);
     }
 
     virtual OFCondition delete_(const somi::net::Address& url,
         const std::vector<std::pair<std::string, std::string>>& headers,
-        std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader)
+        std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader)
     {
         return req_get(Method::Delete, url, headers, reader);
     }
@@ -128,14 +128,14 @@ protected:
     OFCondition req_get(Method method,
         const somi::net::Address& url,
         const std::vector<std::pair<std::string, std::string>>& headers,
-        std::function<void(int result_code, const std::string& content_type, std::string&& response_body)> reader);
+        std::function<void(unsigned int result_code, const std::string& content_type, std::string&& response_body)> reader);
 
     OFCondition req_set(Method method,
         const somi::net::Address& url,
         const std::vector<std::pair<std::string, std::string>>& headers,
         const std::string& req_content_type,
         const std::string& req_body,
-        std::function<void(int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader);
+        std::function<void(unsigned int result_code, const std::string& resp_content_type, std::string&& resp_body)> reader);
 
 private:
     std::mutex m_mutex;

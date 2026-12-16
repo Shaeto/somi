@@ -52,6 +52,7 @@
 #include <somi/logfactory.h>
 #include <somi/utils/utils.h>
 #include <somi/utils/sysutils.h>
+#include <somi/utils/random.h>
 #include <somi/aes.h>
 #include <somi/hl7.h>
 #include <somi/dicom/nevtrptlst.h>
@@ -312,15 +313,15 @@ static void term_signal_handler([[maybe_unused]] int signum)
 }
 #endif
 
-
 int main(int argc, char* argv[])
 {
     bool Fork = true;
     bool no_process_group = false;
     OFCmdString pidfile;
 
+    somi::init_legacy_rand();
+
     OFStandard::initializeNetwork();
-    srand(static_cast<unsigned int>(time(0) + clock()));
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;

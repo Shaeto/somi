@@ -62,7 +62,7 @@ public:
             return 0;
         }
         ec = {};
-        return boost::asio::buffer_copy(buffers, boost::asio::const_buffer(buf.data(), avail));
+        return boost::asio::buffer_copy(buffers, boost::asio::const_buffer(buf.data(), static_cast<size_t>(avail)));
     }
 
     template<class ConstBufferSequence>
@@ -81,8 +81,9 @@ public:
         std::size_t total_written = 0;
         for (auto const& buffer : buffers)
         {
+            ssize_t written = con.write(const_cast<void*>(buffer.data()), buffer.size());
             // наша реализация connection гарантирует отправку всего пакета
-            if (con.write(const_cast<void*>(buffer.data()), buffer.size()) != buffer.size())
+            if (written < 0 || static_cast<size_t>(written) != buffer.size())
             {
                 ec = boost::asio::error::connection_reset;
                 return total_written;

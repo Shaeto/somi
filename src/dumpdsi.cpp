@@ -30,6 +30,7 @@
 #include <somi/dsi.h>
 #include <somi/intldsi.h>
 #include <somi/utils/list.h>
+#include <somi/utils/random.h>
 #include <json/yaml.h>
 #include <json/serializer.h>
 
@@ -173,7 +174,7 @@ int main(int argc, char* argv[])
     bool opt_printDSInfo = true;
     somi::list tags, auxs;
 
-    srand(time(0));
+    somi::init_legacy_rand();
 
     OFConsoleApplication app(DUMPDSI_CONSOLE_APPLICATION, DUMPDSI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;
@@ -337,7 +338,8 @@ int main(int argc, char* argv[])
             switch (opt_outputFormat)
             {
                 case OFT_JsonStyled:
-                    Json::to_stream(std::cout, Json::from_string(dsi.toJSON(opt_showTags, opt_showAUX, "file://")), "\t") << std::endl;
+                    Json::to_stream(std::cout, Json::from_string(dsi.toJSON(opt_showTags, opt_showAUX, "file://")), "\t")
+                        << std::endl;
                     break;
                 case OFT_Yaml:
                     Json::yaml::to_stream(std::cout, Json::from_string(dsi.toJSON(opt_showTags, opt_showAUX, "file://")));

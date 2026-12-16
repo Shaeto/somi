@@ -54,7 +54,7 @@ void Interpreter::exitDicomaddr(StringTemplateParser::DicomaddrContext* ctx)
     m_stack.push(result);
 }
 
-void Interpreter::enterFunc(StringTemplateParser::FuncContext* ctx)
+void Interpreter::enterFunc([[maybe_unused]] StringTemplateParser::FuncContext* ctx)
 {
     m_current_hashpairs.clear();
 }
@@ -71,7 +71,7 @@ void Interpreter::exitFunc(StringTemplateParser::FuncContext* ctx)
     m_stack.push(result);
 }
 
-void Interpreter::exitStringConcatenation(StringTemplateParser::StringConcatenationContext* ctx)
+void Interpreter::exitStringConcatenation([[maybe_unused]] StringTemplateParser::StringConcatenationContext* ctx)
 {
     std::string op2 = m_stack.top();
     m_stack.pop();

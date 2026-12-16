@@ -50,6 +50,7 @@
 #include <stddef.h>
 #include <sys/types.h>
 #include <string>
+#include <limits>
 
 I2DMagickSource::I2DMagickSource()
 {
@@ -61,7 +62,6 @@ std::string I2DMagickSource::inputFormat() const
 {
     return "ImageMagick";
 }
-
 
 OFCondition I2DMagickSource::readPixelData(Uint16& rows,
     Uint16& cols,
@@ -91,26 +91,30 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
         return EC_MemoryExhausted;
     }
 
-    rows = image->rows;
-    cols = image->columns;
+    if (image->rows > std::numeric_limits<std::remove_cvref_t<decltype(rows)>>::max())
+        return EC_IllegalParameter;
+    rows = static_cast<uint16_t>(image->rows);
+    if (image->columns > std::numeric_limits<std::remove_cvref_t<decltype(cols)>>::max())
+        return EC_IllegalParameter;
+    cols = static_cast<uint16_t>(image->columns);
     samplesPerPixel = 3;
 
     Uint8 bytePerColor = image->depth > 8 ? 2 : 1;
 
-    length = rows * cols * samplesPerPixel * bytePerColor;
+    length = static_cast<uint32_t>(rows) * cols * samplesPerPixel * bytePerColor;
     DCMDATA_LIBI2D_DEBUG("I2DBmpSource: Starting to read bitmap data");
     pixData = new char[length];
 
     if (bytePerColor == 2)
     {
         Uint16* pixels = reinterpret_cast<Uint16*>(pixData);
-        for (ssize_t y = 0; y < (ssize_t) image->rows; y++)
+        for (size_t y = 0; y < image->rows; y++)
         {
 #if (MagickLibVersion >= 0x700)
-            const Quantum* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            const Quantum* q = GetVirtualPixels(image, 0, static_cast<ssize_t>(y), image->columns, 1, exception);
             if (q != NULL)
             {
-                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                for (size_t x = 0; x < (ssize_t) image->columns; x++)
                 {
                     *(pixels++) = GetPixelRed(image, q);
                     *(pixels++) = GetPixelGreen(image, q);
@@ -119,10 +123,10 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
                 }
             }
 #else
-            const PixelPacket* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            const PixelPacket* q = GetVirtualPixels(image, 0, static_cast<ssize_t>(y), image->columns, 1, exception);
             if (q != NULL)
             {
-                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                for (size_t x = 0; x < image->columns; x++)
                 {
                     *(pixels++) = q->red;
                     *(pixels++) = q->green;
@@ -139,13 +143,13 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
     else
     {
         Uint8* pixels = reinterpret_cast<Uint8*>(pixData);
-        for (ssize_t y = 0; y < (ssize_t) image->rows; y++)
+        for (size_t y = 0; y < image->rows; y++)
         {
 #if (MagickLibVersion >= 0x700)
-            const Quantum* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            const Quantum* q = GetVirtualPixels(image, 0, static_cast<ssize_t>(y), image->columns, 1, exception);
             if (q != NULL)
             {
-                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                for (size_t x = 0; x < image->columns; x++)
                 {
                     *(pixels++) = GetPixelRed(image, q) >> 8;
                     *(pixels++) = GetPixelGreen(image, q) >> 8;
@@ -154,14 +158,14 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
                 }
             }
 #else
-            const PixelPacket* q = GetVirtualPixels(image, 0, y, image->columns, 1, exception);
+            const PixelPacket* q = GetVirtualPixels(image, 0, static_cast<ssize_t>(y), image->columns, 1, exception);
             if (q != NULL)
             {
-                for (ssize_t x = 0; x < (ssize_t) image->columns; x++)
+                for (size_t x = 0; x < image->columns; x++)
                 {
-                    *(pixels++) = q->red >> 8;
-                    *(pixels++) = q->green >> 8;
-                    *(pixels++) = q->blue >> 8;
+                    *(pixels++) = static_cast<uint8_t>(q->red >> 8);
+                    *(pixels++) = static_cast<uint8_t>(q->green >> 8);
+                    *(pixels++) = static_cast<uint8_t>(q->blue >> 8);
                     ++q;
                 }
             }

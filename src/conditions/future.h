@@ -58,6 +58,8 @@ public:
         m_end = that.m_end;
     }
 
+    Event& operator=(const Event&) = default;
+
     int64_t begin() const
     {
         return m_begin;
@@ -90,7 +92,7 @@ public:
 
     uint64_t length() const
     {
-        return m_end - m_begin + 1;
+        return static_cast<uint64_t>(m_end - m_begin + 1);
     }
 
     bool is_empty() const
@@ -252,7 +254,7 @@ public:
                 else
                 {
                     int64_t low_end = a.begin();
-                    uint64_t low_len = low_end - low_begin;
+                    int64_t low_len = low_end - low_begin;
                     if (low_len > 0)
                     {
                         events.emplace_back(low_begin, low_end - 1);
@@ -835,7 +837,7 @@ public:
         return true;
     }
 
-    Events& Less(unsigned int a, time_t start_time, time_t end_time)
+    Events& Less(int a, time_t start_time, time_t end_time)
     {
         if (a == 1)
             return *this;
@@ -862,7 +864,7 @@ public:
         return *this;
     }
 
-    Events& LessEq(unsigned int a, time_t start_time, time_t end_time)
+    Events& LessEq(int a, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -886,7 +888,7 @@ public:
         return *this;
     }
 
-    Events& Greater(unsigned int a, time_t start_time, time_t end_time)
+    Events& Greater(int a, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -910,7 +912,7 @@ public:
         return *this;
     }
 
-    Events& GreaterEq(unsigned int a, time_t start_time, time_t end_time)
+    Events& GreaterEq(int a, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -934,7 +936,7 @@ public:
         return *this;
     }
 
-    Events& Equal(unsigned int a, time_t start_time, time_t end_time)
+    Events& Equal(int a, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -959,7 +961,7 @@ public:
         return *this;
     }
 
-    Events& NotEqual(unsigned int a, time_t start_time, time_t end_time)
+    Events& NotEqual(int a, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -973,7 +975,7 @@ public:
             if (!m.is_empty())
                 m_events.push_back(m);
 
-            m = Event(s1 + a * m_days * 24 * 60 * 60 + 1, s2).intersect(Event(s1, s2));
+            m = Event(s1 + (a) *m_days * 24 * 60 * 60 + 1, s2).intersect(Event(s1, s2));
             if (!m.is_empty())
                 m_events.push_back(m);
 
@@ -986,7 +988,7 @@ public:
         return *this;
     }
 
-    Events& InRange(unsigned int a, unsigned int b, time_t start_time, time_t end_time)
+    Events& InRange(int a, int b, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1010,7 +1012,7 @@ public:
         return *this;
     }
 
-    Events& OutRange(unsigned int a, unsigned int b, time_t start_time, time_t end_time)
+    Events& OutRange(int a, int b, time_t start_time, time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1024,7 +1026,7 @@ public:
             if (!m.is_empty())
                 m_events.push_back(m);
 
-            m = Event(s1 + b * m_days * 24 * 60 * 60 + 1, s2).intersect(Event(s1, s2));
+            m = Event(s1 + (b) *m_days * 24 * 60 * 60 + 1, s2).intersect(Event(s1, s2));
             if (!m.is_empty())
                 m_events.push_back(m);
 
@@ -1052,8 +1054,8 @@ private:
             t.tm_min = 0;
             t.tm_sec = 0;
             t.tm_wday = t.tm_yday = 0;
-            t.tm_mday = a_day;
-            t.tm_mon = a_month - 1;
+            t.tm_mday = static_cast<int>(a_day);
+            t.tm_mon = static_cast<int>(a_month) - 1;
             t.tm_year = a_year - 1900;
 
             b = mktime(&t);
@@ -1080,7 +1082,11 @@ private:
 public:
     Date(){};
 
-    Events& Less(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& Less(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1097,7 +1103,11 @@ public:
         return *this;
     }
 
-    Events& LessEq(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& LessEq(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1114,7 +1124,11 @@ public:
         return *this;
     }
 
-    Events& Greater(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& Greater(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1131,7 +1145,11 @@ public:
         return *this;
     }
 
-    Events& GreaterEq(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& GreaterEq(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1148,7 +1166,11 @@ public:
         return *this;
     }
 
-    Events& Equal(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& Equal(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1165,7 +1187,11 @@ public:
         return *this;
     }
 
-    Events& NotEqual(int a_year, int a_month, int a_day, time_t start_time, time_t end_time)
+    Events& NotEqual(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1;
 
@@ -1183,7 +1209,14 @@ public:
         return *this;
     }
 
-    Events& InRange(int a_year, int a_month, int a_day, int b_year, int b_month, int b_day, time_t start_time, time_t end_time)
+    Events& InRange(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        int b_year,
+        unsigned int b_month,
+        unsigned int b_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1, s2;
 
@@ -1206,7 +1239,14 @@ public:
         return *this;
     }
 
-    Events& OutRange(int a_year, int a_month, int a_day, int b_year, int b_month, int b_day, time_t start_time, time_t end_time)
+    Events& OutRange(int a_year,
+        unsigned int a_month,
+        unsigned int a_day,
+        int b_year,
+        unsigned int b_month,
+        unsigned int b_day,
+        [[maybe_unused]] time_t start_time,
+        [[maybe_unused]] time_t end_time)
     {
         time_t s1, s2;
 
@@ -1230,7 +1270,7 @@ public:
         return *this;
     }
 
-    Events& Less(time_t s1, time_t start_time, time_t end_time)
+    Events& Less(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1242,7 +1282,7 @@ public:
         return *this;
     }
 
-    Events& LessEq(time_t s1, time_t start_time, time_t end_time)
+    Events& LessEq(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1254,7 +1294,7 @@ public:
         return *this;
     }
 
-    Events& Greater(time_t s1, time_t start_time, time_t end_time)
+    Events& Greater(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1266,7 +1306,7 @@ public:
         return *this;
     }
 
-    Events& GreaterEq(time_t s1, time_t start_time, time_t end_time)
+    Events& GreaterEq(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1278,7 +1318,7 @@ public:
         return *this;
     }
 
-    Events& Equal(time_t s1, time_t start_time, time_t end_time)
+    Events& Equal(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1290,7 +1330,7 @@ public:
         return *this;
     }
 
-    Events& NotEqual(time_t s1, time_t start_time, time_t end_time)
+    Events& NotEqual(time_t s1, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         bool require_combine = m_events.size() > 0;
 
@@ -1303,7 +1343,7 @@ public:
         return *this;
     }
 
-    Events& InRange(time_t s1, time_t s2, time_t start_time, time_t end_time)
+    Events& InRange(time_t s1, time_t s2, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         if (s2 < s1)
             return *this;
@@ -1318,7 +1358,7 @@ public:
         return *this;
     }
 
-    Events& OutRange(time_t s1, time_t s2, time_t start_time, time_t end_time)
+    Events& OutRange(time_t s1, time_t s2, [[maybe_unused]] time_t start_time, [[maybe_unused]] time_t end_time)
     {
         if (s2 < s1)
             return *this;

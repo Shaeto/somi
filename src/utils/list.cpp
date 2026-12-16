@@ -512,9 +512,9 @@ list& list::operator+=(const list& that)
 }
 
 // how many elements are in list?
-int list::GetCount(void) const
+size_t list::GetCount(void) const
 {
-    int num = 0;
+    size_t num = 0;
     const struct alist_entry* tmp;
     // count them
     for (tmp = m_First; tmp; tmp = tmp->next)

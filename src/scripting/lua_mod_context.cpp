@@ -89,7 +89,7 @@ static int Context_take(lua_State* L)
         return 0;
     }
 
-    int pos = 0;
+    lua_Integer pos = 0;
     std::string folder = luaL_checkstdstring(L, 1);
 
     if (argc >= 2)
@@ -171,7 +171,7 @@ static int Context_take(lua_State* L)
 
     std::visit(visitor, document);
 
-    return visitor.num_results;
+    return static_cast<int>(visitor.num_results);
 }
 
 static int Context_get(lua_State* L)
@@ -184,7 +184,7 @@ static int Context_get(lua_State* L)
         return 0;
     }
 
-    int pos = 0;
+    lua_Integer pos = 0;
     std::string folder = luaL_checkstdstring(L, 1);
 
     if (argc >= 2)
@@ -268,7 +268,7 @@ static int Context_get(lua_State* L)
     if (cond.bad())
         return 0;
 
-    return visitor.num_results;
+    return static_cast<int>(visitor.num_results);
 }
 
 static int Context_remove(lua_State* L)
@@ -285,18 +285,18 @@ static int Context_remove(lua_State* L)
 
     if (argc >= 2)
     {
-        int pos = luaL_checkinteger(L, 2);
+        lua_Integer pos = luaL_checkinteger(L, 2);
         OFCondition cond = state->data().remove(folder, pos);
         if (cond.bad())
             return luaL_error(L,
-                ((std::string) "failed to remove document " + folder + "[" + std::to_string(pos) + "], " + cond.text())
+                (std::string{ "failed to remove document " } + folder + "[" + std::to_string(pos) + "], " + cond.text())
                     .c_str());
     }
     else
     {
         OFCondition cond = state->data().remove(folder);
         if (cond.bad())
-            return luaL_error(L, ((std::string) "failed to remove folder \"" + folder + "\", " + cond.text()).c_str());
+            return luaL_error(L, (std::string{ "failed to remove folder \"" } + folder + "\", " + cond.text()).c_str());
     }
 
     return 0;
@@ -321,7 +321,7 @@ static int Context_put(lua_State* L)
         return luaL_error(L, "execution context is not available");
     }
 
-    int pos = 0;
+    lua_Integer pos = 0;
     std::string folder = luaL_checkstdstring(L, 2);
 
     if (argc >= 3)
@@ -330,7 +330,7 @@ static int Context_put(lua_State* L)
     }
 
     size_t folder_size = state->data().size(folder);
-    if (folder_size == 0 || pos >= folder_size)
+    if (pos < 0 || folder_size == 0 || static_cast<size_t>(pos) >= folder_size)
         return luaL_error(L,
             ("can't put document to position " + std::to_string(pos) + " into the folder \"" + folder + "\", size "
                 + std::to_string(folder_size))
@@ -390,13 +390,13 @@ static int Context_put(lua_State* L)
     else if (d_type == LUA_TNUMBER)
     {
         lua_Integer i = luaL_checkinteger(L, 1);
-        OFCondition cond = state->data().replace((int) i, folder, pos);
+        OFCondition cond = state->data().replace(static_cast<int>(i), folder, pos);
         if (cond.bad())
             return luaL_error(L, cond.text());
     }
     else
     {
-        return luaL_error(L, ((std::string) "unsupported document type " + lua_typename(L, d_type)).c_str());
+        return luaL_error(L, (std::string{ "unsupported document type " } + lua_typename(L, d_type)).c_str());
     }
 
     return 0;
@@ -412,7 +412,7 @@ static int Context_insert(lua_State* L)
         return luaL_error(L, "execution context is not available");
     }
 
-    int pos = -1;
+    lua_Integer pos = -1;
     std::string folder = luaL_checkstdstring(L, 2);
 
     if (argc >= 3)
@@ -421,7 +421,7 @@ static int Context_insert(lua_State* L)
     }
 
     size_t folder_size = state->data().size(folder);
-    if (pos >= 0 && pos > folder_size)
+    if (pos >= 0 && static_cast<size_t>(pos) > folder_size)
         return luaL_error(L,
             ("can't insert document to position " + std::to_string(pos) + " into the folder \"" + folder + "\", size "
                 + std::to_string(folder_size))
@@ -477,13 +477,13 @@ static int Context_insert(lua_State* L)
     else if (d_type == LUA_TNUMBER)
     {
         lua_Integer i = luaL_checkinteger(L, 1);
-        OFCondition cond = state->data().insert((int) i, folder, pos);
+        OFCondition cond = state->data().insert(static_cast<int>(i), folder, pos);
         if (cond.bad())
             return luaL_error(L, cond.text());
     }
     else
     {
-        return luaL_error(L, ((std::string) "unsupported document type " + lua_typename(L, d_type)).c_str());
+        return luaL_error(L, (std::string{ "unsupported document type " } + lua_typename(L, d_type)).c_str());
     }
 
     return 0;

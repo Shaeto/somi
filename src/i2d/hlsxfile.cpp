@@ -166,10 +166,10 @@ bool HLSXFile::fopen(const char* filename)
         // ???? if (header.version != "GITT10TC" && header.type != "HLXS")
 
         header.num_frames = FromLE(header.num_frames);
-        header.columns = FromLE(header.columns);
-        header.rows = FromLE(header.rows);
-        header.bits_stored = FromLE(header.bits_stored);
-        header.near_lossless = FromLE(header.near_lossless);
+        header.columns = FromLE(static_cast<uint16_t>(header.columns));
+        header.rows = FromLE(static_cast<uint16_t>(header.rows));
+        header.bits_stored = FromLE(static_cast<uint16_t>(header.bits_stored));
+        header.near_lossless = FromLE(static_cast<uint16_t>(header.near_lossless));
 
         if (header.num_frames * 4 > 1024)
         {
@@ -177,7 +177,7 @@ bool HLSXFile::fopen(const char* filename)
             return false;
         }
 
-        off_t frame_table_offs = va_size() - 1024;
+        size_t frame_table_offs = va_size() - 1024;
         uint32_t frame1_offs, frame2_offs;
 
         if (!read(frame_table_offs, 4, reinterpret_cast<unsigned char*>(&frame1_offs)))
@@ -210,28 +210,28 @@ bool HLSXFile::fopen(const char* filename)
             {
                 DCMDATA_LIBI2D_WARN(cond.text());
 
-                xPixelSize = yPixelSize = 0.087487;
+                xPixelSize = yPixelSize = 0.087487f;
                 DCMDATA_LIBI2D_WARN("HLXFile: Use default values for pixel size " << xPixelSize << " mm");
 
                 // calculate slice thickness based on the distance between the last and the first slices
                 float avgSliceThickness
-                    = fabs(frame_info[frame_info.size() - 1].ImagePositionPatientY - frame_info[0].ImagePositionPatientY)
-                    / frame_info.size();
-                if (fabs(1.0 - avgSliceThickness) < 0.05)
+                    = fabsf(frame_info[frame_info.size() - 1].ImagePositionPatientY - frame_info[0].ImagePositionPatientY)
+                    / static_cast<float>(frame_info.size());
+                if (fabsf(1.0f - avgSliceThickness) < 0.05f)
                 {
                     // average slice thickness is about 1.0 mm
-                    sliceThickness = 1.0;
+                    sliceThickness = 1.0f;
                 }
-                else if (fabs(6.0 - avgSliceThickness) < 0.05)
+                else if (fabsf(6.0f - avgSliceThickness) < 0.05f)
                 {
                     // average slice thickness is about 6.0 mm
-                    sliceThickness = 6.0;
+                    sliceThickness = 6.0f;
                 }
                 else
                 {
                     // unknown slice thickness
                     DCMDATA_LIBI2D_WARN("HLXFile: Can't calculate slice thickness, use 1.0 mm");
-                    sliceThickness = 1.0;
+                    sliceThickness = 1.0f;
                 }
             }
         }
@@ -259,7 +259,7 @@ bool HLSXFile::fopen(const char* filename)
                     std::array<float, 3>{ frame_info[frame - 1].ImagePositionPatientX,
                         frame_info[frame - 1].ImagePositionPatientY,
                         frame_info[frame - 1].ImagePositionPatientZ },
-                    std::array<float, 2>{ 0.087487, 0.087487 },
+                    std::array<float, 2>{ 0.087487f, 0.087487f },
                     frame_info[frame - 1].SliceThickness);
             }
 
@@ -275,9 +275,11 @@ bool HLSXFile::fopen(const char* filename)
             // P = Precision
             head.insert(head.end(), header.bits_stored % 256);
             // Y = Number of lines (big endian)
-            head.insert(head.end(), { (unsigned char) (header.rows / 256), (unsigned char) (header.rows % 256) });
+            head.insert(
+                head.end(), { static_cast<unsigned char>(header.rows / 256), static_cast<unsigned char>(header.rows % 256) });
             // X = Number of columns (big endian)
-            head.insert(head.end(), { (unsigned char) (header.columns / 256), (unsigned char) (header.columns % 256) });
+            head.insert(head.end(),
+                { static_cast<unsigned char>(header.columns / 256), static_cast<unsigned char>(header.columns % 256) });
             // Nf = Number of components in the frame = 1
             head.insert(head.end(), 0x01);
             // C1 = Component ID = 1 (first and only component)
@@ -368,11 +370,11 @@ int HLSXFile::fseek(off_t off, int whence)
     }
     else if (whence == SEEK_CUR)
     {
-        new_pos = m_current_off + off;
+        new_pos = static_cast<off_t>(m_current_off) + off;
     }
     else if (whence == SEEK_END)
     {
-        new_pos = frame_size - off;
+        new_pos = static_cast<off_t>(frame_size) - off;
     }
     else
         return -1;
@@ -380,7 +382,7 @@ int HLSXFile::fseek(off_t off, int whence)
     if (new_pos < 0 || std::labs(new_pos) >= frame_size)
         return -1;
 
-    m_current_off = new_pos;
+    m_current_off = static_cast<size_t>(new_pos);
 
     return 0;
 }
@@ -390,7 +392,7 @@ size_t HLSXFile::fread(void* ptr, size_t size, size_t n)
     if (m_current_frame >= m_ft.size())
         return 0;
 
-    off_t frame_start = m_ft[m_current_frame].frame_offset;
+    size_t frame_start = m_ft[m_current_frame].frame_offset;
     size_t frame_body_size = m_ft[m_current_frame].frame_size;
     size_t frame_head_size = m_ft[m_current_frame].frame_head.size();
     size_t frame_tail_size = m_ft[m_current_frame].frame_tail.size();
@@ -399,9 +401,9 @@ size_t HLSXFile::fread(void* ptr, size_t size, size_t n)
     size_t nsize = n * size, rsize = 0;
 
     // copy from virtual frame header
-    if (nsize && (m_current_off < (off_t) frame_head_size))
+    if (nsize && (m_current_off < frame_head_size))
     {
-        if ((m_current_off + nsize) <= frame_head_size)
+        if (((m_current_off) + nsize) <= frame_head_size)
         {
             std::memcpy(uptr, &m_ft[m_current_frame].frame_head[m_current_off], nsize);
             m_current_off += nsize;
@@ -421,7 +423,7 @@ size_t HLSXFile::fread(void* ptr, size_t size, size_t n)
     }
 
     // copy from real frame body
-    if (nsize && (m_current_off < (off_t) (frame_head_size + frame_body_size)))
+    if (nsize && (m_current_off < (frame_head_size + frame_body_size)))
     {
         if ((m_current_off + nsize) <= (frame_head_size + frame_body_size))
         {
@@ -444,7 +446,7 @@ size_t HLSXFile::fread(void* ptr, size_t size, size_t n)
     }
 
     // copy from virtual frame tail
-    if (nsize && (m_current_off < (off_t) (frame_head_size + frame_body_size + frame_tail_size)))
+    if (nsize && (m_current_off < (frame_head_size + frame_body_size + frame_tail_size)))
     {
         size_t tsize = (frame_head_size + frame_body_size + frame_tail_size) - m_current_off;
         tsize = std::min(nsize, tsize);
@@ -458,7 +460,7 @@ size_t HLSXFile::fread(void* ptr, size_t size, size_t n)
 
 off_t HLSXFile::ftell() const
 {
-    return m_current_off;
+    return static_cast<off_t>(m_current_off);
 }
 
 int HLSXFile::fgetc()
@@ -477,7 +479,7 @@ size_t HLSXFile::va_size() const
 {
     return std::accumulate(m_va.cbegin(),
         m_va.cend(),
-        0,
+        0U,
         [](auto a, const auto& b)
         {
             return a + b.second;
@@ -517,7 +519,7 @@ size_t HLSXFile::read(size_t pos, size_t size, unsigned char* dest) const
     return size - bytes_required;
 }
 
-bool HLSXFile::current_frame(unsigned int num)
+bool HLSXFile::current_frame(size_t num)
 {
     if (num >= m_ft.size())
         return false;
@@ -607,7 +609,7 @@ OFCondition HLSXFile::loadPixelSizeAndSliceThicknessFromXMLMetadata(
 
         try
         {
-            *param.second = std::atof(paramElement.getString().c_str());
+            *param.second = static_cast<float>(std::atof(paramElement.getString().c_str()));
         }
         catch (const std::invalid_argument& e)
         {

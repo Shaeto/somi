@@ -282,7 +282,8 @@ static int Dicom_OCR(lua_State* L)
         if (jRegions.isArray())
         {
             int recnum = 0;
-            for (int i = 0; i < (int) jRegions.size(); i++)
+            size_t numregs = jRegions.size();
+            for (Json::ArrayIndex i = 0; i < static_cast<Json::ArrayIndex>(numregs); i++)
             {
                 lua_pushnumber(L, ++recnum);
                 lua_newtable(L);  // new table for every row
