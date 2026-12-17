@@ -135,7 +135,7 @@ void SomiDcmFindSCUCallback::setPresentationContextID(T_ASC_PresentationContextI
 
 /* ---------------- class SomiDcmFindSCUDefaultCallback ---------------- */
 
-SomiDcmFindSCUDefaultCallback::SomiDcmFindSCUDefaultCallback(int cancelAfterNResponses)
+SomiDcmFindSCUDefaultCallback::SomiDcmFindSCUDefaultCallback(unsigned int cancelAfterNResponses)
 : SomiDcmFindSCUCallback()
 , cancelAfterNResponses_(cancelAfterNResponses)
 {
@@ -171,7 +171,7 @@ void SomiDcmFindSCUDefaultCallback::callback(
     }
 
     /* should we send a cancel back ?? */
-    if (assoc_ != nullptr && cancelAfterNResponses_ == responseCount)
+    if (assoc_ != nullptr && (cancelAfterNResponses_ > 0 && static_cast<int>(cancelAfterNResponses_) == responseCount))
     {
         _somiVLOG_INFO("Sending Cancel Request, MsgID: %d, PresID: %d", request->MessageID, presId_);
         OFCondition cond = DIMSE_sendCancelRequest(assoc_, presId_, request->MessageID);
@@ -641,7 +641,7 @@ OFCondition scudcm::echo()
 OFCondition scudcm::findSCU(DcmDataset& dset,
     const std::string& abstractSyntax,
     T_DIMSE_Priority priority,
-    int cancelAfterNResponses,
+    unsigned int cancelAfterNResponses,
     std::list<std::string>* overrideKeys,
     SomiDcmFindSCUCallback* callback)
 {
@@ -1390,7 +1390,7 @@ OFCondition scudcm::nactionSCU(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
     DIC_US actionTypeID,
     DcmDataset* reqDataset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     if (SOPInstanceUID.empty() || (reqDataset == NULL))
         return DIMSE_NULLKEY;
@@ -1530,7 +1530,7 @@ OFCondition scudcm::nreportSCU(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
     DIC_US EventTypeID,
     DcmDataset* rqDataset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     T_ASC_PresentationContextID presID;
 

@@ -33,6 +33,7 @@
 #include <time.h>
 #include <somi/dicom/scu.h>
 #include <somi/net/address.h>
+#include <somi/utils/random.h>
 
 #ifdef HAVE_WINSOCK_H
 #include <winsock.h>
@@ -89,7 +90,7 @@ static OFLogger somiLogger = OFLog::getLogger("somi.apps." SOMI_CONSOLE_APPLICAT
 
 static bool opt_verbose = false;
 static bool opt_debug = false;
-static Uint32 opt_exec_timeout = 5;
+static unsigned int opt_exec_timeout = 5;
 
 static somi::net::Address opt_dstAddress;
 
@@ -252,6 +253,10 @@ public:
     {
     }
 
+    virtual ~dcmScuCheckEngine()
+    {
+    }
+
     OFCondition Run();
     void ForceStop()
     {
@@ -295,7 +300,7 @@ bool savePayload(const char* sName, const char* pData, size_t nSize)
         return false;
     }
 
-    out.write(pData, nSize);
+    out.write(pData, static_cast<ssize_t>(nSize));
     out.close();
     return true;
 }
@@ -367,7 +372,7 @@ CloudCallback::CloudCallback() : SomiDcmGetSCUCallback()
 
 void CloudCallback::callbackData(const char* pData, size_t nSize)
 {
-    _somiVLOG_INFO("callbackData %d bytes\n", (int) nSize);
+    _somiVLOG_INFO("callbackData %u bytes\n", static_cast<unsigned int>(nSize));
 
     savePayload(opt_filename.c_str(), pData, nSize);
 }
@@ -484,8 +489,8 @@ OFCondition dcmScuCheckEngine::checkService() const
 
                 scu->getPeerStatistics(&bytesReceived, &bytesSent);
                 printf("\nBytes sent : %llu, Bytes received : %llu \n",
-                    (unsigned long long int) bytesSent,
-                    (unsigned long long int) bytesReceived);
+                    static_cast<unsigned long long int>(bytesSent),
+                    static_cast<unsigned long long int>(bytesReceived));
             }
         }
     }
@@ -550,7 +555,7 @@ OFCondition dcmScuCheckEngine::checkService() const
         cond = scu->findSCU(items,
             UID_FINDStudyRootQueryRetrieveInformationModel,
             T_DIMSE_Priority::DIMSE_PRIORITY_MEDIUM,
-            -1,
+            0,
             nullptr,
             &callback);
         if (cond == EC_Normal)
@@ -610,6 +615,8 @@ int main(int argc, char* argv[])
 {
     int app_result = 0;
 
+    somi::init_legacy_rand();
+
 #ifdef HAVE_WINSOCK_H
     WSAData winSockData;
     /* we need at least version 1.1 */
@@ -617,7 +624,6 @@ int main(int argc, char* argv[])
     WSAStartup(winSockVersionNeeded, &winSockData);
 #endif
 
-    std::srand((unsigned int) time(0));
     somi::log::Init("", getLogsPath(), SOMI_LOGROTATE_SIZE_OFF, SOMI_LOGROTATE_COUNT_OFF, "somiscu", false);
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
@@ -690,10 +696,10 @@ int main(int argc, char* argv[])
 
         if (cmd.findOption("--timeout"))
         {
-            OFCmdSignedInt opt_timeout = 0;
+            OFCmdUnsignedInt opt_timeout = 0;
             app.checkValue(cmd.getValueAndCheckMin(opt_timeout, 1));
             if (opt_timeout > 1)
-                opt_exec_timeout = opt_timeout;
+                opt_exec_timeout = static_cast<unsigned int>(opt_timeout);
         }
     }
 
@@ -703,11 +709,12 @@ int main(int argc, char* argv[])
     }
 
     if (opt_exec_timeout > 0)
-        dcmConnectionTimeout.set(opt_exec_timeout);
+        dcmConnectionTimeout.set(static_cast<int>(opt_exec_timeout));
 
     somi::log::getFactory()->setFilter(DELL_debug);
 
-    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{0})) {
+    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{ 0 }))
+    {
         exit(1);
     }
 

@@ -682,7 +682,7 @@ public:
 
             resultDataset.putAndInsertOFStringArray(DCM_TransactionUID, origTransactionUid);
 
-            unsigned int DimseStatus;
+            DIC_US DimseStatus;
 
             cond = scu->nreportSCU(UID_StorageCommitmentPushModelSOPClass,
                 UID_StorageCommitmentPushModelSOPInstance,

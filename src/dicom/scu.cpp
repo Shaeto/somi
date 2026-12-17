@@ -525,7 +525,7 @@ OFCondition scu::prepareDataForTransfer(std::unique_ptr<somi::data::object>& dat
 OFCondition scu::findSCU(DcmDataset& /*dset*/,
     const std::string& /*abstractSyntax*/,
     T_DIMSE_Priority /*priority*/,
-    int /*cancelAfterNResponses*/,
+    unsigned int /*cancelAfterNResponses*/,
     std::list<std::string>* /*overrideKeys*/,
     SomiDcmFindSCUCallback* /*callback*/)
 {

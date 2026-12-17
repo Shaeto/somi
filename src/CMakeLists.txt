@@ -15,7 +15,6 @@ add_subdirectory(admin)
 add_subdirectory(metrics)
 add_subdirectory(data)
 add_subdirectory(auditors)
-add_subdirectory(dcmybr)
 add_subdirectory(frames)
 add_subdirectory(hl7)
 add_subdirectory(dicom)
@@ -34,6 +33,7 @@ add_subdirectory(auth)
 add_executable(somiprop somiprop.cpp)
 
 target_link_libraries(somiprop
+  PRIVATE nssomi_warnings
   PRIVATE somiproperties
   PRIVATE somihttp
 )

@@ -50,7 +50,7 @@ public:
     OFCondition findSCU(DcmDataset& dset,
         const std::string& abstractSyntax,
         T_DIMSE_Priority priority,
-        int cancelAfterNResponses,
+        unsigned int cancelAfterNResponses,
         std::list<std::string>* overrideKeys,
         SomiDcmFindSCUCallback* callback = nullptr) override;
 

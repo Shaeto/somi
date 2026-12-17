@@ -111,7 +111,7 @@ static int UPS_query(lua_State* L)
     // NOT change status in case if all ok. I think it can be mistake but it uses in other code and looks
     // it can be legacy
     DcmQueryRetrieveDatabaseStatus dbStatus(STATUS_FIND_Pending_MatchesAreContinuing);
-    int result_limit = 100;
+    unsigned int result_limit = 100;
     OFCondition dbcond
         = db.startUPSWorklistRequest(UID_UnifiedProcedureStepPullSOPClass, *requestIdentifiers, &dbStatus, result_limit);
 

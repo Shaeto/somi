@@ -86,9 +86,9 @@ static bool opt_haltOnUnsuccessfulSend = true;
 static OFCmdUnsignedInt opt_repeatCount = 1;
 static const char* opt_configFile = NULL;
 static const char* opt_profileName = NULL;
-OFCmdSignedInt opt_timeout = 30;
-OFCmdSignedInt opt_hl7_timeout = 30;
-OFCmdSignedInt opt_socket_timeout = 60;
+OFCmdUnsignedInt opt_timeout = 30;
+OFCmdUnsignedInt opt_hl7_timeout = 30;
+OFCmdUnsignedInt opt_socket_timeout = 60;
 
 /* helper macro for converting stream output to a string */
 #define CONVERT_TO_STRING(output, strN) \
@@ -114,9 +114,9 @@ public:
         // use mode that was passed via command line options
         DcmTLSCRLVerification crlmode = opt_crlMode;
 
-        std::unique_ptr<somi::net::LayerSSL> tLayer
+        std::unique_ptr<somi::net::LayerSSL> _tLayer
             = std::make_unique<somi::net::LayerSSL>(opt_networkRole, opt_readSeedFile, false);
-        if (tLayer == nullptr)
+        if (_tLayer == nullptr)
             return DCMTLS_EC_FailedToCreateTLSTransportLayer;
 
         if (cmd.findOption("--add-cert-file", 0, OFCommandLine::FOM_First))
@@ -125,7 +125,7 @@ public:
             do
             {
                 app.checkValue(cmd.getValue(current));
-                if (tLayer->addTrustedCertificateFile(current, opt_keyFileFormat).bad())
+                if (_tLayer->addTrustedCertificateFile(current, opt_keyFileFormat).bad())
                 {
                     DCMTLS_WARN("unable to load certificate file '" << current << "', ignoring");
                 }
@@ -138,7 +138,7 @@ public:
             do
             {
                 app.checkValue(cmd.getValue(current));
-                if (tLayer->addTrustedCertificateDir(current, opt_keyFileFormat).bad())
+                if (_tLayer->addTrustedCertificateDir(current, opt_keyFileFormat).bad())
                 {
                     DCMTLS_WARN("unable to load certificates from directory '" << current << "', ignoring");
                 }
@@ -151,7 +151,7 @@ public:
             do
             {
                 app.checkValue(cmd.getValue(current));
-                if (tLayer->addCertificateRevocationList(current, opt_keyFileFormat).good())
+                if (_tLayer->addCertificateRevocationList(current, opt_keyFileFormat).good())
                 {
                     // enable default CRL verification mode if file was loaded successfully
                     if (crlmode == TCR_noCRL)
@@ -165,34 +165,34 @@ public:
         }
 
         // set CRL verification mode
-        tLayer->setCRLverification(crlmode);
+        _tLayer->setCRLverification(crlmode);
 
         OFCondition cond;
         if (opt_doAuthenticate)
         {
             if (opt_passwd)
-                tLayer->setPrivateKeyPasswd(opt_passwd);
+                _tLayer->setPrivateKeyPasswd(opt_passwd);
             else
-                tLayer->setPrivateKeyPasswdFromConsole();
+                _tLayer->setPrivateKeyPasswdFromConsole();
 
-            cond = tLayer->setPrivateKeyFile(opt_privateKeyFile, opt_keyFileFormat);
+            cond = _tLayer->setPrivateKeyFile(opt_privateKeyFile, opt_keyFileFormat);
 
             // replace the low-level error message with an easier to understand one
             if (cond.bad())
                 return DCMTLS_EC_FailedToLoadPrivateKey(opt_privateKeyFile);
 
-            cond = tLayer->setCertificateFile(opt_certificateFile, opt_keyFileFormat, opt_tlsProfile);
+            cond = _tLayer->setCertificateFile(opt_certificateFile, opt_keyFileFormat, opt_tlsProfile);
 
             // replace the low-level error message with an easier to understand one
             if (cond.bad())
                 return DCMTLS_EC_FailedToLoadCertificate(opt_certificateFile);
 
-            if (!tLayer->checkPrivateKeyMatchesCertificate())
+            if (!_tLayer->checkPrivateKeyMatchesCertificate())
                 return DCMTLS_EC_MismatchedPrivateKeyAndCertificate(opt_privateKeyFile, opt_certificateFile);
         }
 
         // set TLS profile
-        cond = tLayer->setTLSProfile(opt_tlsProfile);
+        cond = _tLayer->setTLSProfile(opt_tlsProfile);
         if (cond.bad())
             return cond;
 
@@ -203,28 +203,28 @@ public:
             do
             {
                 app.checkValue(cmd.getValue(current));
-                cond = tLayer->addCipherSuite(current);
+                cond = _tLayer->addCipherSuite(current);
                 if (cond.bad())
                     return cond;
             } while (cmd.findOption("--cipher", 0, OFCommandLine::FOM_Next));
         }
 
-        cond = tLayer->activateCipherSuites();
+        cond = _tLayer->activateCipherSuites();
         if (cond.bad())
             return cond;
 
         // set SNI names
-        tLayer->setClientSNI(opt_clientSNI);
-        tLayer->setServerSNI(opt_serverSNI);
+        _tLayer->setClientSNI(opt_clientSNI);
+        _tLayer->setServerSNI(opt_serverSNI);
 
         // loading of DH parameters should happen after the call to setTLSProfile()
         // because otherwise we cannot check profile specific restrictions
-        if (opt_dhparam && !(tLayer->setTempDHParameters(opt_dhparam)))
+        if (opt_dhparam && !(_tLayer->setTempDHParameters(opt_dhparam)))
             DCMTLS_WARN("unable to load temporary DH parameter file '" << opt_dhparam << "', ignoring");
 
-        tLayer->setCertificateVerification(opt_certVerification);
+        _tLayer->setCertificateVerification(opt_certVerification);
 
-        layer = std::move(tLayer);
+        layer = std::move(_tLayer);
 
         return EC_Normal;
     }
@@ -382,12 +382,12 @@ int main(int argc, char* argv[])
 
         if (cmd.findOption("--timeout"))
         {
-            app.checkValue(cmd.getValueAndCheckMin(opt_timeout, 1));
+            app.checkValue(cmd.getValueAndCheckMinMax(opt_timeout, 0, 86400));
             dcmConnectionTimeout.set(OFstatic_cast(Sint32, opt_timeout));
         }
 
         if (cmd.findOption("--socket-timeout"))
-            app.checkValue(cmd.getValueAndCheckMin(opt_socket_timeout, -1));
+            app.checkValue(cmd.getValueAndCheckMinMax(opt_socket_timeout, 0, 86400));
 
         // always set the timeout values since the global default might be different
         dcmSocketSendTimeout.set(OFstatic_cast(Sint32, opt_socket_timeout));
@@ -395,7 +395,7 @@ int main(int argc, char* argv[])
 
         if (cmd.findOption("--hl7-timeout"))
         {
-            app.checkValue(cmd.getValueAndCheckMin(opt_hl7_timeout, 1));
+            app.checkValue(cmd.getValueAndCheckMinMax(opt_hl7_timeout, 0, 86400));
         }
 
         if (cmd.findOption("--repeat"))
@@ -524,10 +524,10 @@ int main(int argc, char* argv[])
         }
     }
 
-    somi::net::SocketTCPLazyConnector connector(opt_timeout,
-        opt_socket_timeout,
-        [secureConnection, &layer](const somi::net::Address& calling,
-            const somi::net::Address& called,
+    somi::net::SocketTCPLazyConnector connector(static_cast<unsigned int>(opt_timeout),
+        static_cast<unsigned int>(opt_socket_timeout),
+        [secureConnection, &layer]([[maybe_unused]] const somi::net::Address& calling,
+            [[maybe_unused]] const somi::net::Address& called,
             DcmNativeSocketType sock,
             int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) -> OFCondition

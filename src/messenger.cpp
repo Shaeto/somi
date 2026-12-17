@@ -184,7 +184,7 @@ void SomiIPCMessenger::processIncomingMessages()
                         std::string_view sv = req.Find("value");
 
                         _somiVLOG_WARN(
-                            "Received DUPLICATED data (prev = %.*s) from ext source (timeout=%d, %d sec remains), SKIPPING '%s:%s = %s'",
+                            "Received DUPLICATED data (prev = %.*s) from ext source (timeout=%u, %d sec remains), SKIPPING '%s:%s = %s'",
                             static_cast<int>(sv.length()),
                             sv.data(),
                             timeout,
@@ -211,7 +211,7 @@ void SomiIPCMessenger::processIncomingMessages()
                         req.Add("hasvalue", "1");
 
                         somi::data::getKeyValues()->setValue(req_event_key, timeout, req.ToString());
-                        _somiVLOG_INFO("Received data from ext source (timeout=%d, %d sec remains), caching '%s:%s = %s'",
+                        _somiVLOG_INFO("Received data from ext source (timeout=%u, %d sec remains), caching '%s:%s = %s'",
                             timeout,
                             static_cast<int>(delay),
                             msg_uid.c_str(),
@@ -852,7 +852,7 @@ SomiIPCMessenger::ipcRequestResultStatus SomiIPCMessenger::requestStringFromHL7S
     if (refuid)
         *refuid = e.getUid();
 
-    _somiVLOG_DEBUG("IPC Request '%s' was sent, expire time is (%d sec)", req_event_key.c_str(), timeout);
+    _somiVLOG_DEBUG("IPC Request '%s' was sent, expire time is (%u sec)", req_event_key.c_str(), timeout);
 
     return irs_waiting;
 }

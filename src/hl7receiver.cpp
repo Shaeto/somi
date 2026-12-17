@@ -72,7 +72,7 @@ protected:
         // важнейший метод: создаем экземпляр класса передачи данных по сокету и информации об адресе
 
         unsigned int transferTimeoutNorm = getHL7()->getTimeout(transferTimeout);
-        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%d",
+        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%du",
             calling.toString().c_str(),
             called.toString().c_str(),
             socket_addr.toString().c_str(),
@@ -187,8 +187,9 @@ protected:
             called_service_address.scheme(con->getTransferScheme());
         }
 
-        somi::net::HL7Session session(
-            static_cast<uint64_t>(somi::data::getSequences()->getValue("__CID__", true, false) + 1), calling_service_address, called_service_address);
+        somi::net::HL7Session session(static_cast<uint64_t>(somi::data::getSequences()->getValue("__CID__", true, false) + 1),
+            calling_service_address,
+            called_service_address);
         session.startTime(getTimeMilliseconds());
 
         DEFINE_LOCAL_LOG(cid_log);

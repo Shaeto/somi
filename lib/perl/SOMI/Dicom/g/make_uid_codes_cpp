@@ -35,12 +35,18 @@ my %codes;
 }
 
 print <<EOF;
-#include "somi/dicom/uid/code.h"
-#include "somi/dicom/uid/list.h"
+#include <somi/dicom/uid/code.h>
+#include <somi/dicom/uid/list.h>
 
 #include <string>
 #include <unordered_map>
 #include <algorithm>
+#include <iterator>
+#include <list>
+#include <utility>
+
+// SPDX-FileCopyrightText: @{[ strftime( "%Y", localtime )]} Evgeny Sabelskiy <evgeny.sabelskiy\@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
 // Этот файл сгенерирован автоматически [@{[ strftime( "%d-%m-%Y %H:%M:%S", localtime )]}]
 

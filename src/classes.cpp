@@ -545,7 +545,8 @@ OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi
     [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
     [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
-    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
+    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
+        pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
     return EC_NotYetImplemented;
@@ -556,7 +557,8 @@ OFCondition SomiAeSOPClassManager::createSCPContexts([[maybe_unused]] const somi
     [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
     [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
-    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
+    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
+        pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
     return EC_NotYetImplemented;
@@ -570,7 +572,7 @@ bool SomiAeSOPClassManager::isStorageClass(const std::string& SOPClassUID, const
     return (it->second.properties.subType == EUST_Storage) && (it->second.storageType & static_cast<unsigned int>(type)) != 0;
 }
 
-bool SomiAeSOPClassManager::getPreferredSyntaxes(std::optional<unsigned int> idx_remote_device,
+bool SomiAeSOPClassManager::getPreferredSyntaxes([[maybe_unused]] std::optional<unsigned int> idx_remote_device,
     const std::string& sopClassUID,
     std::list<E_TransferSyntax>& transferSyntaxes) const
 {

@@ -19,7 +19,6 @@
 
 #include <somi/scripting/interpreter.h>
 #include <somi/dataobj.h>
-#include <somi/dcmybr/dcmToYBRImage.h>
 #include <somi/frames/frames.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <dcmtk/dcmdata/dcspchrs.h>
@@ -36,6 +35,7 @@
 #include <dcmtk/dcmdata/dcvr.h>
 #include <dcmtk/dcmdata/dcxfer.h>
 #include <dcmtk/dcmimgle/diutils.h>
+#include <dcmtk/dcmimage/diybrimg.h>
 #include <dcmtk/ofstd/ofcast.h>
 #include <dcmtk/ofstd/ofcond.h>
 #include <dcmtk/ofstd/offile.h>
@@ -1222,14 +1222,13 @@ static int Dicom_toYBR(lua_State* L)
             }
 
             // convert to YBR
-            DiDocument* doc = new DiDocument(dset, EXS_Unknown, /*CIF_KeepYCbCrColorModel | CIF_MayDetachPixelData*/ 0, 0, 0);
+            DiDocument* doc = new DiDocument(dset, EXS_Unknown, CIF_KeepYCbCrColorModel /*| CIF_MayDetachPixelData*/, 0, 0);
             if (doc == NULL)
             {
                 return luaL_error(L, "memory not found toYbr() error");
             }
 
-            DcmToYBRImage* imageYBR = new DcmToYBRImage(doc);
-
+            DiYBRImage* imageYBR = new DiYBRImage(doc, EIS_Normal);
             if (imageYBR != NULL)
             {
                 if (imageYBR->getStatus() == EIS_Normal)
@@ -1444,14 +1443,13 @@ static int Dicom_toYBR8bit(lua_State* L)
             }
 
             // convert to YBR
-            DiDocument* doc = new DiDocument(dset, EXS_Unknown, /*CIF_KeepYCbCrColorModel | CIF_MayDetachPixelData*/ 0, 0, 0);
+            DiDocument* doc = new DiDocument(dset, EXS_Unknown, CIF_KeepYCbCrColorModel /*| CIF_MayDetachPixelData*/, 0, 0);
             if (doc == NULL)
             {
                 return luaL_error(L, "memory not found toYbr() error");
             }
 
-            DcmToYBRImage* imageYBR = new DcmToYBRImage(doc);
-
+            DiYBRImage* imageYBR = new DiYBRImage(doc, EIS_Normal);
             if (imageYBR != NULL)
             {
                 if (imageYBR->getStatus() == EIS_Normal)

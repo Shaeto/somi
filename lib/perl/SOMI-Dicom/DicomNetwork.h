@@ -63,16 +63,16 @@ public:
     // DICOM N-REPORT-RQ
     OFCondition nreportRQ(const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
-        unsigned int eventTypeID,
+        DIC_US eventTypeID,
         DcmDataset& dset,
-        unsigned int& DimseStatus);
+        DIC_US& DimseStatus);
 
     // DICOM N-ACTION-RQ
     OFCondition nactionRQ(const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
-        unsigned int actionTypeID,
+        DIC_US actionTypeID,
         DcmDataset& dset,
-        unsigned int& DimseStatus);
+        DIC_US& DimseStatus);
 
     // DICOM COMMITMENT RQ
     OFCondition commitRQ(bool asyncMode,

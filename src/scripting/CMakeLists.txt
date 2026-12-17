@@ -24,7 +24,7 @@ target_include_directories(somiscripting_automation PUBLIC ${LUA_INCLUDE_DIR})
 
 target_link_libraries(somiscripting_core
   PRIVATE nssomi_warnings
-  PUBLIC somidata somicrypto jsoncpp somihl7 somidocuments somirepresentations somiconditions somiaction somiframes somidcmybr
+  PUBLIC somidata somicrypto jsoncpp somihl7 somidocuments somirepresentations somiconditions somiaction somiframes
   PUBLIC ${LUA_LIBRARIES}
   PUBLIC -ldcmimage -ldcmimgle
 )

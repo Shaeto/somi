@@ -163,7 +163,7 @@ bool SomiWebScriptExecutionHandler::waPost([[maybe_unused]] const somi::access::
         return false;
     }
 
-    dscr->setExecutionTimeout(static_cast<int>(m_exec_timeout));
+    dscr->setExecutionTimeout(m_exec_timeout);
     dscr->enableStdout(true);
 
     // lets try to get a code (optional) name from urn

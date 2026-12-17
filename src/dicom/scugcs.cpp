@@ -375,7 +375,7 @@ OFCondition scugcs::store(
 }
 
 OFCondition scugcs::list(
-    const std::string& sBucketName, [[maybe_unused]] int cancelAfterNResponses, SomiDcmWebListCallback* callback)
+    const std::string& sBucketName, [[maybe_unused]] unsigned int cancelAfterNResponses, SomiDcmWebListCallback* callback)
 {
     OFCondition cond = EC_InternalError;
 
@@ -460,7 +460,7 @@ OFCondition scugcs::list(
 OFCondition scugcs::findSCU([[maybe_unused]] DcmDataset& dset,
     [[maybe_unused]] const std::string& abstractSyntax,
     T_DIMSE_Priority priority,
-    int cancelAfterNResponses,
+    unsigned int cancelAfterNResponses,
     [[maybe_unused]] std::list<std::string>* overrideKeys,
     SomiDcmFindSCUCallback* callback)
 {

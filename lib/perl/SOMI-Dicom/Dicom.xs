@@ -2158,7 +2158,7 @@ PPCODE:
         cond = EC_IllegalParameter;
     }
     if (cond.good()) {
-        unsigned int rspStatus;
+        DIC_US rspStatus;
 	cond = THIS->nactionRQ(SOPClassUID, SOPInstanceUID, actionTypeID, *req, rspStatus);
 
 	if (cond.good()) {
@@ -2192,7 +2192,7 @@ PPCODE:
         cond = EC_IllegalParameter;
     }
     if (cond.good()) {
-        unsigned int rspStatus;
+        DIC_US rspStatus;
 	cond = THIS->nreportRQ(SOPClassUID, SOPInstanceUID, reportTypeID, *req, rspStatus);
 
 	if (cond.good()) {

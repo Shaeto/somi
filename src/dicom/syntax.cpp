@@ -196,7 +196,7 @@ int TransferSyntaxArray::weight(const std::string& xfer_uid) const
 
     if (it != m_syntaxes.end())
     {
-        return it - m_syntaxes.begin();
+        return static_cast<int>(it - m_syntaxes.begin());
     }
 
     return -1;
@@ -241,7 +241,7 @@ bool SyntaxConfiguration::supported(const std::string& class_uid, const std::str
 
 std::list<E_TransferSyntax> SyntaxConfiguration::getEnabledXfers(std::string class_uid) const
 {
-//    std::list<E_TransferSyntax> list;
+    //    std::list<E_TransferSyntax> list;
 
     try
     {
