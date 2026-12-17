@@ -939,11 +939,14 @@ public:
     // storage size and limits
     virtual uint64_t getSize() const = 0;
 
-    virtual uint64_t getMaxSize() const = 0;
-    virtual void setMaxSize(uint64_t value) = 0;
+    virtual uint64_t getQuotaSize() const = 0;
+    virtual void setQuotaSize(uint64_t value) = 0;
 
-    virtual unsigned long getMaxNumStudies() const = 0;
-    virtual void setMaxNumStudies(unsigned long num) = 0;
+    virtual uint64_t getQuotaHeadroomSize() const = 0;
+    virtual void setQuotaHeadroomSize(uint64_t value) = 0;
+
+    virtual unsigned long getQuotaNumStudies() const = 0;
+    virtual void setQuotaNumStudies(unsigned long num) = 0;
 
     virtual bool getOverwriteImages() const = 0;
     virtual void setOverwriteImages(bool value) = 0;
@@ -976,9 +979,9 @@ public:
 
     virtual unsigned long getNumHL7() const = 0;
 
-    virtual unsigned int getNumReadRequests(void) const = 0;
+    virtual unsigned long getNumReadRequests(void) const = 0;
 
-    virtual unsigned int getNumWriteRequests(void) const = 0;
+    virtual unsigned long getNumWriteRequests(void) const = 0;
 
     // return true if storage is able to write data
     // false if no free space of something else

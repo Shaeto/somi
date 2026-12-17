@@ -31,6 +31,7 @@
 #include <somi/utils/list.h>
 
 #include <map>
+#include <atomic>
 
 class DcmDataset;
 class DcmFileFormat;
@@ -92,8 +93,10 @@ public:
     bool closeSendPath(const std::string& remoteUid, const std::string& logUid, const char* reason) override;
 
     bool sendStudy(const std::string& remoteUID, const std::string& logUID) const;
-    bool sendStudy(
-        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority) override;
+    bool sendStudy(const std::string& logUID,
+        const std::string& pathUID,
+        const somi::net::Address& address,
+        std::optional<unsigned int> priority) override;
 
     bool recreateFromNextObject() const
     {
@@ -143,8 +146,9 @@ public:
         const std::string& name,
         const std::string& guid,
         bool validate,
-        uint64_t maxSize,
-        unsigned int maxStudies,
+        uint64_t quotaSize,
+        uint64_t quotaHeadroom,
+        unsigned long quotaStudies,
         bool overwriteImages,
         bool overwriteStudies,
         unsigned int studyMaxLiveTime,
@@ -170,11 +174,14 @@ public:
 
     uint64_t getSize() const override;
 
-    uint64_t getMaxSize() const override;
-    void setMaxSize(uint64_t value) override;
+    uint64_t getQuotaSize() const override;
+    void setQuotaSize(uint64_t value) override;
 
-    unsigned long getMaxNumStudies() const override;
-    void setMaxNumStudies(unsigned long num) override;
+    uint64_t getQuotaHeadroomSize() const override;
+    void setQuotaHeadroomSize(uint64_t value) override;
+
+    unsigned long getQuotaNumStudies() const override;
+    void setQuotaNumStudies(unsigned long num) override;
 
     unsigned int getStudyMaxLiveTime() const override;
     void setStudyMaxLiveTime(unsigned int value) override;
@@ -191,9 +198,9 @@ public:
     bool getOverwriteStudies() const override;
     void setOverwriteStudies(bool value) override;
 
-    unsigned int getNumReadRequests(void) const override;
+    unsigned long getNumReadRequests(void) const override;
 
-    unsigned int getNumWriteRequests(void) const override;
+    unsigned long getNumWriteRequests(void) const override;
 
     bool canStore() const override;
     bool isActive() const override
@@ -326,7 +333,7 @@ private:
     bool m_opened;
 
     // true if this storage is overfilled and can't receive new objects
-    volatile bool m_overfilled;
+    std::atomic<bool> m_overfilled;
 
     typedef std::map<std::string, SomiStorageStudyLocal*> studies_hash_map;
     studies_hash_map m_active_studies;
@@ -334,27 +341,41 @@ private:
     mutable std::shared_mutex m_mutexData;
     mutable std::shared_mutex m_mutexState;
 
-    volatile uint64_t m_max_size;
-    uint64_t m_safe_buf;
-    volatile uint64_t m_size;
+    // storage quota size, bytes
+    std::atomic<uint64_t> m_quota_size;
+    // storage quota size headroom, bytes
+    std::atomic<uint64_t> m_quota_headroom;
 
-    // lets assume that writes to ints being atomic
-    volatile unsigned long m_numStudies;
-    volatile unsigned long m_numImages;
-    volatile unsigned long m_numHL7;
+    // storage quota for number of studies
+    std::atomic<unsigned long> m_quota_studies;
+    // storage quota for number of images
+    std::atomic<unsigned long> m_quota_images;
 
-    volatile unsigned long m_max_images;
-    volatile unsigned long m_max_studies;
-    volatile unsigned int m_study_max_live_time;
-    volatile unsigned int m_order_max_live_time;
-    volatile unsigned int m_hl7_max_live_time;
+    // максимальное время жизни исследования, секунды
+    std::atomic<unsigned int> m_study_max_live_time;
+    // максимальное время жизни заказа, секунды
+    std::atomic<unsigned int> m_order_max_live_time;
+    // максимальное время жизни HL7, секунды
+    std::atomic<unsigned int> m_hl7_max_live_time;
 
-    volatile bool m_overwriteImages;
-    volatile bool m_overwriteStudies;
+    // переписывать оригинальный объект дубликатом ?
+    std::atomic<bool> m_overwriteImages;
+    // переписывать исследование при появлении дубликата ?
+    std::atomic<bool> m_overwriteStudies;
+
+    // storage current num of studies
+    std::atomic<unsigned long> m_numStudies;
+    // storage current num of objects
+    std::atomic<unsigned long> m_numImages;
+    // storage current num of hl7 messages
+    std::atomic<unsigned long> m_numHL7;
+    // storage current size, bytes
+    std::atomic<uint64_t> m_size;
 
     bool m_bIncomingEnabled;
-    volatile bool m_force_remove_obsolete_studies;
-    volatile bool m_force_remove_obsolete_orders;
+
+    std::atomic<bool> m_force_remove_obsolete_studies;
+    std::atomic<bool> m_force_remove_obsolete_orders;
     std::mutex m_checkStorageRequestsMutex;
     mutable std::mutex m_manageStudyRequestsMutex;
 

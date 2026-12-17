@@ -80,8 +80,9 @@ bool SomiStorageManager::open()
                     auto storage = getStorage(index);
                     if (storage)
                     {
-                        storage->setMaxSize(entry.quotaStudies);
-                        storage->setMaxNumStudies(entry.quotaStudies);
+                        storage->setQuotaSize(entry.quotaSize);
+                        storage->setQuotaHeadroomSize(entry.quotaHeadroom);
+                        storage->setQuotaNumStudies(entry.quotaStudies);
                         storage->setStudyMaxLiveTime(entry.howLongKeepStudies);
                         storage->setOrderMaxLiveTime(entry.howLongKeepOrders);
                         storage->setHL7MaxLiveTime(entry.howLongKeepHl7);
@@ -269,6 +270,7 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& in
         storageEntry.uid,
         false,
         storageEntry.quotaSize,
+        storageEntry.quotaHeadroom,
         storageEntry.quotaStudies,
         storageEntry.overwriteObjects,
         storageEntry.overwriteStudies,
@@ -426,8 +428,8 @@ void SomiStorageManager::updateStatistics()
     unsigned long s_numImages = 0;
     unsigned long s_numStudies = 0;
     uint64_t s_size = 0;
-    unsigned int s_nrr = 0;
-    unsigned int s_nwr = 0;
+    unsigned long s_nrr = 0;
+    unsigned long s_nwr = 0;
 
     // обходим конфигурации всех хранилищ
     for (const auto& i : entry_indexes)
@@ -445,8 +447,8 @@ void SomiStorageManager::updateStatistics()
             unsigned long numImages = s->getNumImages();
             unsigned long numStudies = s->getNumStudies();
             uint64_t size = s->getSize();
-            unsigned int nrr = s->getNumReadRequests();
-            unsigned int nwr = s->getNumWriteRequests();
+            unsigned long nrr = s->getNumReadRequests();
+            unsigned long nwr = s->getNumWriteRequests();
 
             s_numHL7 += numHL7;
             s_numImages += numImages;

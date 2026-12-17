@@ -114,22 +114,22 @@ SomiStorageLocal::SomiStorageLocal(StorageType type, const SomiStorageManager::i
 , somi::parallel::waiting(5000)
 , m_entry_index(index)
 , m_dbcon_params(std::move(dbcon_params))
+, m_opened{ false }
+, m_overfilled{ false }
+, m_quota_size{ 0 }
+, m_quota_headroom{ 0 }
+, m_quota_studies{ 0 }
+, m_quota_images{ 0 }
+, m_study_max_live_time{ 0 }
+, m_order_max_live_time{ 0 }
+, m_hl7_max_live_time{ 0 }
+, m_overwriteImages{ true }
+, m_overwriteStudies{ false }
+, m_numStudies{ 0 }
+, m_numImages{ 0 }
+, m_numHL7{ 0 }
+, m_size{ 0 }
 {
-    m_opened = false;
-    m_overfilled = false;
-    m_numStudies = 0;
-    m_numImages = 0;
-    m_numHL7 = 0;
-    m_size = 0;
-    m_max_size = 0;
-    m_max_images = 0;
-    m_max_studies = 0;
-    m_study_max_live_time = 0;
-    m_order_max_live_time = 0;
-    m_hl7_max_live_time = 0;
-    m_safe_buf = MBYTES(1000);
-    m_overwriteImages = true;
-    m_overwriteStudies = false;
     m_force_remove_obsolete_studies = false;
     m_force_remove_obsolete_orders = false;
     m_checkRequestsList = NULL;
@@ -196,8 +196,9 @@ OFCondition SomiStorageLocal::open(const std::string& path,
     const std::string& name,
     const std::string& guid,
     bool validate,
-    uint64_t maxSize,
-    unsigned int maxStudies,
+    uint64_t quotaSize,
+    uint64_t quotaHeadroom,
+    unsigned long quotaStudies,
     bool overwriteImages,
     bool overwriteStudies,
     unsigned int studyMaxLiveTime,
@@ -208,12 +209,13 @@ OFCondition SomiStorageLocal::open(const std::string& path,
 
     m_uid = guid;
     m_name = name;
-    m_max_size = maxSize;
-    m_max_studies = maxStudies;
-    m_overwriteImages = overwriteImages;
-    m_overwriteStudies = overwriteStudies;
-    m_study_max_live_time = studyMaxLiveTime;
-    m_order_max_live_time = orderMaxLiveTime;
+    m_quota_size.store(quotaSize, std::memory_order_relaxed);
+    m_quota_headroom.store(quotaHeadroom, std::memory_order_relaxed);
+    m_quota_studies.store(quotaStudies, std::memory_order_relaxed);
+    m_overwriteImages.store(overwriteImages, std::memory_order_relaxed);
+    m_overwriteStudies.store(overwriteStudies, std::memory_order_relaxed);
+    m_study_max_live_time.store(studyMaxLiveTime, std::memory_order_relaxed);
+    m_order_max_live_time.store(orderMaxLiveTime, std::memory_order_relaxed);
     m_run_study_migration = validate;
     m_run_order_migration = validate;
 
@@ -940,48 +942,50 @@ void SomiStorageLocal::changeSizes(long delta_studies, long delta_images, long d
     if (!m_opened)
         return;
 
-    std::unique_lock locker(m_mutexState);
-
-    if (debugLevelVerbosity() && (delta_studies || delta_images || delta_hl7 || delta_size))
     {
-        _somiVLOG_DEBUG("Change storage statistics studies=%lu, images=%lu, size=%" PRIu64
-                        ", delta-studies=%ld, delta-images=%ld, delta-hl7=%ld delta-size=%" PRIi64,
-            m_numStudies,
-            m_numImages,
-            m_size,
+        std::unique_lock locker(m_mutexState);
+
+        if (debugLevelVerbosity() && (delta_studies || delta_images || delta_hl7 || delta_size))
+        {
+            _somiVLOG_DEBUG("Change storage statistics studies=%lu, images=%lu, size=%" PRIu64
+                            ", delta-studies=%ld, delta-images=%ld, delta-hl7=%ld delta-size=%" PRIi64,
+                m_numStudies.load(std::memory_order_relaxed),
+                m_numImages.load(std::memory_order_relaxed),
+                m_size.load(std::memory_order_relaxed),
+                delta_studies,
+                delta_images,
+                delta_hl7,
+                delta_size);
+        }
+
+        m_size = safe_add_offset(m_size,
+            delta_size,
+            [this](uint64_t base, int64_t offset)
+            {
+                _somiVLOG_WARN("Alarm, known size of studies is < 0, m_size = %" PRIu64 ", delta = %" PRIi64, base, offset);
+            });
+
+        m_numStudies = safe_add_offset(m_numStudies,
             delta_studies,
+            [this](uint64_t base, int64_t offset)
+            {
+                _somiVLOG_WARN("Alarm, known number of studies is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
+            });
+
+        m_numImages = safe_add_offset(m_numImages,
             delta_images,
+            [this](uint64_t base, int64_t offset)
+            {
+                _somiVLOG_WARN("Alarm, known number of images is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
+            });
+
+        m_numHL7 = safe_add_offset(m_numHL7,
             delta_hl7,
-            delta_size);
+            [this](uint64_t base, int64_t offset)
+            {
+                _somiVLOG_WARN("Alarm, known number of HL7 is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
+            });
     }
-
-    m_size = safe_add_offset(m_size,
-        delta_size,
-        [this](uint64_t base, int64_t offset)
-        {
-            _somiVLOG_WARN("Alarm, known size of studies is < 0, m_size = %" PRIu64 ", delta = %" PRIi64, base, offset);
-        });
-
-    m_numStudies = safe_add_offset(m_numStudies,
-        delta_studies,
-        [this](uint64_t base, int64_t offset)
-        {
-            _somiVLOG_WARN("Alarm, known number of studies is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
-        });
-
-    m_numImages = safe_add_offset(m_numImages,
-        delta_images,
-        [this](uint64_t base, int64_t offset)
-        {
-            _somiVLOG_WARN("Alarm, known number of images is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
-        });
-
-    m_numHL7 = safe_add_offset(m_numHL7,
-        delta_hl7,
-        [this](uint64_t base, int64_t offset)
-        {
-            _somiVLOG_WARN("Alarm, known number of HL7 is < 0, num = %" PRIu64 ", delta = %" PRIi64, base, offset);
-        });
 
     if (delta_studies || delta_images || delta_hl7 || delta_size)
         getStorageManager()->updateEntryStatistics(m_entry_index);
@@ -1007,30 +1011,22 @@ void SomiStorageLocal::changeSizes(long delta_studies, long delta_images, long d
 
 uint64_t SomiStorageLocal::getSize() const
 {
-    std::shared_lock locker(m_mutexState);
-
-    return m_size;
+    return m_size.load(std::memory_order_relaxed);
 }
 
 unsigned long SomiStorageLocal::getNumStudies(void) const
 {
-    std::shared_lock locker(m_mutexState);
-
-    return m_numStudies;
+    return m_numStudies.load(std::memory_order_relaxed);
 }
 
 unsigned long SomiStorageLocal::getNumHL7(void) const
 {
-    std::shared_lock locker(m_mutexState);
-
-    return m_numHL7;
+    return m_numHL7.load(std::memory_order_relaxed);
 }
 
 unsigned long SomiStorageLocal::getNumImages(void) const
 {
-    std::shared_lock locker(m_mutexState);
-
-    return m_numImages;
+    return m_numImages.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::checkStorageSize(uint64_t delta)
@@ -1038,30 +1034,32 @@ void SomiStorageLocal::checkStorageSize(uint64_t delta)
     if (!m_opened)
         return;
 
-    //    std::unique_lock locker(m_mutex);
-
     uint64_t disk_free_bytes, disk_total_bytes;
 
     if (somi::fsutil::getDiskSizeInfo(m_path, &disk_total_bytes, &disk_free_bytes))
     {
-        uint64_t auto_max_size = safe_add_offset(getSize() + disk_free_bytes, static_cast<int64_t>(m_safe_buf), nullptr);
-        uint64_t max_size = getMaxSize();
+        uint64_t auto_quota_size = safe_add_offset(
+            getSize() + disk_free_bytes, static_cast<int64_t>(m_quota_headroom.load(std::memory_order_relaxed)), nullptr);
+        uint64_t quota_size = getQuotaSize();
 
-        if (max_size == 0)
-            max_size = auto_max_size;
+        // пользователь установил размер квоты явным образом ?
+        if (quota_size == 0)
+            // нет... используем вычисленное значениа
+            quota_size = auto_quota_size;
 
         bool start_autodelete = false;
 
-        if ((getSize() + delta) > max_size)
+        if ((getSize() + delta) > quota_size)
         {
             _somiVLOG_INFO(
-                "Autodeleting started at size (%" PRIu64 " + %" PRIu64 ") > [%" PRIu64 "]...", getSize(), delta, max_size);
+                "Autodeleting started at size (%" PRIu64 " + %" PRIu64 ") > [%" PRIu64 "]...", getSize(), delta, quota_size);
             start_autodelete = true;
         }
 
-        if (m_max_studies && getNumStudies() > m_max_studies)
+        unsigned long quota_studies = m_quota_studies.load(std::memory_order_relaxed);
+        if (quota_studies && getNumStudies() > quota_studies)
         {
-            _somiVLOG_INFO("Autodeleting started number of studies (%lu) > [%lu]...", getNumStudies(), m_max_studies);
+            _somiVLOG_INFO("Autodeleting started number of studies (%lu) > [%lu]...", getNumStudies(), quota_studies);
             start_autodelete = true;
         }
 
@@ -1069,7 +1067,7 @@ void SomiStorageLocal::checkStorageSize(uint64_t delta)
         {
             uint64_t auto_delete_started = getUpTimeSeconds();
 
-            while (!cancelled() && ((getSize() + delta) > max_size || (m_max_studies && (getNumStudies() > m_max_studies))))
+            while (!cancelled() && ((getSize() + delta) > quota_size || (quota_studies && (getNumStudies() > quota_studies))))
             {
                 if ((getUpTimeSeconds() - auto_delete_started) > 10)
                 {
@@ -1728,42 +1726,29 @@ bool SomiStorageLocal::saveBadFileForSupportTeam(const std::string& filename, Dc
     return false;
 }
 
-unsigned long SomiStorageLocal::getMaxNumStudies() const
+unsigned long SomiStorageLocal::getQuotaNumStudies() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_max_studies;
+    return m_quota_studies.load(std::memory_order_relaxed);
 }
 
-void SomiStorageLocal::setMaxNumStudies(unsigned long num)
+void SomiStorageLocal::setQuotaNumStudies(unsigned long num)
 {
-    if (m_max_studies != num)
-    {
-        std::unique_lock lock(m_mutexState);
-
-        m_max_studies = num;
-
-        if (m_opened)
-            askToCheckStorageSize(0);
-    }
+    m_quota_studies.store(num, std::memory_order_relaxed);
+    if (m_opened)
+        askToCheckStorageSize(0);
 }
 
 unsigned int SomiStorageLocal::getOrderMaxLiveTime() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_order_max_live_time;
+    return m_order_max_live_time.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::setOrderMaxLiveTime(unsigned int value)
 {
-    if (m_order_max_live_time != value)
+    unsigned int prev_time = m_order_max_live_time.load(std::memory_order_relaxed);
+    if (prev_time != value)
     {
-        std::unique_lock lock(m_mutexState);
-
-        unsigned int prev_time = m_order_max_live_time;
-
-        m_order_max_live_time = value;
+        m_order_max_live_time.store(value, std::memory_order_relaxed);
 
         if (m_order_max_live_time)
         {
@@ -1775,20 +1760,15 @@ void SomiStorageLocal::setOrderMaxLiveTime(unsigned int value)
 
 unsigned int SomiStorageLocal::getStudyMaxLiveTime() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_study_max_live_time;
+    return m_study_max_live_time.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::setStudyMaxLiveTime(unsigned int value)
 {
-    if (m_study_max_live_time != value)
+    unsigned int prev_time = m_study_max_live_time.load(std::memory_order_relaxed);
+    if (prev_time != value)
     {
-        std::unique_lock lock(m_mutexState);
-
-        unsigned int prev_time = m_study_max_live_time;
-
-        m_study_max_live_time = value;
+        m_study_max_live_time.store(value, std::memory_order_relaxed);
 
         if (m_study_max_live_time)
         {
@@ -1800,20 +1780,15 @@ void SomiStorageLocal::setStudyMaxLiveTime(unsigned int value)
 
 unsigned int SomiStorageLocal::getHL7MaxLiveTime() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_hl7_max_live_time;
+    return m_hl7_max_live_time.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::setHL7MaxLiveTime(unsigned int value)
 {
-    if (m_hl7_max_live_time != value)
+    unsigned int prev_time = m_hl7_max_live_time.load(std::memory_order_relaxed);
+    if (prev_time != value)
     {
-        std::unique_lock lock(m_mutexState);
-
-        // unsigned int prev_time = m_hl7_max_live_time;
-
-        m_hl7_max_live_time = value;
+        m_hl7_max_live_time.store(value, std::memory_order_relaxed);
 
         if (m_hl7_max_live_time)
         {
@@ -1825,63 +1800,65 @@ void SomiStorageLocal::setHL7MaxLiveTime(unsigned int value)
 
 bool SomiStorageLocal::getOverwriteImages() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_overwriteImages;
+    return m_overwriteImages.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::setOverwriteImages(bool value)
 {
-    std::unique_lock lock(m_mutexState);
-
-    m_overwriteImages = value;
+    m_overwriteImages.store(value, std::memory_order_relaxed);
 }
 
 bool SomiStorageLocal::getOverwriteStudies() const
 {
-    std::shared_lock lock(m_mutexState);
-
-    return m_overwriteStudies;
+    return m_overwriteStudies.load(std::memory_order_relaxed);
 }
 
 void SomiStorageLocal::setOverwriteStudies(bool value)
 {
-    std::unique_lock lock(m_mutexState);
-
-    m_overwriteStudies = value;
+    m_overwriteStudies.store(value, std::memory_order_relaxed);
 }
 
-void SomiStorageLocal::setMaxSize(uint64_t value)
+void SomiStorageLocal::setQuotaSize(uint64_t value)
 {
-    if (m_max_size != value)
+    auto prev_quota = m_quota_size.load(std::memory_order_relaxed);
+    if (prev_quota != value)
     {
-        std::unique_lock lock(m_mutexState);
-
-        m_max_size = value;
+        m_quota_size.store(value, std::memory_order_relaxed);
 
         if (m_opened)
             askToCheckStorageSize(0);
     }
 }
 
-uint64_t SomiStorageLocal::getMaxSize(void) const
+uint64_t SomiStorageLocal::getQuotaSize(void) const
 {
-    std::shared_lock locker(m_mutexState);
-
-    return m_max_size;
+    return m_quota_size.load(std::memory_order_relaxed);
 }
 
-unsigned int SomiStorageLocal::getNumReadRequests(void) const
+uint64_t SomiStorageLocal::getQuotaHeadroomSize() const
 {
-    std::shared_lock locker(m_mutexState);
+    return m_quota_headroom.load(std::memory_order_relaxed);
+}
 
+void SomiStorageLocal::setQuotaHeadroomSize(uint64_t value)
+{
+    auto prev_quota = m_quota_headroom.load(std::memory_order_relaxed);
+    if (prev_quota != value)
+    {
+        m_quota_headroom.store(value, std::memory_order_relaxed);
+
+        if (m_opened)
+            askToCheckStorageSize(0);
+    }
+}
+
+unsigned long SomiStorageLocal::getNumReadRequests(void) const
+{
     return 0;
 }
 
-unsigned int SomiStorageLocal::getNumWriteRequests(void) const
+unsigned long SomiStorageLocal::getNumWriteRequests(void) const
 {
-    std::shared_lock locker(m_mutexState);
-
     return 0;
 }
 
