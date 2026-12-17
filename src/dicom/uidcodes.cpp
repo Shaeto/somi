@@ -1,24 +1,6 @@
-/*
- * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * Copyright (C) 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as published by
- * the Free Software Foundation, either version 3 of the License, or
- * (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program.  If not, see <https://gnu.org>.
- */
-
 #include <somi/dicom/uid/code.h>
 #include <somi/dicom/uid/list.h>
+
 #include <string>
 #include <unordered_map>
 #include <algorithm>
@@ -26,11 +8,13 @@
 #include <list>
 #include <utility>
 
-// Этот файл сгенерирован автоматически [13-10-2025 15:14:16]
+// SPDX-FileCopyrightText: 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Этот файл сгенерирован автоматически [17-12-2026 17:26:51]
 
 namespace somi
 {
-
 namespace dicom
 {
 
@@ -99,6 +83,7 @@ static const std::unordered_map<std::string, std::string>& UIDToCodeMap()
         { "1.2.840.10008.1.2.7.1", "W" },
         { "1.2.840.10008.1.2.7.2", "X" },
         { "1.2.840.10008.1.2.7.3", "Y" },
+        { "1.2.840.10008.1.2.8.1", "6D" },
         { "1.2.840.10008.1.3.10", "1m" },
         { "1.2.840.10008.1.4.1.1", "05" },
         { "1.2.840.10008.1.4.1.2", "06" },
@@ -200,6 +185,9 @@ static const std::unordered_map<std::string, std::string>& UIDToCodeMap()
         { "1.2.840.10008.5.1.4.1.1.2", "22" },
         { "1.2.840.10008.5.1.4.1.1.2.1", "23" },
         { "1.2.840.10008.5.1.4.1.1.2.2", "24" },
+        { "1.2.840.10008.5.1.4.1.1.2.3", "6E" },
+        { "1.2.840.10008.5.1.4.1.1.2.4", "6F" },
+        { "1.2.840.10008.5.1.4.1.1.2.5", "6G" },
         { "1.2.840.10008.5.1.4.1.1.3", "25" },
         { "1.2.840.10008.5.1.4.1.1.3.1", "26" },
         { "1.2.840.10008.5.1.4.1.1.4", "27" },
@@ -236,6 +224,8 @@ static const std::unordered_map<std::string, std::string>& UIDToCodeMap()
         { "1.2.840.10008.5.1.4.1.1.9.7.3", "2C" },
         { "1.2.840.10008.5.1.4.1.1.9.7.4", "2D" },
         { "1.2.840.10008.5.1.4.1.1.9.8.1", "2E" },
+        { "1.2.840.10008.5.1.4.1.1.9.100.1", "6H" },
+        { "1.2.840.10008.5.1.4.1.1.9.100.2", "6I" },
         { "1.2.840.10008.5.1.4.1.1.10", "2F" },
         { "1.2.840.10008.5.1.4.1.1.11", "2G" },
         { "1.2.840.10008.5.1.4.1.1.11.1", "2H" },
@@ -396,6 +386,7 @@ static const std::unordered_map<std::string, std::string>& UIDToCodeMap()
         { "1.2.840.10008.5.1.4.1.1.601.2", "5b" },
         { "1.2.840.10008.5.1.4.1.1.601.3", "5c" },
         { "1.2.840.10008.5.1.4.1.1.601.4", "5d" },
+        { "1.2.840.10008.5.1.4.1.1.601.5", "6J" },
         { "1.2.840.10008.5.1.4.1.2.1.1", "5e" },
         { "1.2.840.10008.5.1.4.1.2.1.2", "5f" },
         { "1.2.840.10008.5.1.4.1.2.1.3", "5g" },
@@ -578,6 +569,7 @@ static const std::unordered_map<std::string, std::string>& CodeToUIDMap()
         { "W", "1.2.840.10008.1.2.7.1" },
         { "X", "1.2.840.10008.1.2.7.2" },
         { "Y", "1.2.840.10008.1.2.7.3" },
+        { "6D", "1.2.840.10008.1.2.8.1" },
         { "1m", "1.2.840.10008.1.3.10" },
         { "05", "1.2.840.10008.1.4.1.1" },
         { "06", "1.2.840.10008.1.4.1.2" },
@@ -679,6 +671,9 @@ static const std::unordered_map<std::string, std::string>& CodeToUIDMap()
         { "22", "1.2.840.10008.5.1.4.1.1.2" },
         { "23", "1.2.840.10008.5.1.4.1.1.2.1" },
         { "24", "1.2.840.10008.5.1.4.1.1.2.2" },
+        { "6E", "1.2.840.10008.5.1.4.1.1.2.3" },
+        { "6F", "1.2.840.10008.5.1.4.1.1.2.4" },
+        { "6G", "1.2.840.10008.5.1.4.1.1.2.5" },
         { "25", "1.2.840.10008.5.1.4.1.1.3" },
         { "26", "1.2.840.10008.5.1.4.1.1.3.1" },
         { "27", "1.2.840.10008.5.1.4.1.1.4" },
@@ -715,6 +710,8 @@ static const std::unordered_map<std::string, std::string>& CodeToUIDMap()
         { "2C", "1.2.840.10008.5.1.4.1.1.9.7.3" },
         { "2D", "1.2.840.10008.5.1.4.1.1.9.7.4" },
         { "2E", "1.2.840.10008.5.1.4.1.1.9.8.1" },
+        { "6H", "1.2.840.10008.5.1.4.1.1.9.100.1" },
+        { "6I", "1.2.840.10008.5.1.4.1.1.9.100.2" },
         { "2F", "1.2.840.10008.5.1.4.1.1.10" },
         { "2G", "1.2.840.10008.5.1.4.1.1.11" },
         { "2H", "1.2.840.10008.5.1.4.1.1.11.1" },
@@ -875,6 +872,7 @@ static const std::unordered_map<std::string, std::string>& CodeToUIDMap()
         { "5b", "1.2.840.10008.5.1.4.1.1.601.2" },
         { "5c", "1.2.840.10008.5.1.4.1.1.601.3" },
         { "5d", "1.2.840.10008.5.1.4.1.1.601.4" },
+        { "6J", "1.2.840.10008.5.1.4.1.1.601.5" },
         { "5e", "1.2.840.10008.5.1.4.1.2.1.1" },
         { "5f", "1.2.840.10008.5.1.4.1.2.1.2" },
         { "5g", "1.2.840.10008.5.1.4.1.2.1.3" },
@@ -1003,7 +1001,7 @@ bool UidToCode(const std::string& uid, std::string& code)
 
 bool CodeToUid(const std::string& code, std::string& uid)
 {
-    auto it = CodeToUIDMap().find(uid);
+    auto it = CodeToUIDMap().find(code);
     if (it == CodeToUIDMap().end())
         return false;
     uid = it->second;
@@ -1022,6 +1020,5 @@ std::list<std::string> UIDList()
         });
     return list;
 }
-
 }
 }
