@@ -9,6 +9,7 @@ add_library(somiwebapi
 
 set_source_files_properties(server/src/CivetServer.cpp server/src/civetweb.c PROPERTIES
     SKIP_LINTING TRUE
+    COMPILE_OPTIONS "-Wno-useless-cast"
 )
 
 target_include_directories(somiwebapi PUBLIC include)

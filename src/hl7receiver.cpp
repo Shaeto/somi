@@ -72,7 +72,7 @@ protected:
         // важнейший метод: создаем экземпляр класса передачи данных по сокету и информации об адресе
 
         unsigned int transferTimeoutNorm = getHL7()->getTimeout(transferTimeout);
-        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%du",
+        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%u",
             calling.toString().c_str(),
             called.toString().c_str(),
             socket_addr.toString().c_str(),

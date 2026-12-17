@@ -114,7 +114,7 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
             const Quantum* q = GetVirtualPixels(image, 0, static_cast<ssize_t>(y), image->columns, 1, exception);
             if (q != NULL)
             {
-                for (size_t x = 0; x < (ssize_t) image->columns; x++)
+                for (size_t x = 0; x < image->columns; x++)
                 {
                     *(pixels++) = GetPixelRed(image, q);
                     *(pixels++) = GetPixelGreen(image, q);
@@ -151,9 +151,9 @@ OFCondition I2DMagickSource::readPixelData(Uint16& rows,
             {
                 for (size_t x = 0; x < image->columns; x++)
                 {
-                    *(pixels++) = GetPixelRed(image, q) >> 8;
-                    *(pixels++) = GetPixelGreen(image, q) >> 8;
-                    *(pixels++) = GetPixelBlue(image, q) >> 8;
+                    *(pixels++) = static_cast<uint8_t>(GetPixelRed(image, q) >> 8);
+                    *(pixels++) = static_cast<uint8_t>(GetPixelGreen(image, q) >> 8);
+                    *(pixels++) = static_cast<uint8_t>(GetPixelBlue(image, q) >> 8);
                     q += GetPixelChannels(image);
                 }
             }
