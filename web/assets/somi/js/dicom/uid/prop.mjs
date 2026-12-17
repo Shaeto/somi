@@ -1,26 +1,9 @@
-/*!
- * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://gnu.org>.
- */
+// SPDX-FileCopyrightText: 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Этот файл сгенерирован автоматически [17-12-2026 22:32:29]
 
 // Словарь имен и свойств DICOM UID
-
-// Этот файл сгенерирован автоматически [13-06-2025 20:02:53]
-
 // UID mapping and properties table
 export const Mapping = {
   "1.2.840.10008.1.1": {
@@ -732,6 +715,18 @@ export const Mapping = {
     iodType: "other",
     keyword: "SMPTEST211030PCMDigitalAudio",
     name: "SMPTEST2110-30 PCM Digital Audio",
+    standard: "DICOM",
+    subType: "other",
+    uidType: "TransferSyntax",
+    validity: "Standard",
+  },
+  "1.2.840.10008.1.2.8.1": {
+    compressed: 1,
+    id: "DeflatedImageFrameCompression",
+    iodType: "other",
+    keyword: "DeflatedImageFrameCompression",
+    lossless: 1,
+    name: "Deflated Image Frame Compression",
     standard: "DICOM",
     subType: "other",
     uidType: "TransferSyntax",
@@ -1775,6 +1770,44 @@ export const Mapping = {
     uidType: "SOPClass",
     validity: "Standard",
   },
+  "1.2.840.10008.5.1.4.1.1.2.3": {
+    averageSize: 524288,
+    id: "CTImageStorageForProcessing",
+    iodType: "Image",
+    keyword: "CTImageStorageForProcessing",
+    modality: "CT",
+    name: "CT Image Storage For Processing",
+    standard: "DICOM",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
+  "1.2.840.10008.5.1.4.1.1.2.4": {
+    EnhancedMF: 1,
+    averageSize: 67108864,
+    id: "EnhancedCTImageStorageForProcessing",
+    iodType: "Image",
+    keyword: "EnhancedCTImageStorageForProcessing",
+    modality: "CTe",
+    name: "Enhanced CT Image Storage For Processing",
+    standard: "DICOM",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
+  "1.2.840.10008.5.1.4.1.1.2.5": {
+    EnhancedMF: 1,
+    averageSize: 524288,
+    id: "LegacyConvertedEnhancedCTImageStorageForProcessing",
+    iodType: "Image",
+    keyword: "LegacyConvertedEnhancedCTImageStorageForProcessing",
+    modality: "CTl",
+    name: "Legacy Converted Enhanced CT Image Storage For Processing",
+    standard: "DICOM",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
   "1.2.840.10008.5.1.4.1.1.3": {
     averageSize: 262144,
     id: "RETIRED_UltrasoundMultiframeImageStorage",
@@ -2206,6 +2239,30 @@ export const Mapping = {
     keyword: "BodyPositionWaveformStorage",
     modality: "WVb",
     name: "Body Position Waveform Storage",
+    standard: "DICOM",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
+  "1.2.840.10008.5.1.4.1.1.9.100.1": {
+    averageSize: 4096,
+    id: "WaveformPresentationStateStorage",
+    iodType: "PresentationState",
+    keyword: "WaveformPresentationStateStorage",
+    modality: "PSw",
+    name: "Waveform Presentation State Storage",
+    standard: "DICOM",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
+  "1.2.840.10008.5.1.4.1.1.9.100.2": {
+    averageSize: 4096,
+    id: "WaveformAcquisitionPresentationStateStorage",
+    iodType: "PresentationState",
+    keyword: "WaveformAcquisitionPresentationStateStorage",
+    modality: "PSq",
+    name: "Waveform Acquisition Presentation State Storage",
     standard: "DICOM",
     subType: "Storage",
     uidType: "SOPClass",
@@ -4140,6 +4197,18 @@ export const Mapping = {
     keyword: "ThermographyMultiFrameImageStorage",
     modality: "TGm",
     name: "DICONDE Thermography Multi Frame Image Storage",
+    standard: "DICONDE",
+    subType: "Storage",
+    uidType: "SOPClass",
+    validity: "Standard",
+  },
+  "1.2.840.10008.5.1.4.1.1.601.5": {
+    averageSize: 4096,
+    id: "DICONDE_UltrasoundWaveformStorage",
+    iodType: "Waveform",
+    keyword: "UltrasoundWaveformStorage",
+    modality: "UW",
+    name: "DICONDE Ultrasound Waveform Storage",
     standard: "DICONDE",
     subType: "Storage",
     uidType: "SOPClass",
