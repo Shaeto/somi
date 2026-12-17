@@ -8,6 +8,7 @@ add_executable(crypto_tests
   x509.cpp
   evp.cpp
   random.cpp
+  crc.cpp
 )
 
 target_link_libraries(crypto_tests

@@ -31,17 +31,17 @@ namespace somi
 namespace dicom
 {
 
-DcmJsonFormat::DcmJsonFormat(const bool printMetaInfo, ssize_t minBulkDataSize, const std::string& bulkURIPrefix)
-: DcmJsonFormatCompact(printMetaInfo)
+DcmJsonFormat::DcmJsonFormat(const bool printMetaInfo_, ssize_t minBulkDataSize_, const std::string& bulkURIPrefix_)
+: DcmJsonFormatCompact(printMetaInfo_)
 {
     /// enable support for nan and inf in numbers
     setJsonExtensionEnabled(true);
 
-    setMinBulkSize(minBulkDataSize);
-    setBulkURIPrefix(bulkURIPrefix.c_str());
+    setMinBulkSize(minBulkDataSize_);
+    setBulkURIPrefix(bulkURIPrefix_.c_str());
 }
 
-OFCondition DcmJsonFormat::writeBulkData(STD_NAMESPACE ostream& out, DcmElement& elem, const char* extension)
+OFCondition DcmJsonFormat::writeBulkData(STD_NAMESPACE ostream& out, DcmElement& elem, [[maybe_unused]] const char* extension)
 {
     DcmTagKey tagkey = elem.getTag();
     Uint32 len = elem.getLength();

@@ -201,7 +201,7 @@ OFCondition SomiAeRemoteManager::set_aeRemoteLastCheckConnectionStatus(
     index_type index, somi::props::AeRemoteEntry::LastCheckConnectionStatus status)
 {
     return m_table.set(index,
-        [&status](const auto& idx, auto& e, const auto& u) -> OFCondition
+        [&status]([[maybe_unused]] const auto& idx, auto& e, [[maybe_unused]] const auto& u) -> OFCondition
         {
             e.lastCheckConnectionStatus = status;
             return EC_Normal;
@@ -212,7 +212,7 @@ OFCondition SomiAeRemoteManager::report_aeRemoteLastCheckConnectionStatus(
     index_type index, somi::props::AeRemoteEntry::LastCheckConnectionStatus status)
 {
     return m_table.set(index,
-        [&status](const auto& idx, auto& e, const auto& u) -> OFCondition
+        [&status]([[maybe_unused]] const auto& idx, auto& e, [[maybe_unused]] const auto& u) -> OFCondition
         {
             e.lastCheckConnectionStatus = status;
             e.lastCheckConnectionDate = time(nullptr);
@@ -224,24 +224,24 @@ OFCondition SomiAeRemoteManager::report_aeRemoteLastCheckConnectionStatus(
 }
 
 OFCondition SomiAeRemoteManager::openSCU(MatchType match_type,
-    somi::net::Address callingAddress,
+    [[maybe_unused]] somi::net::Address callingAddress,
     somi::net::Address calledAddress,
     std::unique_ptr<somi::dicom::scu>& scu,
-    unsigned int timeout) const
+    [[maybe_unused]] unsigned int timeout) const
 {
     somi::props::AeRemoteEntry entry;
 
     scu.reset();
 
-    findEntry(match_type, calledAddress, [](const auto&, const auto& entry) {});
+    findEntry(match_type, calledAddress, [](const auto&, const auto&) {});
 
     return EC_IllegalParameter;
 }
 
-OFCondition SomiAeRemoteManager::openSCU(somi::net::Address callingAddress,
-    index_type calledIndex,
+OFCondition SomiAeRemoteManager::openSCU([[maybe_unused]] somi::net::Address callingAddress,
+    [[maybe_unused]] index_type calledIndex,
     std::unique_ptr<somi::dicom::scu>& scu,
-    unsigned int timeout) const
+    [[maybe_unused]] unsigned int timeout) const
 {
     scu.reset();
 
@@ -284,7 +284,7 @@ somi::net::Addresses SomiAeRemoteManager::resolve(const somi::net::Address& addr
         if (str_tag_or_id.length() && str_tag_or_id[0] == '#')
         {
             m_table.getEach(
-                [&ra, &str_tag_or_id](const auto& idx, const auto& e) -> bool
+                [&ra, &str_tag_or_id]([[maybe_unused]] const auto& idx, const auto& e) -> bool
                 {
                     auto it = e.tags.find("group");
                     if (it != e.tags.end())
@@ -305,7 +305,7 @@ somi::net::Addresses SomiAeRemoteManager::resolve(const somi::net::Address& addr
             try
             {
                 m_table.get(std::stoul(str_tag_or_id),
-                    [&ra](const auto& idx, const auto& e)
+                    [&ra]([[maybe_unused]] const auto& idx, const auto& e)
                     {
                         ra.push_back(e.address);
                     });
@@ -335,7 +335,7 @@ bool SomiAeRemoteManager::updateEntry(const somi::net::Address& address,
 
     if (findEntry(kFull,
             address,
-            [&update_index](const auto& index, const auto& entry)
+            [&update_index](const auto& index, [[maybe_unused]] const auto& entry)
             {
                 update_index = index;
             }))
@@ -351,45 +351,41 @@ bool SomiAeRemoteManager::updateEntry(const somi::net::Address& address,
     return false;
 }
 
-void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeRemoteManager::updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
+            [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesSent += images;
                 change_mask.set(EntryType::FieldIndex::ImagesSent);
-                entry.studiesSent += studies;
+                entry.studiesSent += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
 
-void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeRemoteManager::updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
+            [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += images;
                 change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += studies;
+                entry.studiesReceived += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });
 }
 
-void SomiAeRemoteManager::updateTableNetworkStatistic(unsigned int entry_index,
-    uint64_t received,
-    uint64_t receive_time,
-    uint64_t sent,
-    uint64_t sent_orig,
-    uint64_t transmit_time)
+void SomiAeRemoteManager::updateTableNetworkStatistic(
+    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
 {
-    m_table.update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+    m_table.update(index,
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
@@ -468,5 +464,5 @@ enum_somiLogLevel SomiAeRemoteManager::logLevel(somi::props::AeRemoteEntry::LogL
 
 std::string SomiAeRemoteManager::entryName(const index_type& index, const entry_type& entry)
 {
-    return (std::string) "[" + entry.address.toString() + "]." + std::to_string(index);
+    return std::string("[") + entry.address.toString() + "]." + std::to_string(index);
 }

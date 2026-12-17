@@ -40,7 +40,7 @@ namespace net
 class Scheme;
 
 ConnectionTCP::ConnectionTCP(
-    int socketTimeout, std::shared_ptr<somi::net::Layer> tl, std::unique_ptr<DcmTransportConnection> tc)
+    unsigned int socketTimeout, std::shared_ptr<somi::net::Layer> tl, std::unique_ptr<DcmTransportConnection> tc)
 : m_socketTimeout(socketTimeout)
 , m_tl(tl)
 , m_tc(std::move(tc))
@@ -49,7 +49,7 @@ ConnectionTCP::ConnectionTCP(
 }
 
 ConnectionTCP::ConnectionTCP(const somi::net::Scheme& transfer_scheme,
-    int socketTimeout,
+    unsigned int socketTimeout,
     std::shared_ptr<somi::net::Layer> tl,
     std::unique_ptr<DcmTransportConnection> tc)
 : Connection(transfer_scheme)
@@ -86,7 +86,7 @@ ssize_t ConnectionTCP::read(void* buf, size_t nbyte)
         return -1;
 
     ssize_t rc;
-    int stimeout = m_socketTimeout;
+    unsigned int stimeout = m_socketTimeout;
 
     while (1)
     {
@@ -140,7 +140,7 @@ ssize_t ConnectionTCP::write(void* buf, size_t nbyte)
     if (!m_tc || !buf)
         return -1;
 
-    int stimeout = m_socketTimeout;
+    unsigned int stimeout = m_socketTimeout;
     char* pdata = reinterpret_cast<char*>(buf);
     size_t len = nbyte;
 
@@ -286,7 +286,7 @@ unsigned long ConnectionTCP::getPeerCertificate(void* /* buf */, unsigned long /
     return 0;
 }
 
-int ConnectionTCP::getTransferTimeout() const
+unsigned int ConnectionTCP::getTransferTimeout() const
 {
     return m_socketTimeout;
 }

@@ -4,9 +4,9 @@ use strict;
 use warnings;
 
 
-# Этот файл сгенерирован автоматически [12-06-2025 21:52:16]
+# Этот файл сгенерирован автоматически [17-12-2026 17:12:49]
 
-# a list of 207 known modality identifiers
+# a list of 210 known modality identifiers
 our @All = (
 	'AI2',
 	'AI3',
@@ -100,7 +100,9 @@ our @All = (
 	'PSc',
 	'PSg',
 	'PSp',
+	'PSq',
 	'PSv',
+	'PSw',
 	'PSx',
 	'QR',
 	'RAW',
@@ -185,6 +187,7 @@ our @All = (
 	'USf',
 	'USm',
 	'USr',
+	'UW',
 	'VLd',
 	'VLe',
 	'VLm',
@@ -218,31 +221,3 @@ our @All = (
 );
 
 1;
-__END__
-
-=head1 NAME
-SOMI::Dicom::Modality
-
-=head1 AUTHOR
-Evgeny Sabelskiy E<lt>evgeny.sabelskiy@yandex.ruE<gt>
-
-=head1 COPYRIGHT AND LICENSE
-
-Copyright 2026 Evgeny Sabelskiy.
-
-SPDX-License-Identifier: AGPL-3.0-or-later
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see L<https://gnu.org>.
-
-=cut

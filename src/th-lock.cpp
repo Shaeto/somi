@@ -379,7 +379,7 @@ void CRYPTO_thread_cleanup(void)
 {
     unsigned long ret;
 
-    ret = (unsigned long) pthread_self();
+    ret = pthread_self();
     return (ret);
 }
 

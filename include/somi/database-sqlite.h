@@ -75,7 +75,7 @@ protected:
     bool isStudyExistsHandler(const std::string& uid) override;
 
     bool getStudySizeHandler(
-        const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size) override;
+        const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size) override;
 
     unsigned long getNumberOfStudiesHandler() override;
     unsigned long getNumberOfImagesHandler(int64_t* other_size, int64_t* other_) override;
@@ -91,7 +91,8 @@ protected:
     bool getConfigValueHandler(const std::string& name, std::string& value) override;
     bool setConfigValueHandler(const std::string& name, const std::string& value) override;
 
-    bool getOldestStudyHandler(const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset) override;
+    bool getOldestStudyHandler(
+        const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset) override;
     bool getUncompressedStudiesHandler(std::list<std::string>& uids) override;
     bool getUnfinishedStudyRoutesHandler(unsigned int for_last_sec, std::list<std::string>& uids) override;
 

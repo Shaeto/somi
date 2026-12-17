@@ -249,7 +249,7 @@ bool SomiWebSendowHandler::parseParameters(
             {
                 bool found = getAES()->getLocalAEManager()->findEntry(
                     somi::net::Address(somi::net::Scheme::Type::any, somi::net::Host(host), port, params.local_ae),
-                    [&params](const auto& index, const auto& entry)
+                    [&params]([[maybe_unused]] const auto& index, const auto& entry)
                     {
                         params.storage_name = entry.name;
                     });
@@ -301,7 +301,8 @@ bool SomiWebSendowHandler::parseParameters(
     }
 
     std::string timeout;
-    params.timeout = req.param("timeout", timeout) ? std::atoi(priority.c_str()) : getAES()->get_aeDefaultTimeout();
+    params.timeout = req.param("timeout", timeout) ? static_cast<unsigned int>(std::atoi(priority.c_str()))
+                                                   : getAES()->get_aeDefaultTimeout();
 
     return true;
 }
@@ -312,8 +313,9 @@ bool SomiWebSendowHandler::parseParameters(
 // /api/router/aets/{name}/dimse/studies/{uid:study_uid}/send/{ae:called_ae}?calling_ae={ae:calling_ae},prority={priority}
 // /api/router/storages/{name}/dimse/studies/{uid:study_uid}/send/{ae:called_ae}?calling_ae={ae:calling_ae},prority={priority}
 
-bool SomiWebSendowHandler::waPost(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebSendowHandler::waPost([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     deWebSendowParams params;
 
@@ -363,8 +365,9 @@ bool SomiWebSendowHandler::waPost(
 
 // GET /api/aets/{ae:calling_ae}/dimse/{ae:called_ae}/checkscu
 // GET /api/aets/{ae:calling_ae}/dimse/{ae:called_ae}/cecho
-bool SomiWebSendowHandler::waGet(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebSendowHandler::waGet([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     deWebSendowParams params;
 
@@ -528,7 +531,7 @@ OFCondition SomiWebSendowHandler::checkSOP(const SomiWebSendowHandler::deWebSend
 
         if (jsonParams)
         {
-            (*jsonParams)["pdu_size"] = (int) scu->getTheirMaxPDUReceiveSize();
+            (*jsonParams)["pdu_size"] = scu->getTheirMaxPDUReceiveSize();
             (*jsonParams)["versionName"] = scu->getTheirImplementationVersionName();
             (*jsonParams)["classUID"] = scu->getTheirImplementationClassUID();
             (*jsonParams)["applicationContextName"] = scu->getApplicationContextName();

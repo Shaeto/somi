@@ -15,6 +15,7 @@ target_include_directories(somidocuments
 )
 
 target_link_libraries(somidocuments
+  PRIVATE nssomi_warnings
   PUBLIC jsoncpp
   PUBLIC somiutils
   PUBLIC somibase

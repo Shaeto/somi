@@ -55,7 +55,7 @@ bool SomiVNA::open(void)
 
     _somiVLOG_INFO("VNA is %s", isEnabled() ? "enabled" : "disabled");
     _somiVLOG_INFO("VNA default compression method = %s", get_vnaDefaultCompressionMethod().c_str());
-    _somiVLOG_INFO("VNA default retention period = %d", get_vnaDefaultRetentionPeriod());
+    _somiVLOG_INFO("VNA default retention period = %u", get_vnaDefaultRetentionPeriod());
 
     m_opened = true;
 
@@ -92,7 +92,7 @@ std::string SomiVNA::get_vnaDefaultCompressionMethod(void) const
     return getPropertiesManager()->persistence().get_vnaDefaultCompressionMethod().get().vnaDefaultCompressionMethod;
 }
 
-int SomiVNA::get_vnaDefaultRetentionPeriod(void) const
+unsigned int SomiVNA::get_vnaDefaultRetentionPeriod(void) const
 {
     return getPropertiesManager()->persistence().get_vnaDefaultRetentionPeriod().get().vnaDefaultRetentionPeriod;
 }

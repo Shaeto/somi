@@ -83,7 +83,12 @@ SomiPriorManager::~SomiPriorManager()
 {
 }
 
-bool SomiPriorManager::hasScheduled(const entry_type& entry, int minute, int hour, int day, int month, int dayofweek) const
+bool SomiPriorManager::hasScheduled(const entry_type& entry,
+    unsigned int minute,
+    unsigned int hour,
+    unsigned int day,
+    unsigned int month,
+    unsigned int dayofweek) const
 {
     if (entry.enabled && entry.trigger == somi::props::PriorEntry::Trigger::kUrnSomiSchedule)
     {
@@ -107,7 +112,11 @@ bool SomiPriorManager::hasScheduled(const entry_type& entry, time_t schedule_tim
         localtime_r(&schedule_time, &t);
 #endif
 
-        if (entry.schedule.check(t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon + 1, t.tm_wday))
+        if (entry.schedule.check(static_cast<unsigned int>(t.tm_min),
+                static_cast<unsigned int>(t.tm_hour),
+                static_cast<unsigned int>(t.tm_mday),
+                static_cast<unsigned int>(t.tm_mon + 1),
+                static_cast<unsigned int>(t.tm_wday)))
         {
             return true;
         }
@@ -205,7 +214,7 @@ private:
                         std::vector<std::unique_ptr<somi::data::object>> source_datasets;
                         state.data().take(source_datasets, "dicoms");
 
-                        _somiVLOG_WARN("Script returned %u records", (unsigned int) source_datasets.size());
+                        _somiVLOG_WARN("Script returned %u records", static_cast<unsigned int>(source_datasets.size()));
 
                         for (auto& n : source_datasets)
                         {
@@ -260,15 +269,20 @@ void SomiPriorManager::manage()
         m_table.getEach(
             [this, t](auto entry_index, const auto& entry) -> bool
             {
-                if (hasScheduled(entry, t.tm_min, t.tm_hour, t.tm_mday, t.tm_mon + 1, t.tm_wday))
+                if (hasScheduled(entry,
+                        static_cast<unsigned int>(t.tm_min),
+                        static_cast<unsigned int>(t.tm_hour),
+                        static_cast<unsigned int>(t.tm_mday),
+                        static_cast<unsigned int>(t.tm_mon + 1),
+                        static_cast<unsigned int>(t.tm_wday)))
                 {
                     _somiVLOG_INFO("%s record scheduled for execution at (%02d:%02d, %02d-%02d-%d), add to execution queue",
                         entryName(entry_index, entry).c_str(),
-                        (int) t.tm_min,
-                        (int) t.tm_hour,
-                        (int) t.tm_mday,
-                        (int) t.tm_mon + 1,
-                        (int) t.tm_wday);
+                        t.tm_min,
+                        t.tm_hour,
+                        t.tm_mday,
+                        t.tm_mon + 1,
+                        t.tm_wday);
 
                     m_tasks.emplace_back(entry_index, entry);
 
@@ -288,13 +302,11 @@ std::unique_ptr<somi::worker> SomiPriorManager::makeNextWorker(somi::worker::wor
     if (m_tasks.empty())
         return nullptr;
 
-    std::unique_ptr<SomiScheduledPriorPullerWorker> worker
+    std::unique_ptr<SomiScheduledPriorPullerWorker> worker_
         = std::make_unique<SomiScheduledPriorPullerWorker>(worker_id, m_tasks.front());
-    if (worker == nullptr)
-        return nullptr;
-    chainLog(*worker);
+    chainLog(*worker_);
     m_tasks.pop_front();
-    return worker;
+    return worker_;
 }
 
 bool SomiPriorManager::fetch(const index_type& index, const entry_type& entry, bool skipMatching, const somi::data::object& mo)
@@ -356,10 +368,8 @@ bool SomiPriorManager::fetch(const index_type& index, const entry_type& entry, b
             OFCondition rc = entry.condition.solve(context, timeUntilTruth);
             if (rc.bad())
             {
-                _somiVLLOG_ERR(exe_log,
-                    "Failed to execute priors condition: %s, %s.",
-                    ((std::string) entry.condition).c_str(),
-                    rc.text());
+                _somiVLLOG_ERR(
+                    exe_log, "Failed to execute priors condition: %s, %s.", std::string(entry.condition).c_str(), rc.text());
                 return false;
             }
 
@@ -437,7 +447,7 @@ bool SomiPriorManager::fetch(const index_type& index, const entry_type& entry, b
 
 bool SomiPriorManager::fetch(const std::string& name, const somi::data::object& mo)
 {
-    time_t uptime = getUpTimeSeconds();
+    uint64_t uptime = getUpTimeSeconds();
 
     {
         auto locker = acquireManagerWriteLock();
@@ -499,5 +509,5 @@ bool SomiPriorManager::checkRequestedStudy(const std::string& study_uid) const
 
 std::string SomiPriorManager::entryName(const index_type& index, const entry_type& entry)
 {
-    return (std::string) "[" + somi::net::to_string(entry.fetchSrcAddress) + "]." + std::to_string(index);
+    return std::string("[") + somi::net::to_string(entry.fetchSrcAddress) + "]." + std::to_string(index);
 }

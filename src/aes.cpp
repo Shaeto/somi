@@ -96,7 +96,7 @@ bool SomiAES::open(void)
     getPropertiesManager()->persistence().get_aeTCPNagleDelay().addEventListener(
         somi::props::ScalarEntity<somi::props::AeTCPNagleDelayScalar>::EventType::kAny,
         "AES_onchange_aeTCPNagleDelay",
-        [this](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        [this]([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (scalar.aeTCPNagleDelay)
             {
@@ -116,7 +116,7 @@ bool SomiAES::open(void)
     getPropertiesManager()->persistence().get_aeDefaultLoadPrivateDict().addEventListener(
         somi::props::ScalarEntity<somi::props::AeDefaultLoadPrivateDictScalar>::EventType::kSet,
         "AES_onchange_aeDefaultLoadPrivateDict",
-        [this](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        [this]([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (scalar.aeDefaultLoadPrivateDict)
             {
@@ -200,13 +200,13 @@ SomiAeRemoteManager* SomiAES::getRemoteAEManager()
 
 // scalars
 
-void SomiAES::updateDICOMSent(unsigned studies, unsigned images)
+void SomiAES::updateDICOMSent(unsigned long studies, unsigned long images)
 {
     if (images)
         getPropertiesManager()->persistence().get_aeObjectsSent().set(
             [images](auto& scalar) -> bool
             {
-                scalar.aeObjectsSent += images;
+                scalar.aeObjectsSent += static_cast<uint32_t>(images);
                 return true;
             });
 
@@ -214,18 +214,18 @@ void SomiAES::updateDICOMSent(unsigned studies, unsigned images)
         getPropertiesManager()->persistence().get_aeStudiesSent().set(
             [studies](auto& scalar) -> bool
             {
-                scalar.aeStudiesSent += studies;
+                scalar.aeStudiesSent += static_cast<uint32_t>(studies);
                 return true;
             });
 }
 
-void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigned int duplicates)
+void SomiAES::updateDICOMReceived(unsigned long studies, unsigned long images, unsigned long duplicates)
 {
     if (images)
         getPropertiesManager()->persistence().get_aeObjectsReceived().set(
             [images](auto& scalar) -> bool
             {
-                scalar.aeObjectsReceived += images;
+                scalar.aeObjectsReceived += static_cast<uint32_t>(images);
                 return true;
             });
 
@@ -233,7 +233,7 @@ void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigne
         getPropertiesManager()->persistence().get_aeObjectsDuplicatesReceived().set(
             [duplicates](auto& scalar) -> bool
             {
-                scalar.aeObjectsDuplicatesReceived += duplicates;
+                scalar.aeObjectsDuplicatesReceived += static_cast<uint32_t>(duplicates);
                 return true;
             });
 
@@ -241,7 +241,7 @@ void SomiAES::updateDICOMReceived(unsigned int studies, unsigned images, unsigne
         getPropertiesManager()->persistence().get_aeStudiesReceived().set(
             [studies](auto& scalar) -> bool
             {
-                scalar.aeStudiesReceived += studies;
+                scalar.aeStudiesReceived += static_cast<uint32_t>(studies);
                 return true;
             });
 }
@@ -414,7 +414,7 @@ unsigned int SomiAES::getTimeout(unsigned int value) const
     return timeout;
 }
 
-int SomiAES::get_aeDefaultMaxNumPatientsInFindResult(void) const
+unsigned int SomiAES::get_aeDefaultMaxNumPatientsInFindResult(void) const
 {
     return getPropertiesManager()
         ->persistence()
@@ -423,7 +423,7 @@ int SomiAES::get_aeDefaultMaxNumPatientsInFindResult(void) const
         .aeDefaultMaxNumPatientsInFindResult;
 }
 
-int SomiAES::get_aeDefaultMaxNumStudiesInFindResult(void) const
+unsigned int SomiAES::get_aeDefaultMaxNumStudiesInFindResult(void) const
 {
     return getPropertiesManager()
         ->persistence()
@@ -432,7 +432,7 @@ int SomiAES::get_aeDefaultMaxNumStudiesInFindResult(void) const
         .aeDefaultMaxNumStudiesInFindResult;
 }
 
-int SomiAES::get_aeDefaultMaxNumSeriesInFindResult(void) const
+unsigned int SomiAES::get_aeDefaultMaxNumSeriesInFindResult(void) const
 {
     return getPropertiesManager()
         ->persistence()
@@ -441,7 +441,7 @@ int SomiAES::get_aeDefaultMaxNumSeriesInFindResult(void) const
         .aeDefaultMaxNumSeriesInFindResult;
 }
 
-int SomiAES::get_aeDefaultMaxNumImagesInFindResult(void) const
+unsigned int SomiAES::get_aeDefaultMaxNumImagesInFindResult(void) const
 {
     return getPropertiesManager()
         ->persistence()
@@ -450,7 +450,7 @@ int SomiAES::get_aeDefaultMaxNumImagesInFindResult(void) const
         .aeDefaultMaxNumImagesInFindResult;
 }
 
-int SomiAES::get_aeDefaultMaxNumOrdersInFindResult(void) const
+unsigned int SomiAES::get_aeDefaultMaxNumOrdersInFindResult(void) const
 {
     return getPropertiesManager()
         ->persistence()
@@ -481,7 +481,7 @@ bool SomiAES::get_aeDefaultRemoteCMoveStoreSyntaxRenegotiation() const
 }
 
 #ifndef AES_ONLY_REMOTES
-void SomiAES::enableServices(bool value)
+void SomiAES::enableServices([[maybe_unused]] bool value)
 {
     /*
         if (m_local_aes)

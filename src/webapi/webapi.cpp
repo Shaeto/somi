@@ -71,8 +71,10 @@ namespace web
 // aux
 static const char* _mg_strcasestr(const char* big_str, const char* small_str)
 {
-    int i, big_len = (int) strlen(big_str), small_len = (int) strlen(small_str);
-    for (i = 0; i <= big_len - small_len; i++)
+    int i;
+    size_t big_len = strlen(big_str);
+    size_t small_len = strlen(small_str);
+    for (i = 0; i <= (static_cast<int>(big_len) - static_cast<int>(small_len)); i++)
     {
         if (mg_strncasecmp(big_str + i, small_str, small_len) == 0)
         {
@@ -82,7 +84,7 @@ static const char* _mg_strcasestr(const char* big_str, const char* small_str)
     return nullptr;
 }
 
-static int _get_request_len(const char* buf, int buflen)
+static int _get_request_len(const char* buf, size_t buflen)
 {
     const char *s, *e;
     int len = 0;
@@ -97,11 +99,11 @@ static int _get_request_len(const char* buf, int buflen)
         }
         else if (s[0] == '\n' && s[1] == '\n')
         {
-            len = (int) (s - buf) + 2;
+            len = static_cast<int>(s - buf) + 2;
         }
         else if (s[0] == '\n' && &s[1] < e && s[1] == '\r' && s[2] == '\n')
         {
-            len = (int) (s - buf) + 3;
+            len = static_cast<int>(s - buf) + 3;
         }
     }
     return len;
@@ -535,8 +537,9 @@ void HTTPRequestHandler::audit(const somi::access::Credential& credential,
     audit(msg);
 }
 
-bool HTTPRequestHandler::hasAccess(
-    const somi::access::Credential& credential, const HTTPRequest& req, somi::access::Permission permission) const
+bool HTTPRequestHandler::hasAccess(const somi::access::Credential& credential,
+    [[maybe_unused]] const HTTPRequest& req,
+    somi::access::Permission permission) const
 {
     if (scopes().allowsAny())
         return true;
@@ -661,9 +664,9 @@ public:
         public:
             SomiWebCivetInputStream(struct mg_connection* conn) : m_conn(conn), m_pos(0){};
 
-            size_t rtellp() const override
+            ssize_t rtellp() const override
             {
-                return m_pos;
+                return static_cast<ssize_t>(m_pos);
             }
 
             ssize_t read(uint8_t* s, size_t count) override
@@ -671,7 +674,7 @@ public:
                 if (!m_conn)
                     return -1;
 
-                return (ssize_t) mg_read(m_conn, s, count);
+                return static_cast<ssize_t>(mg_read(m_conn, s, count));
             }
 
         protected:
@@ -756,13 +759,14 @@ public:
 
     // based on deprecated mg_upload
 
-    int content(std::vector<multipart_content_t>& vContent,
+    size_t content(std::vector<multipart_content_t>& vContent,
         std::string& sReport,
         const std::function<std::string()>& fGetFileName) const override
     {
         const char *content_type_header, *boundary_start;
         char buf[8192], type[128], boundary[128];
-        int bl, i, boundary_len, len = 0, num_uploaded_files = 0;
+        size_t i, num_uploaded_files = 0;
+        size_t bl, boundary_len, len = 0;
 
         // Extract boundary string from the Content-Type header
         if ((content_type_header = mg_get_header(m_conn, "Content-Type")) == nullptr
@@ -775,17 +779,17 @@ public:
             return num_uploaded_files;
         }
 
-        boundary_len = (int) strlen(boundary);
+        boundary_len = strlen(boundary);
         bl = boundary_len + 4;  // \r\n--<boundary>
         for (;;)
         {
-            int n, headers_len, eof;
+            int n, headers_len_, eof;
             multipart_content_t info_;
 
             // Pull in headers
             while ((n = mg_read(m_conn, buf + len, sizeof(buf) - len)) > 0)
             {
-                len += n;
+                len += static_cast<size_t>(n);
             }
 
             if (n < 0)
@@ -794,11 +798,12 @@ public:
                 break;
             }
 
-            if ((headers_len = _get_request_len(buf, len)) <= 0)
+            if ((headers_len_ = _get_request_len(buf, len)) <= 0)
             {
                 sReport += "Wrong header length, content type or boundary is missing";
                 break;
             }
+            size_t headers_len = static_cast<size_t>(headers_len_);
 
             // Fetch content type
             type[0] = '\0';
@@ -807,7 +812,7 @@ public:
                 if (buf[i] == '\r' && buf[i + 1] == '\n')
                 {
                     buf[i] = buf[i + 1] = '\0';
-                    int j = i + 2;
+                    size_t j = i + 2;
                     sscanf(&buf[j], "Content-Type: %127s", type);
                 }
             }
@@ -838,7 +843,7 @@ public:
             eof = n = 0;
             do
             {
-                len += n;
+                len += static_cast<size_t>(n);
                 for (i = 0; i < len - bl; i++)
                 {
                     if (!memcmp(&buf[i], "\r\n--", 4))
@@ -954,7 +959,7 @@ public:
         int r = mg_read(m_conn, buf, sizeof(buf));
         while (r > 0)
         {
-            body += std::string(buf, r);
+            body += std::string(buf, static_cast<size_t>(r));
             r = mg_read(m_conn, buf, sizeof(buf));
         }
 
@@ -970,7 +975,7 @@ public:
             std::string errorbuffer;
 
             if (!reader->parse(body.c_str(), body.c_str() + body.length(), &json, &errorbuffer))
-                throw CivetException((std::string) "Failed to parse message body as json: " + errorbuffer);
+                throw CivetException(std::string("Failed to parse message body as json: ") + errorbuffer);
         }
         catch (const std::exception& e)
         {
@@ -1021,9 +1026,9 @@ public:
         msg += " HEADERS [";
 
         const struct mg_request_info* req_info = mg_get_request_info(m_conn);
-        if (req_info)
+        if (req_info && req_info->num_headers > 0)
         {
-            msg.reserve(msg.length() + req_info->num_headers * 64);
+            msg.reserve(msg.length() + static_cast<size_t>(req_info->num_headers) * 64);
             for (int i = 0; i < req_info->num_headers; i++)
             {
                 const char* header_name = req_info->http_headers[i].name;
@@ -1031,7 +1036,7 @@ public:
 
                 if (header_name && header_value)
                 {
-                    msg += (std::string) "," + header_name + "=" + header_value;
+                    msg += std::string(",") + header_name + "=" + header_value;
                 }
             }
         }
@@ -1047,11 +1052,11 @@ protected:
         auto v = m_parameters.find(name);
         if (v == m_parameters.end())
         {
-            m_parameters[name].push_back(value);
+            m_parameters[name].push_back(std::move(value));
         }
         else
         {
-            v->second.insert(v->second.begin(), value);
+            v->second.insert(v->second.begin(), std::move(value));
         }
     }
 
@@ -1198,10 +1203,12 @@ public:
         m_chunked_transfer = chunked_transfer;
     }
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
-        return m_output_counter;
+        return static_cast<ssize_t>(m_output_counter);
     }
+
+    using OutputStream::write;
 
     ssize_t write(const uint8_t* s, size_t count) override
     {
@@ -1209,10 +1216,10 @@ public:
 
         if (m_chunked_transfer)
         {
-            r = mg_send_chunk(m_conn, reinterpret_cast<const char*>(s), count);
+            r = mg_send_chunk(m_conn, reinterpret_cast<const char*>(s), static_cast<unsigned int>(count));
             if (r > 0)
                 // mg_send_chunk adds size of transport headers, why ?
-                r = count;
+                r = static_cast<ssize_t>(count);
         }
         else
         {
@@ -1220,7 +1227,7 @@ public:
         }
 
         if (r > 0)
-            m_output_counter += r;
+            m_output_counter += static_cast<size_t>(r);
 
         return r;
     }
@@ -1340,7 +1347,7 @@ public:
 
         for (const auto& i : m_header)
         {
-            mg_response_header_add(m_conn, i.first.c_str(), i.second.c_str(), i.second.size());
+            mg_response_header_add(m_conn, i.first.c_str(), i.second.c_str(), static_cast<int>(i.second.size()));
         }
         mg_response_header_send(m_conn);
 
@@ -1387,14 +1394,14 @@ public:
         {
             ssize_t r = wos->write(reinterpret_cast<uint8_t*>(const_cast<void*>(p.first)), p.second);
 
-            if (r < 0 || ((size_t) r) < p.second)
+            if (r < 0 || (static_cast<size_t>(r)) < p.second)
                 return false;
         }
 
         return true;
     }
 
-    bool reply(std::istream& stream_body, size_t body_size) override
+    bool reply(std::istream& stream_body, ssize_t body_size) override
     {
         char buf[65536];
 
@@ -1403,7 +1410,7 @@ public:
             add_header("Content-Length", std::to_string(body_size), true);
         }
 
-        size_t body_size_ = body_size;
+        size_t body_size_ = static_cast<size_t>(body_size);
 
         return reply(
             [&buf, &stream_body, &body_size_](size_t weak_chunk_size_limit) -> std::pair<const void*, size_t>
@@ -1419,11 +1426,11 @@ public:
                 if (body_size_ < max_read_block_size)
                     max_read_block_size = body_size_;
 
-                stream_body.read(buf, max_read_block_size);
+                stream_body.read(buf, static_cast<ssize_t>(max_read_block_size));
                 auto gcount = stream_body.gcount();
                 if (gcount <= 0)
                     return { NULL, 0 };
-                body_size_ -= std::min(body_size_, (size_t) gcount);
+                body_size_ -= std::min(body_size_, static_cast<size_t>(gcount));
                 return { buf, stream_body.gcount() };
             });
     }
@@ -1542,6 +1549,7 @@ public:
     }
 
 protected:
+    using CivetHandler::handleGet;
     bool handleGet(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1557,6 +1565,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handlePost;
     bool handlePost(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1572,6 +1581,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handleHead;
     bool handleHead(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1587,6 +1597,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handlePut;
     bool handlePut(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1602,6 +1613,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handleDelete;
     bool handleDelete(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1617,6 +1629,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handleOptions;
     bool handleOptions(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1632,6 +1645,7 @@ protected:
         return false;
     }
 
+    using CivetHandler::handlePatch;
     bool handlePatch(CivetServer* server, struct mg_connection* conn) override
     {
         if (m_handler)
@@ -1709,12 +1723,7 @@ private:
     HTTPServer* m_handler;
 };
 
-HTTPServer::HTTPServer()
-: m_scopes("somi"sv)
-, m_started(false)
-, m_server(nullptr)
-, m_handler(nullptr)
-, m_ws_handler(nullptr)
+HTTPServer::HTTPServer() : m_scopes("somi"sv), m_started(false), m_server(nullptr), m_handler(nullptr), m_ws_handler(nullptr)
 {
 }
 
@@ -2045,21 +2054,24 @@ bool HTTPServer::waPatch(const somi::access::Credential& credential, const HTTPR
     return false;
 }
 
-bool HTTPServer::wsConnection(const WSRequest& req)
+bool HTTPServer::wsConnection([[maybe_unused]] const WSRequest& req)
 {
     return true;
 }
 
-void HTTPServer::wsReadyState(const WSRequest& req)
+void HTTPServer::wsReadyState([[maybe_unused]] const WSRequest& req)
 {
 }
 
-bool HTTPServer::wsData(const WSRequest& req, int bits, char* data, size_t data_len)
+bool HTTPServer::wsData([[maybe_unused]] const WSRequest& req,
+    [[maybe_unused]] int bits,
+    [[maybe_unused]] char* data,
+    [[maybe_unused]] size_t data_len)
 {
     return false;
 }
 
-void HTTPServer::wsClose(const WSRequest& req)
+void HTTPServer::wsClose([[maybe_unused]] const WSRequest& req)
 {
 }
 

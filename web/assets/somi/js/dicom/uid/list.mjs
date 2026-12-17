@@ -1,27 +1,10 @@
-/*!
- * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://gnu.org>.
- */
+// SPDX-FileCopyrightText: 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Этот файл сгенерирован автоматически [17-12-2026 22:32:29]
 
 // Списки DICOM UID
-
-// Этот файл сгенерирован автоматически [13-06-2025 20:02:53]
-
-// a list of 473 known DICOM UIDs
+// a list of 480 known DICOM UIDs
 export const All = [
   "1.2.840.10008.1.1",
   "1.2.840.10008.1.2",
@@ -85,6 +68,7 @@ export const All = [
   "1.2.840.10008.1.2.7.1",
   "1.2.840.10008.1.2.7.2",
   "1.2.840.10008.1.2.7.3",
+  "1.2.840.10008.1.2.8.1",
   "1.2.840.10008.1.3.10",
   "1.2.840.10008.1.4.1.1",
   "1.2.840.10008.1.4.1.2",
@@ -186,6 +170,9 @@ export const All = [
   "1.2.840.10008.5.1.4.1.1.2",
   "1.2.840.10008.5.1.4.1.1.2.1",
   "1.2.840.10008.5.1.4.1.1.2.2",
+  "1.2.840.10008.5.1.4.1.1.2.3",
+  "1.2.840.10008.5.1.4.1.1.2.4",
+  "1.2.840.10008.5.1.4.1.1.2.5",
   "1.2.840.10008.5.1.4.1.1.3",
   "1.2.840.10008.5.1.4.1.1.3.1",
   "1.2.840.10008.5.1.4.1.1.4",
@@ -222,6 +209,8 @@ export const All = [
   "1.2.840.10008.5.1.4.1.1.9.7.3",
   "1.2.840.10008.5.1.4.1.1.9.7.4",
   "1.2.840.10008.5.1.4.1.1.9.8.1",
+  "1.2.840.10008.5.1.4.1.1.9.100.1",
+  "1.2.840.10008.5.1.4.1.1.9.100.2",
   "1.2.840.10008.5.1.4.1.1.10",
   "1.2.840.10008.5.1.4.1.1.11",
   "1.2.840.10008.5.1.4.1.1.11.1",
@@ -382,6 +371,7 @@ export const All = [
   "1.2.840.10008.5.1.4.1.1.601.2",
   "1.2.840.10008.5.1.4.1.1.601.3",
   "1.2.840.10008.5.1.4.1.1.601.4",
+  "1.2.840.10008.5.1.4.1.1.601.5",
   "1.2.840.10008.5.1.4.1.2.1.1",
   "1.2.840.10008.5.1.4.1.2.1.2",
   "1.2.840.10008.5.1.4.1.2.1.3",
@@ -498,7 +488,7 @@ export const All = [
   "1.2.840.113619.5.2",
 ];
 
-// Patient Storage Classes (200)
+// Patient Storage Classes (206)
 export const PatientStorage = [
   "1.2.840.10008.1.3.10",
   "1.2.840.10008.5.1.1.27",
@@ -514,6 +504,9 @@ export const PatientStorage = [
   "1.2.840.10008.5.1.4.1.1.2",
   "1.2.840.10008.5.1.4.1.1.2.1",
   "1.2.840.10008.5.1.4.1.1.2.2",
+  "1.2.840.10008.5.1.4.1.1.2.3",
+  "1.2.840.10008.5.1.4.1.1.2.4",
+  "1.2.840.10008.5.1.4.1.1.2.5",
   "1.2.840.10008.5.1.4.1.1.3",
   "1.2.840.10008.5.1.4.1.1.3.1",
   "1.2.840.10008.5.1.4.1.1.4",
@@ -550,6 +543,8 @@ export const PatientStorage = [
   "1.2.840.10008.5.1.4.1.1.9.7.3",
   "1.2.840.10008.5.1.4.1.1.9.7.4",
   "1.2.840.10008.5.1.4.1.1.9.8.1",
+  "1.2.840.10008.5.1.4.1.1.9.100.1",
+  "1.2.840.10008.5.1.4.1.1.9.100.2",
   "1.2.840.10008.5.1.4.1.1.10",
   "1.2.840.10008.5.1.4.1.1.11",
   "1.2.840.10008.5.1.4.1.1.11.1",
@@ -697,6 +692,7 @@ export const PatientStorage = [
   "1.2.840.10008.5.1.4.1.1.601.2",
   "1.2.840.10008.5.1.4.1.1.601.3",
   "1.2.840.10008.5.1.4.1.1.601.4",
+  "1.2.840.10008.5.1.4.1.1.601.5",
   "1.2.840.10008.5.1.4.34.1",
   "1.2.840.10008.5.1.4.34.7",
   "1.2.840.10008.5.1.4.34.10",
@@ -715,7 +711,7 @@ export const NonPatientStorage = [
   "1.2.840.10008.5.1.4.45.1",
 ];
 
-// Transfer Syntaxes (62)
+// Transfer Syntaxes (63)
 // This list is sorted by xfer syntax priority!
 export const TransferSyntax = [
   "1.2.840.10008.1.2.4.90",
@@ -779,5 +775,6 @@ export const TransferSyntax = [
   "1.2.840.10008.1.2",
   "1.2.840.10008.1.2.6.1",
   "1.2.840.10008.1.2.6.2",
+  "1.2.840.10008.1.2.8.1",
   "1.2.840.113619.5.2",
 ];

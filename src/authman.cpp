@@ -102,7 +102,7 @@ public:
             std::filebuf fb;
             if (fb.open(file_name, std::ios::out))
             {
-                fb.sputn(entry.access_token.data(), entry.access_token.size());
+                fb.sputn(entry.access_token.data(), static_cast<std::streamsize>(entry.access_token.size()));
                 fb.close();
             }
             else
@@ -216,8 +216,8 @@ void AuthorisationManager::run()
         // и можно было бы ограничиться периодической проверкой в основном цикле но пока так
         m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kAdd,
             "AuthManTokens::Add",
-            [this](auto event,
-                const auto& index,
+            [this]([[maybe_unused]] auto event,
+                [[maybe_unused]] const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
                 [[maybe_unused]] const auto& entry_meta)
@@ -236,16 +236,16 @@ void AuthorisationManager::run()
                 // первый раз проходим в режиме чтения и проверяем есть ли проблема
                 m_table.getEach(
                     [&auth_addr = entry.auth_addr, &auth_id = entry.auth_id, &tokens](
-                        const auto& index, const auto& entry) -> bool
+                        const auto& index_, const auto& entry_) -> bool
                     {
-                        if (entry.auth_addr == auth_addr && entry.auth_id == auth_id)
+                        if (entry_.auth_addr == auth_addr && entry_.auth_id == auth_id)
                         {
-                            tokens.emplace_back(index, entry.issued);
+                            tokens.emplace_back(index_, entry_.issued);
                         }
                         return true;
                     });
 
-                unsigned int size = tokens.size();
+                size_t size = tokens.size();
                 if (size > limit)
                 {
                     // проблема есть нужно решать
@@ -262,19 +262,19 @@ void AuthorisationManager::run()
                     for (unsigned int i = 0; i < (size - limit); i++)
                     {
                         m_table.remove(tokens[i].first,
-                            [limit](const auto& index, const auto& entry)
+                            [limit]([[maybe_unused]] const auto& index_, const auto& entry_)
                             {
                                 somiVLOG_AUDIT(
                                     "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s/%s], auth role [%s], auth address [%s], due to exceeding the entry limit (%u)",
-                                    entry.access_token.c_str(),
-                                    epoch2localtime_str(entry.issued).c_str(),
-                                    entry.refresh_token.c_str(),
-                                    epoch2localtime_str(entry.rt_issued).c_str(),
-                                    somi::access::to_string(entry.scopes).c_str(),
-                                    entry.auth_id.c_str(),
-                                    entry.auth_name.c_str(),
-                                    entry.auth_role.c_str(),
-                                    entry.auth_addr.c_str(),
+                                    entry_.access_token.c_str(),
+                                    epoch2localtime_str(entry_.issued).c_str(),
+                                    entry_.refresh_token.c_str(),
+                                    epoch2localtime_str(entry_.rt_issued).c_str(),
+                                    somi::access::to_string(entry_.scopes).c_str(),
+                                    entry_.auth_id.c_str(),
+                                    entry_.auth_name.c_str(),
+                                    entry_.auth_role.c_str(),
+                                    entry_.auth_addr.c_str(),
                                     limit);
                             });
                     }
@@ -283,7 +283,7 @@ void AuthorisationManager::run()
 
         m_table.addEventListener(TableEntity<OauthAccessTable>::EventType::kRemove,
             "AuthManTokens::Remove",
-            [this](auto event,
+            [this]([[maybe_unused]] auto event,
                 const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
@@ -300,7 +300,7 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_userAccountTable().addEventListener(
             TableEntity<UserAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this](auto event,
+            [this]([[maybe_unused]] auto event,
                 const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
@@ -309,16 +309,16 @@ void AuthorisationManager::run()
                 // при удалении пользователя нужно убрать его из всех групп
                 std::list<std::string> groups;
                 auto num = getPropertiesManager()->persistence().get_groupAccessTable().updateEach(
-                    [&uid = entry.uid, &groups](const auto& index, auto& entry, auto& change_mask)
+                    [&uid = entry.uid, &groups]([[maybe_unused]] const auto& index_, auto& entry_, auto& change_mask_)
                     {
                         bool removed = false;
-                        auto it = entry.members.begin();
-                        while (it != entry.members.end())
+                        auto it = entry_.members.begin();
+                        while (it != entry_.members.end())
                         {
                             if (*it == uid)
                             {
-                                it = entry.members.erase(it);
-                                groups.push_back(entry.name);
+                                it = entry_.members.erase(it);
+                                groups.push_back(entry_.name);
                                 removed = true;
                             }
                             else
@@ -326,8 +326,8 @@ void AuthorisationManager::run()
                         }
                         if (removed)
                         {
-                            using EntryType = std::remove_cvref_t<decltype(entry)>;
-                            change_mask.set(EntryType::FieldIndex::Members);
+                            using EntryType = std::remove_cvref_t<decltype(entry_)>;
+                            change_mask_.set(EntryType::FieldIndex::Members);
                         }
                         return removed;
                     });
@@ -335,11 +335,11 @@ void AuthorisationManager::run()
                 if (num)
                 {
                     somiVLOG_AUDIT("REMOVED user id=%s, uid=%s, username=%s, name=%s from %u groups [%s]",
-                        ((std::string) index).c_str(),
+                        std::to_string(index).c_str(),
                         entry.uid.c_str(),
                         entry.name.c_str(),
                         entry.fullname.c_str(),
-                        (unsigned int) num,
+                        static_cast<unsigned int>(num),
                         somi::strutil::join(", ", groups).c_str());
                 }
             });
@@ -348,7 +348,7 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_clientAccountTable().addEventListener(
             TableEntity<ClientAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this](auto event,
+            [this]([[maybe_unused]] auto event,
                 const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
@@ -357,16 +357,16 @@ void AuthorisationManager::run()
                 // при удалении клиента нужно убрать его из всех групп
                 std::list<std::string> groups;
                 auto num = getPropertiesManager()->persistence().get_groupAccessTable().updateEach(
-                    [&uid = entry.uid, &groups](const auto& index, auto& entry, auto& change_mask)
+                    [&uid = entry.uid, &groups]([[maybe_unused]] const auto& index_, auto& entry_, auto& change_mask_)
                     {
                         bool removed = false;
-                        auto it = entry.members.begin();
-                        while (it != entry.members.end())
+                        auto it = entry_.members.begin();
+                        while (it != entry_.members.end())
                         {
                             if (*it == uid)
                             {
-                                it = entry.members.erase(it);
-                                groups.push_back(entry.name);
+                                it = entry_.members.erase(it);
+                                groups.push_back(entry_.name);
                                 removed = true;
                             }
                             else
@@ -374,8 +374,8 @@ void AuthorisationManager::run()
                         }
                         if (removed)
                         {
-                            using EntryType = std::remove_cvref_t<decltype(entry)>;
-                            change_mask.set(EntryType::FieldIndex::Members);
+                            using EntryType = std::remove_cvref_t<decltype(entry_)>;
+                            change_mask_.set(EntryType::FieldIndex::Members);
                         }
                         return removed;
                     });
@@ -383,10 +383,10 @@ void AuthorisationManager::run()
                 if (num)
                 {
                     somiVLOG_AUDIT("REMOVED client id=%s, auth_id=%s, uid=%s from %u groups [%s]",
-                        ((std::string) index).c_str(),
+                        std::string(index).c_str(),
                         entry.id.c_str(),
                         entry.uid.c_str(),
-                        (unsigned int) num,
+                        static_cast<unsigned int>(num),
                         somi::strutil::join(", ", groups).c_str());
                 }
             });
@@ -433,11 +433,11 @@ void AuthorisationManager::run()
                 });
 
             // удаляем записи
-            unsigned int size = tokens.size();
-            for (unsigned int i = 0; i < size; i++)
+            size_t size = tokens.size();
+            for (size_t i = 0; i < size; i++)
             {
                 m_table.remove(tokens[i],
-                    [](const auto& index, const auto& entry)
+                    []([[maybe_unused]] const auto& index, const auto& entry)
                     {
                         somiVLOG_AUDIT(
                             "REMOVED access token [%s/%s], refresh token [%s/%s] scopes {%s}, auth id [%s/%s], auth role [%s], auth address [%s], due to expiration (%s)",
@@ -501,19 +501,19 @@ bool AuthorisationManager::findAccessTokenEntry(const std::string& access_token,
     return cond.good() && cond != EC_PropEntryNotFound;
 }
 
-unsigned int AuthorisationManager::accessTokenExpiresIn(std::string_view client_id) const
+unsigned int AuthorisationManager::accessTokenExpiresIn([[maybe_unused]] std::string_view client_id) const
 {
     // нужна таблица клиентов
     return 3600;
 }
 
-unsigned int AuthorisationManager::refreshTokenExpiresIn(std::string_view client_id) const
+unsigned int AuthorisationManager::refreshTokenExpiresIn([[maybe_unused]] std::string_view client_id) const
 {
     // нужна таблица клиентов
     return 24 * 3600;
 }
 
-unsigned int AuthorisationManager::getAccessTokenCount() const
+size_t AuthorisationManager::getAccessTokenCount() const
 {
     return m_table.size();
 }
@@ -546,7 +546,7 @@ bool AuthorisationManager::get_auth_secret_params(
     // ищем идентификатор сущности в двух таблицах - clientAccountTable, userAccountTable
     std::optional<std::string> auth_uid;
     getPropertiesManager()->persistence().get_clientAccountTable().getById(authid,
-        [&auth_uid, &secret_salt, &secret_keylen, &iterations](const auto& index, const auto& entry)
+        [&auth_uid, &secret_salt, &secret_keylen, &iterations]([[maybe_unused]] const auto& index, const auto& entry)
         {
             if (!entry.enabled)
                 return;
@@ -559,7 +559,7 @@ bool AuthorisationManager::get_auth_secret_params(
     if (!auth_uid.has_value())
     {
         getPropertiesManager()->persistence().get_userAccountTable().getByName(authid,
-            [&auth_uid, &secret_salt, &secret_keylen, &iterations](const auto& index, const auto& entry)
+            [&auth_uid, &secret_salt, &secret_keylen, &iterations]([[maybe_unused]] const auto& index, const auto& entry)
             {
                 if (!entry.enabled)
                     return;
@@ -704,7 +704,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     // проходим по таблице определяющей наборы прав сущностей и запоминаем подходящие
     getPropertiesManager()->persistence().get_groupAccessTable().getEach(
-        [&signed_uid, &scopes_](const auto& index, const auto& entry) -> bool
+        [&signed_uid, &scopes_]([[maybe_unused]] const auto& index, const auto& entry) -> bool
         {
             if (!entry.enabled)
                 return true;
@@ -725,7 +725,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
 
     // создаём токен доступа
     OFCondition cond = m_table.add(
-        [&tokens](const auto& index, auto& entry, auto& creator) -> OFCondition
+        [&tokens]([[maybe_unused]] const auto& index, auto& entry, auto& creator) -> OFCondition
         {
             entry = tokens;
             creator = "somi";
@@ -768,7 +768,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                 ->persistence()
                 .get_clientAccountTable()
                 .update(client_index.value(),
-                    [](const auto& index, auto& entry, auto& change_mask) -> bool
+                    []([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
@@ -789,7 +789,7 @@ OFCondition AuthorisationManager::auth_by_signature(const std::string& host_id,
                 ->persistence()
                 .get_userAccountTable()
                 .update(user_index.value(),
-                    [](const auto& index, auto& entry, auto& change_mask) -> bool
+                    []([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
@@ -929,7 +929,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     // проходим по таблице определяющей наборы прав сущностей и запоминаем подходящие
     getPropertiesManager()->persistence().get_groupAccessTable().getEach(
-        [&signed_uid, &scopes_](const auto& index, const auto& entry) -> bool
+        [&signed_uid, &scopes_]([[maybe_unused]] const auto& index, const auto& entry) -> bool
         {
             if (!entry.enabled)
                 return true;
@@ -950,7 +950,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
 
     // создаём токен доступа
     OFCondition cond = m_table.add(
-        [&tokens](const auto& index, auto& entry, auto& creator) -> OFCondition
+        [&tokens]([[maybe_unused]] const auto& index, auto& entry, auto& creator) -> OFCondition
         {
             entry = tokens;
             creator = "somi";
@@ -994,7 +994,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                 ->persistence()
                 .get_clientAccountTable()
                 .update(client_index.value(),
-                    [](const auto& index, auto& entry, auto& change_mask) -> bool
+                    []([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
@@ -1015,7 +1015,7 @@ OFCondition AuthorisationManager::auth_by_secret(const std::string& host_id,
                 ->persistence()
                 .get_userAccountTable()
                 .update(user_index.value(),
-                    [](const auto& index, auto& entry, auto& change_mask) -> bool
+                    []([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         auto acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
@@ -1052,13 +1052,13 @@ OFCondition AuthorisationManager::auth_by_token(const std::string& host_id,
     }
 
     findAccessTokenEntry(access_token,
-        [&authenticated, &reader](const auto& index, const auto& entry)
+        [&authenticated, &reader]([[maybe_unused]] const auto& index, const auto& entry)
         {
             std::time_t now = std::time(nullptr);
             somi::access::Credential c{ false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes };
             c.set_auth_name(entry.auth_name);
-            c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
-            c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
+            c.set_access_token(entry.access_token, entry.issued, static_cast<unsigned int>(entry.expires - now));
+            c.set_refresh_token(entry.refresh_token, entry.rt_issued, static_cast<unsigned int>(entry.rt_expires - now));
             if (entry.expires > now)
             {
                 c.valid(true);
@@ -1180,7 +1180,7 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
 
     cond = m_table.set(rt_index,
         [this, access_token_expires_in, refresh_token_expires_in, &tokens](
-            const auto& index, auto& entry, auto& updater) -> OFCondition
+            [[maybe_unused]] const auto& index, auto& entry, auto& updater) -> OFCondition
         {
             // формируем новые токены
             entry.access_token = make_token();
@@ -1199,7 +1199,7 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
 
     if (cond.bad())
     {
-        std::string detail = "failed to refresh tokens for index " + (std::string) rt_index;
+        std::string detail = "failed to refresh tokens for index " + std::string(rt_index);
 
         _somiLOG_ERR("\"" + host_id + "\" \"" + client_id + "\" \"" + refresh_token + "\" \"REFRESH TOKEN\" " + detail);
 
@@ -1232,7 +1232,7 @@ OFCondition AuthorisationManager::auth_refresh_token(const std::string& host_id,
     return EC_Normal;
 }
 
-OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, std::string_view token_type_hint)
+OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, [[maybe_unused]] std::string_view token_type_hint)
 {
     if (token.empty())
         return makeOFCondition(OFM_somiauth, EAuth_MissingParameter, OF_error, "A required parameter \"token\" is missing");
@@ -1240,7 +1240,7 @@ OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, st
     std::optional<somi::props::OauthAccessTable::index_type> token_index;
 
     m_table.getByAccessToken(token,
-        [&token_index](const auto& index, const auto& entry)
+        [&token_index](const auto& index, [[maybe_unused]] const auto& entry)
         {
             token_index = index;
         });
@@ -1248,7 +1248,7 @@ OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, st
     if (!token_index.has_value())
     {
         m_table.getByRefreshToken(token,
-            [&token_index](const auto& index, const auto& entry)
+            [&token_index](const auto& index, [[maybe_unused]] const auto& entry)
             {
                 token_index = index;
             });
@@ -1258,7 +1258,7 @@ OFCondition AuthorisationManager::auth_revoke_token(const std::string& token, st
     {
         // удаляем запись
         OFCondition cond = m_table.remove(token_index.value(),
-            [](const auto& index, const auto& entry)
+            []([[maybe_unused]] const auto& index, const auto& entry)
             {
                 somiVLOG_AUDIT(
                     "REVOKED token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s], auth role [%s], auth address [%s]",
@@ -1300,7 +1300,7 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
     const std::string& client_id,
     const std::string& client_secret,
     const std::string& token,
-    const std::string& token_type_hint,
+    [[maybe_unused]] const std::string& token_type_hint,
     const std::function<void(somi::access::Credential&& credential)>& reader)
 {
     if (client_id.empty() || client_secret.empty())
@@ -1354,7 +1354,7 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
     bool found = false;
 
     m_table.getByAccessToken(token,
-        [&found, &client_id, &reader](const auto& index, const auto& entry)
+        [&found, &client_id, &reader]([[maybe_unused]] const auto& index, const auto& entry)
         {
             if (entry.auth_role == "client" && entry.client_id != client_id)
                 // пока что разрешаем проверять сервисным аккаунтам и только свои токены
@@ -1363,8 +1363,8 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
             std::time_t now = std::time(nullptr);
             somi::access::Credential c{ false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes };
             c.set_auth_name(entry.auth_name);
-            c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
-            c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
+            c.set_access_token(entry.access_token, entry.issued, static_cast<unsigned int>(entry.expires - now));
+            c.set_refresh_token(entry.refresh_token, entry.rt_issued, static_cast<unsigned int>(entry.rt_expires - now));
             if (entry.expires > now)
             {
                 c.valid(true);
@@ -1384,7 +1384,7 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
     if (!found)
     {
         m_table.getByRefreshToken(token,
-            [&found, &client_id, &reader](const auto& index, const auto& entry)
+            [&found, &client_id, &reader]([[maybe_unused]] const auto& index, const auto& entry)
             {
                 if (entry.client_id != client_id)
                     // пока что разрешаем проверять истинность токена только его владельцу
@@ -1395,8 +1395,8 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
                     false, entry.client_id, entry.authUid, entry.auth_id, entry.auth_role, entry.scopes
                 };
                 c.set_auth_name(entry.auth_name);
-                c.set_access_token(entry.access_token, entry.issued, entry.expires - now);
-                c.set_refresh_token(entry.refresh_token, entry.rt_issued, entry.rt_expires - now);
+                c.set_access_token(entry.access_token, entry.issued, static_cast<unsigned int>(entry.expires - now));
+                c.set_refresh_token(entry.refresh_token, entry.rt_issued, static_cast<unsigned int>(entry.rt_expires - now));
                 if (entry.rt_expires > now)
                 {
                     c.valid(true);

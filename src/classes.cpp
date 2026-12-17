@@ -308,14 +308,14 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
     std::optional<unsigned int> idx_remote_device,
     T_ASC_Parameters& params,
     somi::props::AeACLEntry::AccessMode mode,
-    bool acceptUnknownClassesAsStorage) const
+    [[maybe_unused]] bool acceptUnknownClassesAsStorage) const
 {
     DEFINE_LOCAL_LOG(cid_log);
     chainLog(LOCAL_LOG(cid_log));
     LOCAL_LOG(cid_log).addLogMetainfo("CID", std::to_string(session.cid()));
 
     OFCondition cond = iterateRequestedPresentationContexts(params,
-        [&LOCAL_LOG(cid_log), &mode, &idx_local_device, &idx_remote_device](auto& params, auto& pc) -> bool
+        [&LOCAL_LOG(cid_log), &mode, &idx_local_device, &idx_remote_device](auto& params_, auto& pc) -> bool
         {
             // пропускаем контексты с чистой SCP ролью
             if (pc.proposedSCRole == DUL_SC_ROLE_SCP)
@@ -368,7 +368,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                     "Reject abstract syntax %s (required access level is %s)",
                     abstractSyntax.c_str(),
                     somi::dicom::showClassAccessLevel(required_access_mode).c_str());
-                return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+                return refusePresentationContext(params_, pc, ASC_P_USERREJECTION).good();
             }
 
             // 2. таблица синтаксисов передачи данных предложенных клиентом расположена в pc.proposedTransferSyntax
@@ -384,7 +384,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                     bool abstractSyntaxSupported = true;
                     if (getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
                             [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
-                                const auto& index, const auto& entry)
+                                [[maybe_unused]] const auto& index, const auto& entry)
                             {
                                 checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
                                     pc.proposedTransferSyntax,
@@ -400,7 +400,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                                 "Reject abstract syntax %s (due to remote device %s configuration)",
                                 abstractSyntax.c_str(),
                                 std::to_string(idx_remote_device.value()).c_str());
-                            return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                            return refusePresentationContext(params_, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
                         }
                     }
                     else
@@ -410,7 +410,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                             "Reject abstract syntax %s (failed to get remote device %s configuration)",
                             abstractSyntax.c_str(),
                             std::to_string(idx_remote_device.value()).c_str());
-                        return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+                        return refusePresentationContext(params_, pc, ASC_P_USERREJECTION).good();
                     }
                 }
 #ifndef AES_ONLY_REMOTES
@@ -420,7 +420,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                     bool abstractSyntaxSupported = true;
                     if (getAES()->getLocalAEManager()->getEntry(idx_local_device.value(),
                             [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
-                                const auto& index, const auto& entry)
+                                [[maybe_unused]] const auto& index, const auto& entry)
                             {
                                 checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
                                     pc.proposedTransferSyntax,
@@ -436,7 +436,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                                 "Reject abstract syntax %s (due to local service %s configuration)",
                                 abstractSyntax.c_str(),
                                 std::to_string(idx_local_device.value()).c_str());
-                            return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                            return refusePresentationContext(params_, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
                         }
                     }
                     else
@@ -446,7 +446,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                             "Reject abstract syntax %s (failed to get local service %s configuration)",
                             abstractSyntax.c_str(),
                             std::to_string(idx_local_device.value()).c_str());
-                        return refusePresentationContext(params, pc, ASC_P_USERREJECTION).good();
+                        return refusePresentationContext(params_, pc, ASC_P_USERREJECTION).good();
                     }
                 }
 #endif
@@ -471,7 +471,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                             "Reject abstract syntax %s (due to local service %s configuration)",
                             abstractSyntax.c_str(),
                             std::to_string(idx_local_device.value()).c_str());
-                        return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                        return refusePresentationContext(params_, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
                     }
                 }
 #endif
@@ -490,7 +490,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                         // класс не поддерживается согласно базовой конфигурации СОМИ, отказываемся
                         _somiVLLOG_DEBUG(
                             cid_log, "Reject abstract syntax %s (disabled by default configuration)", abstractSyntax.c_str());
-                        return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                        return refusePresentationContext(params_, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
                     }
                 }
             }
@@ -499,10 +499,10 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
             {
                 _somiVLLOG_WARN(cid_log, "Reject abstract syntax %s (no active configuration)", abstractSyntax.c_str());
 
-                return refusePresentationContext(params, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
+                return refusePresentationContext(params_, pc, ASC_P_ABSTRACTSYNTAXNOTSUPPORTED).good();
             }
 
-            return acceptPresentationContext(params, pc, acceptedTransferSyntax.c_str(), pc.proposedSCRole).good();
+            return acceptPresentationContext(params_, pc, acceptedTransferSyntax.c_str(), pc.proposedSCRole).good();
         });
 
     return EC_Normal;
@@ -511,12 +511,12 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
 /** подтвердить допустимые для нас контексты имеющие роль "сервис"
  *  то есть, мы указываем - какие классы и какие данные мы можем и хотим передавать в качестве пользователя на удаленный сервис
  */
-OFCondition SomiAeSOPClassManager::acceptSCPRoles(const somi::net::DicomSession& session,
-    std::optional<unsigned int> idx_remote_device,
+OFCondition SomiAeSOPClassManager::acceptSCPRoles([[maybe_unused]] const somi::net::DicomSession& session,
+    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
     // cppcheck-suppress constParameterReference
-    T_ASC_Parameters& params,
-    somi::props::AeACLEntry::AccessMode mode,
-    bool acceptUnknownClassesAsStorage) const
+    [[maybe_unused]] T_ASC_Parameters& params,
+    [[maybe_unused]] somi::props::AeACLEntry::AccessMode mode,
+    [[maybe_unused]] bool acceptUnknownClassesAsStorage) const
 {
     return EC_NotYetImplemented;
 }
@@ -541,23 +541,25 @@ OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession&
     return cond;
 }
 
-OFCondition SomiAeSOPClassManager::createSCUContexts(const somi::net::DicomSession& session,
-    std::optional<unsigned int> idx_remote_device,
-    T_ASC_Parameters& params,
-    T_ASC_PresentationContextID& pcCurrentId,
-    const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
-    bool skipUnknownSOPClasses) const
+OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi::net::DicomSession& session,
+    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+    [[maybe_unused]] T_ASC_Parameters& params,
+    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
+        pSOPClassesAndTransferSyntaxes,
+    [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
     return EC_NotYetImplemented;
 }
 
-OFCondition SomiAeSOPClassManager::createSCPContexts(const somi::net::DicomSession& session,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device,
-    T_ASC_Parameters& params,
-    T_ASC_PresentationContextID& pcCurrentId,
-    const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
-    bool skipUnknownSOPClasses) const
+OFCondition SomiAeSOPClassManager::createSCPContexts([[maybe_unused]] const somi::net::DicomSession& session,
+    [[maybe_unused]] std::optional<unsigned int> idx_local_device,
+    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+    [[maybe_unused]] T_ASC_Parameters& params,
+    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
+        pSOPClassesAndTransferSyntaxes,
+    [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
     return EC_NotYetImplemented;
 }
@@ -567,10 +569,10 @@ bool SomiAeSOPClassManager::isStorageClass(const std::string& SOPClassUID, const
     const auto it = somi::dicom::UIDMap().find(SOPClassUID);
     if (it == somi::dicom::UIDMap().end())
         return false;
-    return (it->second.properties.subType == EUST_Storage) && (it->second.storageType & type) != 0;
+    return (it->second.properties.subType == EUST_Storage) && (it->second.storageType & static_cast<unsigned int>(type)) != 0;
 }
 
-bool SomiAeSOPClassManager::getPreferredSyntaxes(std::optional<unsigned int> idx_remote_device,
+bool SomiAeSOPClassManager::getPreferredSyntaxes([[maybe_unused]] std::optional<unsigned int> idx_remote_device,
     const std::string& sopClassUID,
     std::list<E_TransferSyntax>& transferSyntaxes) const
 {
@@ -579,7 +581,7 @@ bool SomiAeSOPClassManager::getPreferredSyntaxes(std::optional<unsigned int> idx
     {
         bool found = false;
         if (!getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
-                [&sopClassUID, &transferSyntaxes, &found](const auto& index, const auto& entry)
+                [&sopClassUID, &transferSyntaxes, &found]([[maybe_unused]] const auto& index, const auto& entry)
                 {
                     const auto& it = entry.preferredSyntaxes.conf().find(sopClassUID);
                     if (it == entry.preferredSyntaxes.conf().end())

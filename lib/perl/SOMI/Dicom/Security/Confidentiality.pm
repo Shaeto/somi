@@ -20,7 +20,7 @@ use warnings;
 # X/Z/U* - X unless Z or replacement of contained instance UIDs (U) is required to maintain IOD conformance (Type 3 versus Type 2 versus Type 1 sequences containing UID references)
 
 
-# Этот файл сгенерирован автоматически [28-08-2025 22:36:59] из part15.html
+# Этот файл сгенерирован автоматически [17-12-2026 17:08:48] из part15.html
 
 our %AppLevelConfProfileAttrs = (
     Tag => [
@@ -48,6 +48,10 @@ our %AppLevelConfProfileAttrs = (
         'Acquisition Comments',
         '(0018,4000)', 'Y', 'N', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
+    '(0040,0556)' => [
+        'Acquisition Context Description',
+        '(0040,0556)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
+    ],
     '(0040,0555)' => [
         'Acquisition Context Sequence',
         '(0040,0555)', 'N', 'Y', 'X/Z', '', '', '', '', '', '', '', '', 'C', ''
@@ -65,7 +69,7 @@ our %AppLevelConfProfileAttrs = (
         '(0018,1400)', 'N', 'Y', 'X/D', '', '', '', '', '', '', '', 'C', '', ''
     ],
     '(0018,11BB)' => [
-        'Acquisition Field Of View Label',
+        'Acquisition Field of View Label',
         '(0018,11BB)', 'N', 'Y', 'D', '', '', '', '', '', '', '', 'C', '', ''
     ],
     '(0018,9424)' => [
@@ -207,6 +211,14 @@ our %AppLevelConfProfileAttrs = (
     '(0400,0310)' => [
         'Certified Timestamp',
         '(0400,0310)', 'N', 'Y', 'X', '', '', '', '', '', 'K', 'C', '', '', ''
+    ],
+    '(003A,020C)' => [
+        'Channel Derivation Description',
+        '(003A,020C)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
+    ],
+    '(003A,0203)' => [
+        'Channel Label',
+        '(003A,0203)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
     '(0012,0060)' => [
         'Clinical Trial Coordinating Center Name',
@@ -520,6 +532,10 @@ our %AppLevelConfProfileAttrs = (
         'Displacement Reference Label',
         '(300A,079A)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
+    '(0040,E012)' => [
+        'Display URI',
+        '(0040,E012)', 'N', 'Y', 'X', '', '', '', '', '', '', '', '', '', ''
+    ],
     '(4008,011A)' => [
         'Distribution Address',
         '(4008,011A)', 'Y', 'N', 'X', '', '', '', '', '', '', '', '', '', ''
@@ -527,6 +543,10 @@ our %AppLevelConfProfileAttrs = (
     '(4008,0119)' => [
         'Distribution Name',
         '(4008,0119)', 'Y', 'N', 'X', '', '', '', '', '', '', '', '', '', ''
+    ],
+    '(3004,007F)' => [
+        'Dose Calculation Model Name',
+        '(3004,007F)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
     '(300A,0016)' => [
         'Dose Reference Description',
@@ -1192,6 +1212,10 @@ our %AppLevelConfProfileAttrs = (
         'Multi-energy Acquisition Description',
         '(0018,937B)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
+    '(003A,0020)' => [
+        'Multiplex Group Label',
+        '(003A,0020)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
+    ],
     '(003A,0310)' => [
         'Multiplex Group UID',
         '(003A,0310)', 'N', 'Y', 'U', '', 'K', '', '', '', '', '', '', '', ''
@@ -1854,7 +1878,7 @@ our %AppLevelConfProfileAttrs = (
     ],
     '(0032,1033)' => [
         'Requesting Service',
-        '(0032,1033)', 'N', 'N', 'X', '', '', '', '', '', '', '', '', '', ''
+        '(0032,1033)', 'N', 'Y', 'X', '', '', '', '', '', '', '', 'C', '', ''
     ],
     '(0018,9185)' => [
         'Respiratory Motion Compensation Technique Description',
@@ -2576,6 +2600,10 @@ our %AppLevelConfProfileAttrs = (
         'UID',
         '(0040,A124)', 'N', 'Y', 'U', '', '', '', '', '', '', '', '', '', ''
     ],
+    '(0070,0006)' => [
+        'Unformatted Text Value',
+        '(0070,0006)', 'N', 'Y', 'D', '', '', '', '', '', '', '', 'C', '', ''
+    ],
     '(0018,1009)' => [
         'Unique Device Identifier',
         '(0018,1009)', 'N', 'Y', 'X', '', '', 'K', '', '', '', '', '', '', ''
@@ -2619,6 +2647,10 @@ our %AppLevelConfProfileAttrs = (
     '(0038,4000)' => [
         'Visit Comments',
         '(0038,4000)', 'N', 'N', 'X', '', '', '', '', '', '', '', 'C', '', ''
+    ],
+    '(0040,B020)' => [
+        'Waveform Annotation Sequence',
+        '(0040,B020)', 'N', 'Y', 'X/D', '', '', '', '', '', '', '', '', 'C', ''
     ],
     '(003A,0329)' => [
         'Waveform Filter Description',

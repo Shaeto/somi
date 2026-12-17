@@ -86,9 +86,9 @@ public:
 private:
     OFCondition createAcceptWorker(uint64_t id,
         const somi::net::Address& address,
-        int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::worker>& accept_worker) override final
     {
         auto ptr = std::make_unique<TestSocketAcceptWorker>(id, nullptr);

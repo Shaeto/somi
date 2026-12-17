@@ -52,6 +52,7 @@
 #include <somi/utils/utils.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/urlstring.h>
+#include <somi/utils/random.h>
 #include <list>
 #include <ostream>
 #include <string>
@@ -75,7 +76,7 @@ static OFLogger somiLogger = OFLog::getLogger("somi.apps." SOMI_CONSOLE_APPLICAT
 static bool opt_verbose = false;
 // static bool           opt_debug = false;
 static bool opt_create_folder = false;
-static Uint32 opt_event_timeout = 0;
+static unsigned int opt_event_timeout = 0;
 static std::string opt_event_sender = "anonymous";
 static std::string opt_event_recipient = "*";
 static std::string opt_event_name;
@@ -193,6 +194,8 @@ int main(int argc, char* argv[])
 {
     int app_result = 0;
 
+    somi::init_legacy_rand();
+
 #ifdef HAVE_GUSI_H
     /* needed for Macintosh */
     GUSISetup(GUSIwithSIOUXSockets);
@@ -205,8 +208,6 @@ int main(int argc, char* argv[])
     WORD winSockVersionNeeded = MAKEWORD(1, 1);
     WSAStartup(winSockVersionNeeded, &winSockData);
 #endif
-
-    srand(time(0));
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;
@@ -280,8 +281,8 @@ int main(int argc, char* argv[])
         if (cmd.findOption("--timeout"))
         {
             OFCmdUnsignedInt opt_timeout = 0;
-            app.checkValue(cmd.getValueAndCheckMin(opt_timeout, 0));
-            opt_event_timeout = OFstatic_cast(int, opt_timeout);
+            app.checkValue(cmd.getValueAndCheckMinMax(opt_timeout, 0, 86400));
+            opt_event_timeout = static_cast<unsigned int>(opt_timeout);
         }
 
         if (cmd.findOption("--wait-answer"))
@@ -413,7 +414,7 @@ int main(int argc, char* argv[])
 
                     if (len > 0)
                     {
-                        size_t blen = len;
+                        size_t blen = static_cast<size_t>(len);
                         char* event_data = reinterpret_cast<char*>(malloc(blen + 1));
 
                         file.rewind();
@@ -460,7 +461,7 @@ int main(int argc, char* argv[])
         bool connect_res = false;
         if (opt_ipcport > 0)
         {
-            connect_res = client.connect(DEIPC_TIMEOUT_CONNECT, opt_tcp_host, opt_ipcport);
+            connect_res = client.connect(DEIPC_TIMEOUT_CONNECT, opt_tcp_host, static_cast<int>(opt_ipcport));
         }
         else
         {

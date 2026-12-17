@@ -56,7 +56,7 @@
 
 class SomiDicomNetworkContainer;
 
-static SomiDicomNetworkContainer* toDicomNetwork(lua_State* L, int index);
+// static SomiDicomNetworkContainer* toDicomNetwork(lua_State* L, int index);
 static SomiDicomNetworkContainer* checkDicomNetwork(lua_State* L, int index);
 static SomiDicomNetworkContainer** pushDicomNetwork(lua_State* L, SomiDicomNetworkContainer* di);
 static int DicomNetwork_new(lua_State* L);
@@ -130,7 +130,7 @@ std::vector<std::string> ModuleDicomNetwork::names() const
 class SomiDcmFindSCUScriptCallback : public SomiDcmFindSCUCallback, public SomiLogger
 {
 public:
-    SomiDcmFindSCUScriptCallback(std::vector<std::unique_ptr<DcmDataset>>& outlist, int cancelAfterNResponses)
+    SomiDcmFindSCUScriptCallback(std::vector<std::unique_ptr<DcmDataset>>& outlist, unsigned int cancelAfterNResponses)
     : cancelAfterNResponses_(cancelAfterNResponses)
     , m_outlist(outlist)
     {
@@ -165,13 +165,13 @@ public:
             {
                 // qrLevel = "STUDY";
             }
-            if (cancelAfterNResponses_ <= 0 || responseCount <= cancelAfterNResponses_)
+            if (cancelAfterNResponses_ == 0 || responseCount <= static_cast<int>(cancelAfterNResponses_))
                 m_outlist.push_back(std::make_unique<DcmDataset>(*responseIdentifiers));
         }
         /* should we send a cancel back ?? */
         if (cancelAfterNResponses_ > 0)
         {
-            if (cancelAfterNResponses_ == responseCount)
+            if (static_cast<int>(cancelAfterNResponses_) == responseCount)
             {
                 _somiVLOG_INFO("Sending Cancel Request, MsgID: %d, PresID: %d", request->MessageID, presId_);
                 OFCondition cond = DIMSE_sendCancelRequest(assoc_, presId_, request->MessageID);
@@ -181,7 +181,7 @@ public:
                     _somiVLOG_ERR("Cancel Request Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
                 }
             }
-            else if (cancelAfterNResponses_ < (responseCount - 10))
+            else if (static_cast<int>(cancelAfterNResponses_) < (responseCount - 10))
             {
                 // wtf? c-find-cancel was ignored
                 ASC_dropAssociation(assoc_);
@@ -191,7 +191,7 @@ public:
 
 private:
     /// if non-negative, a C-FIND-CANCEL will be issued after the given number of incoming C-FIND-RSP messages
-    int cancelAfterNResponses_;
+    unsigned int cancelAfterNResponses_;
     std::vector<std::unique_ptr<DcmDataset>>& m_outlist;
 };
 
@@ -283,7 +283,7 @@ public:
     bool find(std::vector<std::unique_ptr<DcmDataset>>& output,
         const somi::data::object& mo,
         std::string queryLevel,
-        int maxresults = -1)
+        unsigned int maxresults)
     {
         if (!m_opened)
         {
@@ -511,8 +511,8 @@ public:
     bool nreportRQ(const somi::data::object& mo,
         const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
-        unsigned int eventTypeID,
-        unsigned int& DimseStatus)
+        DIC_US eventTypeID,
+        DIC_US& DimseStatus)
     {
         if (!m_opened)
         {
@@ -714,7 +714,7 @@ static int DicomNetwork_open(lua_State* L)
     {
         std::string host;
         std::string port;
-        int timeout = 0;
+        lua_Integer timeout = 0;
 
         if (argc >= 4)
             host = luaL_checkstdstring(L, 4);
@@ -723,11 +723,14 @@ static int DicomNetwork_open(lua_State* L)
             port = luaL_checkstdstring(L, 5);
 
         if (argc >= 6)
-            timeout = (int) luaL_checkinteger(L, 6);
+            timeout = luaL_checkinteger(L, 6);
+
+        if (timeout < 0)
+            return luaL_error(L, "Invalid argument timeout");
 
         bOpened = nc->open(somi::net::Address(somi::net::Scheme::Type::any, "*"sv, "*"sv, callingae),
             somi::net::Address(somi::net::Scheme::Type::any, host, port, calledae),
-            timeout);
+            static_cast<unsigned int>(timeout));
     }
 
     lua_pushboolean(L, bOpened);
@@ -739,7 +742,7 @@ static int DicomNetwork_open_new(lua_State* L)
 {
     int argc = lua_gettop(L);
 
-    SomiDicomNetworkContainer* nc = new SomiDicomNetworkContainer();
+    std::unique_ptr<SomiDicomNetworkContainer> nc = std::make_unique<SomiDicomNetworkContainer>();
 
     std::string callingae = luaL_checkstdstring(L, 1);
     std::string calledae = luaL_checkstdstring(L, 2);
@@ -749,7 +752,7 @@ static int DicomNetwork_open_new(lua_State* L)
     {
         std::string host;
         std::string port;
-        int timeout = 0;
+        lua_Integer timeout = 0;
 
         if (argc >= 3)
             host = luaL_checkstdstring(L, 3);
@@ -758,23 +761,25 @@ static int DicomNetwork_open_new(lua_State* L)
             port = luaL_checkstdstring(L, 4);
 
         if (argc >= 5)
-            timeout = (int) luaL_checkinteger(L, 5);
+            timeout = luaL_checkinteger(L, 5);
+
+        if (timeout < 0)
+            return luaL_error(L, "Invalid argument timeout");
 
         bOpened
             = nc->open(somi::net::Address(somi::net::Scheme::Type::any, somi::net::Host("*"), somi::net::Port("*"), callingae),
                 somi::net::Address(somi::net::Scheme::Type::any, host, port, calledae),
-                timeout);
+                static_cast<unsigned int>(timeout));
     }
 
     if (bOpened)
     {
-        pushDicomNetwork(L, nc);
+        pushDicomNetwork(L, nc.release());
         return 1;
     }
 
     lua_pushnil(L);
     lua_pushlstring(L, nc->getLastErrorStr().c_str(), nc->getLastErrorStr().length());
-    delete nc;
 
     return 2;
 }
@@ -808,12 +813,15 @@ static int DicomNetwork_find(lua_State* L)
     if (mo == nullptr)
         return luaL_error(L, "Invalid DICOM object");
 
-    int maxresults = -1;
+    lua_Integer maxresults = 0;
     std::string queryLevel = "STUDY";
     bool bRes = false;
 
     if (argc >= 3)
-        maxresults = (int) luaL_checkinteger(L, 3);
+        maxresults = luaL_checkinteger(L, 3);
+
+    if (maxresults < 0)
+        return luaL_error(L, "Invalid argument max results");
 
     if (argc >= 4)
         queryLevel = luaL_checkstdstring(L, 4);
@@ -830,8 +838,7 @@ static int DicomNetwork_find(lua_State* L)
     if (interp)
         interp->setExecutionTimeout(30);
 
-    bRes = nc->find(recs, *(mo->cobject()), queryLevel, maxresults);
-
+    bRes = nc->find(recs, *(mo->cobject()), queryLevel, static_cast<unsigned int>(maxresults));
     if (bRes)
     {
         lua_createtable(L, 0, static_cast<int>(recs.size()));
@@ -1005,8 +1012,8 @@ static int DicomNetwork_nreportRQ(lua_State* L)
 
     std::string SOPClassUID = luaL_checkstdstring(L, 3);
     std::string SOPInstanceUID = luaL_checkstdstring(L, 4);
-    unsigned int EventTypeID = (unsigned int) luaL_checkinteger(L, 5);
-    unsigned int DimseStatus = 0;
+    DIC_US EventTypeID = static_cast<DIC_US>(luaL_checkinteger(L, 5));
+    DIC_US DimseStatus = 0;
 
     somi::lua::Interpreter* interp = somi::lua::Module::interpreter(L);
 

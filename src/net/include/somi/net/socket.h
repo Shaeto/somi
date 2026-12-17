@@ -49,7 +49,7 @@ public:
 
     static OFCondition connect(const somi::net::Address& calling,
         const somi::net::Address& called,
-        int connectTimeout,
+        unsigned int connectTimeout,
         std::function<bool(unsigned long)> canContinue,
         int& connectSocketDomain,
         DcmNativeSocketType& connectSock);
@@ -72,6 +72,15 @@ public:
     static void setTCPBufferLength(DcmNativeSocketType sock, int bufLen);
 
     static void setBlockingMode(DcmNativeSocketType sock, bool blockingEnabled);
+
+    [[nodiscard]] constexpr bool is_would_block(int err) noexcept
+    {
+        return err == EAGAIN
+#if EAGAIN != EWOULDBLOCK
+            || err == EWOULDBLOCK
+#endif
+            ;
+    }
 };
 
 }

@@ -197,7 +197,7 @@ protected:
         const somi::net::Address& called,
         const somi::net::Address& socket_addr,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const override final
     {
         // важнейший метод: создаем экземпляр класса передачи данных по сокету и информации об адресе
@@ -234,9 +234,9 @@ public:
 
 protected:
     // реализуем метод создания работником экземпляра класса приёма запросов
-    OFCondition createNetworkAcceptor(int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+    OFCondition createNetworkAcceptor(unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::net::Acceptor>& acceptor) const override final
     {
         acceptor = std::make_unique<TestSocketAcceptor>(acceptTimeout, transferTimeout, backlog);
@@ -284,8 +284,8 @@ class TestSocketAcceptManager02 : public somi::net::SocketAcceptManager
 public:
     TestSocketAcceptManager02(unsigned int max_workers,
         unsigned int wait_time_ms,
-        int acceptTimeout,
-        int transferTimeout,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
         int backlog,
         TestServiceRequestManager* req_man)
     : somi::net::SocketAcceptManager(max_workers, wait_time_ms, acceptTimeout, transferTimeout, backlog)
@@ -298,9 +298,9 @@ private:
 
     OFCondition createAcceptWorker(uint64_t id,
         const somi::net::Address& address,
-        int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::worker>& accept_worker) override final
     {
         auto ptr = std::make_unique<TestSocketRequestReceiver>(id, m_req_man);
@@ -328,7 +328,7 @@ private:
     OFCondition createConnection(const somi::net::Address& calling,
         const somi::net::Address& called,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const override final
     {
         OFLOG_DEBUG(

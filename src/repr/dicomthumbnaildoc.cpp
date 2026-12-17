@@ -125,16 +125,16 @@ OFCondition DicomThumbnailDocument::prepare_best_of(
     {
         if (params[i].first.doc_type == DocumentType::ThumbnailJPEG)
         {
-            float w = 0.25;
+            float w = 0.25f;
             if (!params[i].first.charset.length() || params[i].first.charset == source_charset)
-                w += 0.5;
+                w += 0.5f;
             ql.emplace_back(i, w);
         }
         else if (params[i].first.doc_type == DocumentType::ThumbnailPNG)
         {
-            float w = 0.0;
+            float w = 0.0f;
             if (!params[i].first.charset.length() || params[i].first.charset == source_charset)
-                w += 0.5;
+                w += 0.5f;
             ql.emplace_back(i, w);
         }
     }

@@ -809,7 +809,7 @@ OFCondition scugch::echo()
 /// https://healthcare.googleapis.com/v1alpha2/projects/${PROJECT_ID}/locations/${LOCATION}/datasets/${DATASET}/dicomStores/${DICOMSTORE}/dicomWeb/instances?access_token=${TOKEN}
 
 OFCondition scugch::list(
-    const std::string& sBucketName, [[maybe_unused]] int cancelAfterNResponses, SomiDcmWebListCallback* callback)
+    const std::string& sBucketName, [[maybe_unused]] unsigned int cancelAfterNResponses, SomiDcmWebListCallback* callback)
 {
     OFCondition cond = EC_InternalError;
     CURL* curl = nullptr;
@@ -966,7 +966,7 @@ OFCondition scugch::list(
 OFCondition scugch::findSCU(DcmDataset& dset,
     [[maybe_unused]] const std::string& abstractSyntax,
     T_DIMSE_Priority priority,
-    int cancelAfterNResponses,
+    unsigned int cancelAfterNResponses,
     [[maybe_unused]] std::list<std::string>* overrideKeys,
     SomiDcmFindSCUCallback* callback)
 {

@@ -1,30 +1,16 @@
-/*!
- * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://gnu.org>.
- */
+// SPDX-FileCopyrightText: 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
 
-// Этот файл сгенерирован автоматически [13-06-2025 20:02:52] из /usr/include/dcmtk/dcmdata/dcuid.h
+// Этот файл сгенерирован автоматически [17-12-2026 22:33:31] из /usr/include/dcmtk/dcmdata/dcuid.h
 
+// Словарь имен и свойств модальностей
 export const StandardApplicationContext = "1.2.840.10008.3.1.1.1";
 export const LittleEndianImplicitTransferSyntax = "1.2.840.10008.1.2";
 export const LittleEndianExplicitTransferSyntax = "1.2.840.10008.1.2.1";
 export const BigEndianExplicitTransferSyntax = "1.2.840.10008.1.2.2";
 export const EncapsulatedUncompressedExplicitVRLittleEndianTransferSyntax = "1.2.840.10008.1.2.1.98";
 export const DeflatedExplicitVRLittleEndianTransferSyntax = "1.2.840.10008.1.2.1.99";
+export const DeflatedImageFrameCompressionTransferSyntax = "1.2.840.10008.1.2.8.1";
 export const JPEGProcess1TransferSyntax = "1.2.840.10008.1.2.4.50";
 export const JPEGProcess2_4TransferSyntax = "1.2.840.10008.1.2.4.51";
 export const JPEGProcess3_5TransferSyntax = "1.2.840.10008.1.2.4.52";
@@ -95,6 +81,9 @@ export const DigitalIntraOralXRayImageStorageForProcessing = "1.2.840.10008.5.1.
 export const CTImageStorage = "1.2.840.10008.5.1.4.1.1.2";
 export const EnhancedCTImageStorage = "1.2.840.10008.5.1.4.1.1.2.1";
 export const LegacyConvertedEnhancedCTImageStorage = "1.2.840.10008.5.1.4.1.1.2.2";
+export const CTImageStorageForProcessing = "1.2.840.10008.5.1.4.1.1.2.3";
+export const EnhancedCTImageStorageForProcessing = "1.2.840.10008.5.1.4.1.1.2.4";
+export const LegacyConvertedEnhancedCTImageStorageForProcessing = "1.2.840.10008.5.1.4.1.1.2.5";
 export const RETIRED_UltrasoundMultiframeImageStorage = "1.2.840.10008.5.1.4.1.1.3";
 export const UltrasoundMultiframeImageStorage = "1.2.840.10008.5.1.4.1.1.3.1";
 export const MRImageStorage = "1.2.840.10008.5.1.4.1.1.4";
@@ -130,6 +119,8 @@ export const ElectromyogramWaveformStorage = "1.2.840.10008.5.1.4.1.1.9.7.2";
 export const ElectrooculogramWaveformStorage = "1.2.840.10008.5.1.4.1.1.9.7.3";
 export const SleepElectroencephalogramWaveformStorage = "1.2.840.10008.5.1.4.1.1.9.7.4";
 export const BodyPositionWaveformStorage = "1.2.840.10008.5.1.4.1.1.9.8.1";
+export const WaveformPresentationStateStorage = "1.2.840.10008.5.1.4.1.1.9.100.1";
+export const WaveformAcquisitionPresentationStateStorage = "1.2.840.10008.5.1.4.1.1.9.100.2";
 export const RETIRED_StandaloneModalityLUTStorage = "1.2.840.10008.5.1.4.1.1.10";
 export const RETIRED_StandaloneVOILUTStorage = "1.2.840.10008.5.1.4.1.1.11";
 export const GrayscaleSoftcopyPresentationStateStorage = "1.2.840.10008.5.1.4.1.1.11.1";
@@ -279,6 +270,7 @@ export const DICONDE_EddyCurrentImageStorage = "1.2.840.10008.5.1.4.1.1.601.1";
 export const DICONDE_EddyCurrentMultiframeImageStorage = "1.2.840.10008.5.1.4.1.1.601.2";
 export const DICONDE_ThermographyImageStorage = "1.2.840.10008.5.1.4.1.1.601.3";
 export const DICONDE_ThermographyMultiFrameImageStorage = "1.2.840.10008.5.1.4.1.1.601.4";
+export const DICONDE_UltrasoundWaveformStorage = "1.2.840.10008.5.1.4.1.1.601.5";
 export const FINDPatientRootQueryRetrieveInformationModel = "1.2.840.10008.5.1.4.1.2.1.1";
 export const MOVEPatientRootQueryRetrieveInformationModel = "1.2.840.10008.5.1.4.1.2.1.2";
 export const GETPatientRootQueryRetrieveInformationModel = "1.2.840.10008.5.1.4.1.2.1.3";

@@ -17,6 +17,7 @@
       "enabled",
       "quota-studies",
       "quota-size",
+      "quota-headroom",
       "overwrite-studies",
       "overwrite-objects",
       "how-long-keep-studies",
@@ -34,6 +35,7 @@
       "comment",
       "quota-studies",
       "quota-size",
+      "quota-headroom",
       "overwrite-objects",
       "overwrite-studies",
       "how-long-keep-studies",
@@ -192,17 +194,27 @@
       },
       "quota-size" : {
          "default" : "0",
-         "description" : "Data storage quote in bytes.\n\n\t\tWhen quote is reached, the oldest object will be\n\t\tautomatically deleted. It is based on FIFO algoritm.\n\n\t\t0 - disables the quote.",
+         "description" : "The maximum allowed storage capacity, enforced by the data eviction mechanism using the quota-headroom safety buffer.",
          "format" : "uint64",
          "subid" : 9,
-         "title" : "Quota DICOM size",
+         "title" : "Quota size",
+         "type" : "string",
+         "units" : "bytes",
+         "widget" : "somi.widgets.control.storage.size.quota"
+      },
+      "quota-headroom" : {
+         "default" : "0",
+         "description" : "A safety buffer subtracted from quota-size to set the trigger threshold for background data eviction, preventing quota overruns on slower storage devices.",
+         "format" : "uint64",
+         "subid" : 9,
+         "title" : "Quota headroom",
          "type" : "string",
          "units" : "bytes",
          "widget" : "somi.widgets.control.storage.size.quota"
       },
       "quota-studies" : {
          "default" : 0,
-         "description" : "Data storage quote for similtenously stored data.\n\t\tIt is based on First In First Out (FIFO) algorithm.\n\n\t\tUse '0' to disable the quote.",
+         "description" : "The maximum allowed number of studies in storage.",
          "minimum" : 0,
          "subid" : 8,
          "title" : "Quota studies",
@@ -213,12 +225,13 @@
       "read-requests" : {
          "default" : 0,
          "description" : "Number of read-only requests (since the start of the router).",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "subid" : 20,
          "title" : "Read requests",
-         "type" : "integer"
+         "type" : "string"
       },
       "size" : {
          "default" : "0",
@@ -298,12 +311,13 @@
       "write-requests" : {
          "default" : 0,
          "description" : "Number of read/write requests (since the start of the router).",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "subid" : 21,
          "title" : "Write requests",
-         "type" : "integer"
+         "type" : "string"
       },
       "uid" : {
          "description" : "Entry unique identifier",

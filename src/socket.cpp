@@ -58,6 +58,15 @@
 #define MSG_NOSIGNAL SO_NOSIGPIPE
 #endif
 
+[[nodiscard]] constexpr bool is_would_block(int err) noexcept
+{
+    return err == EAGAIN
+#if EAGAIN != EWOULDBLOCK
+        || err == EWOULDBLOCK
+#endif
+        ;
+}
+
 SomiTCPSocket::SomiTCPSocket()
 {
     m_connected = false;
@@ -111,9 +120,9 @@ bool SomiTCPSocket::create(DSYS_SOCK_TYPE nType, bool blocking, bool nodelay, bo
 }
 
 #ifndef _MSC_VER
-bool SomiTCPSocket::create(const char* filename, bool blocking)
+bool SomiTCPSocket::create(const std::string& filename, bool blocking)
 {
-    int len;
+    socklen_t len;
     struct sockaddr_un saun;
 
     if (!create(UNIX, blocking))
@@ -123,7 +132,7 @@ bool SomiTCPSocket::create(const char* filename, bool blocking)
      * Create the address we will be binding to.
      */
     saun.sun_family = AF_UNIX;
-    strncpy(saun.sun_path, filename, sizeof(saun.sun_path) - 1);
+    strncpy(saun.sun_path, filename.c_str(), sizeof(saun.sun_path) - 1);
     saun.sun_path[sizeof(saun.sun_path) - 1] = '\0';
 
     /*
@@ -135,8 +144,8 @@ bool SomiTCPSocket::create(const char* filename, bool blocking)
      * the structure, not just the length of the
      * socket name.
      */
-    ::unlink(filename);
-    len = sizeof(saun.sun_family) + strlen(saun.sun_path);
+    ::unlink(filename.c_str());
+    len = static_cast<socklen_t>(sizeof(saun.sun_family) + strlen(saun.sun_path));
 
     if (bind(sockfd, reinterpret_cast<sockaddr*>(&saun), len) < 0)
     {
@@ -150,7 +159,7 @@ bool SomiTCPSocket::create(const char* filename, bool blocking)
 }
 #endif
 
-bool SomiTCPSocket::create(int nPort, bool blocking)
+bool SomiTCPSocket::create(unsigned int nPort, bool blocking)
 {
     if (!create(TCP, blocking))
         return false;
@@ -163,7 +172,7 @@ bool SomiTCPSocket::create(int nPort, bool blocking)
     memset(reinterpret_cast<char*>(&in), 0, sizeof(in));
 #endif
     in.sin_family = AF_INET;
-    in.sin_port = htons(nPort);
+    in.sin_port = htons(static_cast<uint16_t>(nPort));
 #ifndef _MSC_VER
     in.sin_addr.s_addr = inet_addr("127.0.0.1");
 #else
@@ -202,7 +211,7 @@ bool SomiTCPSocket::attach(SomiTCPSocket& sock)
 }
 
 
-bool SomiTCPSocket::connect(int nPort, std::string Hostname, int ms_timeout)
+bool SomiTCPSocket::connect(int nPort, std::string Hostname, unsigned int ms_timeout)
 {
     struct sockaddr_in in;
 
@@ -224,9 +233,9 @@ bool SomiTCPSocket::connect(int nPort, std::string Hostname, int ms_timeout)
     {
         return false;
     }
-    (void) memcpy(&in, gai_result->ai_addr, (size_t) gai_result->ai_addrlen);
+    (void) memcpy(&in, gai_result->ai_addr, static_cast<size_t>(gai_result->ai_addrlen));
 
-    in.sin_port = htons(nPort);
+    in.sin_port = htons(static_cast<uint16_t>(nPort));
 
     freeaddrinfo(gai_result);
 
@@ -280,7 +289,7 @@ bool SomiTCPSocket::connect(int nPort, std::string Hostname, int ms_timeout)
 }
 
 #ifndef _MSC_VER
-bool SomiTCPSocket::connect(std::string filename, int ms_timeout)
+bool SomiTCPSocket::connect(std::string filename, unsigned int ms_timeout)
 {
     struct sockaddr_un saun;
 
@@ -323,7 +332,7 @@ bool SomiTCPSocket::connect(std::string filename, int ms_timeout)
 }
 #endif
 
-size_t SomiTCPSocket::send(const void* Message, size_t nLength, int ms_timeout)
+size_t SomiTCPSocket::send(const void* Message, size_t nLength, unsigned int ms_timeout)
 {
     size_t avb = nLength, bytes = 0;
     ssize_t Bytes_Sent;
@@ -345,7 +354,7 @@ size_t SomiTCPSocket::send(const void* Message, size_t nLength, int ms_timeout)
         if (Bytes_Sent < 0)
         {
             int send_err = errno;
-            if (!m_block_mode && (send_err == EAGAIN || send_err == EWOULDBLOCK))
+            if (!m_block_mode && is_would_block(send_err))
             {
                 if (wait_send_avail(ms_timeout) < 0)
                 {
@@ -362,7 +371,7 @@ size_t SomiTCPSocket::send(const void* Message, size_t nLength, int ms_timeout)
         }
         else
         {
-            bytes += Bytes_Sent;
+            bytes += static_cast<size_t>(Bytes_Sent);
             if (bytes < nLength)
             {
                 Message = (reinterpret_cast<const char*>(Message)) + Bytes_Sent;
@@ -380,7 +389,7 @@ size_t SomiTCPSocket::send(const void* Message, size_t nLength, int ms_timeout)
     return bytes;
 }
 
-size_t SomiTCPSocket::recv(void* Buffer, size_t nLength, int ms_timeout)
+size_t SomiTCPSocket::recv(void* Buffer, size_t nLength, unsigned int ms_timeout)
 {
     size_t avb = nLength, bytes = 0;
     ssize_t Bytes_Recv;
@@ -402,7 +411,7 @@ size_t SomiTCPSocket::recv(void* Buffer, size_t nLength, int ms_timeout)
         if (Bytes_Recv < 0)
         {
             int recv_err = errno;
-            if (!m_block_mode && (recv_err == EAGAIN || recv_err == EWOULDBLOCK))
+            if (!m_block_mode && is_would_block(recv_err))
             {
                 if (get_num_avail_bytes(avb, ms_timeout) < 0 || !avb)
                 {
@@ -418,7 +427,7 @@ size_t SomiTCPSocket::recv(void* Buffer, size_t nLength, int ms_timeout)
         }
         else
         {
-            bytes += Bytes_Recv;
+            bytes += static_cast<size_t>(Bytes_Recv);
             if (bytes < nLength)
             {
                 Buffer = (reinterpret_cast<char*>(Buffer)) + Bytes_Recv;
@@ -442,7 +451,7 @@ size_t SomiTCPSocket::recv(void* Buffer, size_t nLength, int ms_timeout)
     return bytes;
 }
 
-bool SomiTCPSocket::writeByte(unsigned char i, int ms_timeout)
+bool SomiTCPSocket::writeByte(unsigned char i, unsigned int ms_timeout)
 {
     if (!m_connected)
         return false;
@@ -450,7 +459,7 @@ bool SomiTCPSocket::writeByte(unsigned char i, int ms_timeout)
     return this->send(&i, 1, ms_timeout) == 1;
 }
 
-bool SomiTCPSocket::writeInt(uint32_t i, int ms_timeout)
+bool SomiTCPSocket::writeInt(uint32_t i, unsigned int ms_timeout)
 {
     if (!m_connected)
         return false;
@@ -458,7 +467,7 @@ bool SomiTCPSocket::writeInt(uint32_t i, int ms_timeout)
     return this->send(&i, 4, ms_timeout) == 4;
 }
 
-bool SomiTCPSocket::writeBuf(const unsigned char* buf, size_t size, int ms_timeout)
+bool SomiTCPSocket::writeBuf(const unsigned char* buf, size_t size, unsigned int ms_timeout)
 {
     if (!m_connected)
         return false;
@@ -466,9 +475,9 @@ bool SomiTCPSocket::writeBuf(const unsigned char* buf, size_t size, int ms_timeo
     return this->send(buf, size, ms_timeout) == size;
 }
 
-bool SomiTCPSocket::writeString(const std::string& str, int ms_timeout)
+bool SomiTCPSocket::writeString(const std::string& str, unsigned int ms_timeout)
 {
-    size_t len = str.length();
+    uint32_t len = static_cast<uint32_t>(str.length());
     uint32_t crc = 0x91763863;
 
     if (!m_connected)
@@ -486,7 +495,7 @@ bool SomiTCPSocket::writeString(const std::string& str, int ms_timeout)
     return true;
 }
 
-bool SomiTCPSocket::readString(std::string& str, int ms_timeout)
+bool SomiTCPSocket::readString(std::string& str, unsigned int ms_timeout)
 {
     uint32_t len = 0, crc = 0;
 
@@ -508,7 +517,7 @@ bool SomiTCPSocket::readString(std::string& str, int ms_timeout)
     return true;
 }
 
-bool SomiTCPSocket::readByte(unsigned char& c, int ms_timeout)
+bool SomiTCPSocket::readByte(unsigned char& c, unsigned int ms_timeout)
 {
     if (!m_connected)
         return false;
@@ -516,12 +525,12 @@ bool SomiTCPSocket::readByte(unsigned char& c, int ms_timeout)
     return this->recv(&c, 1, ms_timeout) == 1;
 }
 
-bool SomiTCPSocket::readInt(uint32_t& value, int ms_timeout)
+bool SomiTCPSocket::readInt(uint32_t& value, unsigned int ms_timeout)
 {
     return this->recv(&value, 4, ms_timeout) == 4;
 }
 
-bool SomiTCPSocket::readBuf(unsigned char* buf, size_t size, int ms_timeout)
+bool SomiTCPSocket::readBuf(unsigned char* buf, size_t size, unsigned int ms_timeout)
 {
     return this->recv(buf, size, ms_timeout) == size;
 }
@@ -626,7 +635,7 @@ bool SomiTCPSocket::listen()
     return true;
 }
 
-bool SomiTCPSocket::waitConnection(int ms_timeout)
+bool SomiTCPSocket::waitConnection(unsigned int ms_timeout)
 {
     fd_set Writer, Reader;
     timeval timeout;
@@ -684,7 +693,7 @@ bool SomiTCPSocket::accept()
     return true;
 }
 
-int SomiTCPSocket::get_num_avail_bytes(size_t& bytes, int ms_timeout)
+int SomiTCPSocket::get_num_avail_bytes(size_t& bytes, unsigned int ms_timeout)
 {
     fd_set Reader;
     struct timeval timeout;
@@ -706,6 +715,7 @@ int SomiTCPSocket::get_num_avail_bytes(size_t& bytes, int ms_timeout)
     }
     if (FD_ISSET(myfd, &Reader))
     {
+        bytes = 0;
 #ifdef _MSC_VER
         unsigned long on;
         if (ioctlsocket(myfd, FIONREAD, &on) < 0)
@@ -720,7 +730,8 @@ int SomiTCPSocket::get_num_avail_bytes(size_t& bytes, int ms_timeout)
         if (ioctl(myfd, FIONREAD, &bytesAvailable) < 0)
             return -1;
 #endif
-        bytes = bytesAvailable;
+        if (bytesAvailable >= 0)
+            bytes = static_cast<size_t>(bytesAvailable);
 #endif
         if (bytes == 0)
             m_connected = false;
@@ -731,7 +742,7 @@ int SomiTCPSocket::get_num_avail_bytes(size_t& bytes, int ms_timeout)
     return -1;
 }
 
-int SomiTCPSocket::wait_send_avail(int ms_timeout)
+int SomiTCPSocket::wait_send_avail(unsigned int ms_timeout)
 {
     fd_set Writer;
     struct timeval timeout;

@@ -180,20 +180,20 @@ private:
     bool m_aeRemoteEnabled;
     bool m_aeRemoteAcceptUnknownSOPClasses;
     somi::net::Address m_aeRemoteAddress;
-    std::optional<unsigned int> m_aeRemoteIndex;
+    std::optional<unsigned long> m_aeRemoteIndex;
     enum_somiLogLevel m_aeRemoteLogLevel;
     std::string m_aeRemoteSupportedCharacterSet;
     unsigned int m_aeRemoteTimeout;
     bool m_aeRemoteIgnoreCStoreData;
 
-    void capture_aeRemoteFields(unsigned int index, const somi::props::AeRemoteEntry& entry);
+    void capture_aeRemoteFields(unsigned long index, const somi::props::AeRemoteEntry& entry);
 
     /// called device settings (copy from AeLocalEntry)
     bool m_aeLocalEnabled;
     bool m_aeLocalAcceptUnknownSOPClasses;
     somi::net::Address m_aeLocalAddress;
     int m_aeLocalCompleteStudyMode;
-    std::optional<unsigned int> m_aeLocalIndex;
+    std::optional<unsigned long> m_aeLocalIndex;
     enum_somiLogLevel m_aeLocalLogLevel;
     somi::props::AeLocalEntry::RegisterUnknownModalities m_aeLocalRegisterUnknownModalities;
     somi::props::AeLocalEntry::StorageCommitMode m_aeLocalStorageCommitMode;
@@ -202,34 +202,34 @@ private:
     std::string m_aeLocalWorklistScheduledStationAETitle;
     unsigned int m_aeLocalTimeout;
 
-    void capture_aeLocalFields(unsigned int index, const somi::props::AeLocalEntry& entry);
+    void capture_aeLocalFields(unsigned long index, const somi::props::AeLocalEntry& entry);
 
     /// acl settings (copy from AeACLEntry)
-    std::optional<unsigned int> m_aeclIndex;
+    std::optional<unsigned long> m_aeclIndex;
     somi::props::AeACLEntry::AccessMode m_aeclAccessMode;
 
-    void capture_aeACLFields(unsigned int index, const somi::props::AeACLEntry& entry);
+    void capture_aeACLFields(unsigned long index, const somi::props::AeACLEntry& entry);
 
     void run() override final;
 
     void closeNetwork(void);
 
     // some statistics
-    int m_nGoodCEchoRequests;
-    int m_nBadCEchoRequests;
+    unsigned int m_nGoodCEchoRequests;
+    unsigned int m_nBadCEchoRequests;
 
-    int m_nGoodCStoreRequests;
-    int m_nBadCStoreRequests;
+    unsigned int m_nGoodCStoreRequests;
+    unsigned int m_nBadCStoreRequests;
 
-    int m_nGoodCFindRequests;
-    int m_nBadCFindRequests;
+    unsigned int m_nGoodCFindRequests;
+    unsigned int m_nBadCFindRequests;
 
-    int m_nGoodCMoveRequests;
-    int m_nBadCMoveRequests;
+    unsigned int m_nGoodCMoveRequests;
+    unsigned int m_nBadCMoveRequests;
 
-    int m_nImagesReceived;
-    int m_nStudiesReceived;
-    int m_nImagesDuplicatesReceived;
+    unsigned int m_nImagesReceived;
+    unsigned int m_nStudiesReceived;
+    unsigned int m_nImagesDuplicatesReceived;
 
     // ссылка на запись состояния обработчика запроса
     somi::incoming::CallEntry m_aeicProgressStatus;

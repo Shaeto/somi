@@ -74,7 +74,7 @@ public:
     }
 
     // change script maximum allowed execution time
-    virtual void setExecutionTimeout([[maybe_unused]] int value)
+    virtual void setExecutionTimeout([[maybe_unused]] unsigned int value)
     {
     }
 

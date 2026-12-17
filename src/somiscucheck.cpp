@@ -37,6 +37,7 @@
 #include <time.h>
 #include <somi/logger/library.h>
 #include <somi/net/address.h>
+#include <somi/utils/random.h>
 
 #ifdef HAVE_WINSOCK_H
 #include <winsock.h>
@@ -326,7 +327,7 @@ protected:
     typedef STD_NAMESPACE map<STD_NAMESPACE string, tListTransferSyntaxes> tMapSOPClasses;
 
     tMapSOPClasses sopClasses;
-    int pdu_size;
+    unsigned int pdu_size;
     std::string classUID;
     std::string versionName;
     std::string applicationContextName;
@@ -346,6 +347,10 @@ public:
     {
     }
 
+    virtual ~SomiScuCheckEngine()
+    {
+    }
+
     OFCondition Run();
     void ForceStop()
     {
@@ -355,7 +360,7 @@ public:
     virtual void onStart()
     {
     }
-    virtual void onProgress([[maybe_unused]] int percent)
+    virtual void onProgress([[maybe_unused]] size_t percent)
     {
     }
     virtual void onStop()
@@ -440,7 +445,7 @@ OFCondition SomiScuCheckEngine::Run()
     sopClasses.clear();
     pdu_size = 0;
 
-    int numAllClasses = numberOfDcmAllStorageSOPClassUIDs + deAllKnownSCPSOPClasses.size();
+    size_t numAllClasses = static_cast<size_t>(numberOfDcmAllStorageSOPClassUIDs) + deAllKnownSCPSOPClasses.size();
 
     // check verification
     lastCond = _checkSOP(UID_VerificationSOPClass, true);
@@ -450,9 +455,9 @@ OFCondition SomiScuCheckEngine::Run()
         if (_stop)
             return EC_Normal;
 
-        int countSOPClasses = 0;
+        size_t countSOPClasses = 0;
         // first iterate all known storage sop classes
-        for (int i = 0; i < numberOfDcmAllStorageSOPClassUIDs; i++, countSOPClasses++)
+        for (size_t i = 0; i < static_cast<size_t>(numberOfDcmAllStorageSOPClassUIDs); i++, countSOPClasses++)
         {
             OFCondition cond = _checkSOP(std::string(dcmAllStorageSOPClassUIDs[i]));
             if (cond.bad())
@@ -468,7 +473,7 @@ OFCondition SomiScuCheckEngine::Run()
         if (!_stop)
         {
             // now we must iterate non storage service classes
-            for (int i = 0; i < deAllKnownSCPSOPClasses.size(); i++, countSOPClasses++)
+            for (size_t i = 0; i < deAllKnownSCPSOPClasses.size(); i++, countSOPClasses++)
             {
                 OFCondition cond = _checkSOP(std::string(deAllKnownSCPSOPClasses[i]));
                 if (cond.bad())
@@ -567,7 +572,7 @@ void SomiScuCheckEngine::getJSON(std::string& json) const
     // Common params
     addJSONParam(json, "class_UID", classUID.c_str());
     addJSONParam(json, "version_name", versionName.c_str());
-    addJSONParam(json, "pdu_size", pdu_size);
+    addJSONParam(json, "pdu_size", static_cast<int>(pdu_size));
     addJSONParam(json, "applicationContextName", applicationContextName.c_str());
     addJSONParam(json, "respondingAPTitle", respondingAPTitle.c_str());
 
@@ -602,10 +607,12 @@ void SomiScuCheckEngine::getJSON(std::string& json) const
 
 int main(int argc, char* argv[])
 {
+    somi::init_legacy_rand();
+
     // Set but never use
     // bool           opt_verbose = false;
     // bool           opt_debug = false;
-    Uint32 opt_exec_timeout = 5;
+    unsigned int opt_exec_timeout = 5;
 
     std::string opt_dstAE;
     std::string opt_dstHost;
@@ -619,7 +626,6 @@ int main(int argc, char* argv[])
     int app_result = 0;
     // bool forcePixelData = false;
 
-    std::srand((unsigned int) time(0));
     OFStandard::initializeNetwork();
 #ifdef WITH_OPENSSL
     DcmTLSTransportLayer::initializeOpenSSL();
@@ -709,10 +715,10 @@ int main(int argc, char* argv[])
 
         if (cmd.findOption("--timeout"))
         {
-            OFCmdSignedInt opt_timeout = 0;
+            OFCmdUnsignedInt opt_timeout = 0;
             app.checkValue(cmd.getValueAndCheckMin(opt_timeout, 1));
             if (opt_timeout > 1)
-                opt_exec_timeout = opt_timeout;
+                opt_exec_timeout = static_cast<unsigned int>(opt_timeout);
         }
 
         if (cmd.findOption("--aetitle"))
@@ -738,7 +744,7 @@ int main(int argc, char* argv[])
     }
 
     if (opt_exec_timeout > 0)
-        dcmConnectionTimeout.set(opt_exec_timeout);
+        dcmConnectionTimeout.set(static_cast<int>(opt_exec_timeout));
 
     dcmtk::log4cplus::LogLevel ll = somiLogger.getRoot().getLogLevel();
 
@@ -763,7 +769,8 @@ int main(int argc, char* argv[])
             break;
     }
 
-    SomiScuCheckEngine engine(opt_localAE.c_str(), opt_dstAE.c_str(), opt_dstHost.c_str(), opt_dstPort, opt_exec_timeout);
+    SomiScuCheckEngine engine(
+        opt_localAE.c_str(), opt_dstAE.c_str(), opt_dstHost.c_str(), static_cast<unsigned int>(opt_dstPort), opt_exec_timeout);
 
     engine.Run();
 

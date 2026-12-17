@@ -15,7 +15,6 @@ add_subdirectory(admin)
 add_subdirectory(metrics)
 add_subdirectory(data)
 add_subdirectory(auditors)
-add_subdirectory(dcmybr)
 add_subdirectory(frames)
 add_subdirectory(hl7)
 add_subdirectory(dicom)
@@ -34,6 +33,7 @@ add_subdirectory(auth)
 add_executable(somiprop somiprop.cpp)
 
 target_link_libraries(somiprop
+  PRIVATE nssomi_warnings
   PRIVATE somiproperties
   PRIVATE somihttp
 )
@@ -41,6 +41,7 @@ target_link_libraries(somiprop
 add_executable(somiipcd ipc.cpp ipcserver.cpp ipcman.cpp socket.cpp ipcevent.cpp)
 
 target_link_libraries(somiipcd
+  PRIVATE nssomi_warnings
   PRIVATE xmlcpp somiutils somibase
   PRIVATE -lofstd -loflog
 )
@@ -70,6 +71,7 @@ target_include_directories(somid
 )
 
 target_link_libraries(somid
+  PRIVATE nssomi_warnings
   PRIVATE jsoncpp xmlcpp somihl7 somihl7net somistringtemplate somiconditions
   PRIVATE somiscripting_core somiscripting_net somiscripting_automation
   PRIVATE somiaction sqlite3x
@@ -92,6 +94,7 @@ add_executable(dcmsuexec dcmsuexec.cpp)
 add_executable(dumpdsi dumpdsi.cpp)
 
 target_link_libraries(dumpdsi
+  PRIVATE nssomi_warnings
   PRIVATE somibase somiutils somilogger jsoncpp
   PRIVATE -lofstd -loflog -ldcmdata
 )
@@ -99,6 +102,7 @@ target_link_libraries(dumpdsi
 add_executable(crt2xml crt2xml.cpp)
 
 target_link_libraries(crt2xml
+  PRIVATE nssomi_warnings
   PRIVATE ${OPENSSL_LIBRARIES}
 )
 
@@ -109,6 +113,7 @@ target_compile_definitions(checkdsi
 )
 
 target_link_libraries(checkdsi
+  PRIVATE nssomi_warnings
   PRIVATE somibase somiutils somilogger
   PRIVATE ${ZLIB_LIBRARIES}
   PRIVATE -lofstd -loflog -ldcmdata
@@ -121,6 +126,7 @@ target_compile_definitions(dcm2dsi
 )
 
 target_link_libraries(dcm2dsi
+  PRIVATE nssomi_warnings
   PRIVATE somibase somiutils
   PRIVATE ${ZLIB_LIBRARIES}
   PRIVATE -lofstd -loflog -ldcmdata
@@ -129,6 +135,7 @@ target_link_libraries(dcm2dsi
 add_executable(somiipc dcmipc.cpp socket.cpp ipcclient.cpp ipcevent.cpp)
 
 target_link_libraries(somiipc
+  PRIVATE nssomi_warnings
   PRIVATE xmlcpp somiutils somibase
   PRIVATE -lofstd -loflog
 )
@@ -151,6 +158,7 @@ target_compile_definitions(somilua
 )
 
 target_link_libraries(somilua
+  PRIVATE nssomi_warnings
   PRIVATE xmlcpp sqlite3x somiscripting_core somistringtemplate somiproperties somilogger somibase somidcmnet
   PRIVATE ${SOMIPQXX_LIBRARIES}
   PRIVATE ${OPENSSL_LIBRARIES} ${ZLIB_LIBRARIES}
@@ -170,6 +178,7 @@ target_include_directories(somiscucheck
 )
 
 target_link_libraries(somiscucheck
+  PRIVATE nssomi_warnings
   PRIVATE jsoncpp xmlcpp somirepresentations somiproperties somiutils somilogger somibase somidicom somidcmnet
   PRIVATE ${OPENSSL_LIBRARIES} ${ZLIB_LIBRARIES}
   PRIVATE -lofstd -loflog -ldcmdata -ldcmnet -ldcmtls
@@ -187,6 +196,7 @@ target_include_directories(somiscu
 )
 
 target_link_libraries(somiscu
+  PRIVATE nssomi_warnings
   PRIVATE jsoncpp xmlcpp sqlite3x somistringtemplate somirepresentations somiproperties somiutils somilogger somibase somidcmnet
   PRIVATE ${OPENSSL_LIBRARIES} ${ZLIB_LIBRARIES}
   PRIVATE ${CURL_LIBRARIES}
@@ -200,6 +210,7 @@ target_include_directories(hl7scu
 )
 
 target_link_libraries(hl7scu
+  PRIVATE nssomi_warnings
   PRIVATE somihl7 somihl7net
   PRIVATE -lofstd -loflog
 )

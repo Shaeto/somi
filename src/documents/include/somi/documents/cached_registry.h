@@ -46,6 +46,8 @@ public:
      */
     MemoryCachedRegistry(unsigned long long max_memory_used, unsigned int max_ttl, unsigned int validation_interval);
 
+    using somi::document::Registry::getDocument;
+
     /** get document data as an array of unsigned chars
      * @param storage - input, interface to the document storage
      * @param urn     - input, string, the document URN
@@ -53,6 +55,8 @@ public:
      * @return EC_Normal or error status
      */
     OFCondition getDocument(Storage& storage, const Meta& meta, std::shared_ptr<const Document>& document) override;
+
+    using somi::document::Registry::getDocumentStream;
 
     /** get stream to access the document content
      * @param storage - input, interface to the document storage

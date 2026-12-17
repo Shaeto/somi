@@ -36,7 +36,7 @@ namespace somi
 namespace net
 {
 
-SocketConnector::SocketConnector(int connectTimeout, int transferTimeout)
+SocketConnector::SocketConnector(unsigned int connectTimeout, unsigned int transferTimeout)
 : m_connectTimeout(connectTimeout)
 , m_transferTimeout(transferTimeout)
 {
@@ -69,7 +69,7 @@ OFCondition SocketConnector::connect(const somi::net::Address& calling,
 OFCondition SocketTCPConnector::createConnection([[maybe_unused]] const somi::net::Address& calling,
     [[maybe_unused]] const somi::net::Address& called,
     DcmNativeSocketType sock,
-    int transferTimeout,
+    unsigned int transferTimeout,
     std::unique_ptr<somi::net::Connection>& con) const
 {
     std::shared_ptr<somi::net::Layer> layer = std::make_shared<somi::net::Layer>();

@@ -96,6 +96,7 @@ target_sources(somiapi PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/scalars.cpp)
 target_include_directories(somiapi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_BINARY_DIR}/include")
 
 target_link_libraries(somiapi
+  PRIVATE nssomi_warnings
   PUBLIC jsoncpp
   PUBLIC xmlcpp
   PUBLIC somiauth

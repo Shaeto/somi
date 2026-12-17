@@ -79,7 +79,7 @@ std::string formatYamlString(std::string_view str)
     return escaped;
 }
 
-void toYamlImpl(const Json::Value& value, std::ostream& out, int indent, bool isArrayElement)
+void toYamlImpl(const Json::Value& value, std::ostream& out, size_t indent, bool isArrayElement)
 {
     const std::string pad(indent, ' ');
 

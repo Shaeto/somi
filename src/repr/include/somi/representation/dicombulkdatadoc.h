@@ -42,7 +42,7 @@ class DicomBulkDataDocument : public DicomDocument
 public:
     DicomBulkDataDocument(DcmFileFormat& source);
     DicomBulkDataDocument(DcmFileFormat& source, std::string uri);
-    DicomBulkDataDocument(DcmFileFormat& source, std::vector<int> frames);
+    DicomBulkDataDocument(DcmFileFormat& source, std::vector<unsigned int> frames);
 
     OFCondition prepare(const DicomDocumentParameters& params, const DicomDocumentView& view) override;
     OFCondition prepare_best_of(const std::vector<std::pair<DicomDocumentParameters, DicomDocumentView>>& params) override;
@@ -56,7 +56,7 @@ public:
 protected:
 private:
     std::string m_bulk_uri;
-    mutable std::vector<int> m_frames;
+    mutable std::vector<unsigned int> m_frames;
     DocumentType m_current_doc_type;
 };
 

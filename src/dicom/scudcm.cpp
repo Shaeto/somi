@@ -135,7 +135,7 @@ void SomiDcmFindSCUCallback::setPresentationContextID(T_ASC_PresentationContextI
 
 /* ---------------- class SomiDcmFindSCUDefaultCallback ---------------- */
 
-SomiDcmFindSCUDefaultCallback::SomiDcmFindSCUDefaultCallback(int cancelAfterNResponses)
+SomiDcmFindSCUDefaultCallback::SomiDcmFindSCUDefaultCallback(unsigned int cancelAfterNResponses)
 : SomiDcmFindSCUCallback()
 , cancelAfterNResponses_(cancelAfterNResponses)
 {
@@ -171,7 +171,7 @@ void SomiDcmFindSCUDefaultCallback::callback(
     }
 
     /* should we send a cancel back ?? */
-    if (assoc_ != nullptr && cancelAfterNResponses_ == responseCount)
+    if (assoc_ != nullptr && (cancelAfterNResponses_ > 0 && static_cast<int>(cancelAfterNResponses_) == responseCount))
     {
         _somiVLOG_INFO("Sending Cancel Request, MsgID: %d, PresID: %d", request->MessageID, presId_);
         OFCondition cond = DIMSE_sendCancelRequest(assoc_, presId_, request->MessageID);
@@ -418,8 +418,8 @@ scudcm::scudcm(const SomiLogger& logger, scu_context&& ctx)
 
 OFCondition scudcm::open(const somi::net::Address& callingAddress,
     const somi::net::Address& calledAddress,
-    int connectTimeout,
-    int transferTimeout,
+    unsigned int connectTimeout,
+    unsigned int transferTimeout,
     bool acceptor,
     unsigned int pduSize,
     std::optional<unsigned int> idx_local_device,
@@ -441,8 +441,8 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
 OFCondition scudcm::open(const somi::net::Address& callingAddress,
     const somi::net::Address& calledAddress,
     somi::net::TLSConnectionProfile& profile,
-    int connectTimeout,
-    int transferTimeout,
+    unsigned int connectTimeout,
+    unsigned int transferTimeout,
     bool acceptor,
     unsigned int pduSize,
     std::optional<unsigned int> idx_local_device,
@@ -454,7 +454,7 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
         [&profile, acceptor](const somi::net::Address& /*calling*/,
             const somi::net::Address& called,
             DcmNativeSocketType sock,
-            int transferTimeout_,
+            unsigned int transferTimeout_,
             std::unique_ptr<somi::net::Connection>& con) -> OFCondition
         {
             // этап второй, первичное подключение свершилось, время использовать профиль TLS,
@@ -641,7 +641,7 @@ OFCondition scudcm::echo()
 OFCondition scudcm::findSCU(DcmDataset& dset,
     const std::string& abstractSyntax,
     T_DIMSE_Priority priority,
-    int cancelAfterNResponses,
+    unsigned int cancelAfterNResponses,
     std::list<std::string>* overrideKeys,
     SomiDcmFindSCUCallback* callback)
 {
@@ -1390,7 +1390,7 @@ OFCondition scudcm::nactionSCU(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
     DIC_US actionTypeID,
     DcmDataset* reqDataset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     if (SOPInstanceUID.empty() || (reqDataset == NULL))
         return DIMSE_NULLKEY;
@@ -1530,7 +1530,7 @@ OFCondition scudcm::nreportSCU(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
     DIC_US EventTypeID,
     DcmDataset* rqDataset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     T_ASC_PresentationContextID presID;
 
@@ -1543,9 +1543,8 @@ OFCondition scudcm::nreportSCU(const std::string& SOPClassUID,
     T_DIMSE_Message eventRQ, eventRSP;
 
     eventRQ.CommandField = DIMSE_N_EVENT_REPORT_RQ;
-    OFStandard::strlcpy(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID,
-        SOPClassUID,
-        sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID));
+    OFStandard::strlcpy(
+        eventRQ.msg.NEventReportRQ.AffectedSOPClassUID, SOPClassUID, sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPClassUID));
     OFStandard::strlcpy(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID,
         SOPInstanceUID,
         sizeof(eventRQ.msg.NEventReportRQ.AffectedSOPInstanceUID));
@@ -1708,8 +1707,7 @@ OFCondition scudcm::updateUPS(const std::string& uid, DcmDataset& items)
     OFStandard::strlcpy(request.msg.NSetRQ.RequestedSOPClassUID,
         UID_UnifiedProcedureStepPushSOPClass,
         sizeof(request.msg.NSetRQ.RequestedSOPClassUID));
-    OFStandard::strlcpy(
-        request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
+    OFStandard::strlcpy(request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
 
     if (EC_Normal == cond)
     {
@@ -1748,8 +1746,7 @@ OFCondition scudcm::getUPS(const std::string& uid, DcmDataset& result)
     OFStandard::strlcpy(request.msg.NGetRQ.RequestedSOPClassUID,
         UID_UnifiedProcedureStepPushSOPClass,
         sizeof(request.msg.NGetRQ.RequestedSOPClassUID));
-    OFStandard::strlcpy(
-        request.msg.NGetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NGetRQ.RequestedSOPInstanceUID));
+    OFStandard::strlcpy(request.msg.NGetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NGetRQ.RequestedSOPInstanceUID));
     request.msg.NGetRQ.AttributeIdentifierList = NULL;
     request.msg.NGetRQ.ListCount = 0;
 
@@ -2183,14 +2180,14 @@ OFCondition scudcm::createPresentationContexts(const somi::net::DicomSession& se
 
     return proposedRole == ASC_SC_ROLE_SCP
         ? m_ctx.syntaxConfig->createSCPContexts(session,
-              m_local_device_idx,
-              m_remote_device_idx,
-              *m_params,
-              m_context_pid,
-              pSOPClassesAndTransferSyntaxes,
-              skipUnknownSOPClasses)
+            m_local_device_idx,
+            m_remote_device_idx,
+            *m_params,
+            m_context_pid,
+            pSOPClassesAndTransferSyntaxes,
+            skipUnknownSOPClasses)
         : m_ctx.syntaxConfig->createSCUContexts(
-              session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
+            session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
 }
 
 bool scudcm::areSOPClassesAccepted(const std::unordered_map<std::string, int>& pSOPClasses) const
@@ -2846,8 +2843,7 @@ OFCondition scudcm::updateMPPS(const std::string& uid, const std::string& ppsSta
     OFStandard::strlcpy(request.msg.NSetRQ.RequestedSOPClassUID,
         UID_ModalityPerformedProcedureStepSOPClass,
         sizeof(request.msg.NSetRQ.RequestedSOPClassUID));
-    OFStandard::strlcpy(
-        request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
+    OFStandard::strlcpy(request.msg.NSetRQ.RequestedSOPInstanceUID, uid, sizeof(request.msg.NSetRQ.RequestedSOPInstanceUID));
 
     std::string str;
 
@@ -3365,9 +3361,8 @@ OFCondition scudcm::store(
 
     if (m_bHasMoveOriginatorAE)
     {
-        OFStandard::strlcpy(req.MoveOriginatorApplicationEntityTitle,
-            m_strMoveOriginatorAE,
-            sizeof(req.MoveOriginatorApplicationEntityTitle));
+        OFStandard::strlcpy(
+            req.MoveOriginatorApplicationEntityTitle, m_strMoveOriginatorAE, sizeof(req.MoveOriginatorApplicationEntityTitle));
         req.opts |= O_STORE_MOVEORIGINATORAETITLE;
     }
     if (m_bHasMoveOriginatorID)

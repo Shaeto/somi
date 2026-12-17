@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 
-# Этот файл сгенерирован автоматически [12-06-2025 21:18:34]
+# Этот файл сгенерирован автоматически [17-12-2026 12:57:24]
 
 # UID mapping and properties table
 our %Mapping = (
@@ -721,6 +721,18 @@ our %Mapping = (
 		subType => 'other',
 		iodType => 'other',
 		name => 'SMPTEST2110-30 PCM Digital Audio'
+	},
+	'1.2.840.10008.1.2.8.1' => {
+		id => 'DeflatedImageFrameCompression',
+		keyword => 'DeflatedImageFrameCompression',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'TransferSyntax',
+		subType => 'other',
+		iodType => 'other',
+		name => 'Deflated Image Frame Compression',
+		compressed => 1,
+		lossless => 1
 	},
 	'1.2.840.10008.1.3.10' => {
 		id => 'MediaStorageDirectoryStorage',
@@ -1760,6 +1772,44 @@ our %Mapping = (
 		averageSize => 524288,
 		name => 'Legacy Converted Enhanced CT Image Storage'
 	},
+	'1.2.840.10008.5.1.4.1.1.2.3' => {
+		id => 'CTImageStorageForProcessing',
+		keyword => 'CTImageStorageForProcessing',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'Image',
+		modality => 'CT',
+		averageSize => 524288,
+		name => 'CT Image Storage For Processing'
+	},
+	'1.2.840.10008.5.1.4.1.1.2.4' => {
+		id => 'EnhancedCTImageStorageForProcessing',
+		keyword => 'EnhancedCTImageStorageForProcessing',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'Image',
+		EnhancedMF => 1,
+		modality => 'CTe',
+		averageSize => 67108864,
+		name => 'Enhanced CT Image Storage For Processing'
+	},
+	'1.2.840.10008.5.1.4.1.1.2.5' => {
+		id => 'LegacyConvertedEnhancedCTImageStorageForProcessing',
+		keyword => 'LegacyConvertedEnhancedCTImageStorageForProcessing',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'Image',
+		EnhancedMF => 1,
+		modality => 'CTl',
+		averageSize => 524288,
+		name => 'Legacy Converted Enhanced CT Image Storage For Processing'
+	},
 	'1.2.840.10008.5.1.4.1.1.3' => {
 		id => 'RETIRED_UltrasoundMultiframeImageStorage',
 		keyword => 'UltrasoundMultiFrameImageStorageRetired',
@@ -2195,6 +2245,30 @@ our %Mapping = (
 		modality => 'WVb',
 		averageSize => 4096,
 		name => 'Body Position Waveform Storage'
+	},
+	'1.2.840.10008.5.1.4.1.1.9.100.1' => {
+		id => 'WaveformPresentationStateStorage',
+		keyword => 'WaveformPresentationStateStorage',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'PresentationState',
+		modality => 'PSw',
+		averageSize => 4096,
+		name => 'Waveform Presentation State Storage'
+	},
+	'1.2.840.10008.5.1.4.1.1.9.100.2' => {
+		id => 'WaveformAcquisitionPresentationStateStorage',
+		keyword => 'WaveformAcquisitionPresentationStateStorage',
+		standard => 'DICOM',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'PresentationState',
+		modality => 'PSq',
+		averageSize => 4096,
+		name => 'Waveform Acquisition Presentation State Storage'
 	},
 	'1.2.840.10008.5.1.4.1.1.10' => {
 		id => 'RETIRED_StandaloneModalityLUTStorage',
@@ -4129,6 +4203,18 @@ our %Mapping = (
 		modality => 'TGm',
 		averageSize => 262144,
 		name => 'DICONDE Thermography Multi Frame Image Storage'
+	},
+	'1.2.840.10008.5.1.4.1.1.601.5' => {
+		id => 'DICONDE_UltrasoundWaveformStorage',
+		keyword => 'UltrasoundWaveformStorage',
+		standard => 'DICONDE',
+		validity => 'Standard',
+		uidType => 'SOPClass',
+		subType => 'Storage',
+		iodType => 'Waveform',
+		modality => 'UW',
+		averageSize => 4096,
+		name => 'DICONDE Ultrasound Waveform Storage'
 	},
 	'1.2.840.10008.5.1.4.1.2.1.1' => {
 		id => 'FINDPatientRootQueryRetrieveInformationModel',

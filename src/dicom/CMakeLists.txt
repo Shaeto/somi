@@ -42,6 +42,7 @@ target_include_directories(somidicom
 )
 
 target_link_libraries(somidicom
+  PRIVATE nssomi_warnings
   PUBLIC somiutils
   PUBLIC -ldcmdata
 )

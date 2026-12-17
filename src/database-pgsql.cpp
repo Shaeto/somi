@@ -844,7 +844,7 @@ int64_t SomiDatabasePgSQL::updateStudy(
 {
     _somiVLOG_INFO("updateStudy, study record id: %" PRId64, study_record_id);
 
-    int64_t time_updated = obj.findi64("modified"sv, -1);
+    uint64_t time_updated = obj.findu64("modified"sv, 0);
 
     std::string updated = timestampWithZone(getTimeMilliseconds());
     std::optional<std::string> completed = std::nullopt;
@@ -929,7 +929,7 @@ int64_t SomiDatabasePgSQL::getStudy(
 
         created = updated = timestampWithZone(tNow);
 
-        int64_t time_created = obj.findi64("created"sv, -1), time_updated = obj.findi64("modified"sv, -1);
+        uint64_t time_created = obj.findu64("created"sv, 0), time_updated = obj.findu64("modified"sv, 0);
 
         if (time_created > 0)
         {
@@ -1074,19 +1074,19 @@ int64_t SomiDatabasePgSQL::getStudyRoute(bool can_create,
 
         pqxx::result r2 = txn.exec(pqxx::prepped{ "insert_study_route" },
             pqxx::params{
-                created,                         // created
-                updated,                         // updated
-                study_id,                        // fk_study
-                route.getUid(),                  // path_uid
-                route.getCaller().toString(),    // aet
-                route.getCallee().toString(),    // aec
-                route.getType(),                 // type
-                route.getPriority(),             // priority
-                finished,                        // finished
-                status,                          // status
-                (int64_t) route.getBytesSent(),  // bytes_sent
-                route.getTimeSpent(),            // time_sent
-                route.getObjectsSent()           // objects_sent
+                created,                       // created
+                updated,                       // updated
+                study_id,                      // fk_study
+                route.getUid(),                // path_uid
+                route.getCaller().toString(),  // aet
+                route.getCallee().toString(),  // aec
+                route.getType(),               // type
+                route.getPriority(),           // priority
+                finished,                      // finished
+                status,                        // status
+                route.getBytesSent(),          // bytes_sent
+                route.getTimeSpent(),          // time_sent
+                route.getObjectsSent()         // objects_sent
             });
 
         txn.commit();
@@ -1097,7 +1097,8 @@ int64_t SomiDatabasePgSQL::getStudyRoute(bool can_create,
 
         if (id < 0)
         {
-            _somiVLOG_ERR("Failed to create routing event '%lld, %s' rec", (long long int) study_id, route.getUid().c_str());
+            _somiVLOG_ERR(
+                "Failed to create routing event '%lld, %s' rec", static_cast<long long>(study_id), route.getUid().c_str());
         }
     }
     else
@@ -1121,14 +1122,14 @@ int64_t SomiDatabasePgSQL::getStudyRoute(bool can_create,
 
         pqxx::result r2 = txn.exec(pqxx::prepped{ "update_study_route" },
             pqxx::params{
-                id,                              // recid
-                created,                         // created
-                updated,                         // updated
-                finished,                        // finished
-                status,                          // status
-                (int64_t) route.getBytesSent(),  // bytes_sent
-                route.getTimeSpent(),            // time_sent
-                route.getObjectsSent()           // objects_sent
+                id,                     // recid
+                created,                // created
+                updated,                // updated
+                finished,               // finished
+                status,                 // status
+                route.getBytesSent(),   // bytes_sent
+                route.getTimeSpent(),   // time_sent
+                route.getObjectsSent()  // objects_sent
             });
         txn.commit();
     }
@@ -1220,7 +1221,7 @@ int64_t SomiDatabasePgSQL::getSeries(
 
         if (id < 0)
         {
-            _somiVLOG_ERR("Failed to create series %lld, '%s' rec", (long long int) study_id, series_uid.c_str());
+            _somiVLOG_ERR("Failed to create series %lld, '%s' rec", static_cast<long long>(study_id), series_uid.c_str());
         }
     }
 
@@ -1269,7 +1270,7 @@ int64_t SomiDatabasePgSQL::getObject(bool can_create,
 
     if (id < 0)
     {
-        _somiVLOG_ERR("Failed to create object %lld, '%s' rec", (long long int) series_id, object_uid.c_str());
+        _somiVLOG_ERR("Failed to create object %lld, '%s' rec", static_cast<long long>(series_id), object_uid.c_str());
     }
     return id;
 }
@@ -1562,7 +1563,7 @@ unsigned long SomiDatabasePgSQL::getNumberOfStudiesHandler()
 
             if (!r.empty())
             {
-                return r.begin().at(0).as<long>();
+                return r.begin().at(0).as<unsigned long>();
             }
         }
     }
@@ -1632,7 +1633,7 @@ unsigned long SomiDatabasePgSQL::getNumberOfImagesHandler(int64_t* dicom_size, i
                     *other_size = r.begin().at(2).is_null() ? 0 : r.begin().at(2).as<int64_t>();
                 }
 
-                unsigned long noi = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<long>();
+                unsigned long noi = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<unsigned long>();
 
                 if (!noi)
                 {
@@ -1651,7 +1652,7 @@ unsigned long SomiDatabasePgSQL::getNumberOfImagesHandler(int64_t* dicom_size, i
                             *other_size = r.begin().at(2).is_null() ? 0 : r.begin().at(2).as<int64_t>();
                         }
 
-                        return r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<long>();
+                        return r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<unsigned long>();
                     }
                 }
                 return noi;
@@ -1689,7 +1690,7 @@ unsigned long SomiDatabasePgSQL::getNumberOfImagesHandler(int64_t* dicom_size, i
 }
 
 bool SomiDatabasePgSQL::getStudySizeHandler(
-    const std::string& study_uid, unsigned int& objects, uint64_t& dicom_size, uint64_t& other_size)
+    const std::string& study_uid, uint64_t& objects, uint64_t& dicom_size, uint64_t& other_size)
 {
     if (!isDbOpened())
     {
@@ -1711,7 +1712,7 @@ bool SomiDatabasePgSQL::getStudySizeHandler(
 
             if (!r.empty())
             {
-                objects = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<int>();
+                objects = r.begin().at(0).is_null() ? 0 : r.begin().at(0).as<uint64_t>();
                 dicom_size = r.begin().at(1).is_null() ? 0 : r.begin().at(1).as<uint64_t>();
                 other_size = r.begin().at(2).is_null() ? 0 : r.begin().at(2).as<uint64_t>();
 
@@ -2219,7 +2220,7 @@ bool SomiDatabasePgSQL::getUncompressedStudiesHandler(std::list<std::string>& ui
 }
 
 bool SomiDatabasePgSQL::getOldestStudyHandler(
-    const std::list<int>& retention, std::list<std::string>& uids, int limit, int offset)
+    const std::list<unsigned int>& retention, std::list<std::string>& uids, int limit, int offset)
 {
     if (!isDbOpened())
     {
@@ -2251,7 +2252,7 @@ bool SomiDatabasePgSQL::getOldestStudyHandler(
                     if (where_.length())
                         where_ += " or ";
                     where_ = "s.created < (timestamp with time zone '" + timestampWithZone(getTimeMilliseconds())
-                        + "' - interval '" + i2ostr(days) + " days')";
+                        + "' - interval '" + std::to_string(days) + " days')";
                 }
             }
 
@@ -2264,12 +2265,12 @@ bool SomiDatabasePgSQL::getOldestStudyHandler(
 
             if (limit > 0)
             {
-                sql_ += " limit " + i2ostr(limit);
+                sql_ += " limit " + std::to_string(limit);
             }
 
             if (offset > 0)
             {
-                sql_ += " offset " + i2ostr(offset);
+                sql_ += " offset " + std::to_string(offset);
             }
 
             _somiVLOG_DEBUG("Select oldest by : %s", sql_.c_str());
@@ -2355,7 +2356,7 @@ bool SomiDatabasePgSQL::getOldestWorkitemHandler(unsigned int period, std::list<
 
             if (limit > 0)
             {
-                sql_ += " limit " + i2ostr(limit);
+                sql_ += " limit " + std::to_string(limit);
             }
 
             _somiVLOG_DEBUG("Select oldest workitem by : %s", sql_.c_str());
@@ -2484,8 +2485,8 @@ enum DB_MAPPING_FIELD_TYPE
 struct OBJECT_TO_DB_MAPPING
 {
     const char* dbname;
-    unsigned int field_group;
-    unsigned int field_element;
+    uint16_t field_group;
+    uint16_t field_element;
     DB_MAPPING_FIELD_TYPE field_type;
     const char* path_str;
 };
@@ -2662,13 +2663,13 @@ static bool hasDBUnmappedFields(
                 char f[256];
                 std::string ttpath = path;
                 ttpath.append(f,
-                    snprintf(f,
+                    static_cast<size_t>(snprintf(f,
                         sizeof(f),
                         "%s(%04X,%04X)[%u]",
                         (path.length() ? "." : ""),
                         (item->name >> 16) & 0xffff,
                         item->name & 0xffff,
-                        idx));
+                        idx)));
                 if (hasDBUnmappedFields(PsqlMappedFields, *seq_subitem, ttpath))
                 {
                     return true;
@@ -2694,7 +2695,9 @@ static bool hasDBUnmappedFields(
                     // we are in sequence, only path matching is possible
                     char f[256];
                     std::string ttpath = path;
-                    ttpath.append(f, snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element));
+                    ttpath.append(f,
+                        static_cast<size_t>(
+                            snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
 
                     for (size_t k = 0; PsqlMappedFields[k].m; k++)
                     {
@@ -2781,13 +2784,13 @@ static void objectToMappingArray(const somi::dsi::node& obj,
                 char f[256];
                 std::string ttpath = path;
                 ttpath.append(f,
-                    snprintf(f,
+                    static_cast<size_t>(snprintf(f,
                         sizeof(f),
                         "%s(%04X,%04X)[%u]",
                         (path.length() ? "." : ""),
                         (item->name >> 16) & 0xffff,
                         item->name & 0xffff,
-                        idx));
+                        idx)));
                 objectToMappingArray(*seq_subitem, mapping, mapping_size, array, ttpath);
             }
         }
@@ -2805,7 +2808,9 @@ static void objectToMappingArray(const somi::dsi::node& obj,
                     // we are in sequence, only path matching is possible
                     char f[256];
                     std::string ttpath = path;
-                    ttpath.append(f, snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element));
+                    ttpath.append(f,
+                        static_cast<size_t>(
+                            snprintf(f, sizeof(f), "%s(%04X,%04X)", (path.length() ? "." : ""), group, element)));
 
                     for (size_t m = 0; m < mapping_size; m++)
                     {
@@ -3128,8 +3133,8 @@ static bool mappingToSQL(pqxx::connection_base& conn,
                         case dmftBool:
                             tag_sql += field_name;
                             tag_sql += "=";
-                            tag_sql
-                                += _sql_safe_value(conn, (bool) ((value.length() == 0 || atoi(value.c_str()) == 0) ? 0 : 1));
+                            tag_sql += _sql_safe_value(
+                                conn, static_cast<bool>(((value.length() == 0 || atoi(value.c_str()) == 0) ? 0 : 1)));
                             break;
                     }
                 }
@@ -3175,7 +3180,7 @@ static int sortingToExamsSQL([[maybe_unused]] pqxx::connection_base& conn,
                         PatientLevelMapping[j].field_element,
                         PatientLevelMapping[j].path_str))
                 {
-                    field_name = (std::string) p_alias + PatientLevelMapping[j].dbname;
+                    field_name = std::string(p_alias) + PatientLevelMapping[j].dbname;
                     r |= 1;
                     break;
                 }
@@ -3189,7 +3194,7 @@ static int sortingToExamsSQL([[maybe_unused]] pqxx::connection_base& conn,
                 if (qps.match(
                         StudyLevelMapping[j].field_group, StudyLevelMapping[j].field_element, StudyLevelMapping[j].path_str))
                 {
-                    field_name = (std::string) s_alias + StudyLevelMapping[j].dbname;
+                    field_name = std::string(s_alias) + StudyLevelMapping[j].dbname;
                     r |= 2;
                     break;
                 }
@@ -3202,7 +3207,7 @@ static int sortingToExamsSQL([[maybe_unused]] pqxx::connection_base& conn,
                 if (qps.match(
                         SeriesLevelMapping[j].field_group, SeriesLevelMapping[j].field_element, SeriesLevelMapping[j].path_str))
                 {
-                    field_name = (std::string) sr_alias + SeriesLevelMapping[j].dbname;
+                    field_name = std::string(sr_alias) + SeriesLevelMapping[j].dbname;
                     r |= 4;
                     break;
                 }
@@ -3215,7 +3220,7 @@ static int sortingToExamsSQL([[maybe_unused]] pqxx::connection_base& conn,
                 if (qps.match(
                         ImageLevelMapping[j].field_group, ImageLevelMapping[j].field_element, ImageLevelMapping[j].path_str))
                 {
-                    field_name = (std::string) i_alias + ImageLevelMapping[j].dbname;
+                    field_name = std::string(i_alias) + ImageLevelMapping[j].dbname;
                     r |= 8;
                     break;
                 }
@@ -3257,7 +3262,7 @@ static int sortingToWorklistSQL([[maybe_unused]] pqxx::connection_base& conn,
                         WorklistLevelMapping[j].field_element,
                         WorklistLevelMapping[j].path_str))
                 {
-                    field_name = (std::string) w_alias + WorklistLevelMapping[j].dbname;
+                    field_name = std::string(w_alias) + WorklistLevelMapping[j].dbname;
                     r |= 1;
                     break;
                 }
@@ -3489,7 +3494,7 @@ bool SomiDatabasePgSQL::findStudyHandler(const deDicomQuery& qp,
 
             pqxx::result r = txn.exec(sql_.c_str());
 
-            _somiVLOG_DEBUG("Found %u db records", (unsigned int) r.size());
+            _somiVLOG_DEBUG("Found %u db records", static_cast<unsigned int>(r.size()));
 
             std::unordered_set<std::string> uniq_study;
             for (pqxx::result::size_type i = 0; i != r.size(); ++i)
@@ -3617,7 +3622,7 @@ bool SomiDatabasePgSQL::findSeriesHandler(const deDicomQuery& qp,
 
             somi::list pre_list;
 
-            _somiVLOG_DEBUG("Found %u db series records", (unsigned int) r.size());
+            _somiVLOG_DEBUG("Found %u db series records", static_cast<unsigned int>(r.size()));
             for (pqxx::result::size_type i = 0; i != r.size(); ++i)
             {
                 if (!r[i][0].is_null() && !r[i][1].is_null())
@@ -3765,7 +3770,7 @@ bool SomiDatabasePgSQL::findImageHandler(const deDicomQuery& qp,
 
             pqxx::result r = txn.exec(sql_.c_str());
 
-            _somiVLOG_DEBUG("Found %u db records", (unsigned int) r.size());
+            _somiVLOG_DEBUG("Found %u db records", static_cast<unsigned int>(r.size()));
             for (pqxx::result::size_type i = 0; i != r.size(); ++i)
             {
                 const char* r_study_uid = r[i][0].c_str();
@@ -4420,7 +4425,7 @@ bool SomiDatabasePgSQL::setStudyCompressedHandler(const std::string& uid, uint64
             {
                 id = r.begin().at(0).as<int64_t>();
 
-                time_t time_compressed = finishTime ? finishTime : getTimeMilliseconds();
+                uint64_t time_compressed = finishTime ? finishTime : getTimeMilliseconds();
 
                 txn.exec(
                     "update study set compressed=$2 where recid=$1", pqxx::params{ id, timestampWithZone(time_compressed) });

@@ -68,7 +68,9 @@ public:
             somi::worker::worker_id_t id, const somi::net::Address& address, const State& state)
             = 0;
 
-        virtual ~StateListener() {}
+        virtual ~StateListener()
+        {
+        }
     };
 
 public:
@@ -76,7 +78,8 @@ public:
 
     ~SocketAcceptWorker() override;
 
-    OFCondition open(const somi::net::Address& address, int acceptTimeout, int transferTimeout, int backlog);
+    OFCondition open(
+        const somi::net::Address& address, unsigned int acceptTimeout, unsigned int transferTimeout, unsigned int backlog);
 
     const somi::net::Address& acceptorAddress() const
     {
@@ -94,7 +97,7 @@ public:
         return m_acceptor_state.load(std::memory_order_relaxed);
     }
 
-    void transferTimeout(int transferTimeout);
+    void transferTimeout(unsigned int transferTimeout);
 
 protected:
     mutable std::mutex m_acceptor_mutex;
@@ -106,7 +109,8 @@ protected:
 
     void run() override;
 
-    virtual void onListenStart([[maybe_unused]] const somi::net::Address& listen_address, [[maybe_unused]] const somi::net::Address& assigned_address) const
+    virtual void onListenStart([[maybe_unused]] const somi::net::Address& listen_address,
+        [[maybe_unused]] const somi::net::Address& assigned_address) const
     {
     }
 
@@ -116,8 +120,10 @@ protected:
         [[maybe_unused]] const somi::net::Address& called,
         [[maybe_unused]] std::unique_ptr<somi::net::Connection> con) const {};
 
-    virtual OFCondition createNetworkAcceptor(
-        int acceptTimeout, int transferTimeout, int backlog, std::unique_ptr<somi::net::Acceptor>& acceptor) const;
+    virtual OFCondition createNetworkAcceptor(unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
+        std::unique_ptr<somi::net::Acceptor>& acceptor) const;
 
     OFCondition condition() const
     {
@@ -156,12 +162,16 @@ private:
 class SocketAcceptManager : public somi::parallel::activemanager, public SocketAcceptWorker::StateListener
 {
 public:
-    SocketAcceptManager(
-        unsigned int max_workers, unsigned int wait_time_ms, int acceptTimeout, int transferTimeout, int backlog);
+    SocketAcceptManager(unsigned int max_workers,
+        unsigned int wait_time_ms,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog);
 
     ~SocketAcceptManager() override;
 
-    virtual OFCondition acceptorAdd(const std::string& handler_uid, const somi::net::Address& address, int transferTimeout);
+    virtual OFCondition acceptorAdd(
+        const std::string& handler_uid, const somi::net::Address& address, unsigned int transferTimeout);
 
     OFCondition acceptorRemove(const std::string& handler_uid);
 
@@ -175,9 +185,9 @@ protected:
 
     virtual OFCondition createAcceptWorker(somi::worker::worker_id_t id,
         const somi::net::Address& address,
-        int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::worker>& accept_worker);
 
     void onSocketAcceptWorkerState(
@@ -192,7 +202,7 @@ private:
         // заказанный для приёма входящих запросов адрес
         somi::net::Address address;
         // рекомендованное значение таймаута при передачи данных
-        int transferTimeout;
+        unsigned int transferTimeout;
         // идентификатор работника обеспечивающего приём запросов
         std::optional<somi::worker::worker_id_t> worker_id;
     };
@@ -205,7 +215,7 @@ private:
         // список идентификаторов обработчиков на основе которых создан приёмник
         std::set<std::string> uids;
         // рекомендованное значение таймаута как минимум таймаутов от всех связанных сервисов
-        int transferTimeout;
+        unsigned int transferTimeout;
         // идентификатор работника обеспечивающего приём запросов
         std::optional<somi::worker::worker_id_t> worker_id;
     };
@@ -234,9 +244,9 @@ private:
     void onWorkFinish(const somi::worker& w) override;
 
 private:
-    int m_acceptTimeout;
-    int m_transferTimeout;
-    int m_backlog;
+    unsigned int m_acceptTimeout;
+    unsigned int m_transferTimeout;
+    unsigned int m_backlog;
 };
 
 }

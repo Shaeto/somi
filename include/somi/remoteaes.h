@@ -91,13 +91,14 @@ public:
     static enum_somiLogLevel logLevel(somi::props::AeRemoteEntry::LogLevel value);
     static std::string entryName(const index_type& index, const entry_type& entry);
 
+    using somi::net::AddressResolver::resolve;
     somi::net::Addresses resolve(const somi::net::Address& address) const override;
 
-    void updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images);
 
-    void updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images);
+    void updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images);
 
-    void updateTableNetworkStatistic(unsigned int entry_index,
+    void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,

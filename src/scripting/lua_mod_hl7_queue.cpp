@@ -100,7 +100,7 @@ public:
             m_lastErrStr = "Failed to create file " + hl7_route_file_full_path;
             return false;
         }
-        wf.write(data.data(), data.length());
+        wf.write(data.data(), static_cast<std::streamsize>(data.length()));
         wf.close();
 
         std::ofstream out(hl7_route_file_full_path + ".out");

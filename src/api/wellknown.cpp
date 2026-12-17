@@ -34,8 +34,9 @@ void WellknownHandler::audit(std::string_view message) const
     somiLOG_AUDIT(message);
 }
 
-bool WellknownHandler::waGet(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool WellknownHandler::waGet([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     Json::Value rsp_json;
 

@@ -35,6 +35,7 @@
 #include <somi/net/session.h>
 #include <somi/scripting/factory.h>
 #include <somi/scripting/interpreter.h>
+#include <somi/utils/random.h>
 
 #ifdef HAVE_GUSI_H
 #include <GUSI.h>
@@ -101,7 +102,7 @@ static OFLogger somiLogger = OFLog::getLogger("somi.apps." SOMI_CONSOLE_APPLICAT
 static bool opt_verbose = false;
 static bool opt_debug = false;
 static bool opt_single_log_file = false;
-static Uint32 opt_exec_timeout = 0;
+static unsigned int opt_exec_timeout = 0;
 static std::string opt_input_dicom;
 static std::string opt_output_dicom;
 static std::string opt_input_hl7;
@@ -207,6 +208,7 @@ int main(int argc, char* argv[])
 {
     int app_result = 0;
 
+    somi::init_legacy_rand();
 
 #ifdef HAVE_GUSI_H
     /* needed for Macintosh */
@@ -234,8 +236,6 @@ int main(int argc, char* argv[])
     time_t ttm;
     ttm = time(0);
     RAND_seed(&ttm, sizeof(ttm));
-
-    srand((unsigned int) time(0));
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;
@@ -305,8 +305,8 @@ int main(int argc, char* argv[])
         if (cmd.findOption("--timeout"))
         {
             OFCmdUnsignedInt opt_timeout = 0;
-            app.checkValue(cmd.getValueAndCheckMin(opt_timeout, 0));
-            opt_exec_timeout = OFstatic_cast(int, opt_timeout);
+            app.checkValue(cmd.getValueAndCheckMinMax(opt_timeout, 0, 86400));
+            opt_exec_timeout = static_cast<unsigned int>(opt_timeout);
         }
 
         if (cmd.findOption("--script"))
@@ -416,7 +416,8 @@ int main(int argc, char* argv[])
 
     somi::dicom::InitSOMIDefaultConformance();
 
-    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{0})) {
+    if (!somi::props::init(getConfPath(), true, std::chrono::milliseconds{ 0 }))
+    {
         exit(1);
     }
 
@@ -451,7 +452,8 @@ int main(int argc, char* argv[])
 
     somi::data::InitSequences(getDBPath() + "sequence1");
 
-    std::string storagesDatabaseConnection = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
+    std::string storagesDatabaseConnection
+        = getPropertiesManager()->persistence().get_storagesDatabaseConnection().get().storagesDatabaseConnection;
     if (storagesDatabaseConnection.empty())
         storagesDatabaseConnection = "dbname=" VENDOR_SPECIFIC_DATABASE;
 
@@ -510,7 +512,7 @@ int main(int argc, char* argv[])
         session.callingHost(opt_srcHost);
         session.calledAE(opt_localAE);
         session.calledHost(opt_localAddr);
-        session.calledPort(opt_localPort);
+        session.calledPort(static_cast<int>(opt_localPort));
 
         cond = dscr->execute(ls);
         if (cond.bad())

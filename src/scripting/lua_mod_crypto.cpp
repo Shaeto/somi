@@ -309,12 +309,12 @@ static int CRYPTO_encrypt(lua_State* L)
         // generate keys from password
         size_t psw_len = 0;
         const char* psw = lua_tolstring(L, 3, &psw_len);
-        keydata.resize(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c));
-        PKCS5_PBKDF2_HMAC_SHA1(psw, psw_len, NULL, 0, 1000, keydata.size(), &keydata[0]);
+        keydata.resize(static_cast<size_t>(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c)));
+        PKCS5_PBKDF2_HMAC_SHA1(psw, static_cast<int>(psw_len), NULL, 0, 1000, static_cast<int>(keydata.size()), &keydata[0]);
         key = reinterpret_cast<const char*>(&keydata[0]);
-        key_len = EVP_CIPHER_key_length(c);
+        key_len = static_cast<size_t>(EVP_CIPHER_key_length(c));
         iv = reinterpret_cast<const char*>(&keydata[key_len]);
-        iv_len = EVP_CIPHER_iv_length(c);
+        iv_len = static_cast<size_t>(EVP_CIPHER_iv_length(c));
     }
 
     if (value_len && value)
@@ -338,9 +338,10 @@ static int CRYPTO_encrypt(lua_State* L)
 
         std::vector<unsigned char> out_value;
 
-        out_value.resize(value_len + EVP_CIPHER_block_size(c) + 1);
+        out_value.resize(value_len + static_cast<size_t>(EVP_CIPHER_block_size(c)) + 1);
 
-        if (!EVP_EncryptUpdate(ctx, &out_value[0], &out_len, reinterpret_cast<const unsigned char*>(value), value_len))
+        if (!EVP_EncryptUpdate(
+                ctx, &out_value[0], &out_len, reinterpret_cast<const unsigned char*>(value), static_cast<int>(value_len)))
         {
             char emsg[1024] = { 0 };
             ERR_error_string_n(ERR_get_error(), emsg, sizeof(emsg) - 1);
@@ -348,7 +349,7 @@ static int CRYPTO_encrypt(lua_State* L)
             luaL_error(L, "Encrypt %s failed: %s", cipher, emsg);
         }
 
-        if (!EVP_EncryptFinal_ex(ctx, &out_value[out_len], &tmplen))
+        if (!EVP_EncryptFinal_ex(ctx, &out_value[static_cast<size_t>(out_len)], &tmplen))
         {
             char emsg[1024] = { 0 };
             ERR_error_string_n(ERR_get_error(), emsg, sizeof(emsg) - 1);
@@ -360,7 +361,7 @@ static int CRYPTO_encrypt(lua_State* L)
 
         EVP_CIPHER_CTX_free(ctx);
 
-        lua_pushlstring(L, reinterpret_cast<const char*>(&out_value[0]), out_len);
+        lua_pushlstring(L, reinterpret_cast<const char*>(&out_value[0]), static_cast<size_t>(out_len));
 
         return 1;
     }
@@ -399,12 +400,12 @@ static int CRYPTO_decrypt(lua_State* L)
         // generate keys from password
         size_t psw_len = 0;
         const char* psw = lua_tolstring(L, 3, &psw_len);
-        keydata.resize(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c));
-        PKCS5_PBKDF2_HMAC_SHA1(psw, psw_len, NULL, 0, 1000, keydata.size(), &keydata[0]);
+        keydata.resize(static_cast<size_t>(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c)));
+        PKCS5_PBKDF2_HMAC_SHA1(psw, static_cast<int>(psw_len), NULL, 0, 1000, static_cast<int>(keydata.size()), &keydata[0]);
         key = reinterpret_cast<const char*>(&keydata[0]);
-        key_len = EVP_CIPHER_key_length(c);
+        key_len = static_cast<size_t>(EVP_CIPHER_key_length(c));
         iv = reinterpret_cast<const char*>(&keydata[key_len]);
-        iv_len = EVP_CIPHER_iv_length(c);
+        iv_len = static_cast<size_t>(EVP_CIPHER_iv_length(c));
     }
 
     if (value_len && value)
@@ -428,9 +429,10 @@ static int CRYPTO_decrypt(lua_State* L)
 
         std::vector<unsigned char> out_value;
 
-        out_value.resize(value_len + EVP_CIPHER_block_size(c) + 1);
+        out_value.resize(value_len + static_cast<size_t>(EVP_CIPHER_block_size(c)) + 1);
 
-        if (!EVP_DecryptUpdate(ctx, &out_value[0], &out_len, reinterpret_cast<const unsigned char*>(value), value_len))
+        if (!EVP_DecryptUpdate(
+                ctx, &out_value[0], &out_len, reinterpret_cast<const unsigned char*>(value), static_cast<int>(value_len)))
         {
             char emsg[1024] = { 0 };
             ERR_error_string_n(ERR_get_error(), emsg, sizeof(emsg) - 1);
@@ -438,7 +440,7 @@ static int CRYPTO_decrypt(lua_State* L)
             luaL_error(L, "Decrypt %s failed: %s", cipher, emsg);
         }
 
-        if (!EVP_DecryptFinal_ex(ctx, &out_value[out_len], &tmplen))
+        if (!EVP_DecryptFinal_ex(ctx, &out_value[static_cast<size_t>(out_len)], &tmplen))
         {
             char emsg[1024] = { 0 };
             ERR_error_string_n(ERR_get_error(), emsg, sizeof(emsg) - 1);
@@ -451,7 +453,7 @@ static int CRYPTO_decrypt(lua_State* L)
 
         EVP_CIPHER_CTX_free(ctx);
 
-        lua_pushlstring(L, reinterpret_cast<const char*>(&out_value[0]), out_len);
+        lua_pushlstring(L, reinterpret_cast<const char*>(&out_value[0]), static_cast<size_t>(out_len));
 
         return 1;
     }
@@ -477,16 +479,16 @@ static int CRYPTO_bytestokey(lua_State* L)
     std::vector<unsigned char> keydata;
 
     // generate keys from password
-    keydata.resize(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c));
-    PKCS5_PBKDF2_HMAC_SHA1(value, value_len, NULL, 0, 1000, keydata.size(), &keydata[0]);
+    keydata.resize(static_cast<size_t>(EVP_CIPHER_key_length(c) + EVP_CIPHER_iv_length(c)));
+    PKCS5_PBKDF2_HMAC_SHA1(value, static_cast<int>(value_len), NULL, 0, 1000, static_cast<int>(keydata.size()), &keydata[0]);
     const char* key = reinterpret_cast<const char*>(&keydata[0]);
     int key_len = EVP_CIPHER_key_length(c);
-    const char* iv = reinterpret_cast<const char*>(&keydata[key_len]);
+    const char* iv = reinterpret_cast<const char*>(&keydata[static_cast<size_t>(key_len)]);
     int iv_len = EVP_CIPHER_iv_length(c);
 
-    lua_pushlstring(L, key, key_len);
+    lua_pushlstring(L, key, static_cast<size_t>(key_len));
 
-    lua_pushlstring(L, iv, iv_len);
+    lua_pushlstring(L, iv, static_cast<size_t>(iv_len));
 
     return 2;
 }

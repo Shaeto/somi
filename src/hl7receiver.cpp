@@ -66,13 +66,13 @@ protected:
         const somi::net::Address& called,
         const somi::net::Address& socket_addr,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const override final
     {
         // важнейший метод: создаем экземпляр класса передачи данных по сокету и информации об адресе
 
-        int transferTimeoutNorm = getHL7()->getTimeout(transferTimeout);
-        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%d",
+        unsigned int transferTimeoutNorm = getHL7()->getTimeout(transferTimeout);
+        _somiVLOG_INFO("create server connection for socket [%s -> %s, %s], timeout=%u",
             calling.toString().c_str(),
             called.toString().c_str(),
             socket_addr.toString().c_str(),
@@ -95,7 +95,7 @@ protected:
         if (!tcon)
         {
             _somiVLOG_INFO("Transport layer %p failed to create connection object for [%s -> %s, %s]",
-                layer.get(),
+                reinterpret_cast<void*>(layer.get()),
                 calling.toString().c_str(),
                 called.toString().c_str(),
                 socket_addr.toString().c_str());
@@ -116,7 +116,7 @@ protected:
         if (cond.bad())
         {
             _somiVLOG_WARN("Transport connection %p failed to negotiate handshake for [%s -> %s, %s]: %s",
-                con.get(),
+                reinterpret_cast<void*>(con.get()),
                 calling.toString().c_str(),
                 tAddress.toString().c_str(),
                 socket_addr.toString().c_str(),
@@ -187,8 +187,9 @@ protected:
             called_service_address.scheme(con->getTransferScheme());
         }
 
-        somi::net::HL7Session session(
-            somi::data::getSequences()->getValue("__CID__", true, false) + 1, calling_service_address, called_service_address);
+        somi::net::HL7Session session(static_cast<uint64_t>(somi::data::getSequences()->getValue("__CID__", true, false) + 1),
+            calling_service_address,
+            called_service_address);
         session.startTime(getTimeMilliseconds());
 
         DEFINE_LOCAL_LOG(cid_log);
@@ -206,9 +207,9 @@ protected:
     }
 
     // реализуем метод создания работником экземпляра класса приёма запроса
-    OFCondition createNetworkAcceptor(int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+    OFCondition createNetworkAcceptor(unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::net::Acceptor>& acceptor) const override final
     {
         std::unique_ptr<SocketAcceptor> acc = std::make_unique<SocketAcceptor>(acceptTimeout, transferTimeout, backlog);
@@ -228,22 +229,22 @@ public:
 private:
     OFCondition createAcceptWorker(uint64_t id,
         const somi::net::Address& address,
-        int acceptTimeout,
-        int transferTimeout,
-        int backlog,
+        unsigned int acceptTimeout,
+        unsigned int transferTimeout,
+        unsigned int backlog,
         std::unique_ptr<somi::worker>& accept_worker) override final
     {
         _somiVLOG_INFO("create HL7 protocol network acceptor [%" PRIu64 ", %s]", id, address.toString().c_str());
-        auto worker = std::make_unique<SocketAcceptWorker>(id, this);
-        chainLog(*worker);
-        OFCondition cond = worker->open(address, acceptTimeout, transferTimeout, backlog);
+        auto worker_ = std::make_unique<SocketAcceptWorker>(id, this);
+        chainLog(*worker_);
+        OFCondition cond = worker_->open(address, acceptTimeout, transferTimeout, backlog);
         if (cond.bad())
         {
             _somiVLOG_ERR(
                 "open HL7 protocol network acceptor [%" PRIu64 ", %s]: %s", id, address.toString().c_str(), cond.text());
             return cond;
         }
-        accept_worker = std::move(worker);
+        accept_worker = std::move(worker_);
         return EC_Normal;
     }
 };

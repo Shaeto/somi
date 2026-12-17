@@ -151,7 +151,7 @@ bool Machine::getLocalHardwareId(std::string& hid, const std::string& hwaddr) co
         ioctl(s, SIOCGIFCONF, &ifc);
 
         IFR = ifc.ifc_req;
-        for (int i = ifc.ifc_len / sizeof(struct ifreq); --i >= 0; IFR++)
+        for (int i = ifc.ifc_len / static_cast<int>(sizeof(struct ifreq)); --i >= 0; IFR++)
         {
             strncpy(ifr.ifr_name, IFR->ifr_name, sizeof(ifr.ifr_name) - 1);
             ifr.ifr_name[sizeof(ifr.ifr_name) - 1] = '\0';
@@ -209,7 +209,7 @@ bool Machine::getLocalHardwareId(std::string& hid, const std::string& hwaddr) co
         memset(pmac, 0x13, pmac_len);
         for (unsigned int i = 0; i < hwaddr.length(); i++)
         {
-            char c = toupper(hwaddr[i]);
+            char c = static_cast<char>(std::toupper(static_cast<int>(hwaddr[i])));
             switch (c)
             {
                 case '0':
@@ -224,11 +224,11 @@ bool Machine::getLocalHardwareId(std::string& hid, const std::string& hwaddr) co
                 case '9':
                     if (d % 2)
                     {
-                        pmac[d / 2] = (pmac[d / 2] & 0xF0) | (c - '0');
+                        pmac[d >> 1] = (pmac[d >> 1] & 0xF0) | static_cast<unsigned char>(c - '0');
                     }
                     else
                     {
-                        pmac[d / 2] = (pmac[d / 2] & 0x0F) | ((c - '0') << 4);
+                        pmac[d >> 1] = (pmac[d >> 1] & 0x0F) | static_cast<unsigned char>((c - '0') << 4);
                     }
                     d++;
                     break;
@@ -240,11 +240,11 @@ bool Machine::getLocalHardwareId(std::string& hid, const std::string& hwaddr) co
                 case 'F':
                     if (d % 2)
                     {
-                        pmac[d / 2] = (pmac[d / 2] & 0xF0) | (c - 'A' + 0xA);
+                        pmac[d >> 1] = (pmac[d >> 1] & 0xF0) | static_cast<unsigned char>(c - 'A' + 0xA);
                     }
                     else
                     {
-                        pmac[d / 2] = (pmac[d / 2] & 0x0F) | ((c - 'A' + 0xA) << 4);
+                        pmac[d >> 1] = (pmac[d >> 1] & 0x0F) | static_cast<unsigned char>((c - 'A' + 0xA) << 4);
                     }
                     d++;
                     break;

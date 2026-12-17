@@ -26,6 +26,7 @@
 #include <somi/dsi.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/fmt.h>
+#include <somi/utils/random.h>
 #include <time.h>
 #include <ctype.h>
 #include <dcmtk/dcmdata/dcdatset.h>
@@ -65,7 +66,7 @@ int main(int argc, char* argv[])
     // bool opt_showAUX = true;
     bool opt_printDSInfo = false;
 
-    srand(time(0));
+    somi::init_legacy_rand();
 
     dcmReadImplPrivAttribMaxLengthAsSQ.set(true);
     dcmIgnoreParsingErrors.set(true);

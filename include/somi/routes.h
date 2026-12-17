@@ -48,11 +48,11 @@ public:
         bool& hasNewPaths,
         bool& hasUpdatedPaths);
 
-    void updateDICOMRouted(const index_type& index, int studies, int images);
+    void updateDICOMRouted(const index_type& index, unsigned long studies, unsigned long images);
 
-    void updateNumErrors(const index_type& index, int value);
+    void updateNumErrors(const index_type& index, unsigned long value);
 
-    void updateTableNetworkStatistic(unsigned int entry_index,
+    void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,

@@ -109,10 +109,10 @@ OFCondition scu::init(std::unique_ptr<somi::net::Connection> conn,
     m_local_device_idx = idx_local_device;
     m_remote_device_idx = idx_remote_device;
 
-    int transferTimeout = m_conn->getTransferTimeout();
+    unsigned int transferTimeout = m_conn->getTransferTimeout();
     if (transferTimeout > 0)
     {
-        m_acse_timeout = static_cast<unsigned int>(transferTimeout);
+        m_acse_timeout = transferTimeout;
     }
     else
     {
@@ -525,7 +525,7 @@ OFCondition scu::prepareDataForTransfer(std::unique_ptr<somi::data::object>& dat
 OFCondition scu::findSCU(DcmDataset& /*dset*/,
     const std::string& /*abstractSyntax*/,
     T_DIMSE_Priority /*priority*/,
-    int /*cancelAfterNResponses*/,
+    unsigned int /*cancelAfterNResponses*/,
     std::list<std::string>* /*overrideKeys*/,
     SomiDcmFindSCUCallback* /*callback*/)
 {

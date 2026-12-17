@@ -21,7 +21,6 @@
 #define NSSOMI_REPR_IMAGE_H
 
 #include <somi/representation/base.h>
-
 #include <dcmtk/dcmdata/dcfilefo.h>
 
 class DicomImage;
@@ -40,19 +39,23 @@ public:
 
     OFCondition write(std::ostream& output) override;
 
-    void set_frame(int frame);
-    void set_frames(std::vector<int> frames);
+    void set_frame(unsigned int frame);
+    void set_frames(std::vector<unsigned int> frames);
     void set_window(float window_center, float window_width);
-    void set_viewport(int vw, int vh);
-    void set_viewport(int vw, int vh, int sx, int sy, int sw, int sh);
+    void set_viewport(unsigned long vw, unsigned long vh);
+    void set_viewport(unsigned long vw, unsigned long vh, unsigned long sx, unsigned long sy, long sw, long sh);
 
 protected:
     virtual OFCondition image(DicomImage& di, std::ostream& output) = 0;
 
 private:
     DcmFileFormat* m_source;
-    std::vector<int> m_frames;
-    int m_vw, m_vh, m_sx, m_sy, m_sw, m_sh;
+    std::vector<unsigned int> m_frames;
+    bool m_has_viewport;
+    unsigned long m_vw, m_vh;
+    bool m_has_scale;
+    unsigned long m_sx, m_sy;
+    long m_sw, m_sh;
     bool m_has_window;
     float m_window_center, m_window_width;
 };

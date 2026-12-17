@@ -45,7 +45,7 @@ DiskRegistry::DiskRegistry(std::list<std::string> folders) : m_folders(folders)
 {
 }
 
-OFCondition DiskRegistry::getScript(std::string name, std::string& out)
+OFCondition DiskRegistry::getScript(const std::string& name, std::string& out)
 {
 #ifdef _MSC_VER
     struct __stat64 st;

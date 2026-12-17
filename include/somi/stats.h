@@ -48,7 +48,7 @@ public:
 
     bool analyze(std::string_view trigger_id, const somi::data::object& mo) const override;
 
-    unsigned int getCount() const;
+    size_t getCount() const;
 
 private:
     std::unique_ptr<somi::metrics::System> m_system;

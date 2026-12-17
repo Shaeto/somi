@@ -42,8 +42,8 @@ public:
     // создание подключения с удалённым DICOM NET TCP устройством
     OFCondition open(const somi::net::Address& callingAddress,
         const somi::net::Address& calledAddress,
-        int connectTimeout,
-        int transferTimeout,
+        unsigned int connectTimeout,
+        unsigned int transferTimeout,
         bool acceptor,
         unsigned int pduSize,
         std::optional<unsigned int> idx_local_device,
@@ -53,8 +53,8 @@ public:
     OFCondition open(const somi::net::Address& callingAddress,
         const somi::net::Address& calledAddress,
         somi::net::TLSConnectionProfile& profile,
-        int connectTimeout,
-        int transferTimeout,
+        unsigned int connectTimeout,
+        unsigned int transferTimeout,
         bool acceptor,
         unsigned int pduSize,
         std::optional<unsigned int> idx_local_device,
@@ -94,7 +94,7 @@ public:
     OFCondition findSCU(DcmDataset& dset,
         const std::string& abstractSyntax,
         T_DIMSE_Priority priority,
-        int cancelAfterNResponses,
+        unsigned int cancelAfterNResponses,
         std::list<std::string>* overrideKeys,
         SomiDcmFindSCUCallback* callback = nullptr) override final;
 
@@ -167,13 +167,13 @@ public:
         const std::string& SOPInstanceUID,
         DIC_US EventTypeID,
         DcmDataset* rqDataset,
-        unsigned int& DimseStatus) override final;
+        DIC_US& DimseStatus) override final;
 
     OFCondition nactionSCU(const std::string& SOPClassUID,
         const std::string& SOPInstanceUID,
         DIC_US actionTypeID,
         DcmDataset* reqDataset,
-        unsigned int& DimseStatus) override final;
+        DIC_US& DimseStatus) override final;
 
     // UPS (Unified Procedure Step Service, see PS 3.3 7.11 and PS 3.4 CC)
     OFCondition createUPS(std::string& uid, DcmDataset& workitem) override final;

@@ -360,9 +360,9 @@ OFCondition SomiDcmScuW::find(const std::string& root, DcmDataset& request, std:
 
 OFCondition SomiDcmScuW::nreportRQ(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
-    unsigned int eventTypeID,
+    DIC_US eventTypeID,
     DcmDataset& dset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     if (!m_scu)
         return EC_IllegalCall;
@@ -372,9 +372,9 @@ OFCondition SomiDcmScuW::nreportRQ(const std::string& SOPClassUID,
 
 OFCondition SomiDcmScuW::nactionRQ(const std::string& SOPClassUID,
     const std::string& SOPInstanceUID,
-    unsigned int actionTypeID,
+    DIC_US actionTypeID,
     DcmDataset& dset,
-    unsigned int& DimseStatus)
+    DIC_US& DimseStatus)
 {
     if (!m_scu)
         return EC_IllegalCall;

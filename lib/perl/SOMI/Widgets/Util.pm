@@ -28,6 +28,7 @@ sub escape_js_string {
 sub perl_to_js {
     my $v      = shift;
     my $params = shift // {};
+    my $level = shift // 0;
 
     return 'null' unless defined $v;
 
@@ -44,15 +45,21 @@ sub perl_to_js {
         return '"' . escape_js_string($v) . '"';
     }
     elsif ( $r eq 'HASH' ) {
-        my $cmp  = $params->{compare} // sub { $a cmp $b };
+        my $cmp;
+        # сортировку переданную клиентом используем только на первом уровне
+        if ($level == 0 && exists($params->{compare})) {
+            $cmp = sub { return $params->{compare}->($a, $b, $level); };
+        } else {
+            $cmp = sub { $a cmp $b };
+        }
         my @keys = sort $cmp keys %$v;
 
-        my @pairs = map { '"' . escape_js_string($_) . '":' . perl_to_js( $v->{$_}, $params ) } @keys;
+        my @pairs = map { '"' . escape_js_string($_) . '":' . perl_to_js( $v->{$_}, $params, $level + 1 ) } @keys;
 
         return '{' . join( ',', @pairs ) . '}';
     }
     elsif ( $r eq 'ARRAY' ) {
-        my @items = map { perl_to_js( $_, $params ) } @$v;
+        my @items = map { perl_to_js( $_, $params, $level + 1 ) } @$v;
         return '[' . join( ',', @items ) . ']';
     }
 

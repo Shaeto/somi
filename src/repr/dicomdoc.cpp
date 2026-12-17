@@ -116,7 +116,7 @@ OFCondition DicomDocument::prepare_best_of(const std::vector<std::pair<DicomDocu
                 }
             }
             // calculate weight coefficient for this type
-            float w = 0.0;
+            float w = 0.0f;
 
             if (target_syntax == EXS_Unknown)
             {
@@ -124,7 +124,7 @@ OFCondition DicomDocument::prepare_best_of(const std::vector<std::pair<DicomDocu
                 if (current_xfer.isPixelDataCompressed())
                 {
                     // for compressed objects we prefere to stay in the same syntax if possible
-                    w += 0.5;
+                    w += 0.5f;
                 }
                 else
                 {
@@ -140,7 +140,7 @@ OFCondition DicomDocument::prepare_best_of(const std::vector<std::pair<DicomDocu
                     if (current_xfer.isPixelDataCompressed())
                     {
                         // for compressed objects we prefere to stay in the same syntax if possible
-                        w += 0.5;
+                        w += 0.5f;
                     }
                     else
                     {
@@ -159,7 +159,7 @@ OFCondition DicomDocument::prepare_best_of(const std::vector<std::pair<DicomDocu
                         // in general this is good idea to compress raw data for fastest transfer to user
                         // subject for additional configuration parameter
                         // TODO: use compression methods matrix to get better coefficient
-                        w += 0.25;
+                        w += 0.25f;
                     }
                 }
             }
@@ -198,8 +198,8 @@ std::pair<std::string, std::unique_ptr<Writer>> DicomDocument::writer(size_t par
     if (part != 0 || !m_source || !m_source->getDataset())
         return r;
 
-    r.first
-        = ((std::string) "application/dicom; transfer-syntax=").append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
+    r.first = std::string("application/dicom; transfer-syntax=")
+                  .append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
     r.second = m_writer->clone();
 
     return r;
@@ -228,14 +228,14 @@ std::vector<std::pair<std::string, somi::repr::Parameters>> DicomDocument::mimeT
     if (xfer.getXfer() != EXS_LittleEndianExplicit)
     {
         r.emplace_back(
-            "application/dicom", somi::repr::Parameters({ { "transfer-syntax", (std::string) "1.2.840.10008.1.2.1" } }));
+            "application/dicom", somi::repr::Parameters({ { "transfer-syntax", std::string("1.2.840.10008.1.2.1") } }));
         r.emplace_back("application/dicom+json",
             somi::repr::Parameters({ { "transfer-syntax", "1.2.840.10008.1.2.1" }, { "charset", "utf-8" } }));
         r.emplace_back("application/dicom+xml",
             somi::repr::Parameters({ { "transfer-syntax", "1.2.840.10008.1.2.1" }, { "charset", "utf-8" } }));
     }
     r.emplace_back(
-        "application/octet-stream", somi::repr::Parameters({ { "transfer-syntax", (std::string) "1.2.840.10008.1.2.1" } }));
+        "application/octet-stream", somi::repr::Parameters({ { "transfer-syntax", std::string("1.2.840.10008.1.2.1") } }));
 
     std::string objSOPClass;
 

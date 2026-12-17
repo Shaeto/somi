@@ -497,7 +497,7 @@ public:
             return false;
         if (value < 1 || value > 5)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
 
@@ -508,7 +508,7 @@ public:
             return false;
         if (value < 1 || value > 32)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
 
@@ -554,7 +554,7 @@ public:
                 return false;
             if (value < 1 || value > 7)
                 return false;
-            t = (unsigned int) value;
+            t = static_cast<unsigned int>(value);
         }
         return true;
     }
@@ -566,7 +566,7 @@ public:
             return false;
         if (value < 1 || value > 31)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
 
@@ -948,7 +948,7 @@ public:
             int64_t r;
             if (!asInteger(r, ctx))
                 return false;
-            t = (unsigned int) r;
+            t = static_cast<unsigned int>(r);
             return true;
         }
         return false;
@@ -960,7 +960,7 @@ public:
             int64_t r;
             if (!asInteger(r, ctx))
                 return false;
-            t = (unsigned int) r;
+            t = static_cast<unsigned int>(r);
             return true;
         }
         return false;
@@ -972,7 +972,7 @@ public:
             int64_t r;
             if (!asInteger(r, ctx))
                 return false;
-            t = (unsigned int) r;
+            t = static_cast<unsigned int>(r);
             return true;
         }
         return false;
@@ -984,7 +984,7 @@ public:
             int64_t r;
             if (!asInteger(r, ctx))
                 return false;
-            t = (unsigned int) r;
+            t = static_cast<unsigned int>(r);
             return true;
         }
         return false;
@@ -2357,7 +2357,7 @@ public:
             return false;
         if (value < 1 || value > 5)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
     bool asDayOfMonth(unsigned int& t, const Context& ctx) const override
@@ -2367,7 +2367,7 @@ public:
             return false;
         if (value < 1 || value > 32)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
     bool asDayOfWeek(unsigned int& t, const Context& ctx) const override
@@ -2416,7 +2416,7 @@ public:
                 return false;
             if (value < 1 || value > 7)
                 return false;
-            t = (unsigned int) value;
+            t = static_cast<unsigned int>(value);
         }
         return true;
     }
@@ -2427,7 +2427,7 @@ public:
             return false;
         if (value < 1 || value > 31)
             return false;
-        t = (unsigned int) value;
+        t = static_cast<unsigned int>(value);
         return true;
     }
     OFCondition lt(const Data& d, const Context& ctx, somi::condition::Events& e) const override

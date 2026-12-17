@@ -38,7 +38,7 @@ public:
         window_center = _window_center;
         window_width = _window_width;
     }
-    void set_viewport(int _vw, int _vh)
+    void set_viewport(unsigned long _vw, unsigned long _vh)
     {
         has_viewport = true;
         vw = _vw;
@@ -46,7 +46,7 @@ public:
     }
 
     bool has_viewport, has_window;
-    unsigned int vw, vh;
+    unsigned long vw, vh;
     float window_center, window_width;
 };
 

@@ -27,6 +27,7 @@ add_custom_command(
 target_sources(somiauth PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include/somi/auth/schemes.h)
 
 target_link_libraries(somiauth
+  PRIVATE nssomi_warnings
   PUBLIC jsoncpp somiutils
 )
 

@@ -80,8 +80,9 @@ bool SomiStorageManager::open()
                     auto storage = getStorage(index);
                     if (storage)
                     {
-                        storage->setMaxSize(entry.quotaStudies);
-                        storage->setMaxNumStudies(entry.quotaStudies);
+                        storage->setQuotaSize(entry.quotaSize);
+                        storage->setQuotaHeadroomSize(entry.quotaHeadroom);
+                        storage->setQuotaNumStudies(entry.quotaStudies);
                         storage->setStudyMaxLiveTime(entry.howLongKeepStudies);
                         storage->setOrderMaxLiveTime(entry.howLongKeepOrders);
                         storage->setHL7MaxLiveTime(entry.howLongKeepHl7);
@@ -208,7 +209,7 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& in
     somi::props::StorageEntry storageEntry;
 
     if (!getEntry(index,
-            [&storageEntry](const auto& index, const auto& entry)
+            [&storageEntry]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 storageEntry = entry;
             }))
@@ -269,6 +270,7 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorage(const index_type& in
         storageEntry.uid,
         false,
         storageEntry.quotaSize,
+        storageEntry.quotaHeadroom,
         storageEntry.quotaStudies,
         storageEntry.overwriteObjects,
         storageEntry.overwriteStudies,
@@ -331,7 +333,7 @@ uint64_t SomiStorageManager::getSize()
     std::list<std::string> names;
 
     m_table.getEach(
-        [&names](const auto& index, const auto& entry) -> bool
+        [&names]([[maybe_unused]] const auto& entry_index, const auto& entry) -> bool
         {
             names.push_back(entry.name);
             return true;
@@ -353,7 +355,7 @@ unsigned long SomiStorageManager::getNumImages()
     std::list<std::string> names;
 
     m_table.getEach(
-        [&names](const auto& index, const auto& entry) -> bool
+        [&names]([[maybe_unused]] const auto& entry_index, const auto& entry) -> bool
         {
             names.push_back(entry.name);
             return true;
@@ -375,9 +377,9 @@ unsigned long SomiStorageManager::getNumStudies()
     std::list<index_type> indexes;
 
     m_table.getEach(
-        [&indexes](const auto& index, const auto& entry) -> bool
+        [&indexes](const auto& entry_index, [[maybe_unused]] const auto& entry) -> bool
         {
-            indexes.push_back(index);
+            indexes.push_back(entry_index);
             return true;
         });
 
@@ -399,7 +401,7 @@ std::string SomiStorageManager::getDefaultStorageName() const
         return r;
 
     m_table.getEach(
-        [&r](const auto& index, const auto& entry) -> bool
+        [&r]([[maybe_unused]] const auto& entry_index, const auto& entry) -> bool
         {
             r = entry.name;
             return false;
@@ -416,18 +418,18 @@ void SomiStorageManager::updateStatistics()
     // получаем индексы всех хранилищ
     std::list<index_type> entry_indexes;
     m_table.getEach(
-        [&entry_indexes](const auto& index, const auto& entry) -> bool
+        [&entry_indexes](const auto& entry_index, [[maybe_unused]] const auto& entry) -> bool
         {
-            entry_indexes.push_back(index);
+            entry_indexes.push_back(entry_index);
             return true;
         });
 
-    unsigned int s_numHL7 = 0;
-    unsigned int s_numImages = 0;
-    unsigned int s_numStudies = 0;
+    unsigned long s_numHL7 = 0;
+    unsigned long s_numImages = 0;
+    unsigned long s_numStudies = 0;
     uint64_t s_size = 0;
-    unsigned int s_nrr = 0;
-    unsigned int s_nwr = 0;
+    unsigned long s_nrr = 0;
+    unsigned long s_nwr = 0;
 
     // обходим конфигурации всех хранилищ
     for (const auto& i : entry_indexes)
@@ -441,12 +443,12 @@ void SomiStorageManager::updateStatistics()
                 continue;
 
             // запрашиваем статистику у хранилища
-            unsigned int numHL7 = s->getNumHL7();
-            unsigned int numImages = s->getNumImages();
-            unsigned int numStudies = s->getNumStudies();
+            unsigned long numHL7 = s->getNumHL7();
+            unsigned long numImages = s->getNumImages();
+            unsigned long numStudies = s->getNumStudies();
             uint64_t size = s->getSize();
-            unsigned int nrr = s->getNumReadRequests();
-            unsigned int nwr = s->getNumWriteRequests();
+            unsigned long nrr = s->getNumReadRequests();
+            unsigned long nwr = s->getNumWriteRequests();
 
             s_numHL7 += numHL7;
             s_numImages += numImages;
@@ -463,19 +465,19 @@ void SomiStorageManager::updateStatistics()
 
                     if (numHL7 != entry.hl7)
                     {
-                        entry.hl7 = numHL7;
+                        entry.hl7 = static_cast<unsigned int>(numHL7);
                         change_mask.set(EntryType::FieldIndex::Hl7);
                         f = true;
                     }
                     if (numImages != entry.objects)
                     {
-                        entry.objects = numImages;
+                        entry.objects = static_cast<unsigned int>(numImages);
                         change_mask.set(EntryType::FieldIndex::Objects);
                         f = true;
                     }
                     if (numStudies != entry.studies)
                     {
-                        entry.studies = numStudies;
+                        entry.studies = static_cast<unsigned int>(numStudies);
                         change_mask.set(EntryType::FieldIndex::Studies);
                         f = true;
                     }
@@ -504,7 +506,7 @@ void SomiStorageManager::updateStatistics()
         {
             // не нужно, берём статистику из свойств записи
             m_table.get(i,
-                [&](const auto& index, const auto& entry)
+                [&]([[maybe_unused]] const auto& entry_index, const auto& entry)
                 {
                     s_numHL7 += entry.hl7;
                     s_numImages += entry.objects;
@@ -516,8 +518,8 @@ void SomiStorageManager::updateStatistics()
         }
     }
 
-    getPropertiesManager()->persistence().get_storagesHL7().update(s_numHL7);
-    getPropertiesManager()->persistence().get_storagesObjects().update(s_numImages);
-    getPropertiesManager()->persistence().get_storagesStudies().update(s_numStudies);
+    getPropertiesManager()->persistence().get_storagesHL7().update(static_cast<unsigned int>(s_numHL7));
+    getPropertiesManager()->persistence().get_storagesObjects().update(static_cast<unsigned int>(s_numImages));
+    getPropertiesManager()->persistence().get_storagesStudies().update(static_cast<unsigned int>(s_numStudies));
     getPropertiesManager()->persistence().get_storagesSize().update(s_size);
 }

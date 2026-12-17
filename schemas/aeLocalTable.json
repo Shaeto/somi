@@ -81,6 +81,7 @@
          "format" : "uint64",
          "description" : "Data size sent from the device with this AETitle since it was started (in bytes).",
          "memOnly" : true,
+         "minimum" : 0,
          "readAllowed" : true,
          "subid" : 47,
          "title" : "Data sent",

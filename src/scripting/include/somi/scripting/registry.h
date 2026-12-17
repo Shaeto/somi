@@ -41,16 +41,18 @@ public:
      * @param out     - output, string, text of the requested script
      * @return EC_Normal or error status
      */
-    virtual OFCondition getScript(std::string name, std::string & out);
+    virtual OFCondition getScript(const std::string& name, std::string& out);
 
     /** load script into interpreter vm
      * @param inter    - input, interpreter
      * @param name     - input, string, module name
      * @return EC_Normal or error status
      */
-    virtual OFCondition loadScript(Interpreter & inter, std::string name);
+    virtual OFCondition loadScript(Interpreter& inter, std::string name);
 
-    virtual ~Registry() { }
+    virtual ~Registry()
+    {
+    }
 };
 
 }

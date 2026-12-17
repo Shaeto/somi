@@ -148,12 +148,12 @@ static int runLuaScriptSafely(lua_State* L)
         interp->setExecutionTimeout(70);
 
     // 5. Run the script and limit its internal execution time to N seconds maximum
-    int nExecTout = 60;  // in seconds
+    size_t nExecTout = 60;  // in seconds
     std::string convStdout, convStderr;
     int resStatus = -1;
     if (!exec_stdio(
             nExecTout,
-            reinterpret_cast<const char*>(scriptName.c_str()),
+            scriptName.c_str(),
             argv.data(),
             [](unsigned char*, size_t)
             {

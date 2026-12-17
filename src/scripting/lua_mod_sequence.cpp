@@ -232,8 +232,13 @@ static int Sequence_get(lua_State* L)
             lua_pushinteger(L, seq->get());
             break;
         case 2:
-            lua_pushstdstring(L, seq->tostring(luaL_checkinteger(L, 2)));
-            break;
+        {
+            lua_Integer numdigits = luaL_checkinteger(L, 2);
+            if (numdigits < 0)
+                return luaL_error(L, "wrong argument number of digits");
+            lua_pushstdstring(L, seq->tostring(static_cast<size_t>(numdigits)));
+        }
+        break;
         default:
             return luaL_error(L, "wrong number of arguments");
     }

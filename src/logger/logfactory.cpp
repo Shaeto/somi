@@ -138,7 +138,7 @@ const char* somiLogLevel_to_str(enum_somiLogLevel value)
 }
 
 #ifdef ENABLE_LOGFACTORY_CONFIG
-static void fnLogConsole(const char* file, int line, const char* fmt, ...)
+static void fnLogConsole([[maybe_unused]] const char* file, [[maybe_unused]] int line, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);
@@ -146,11 +146,9 @@ static void fnLogConsole(const char* file, int line, const char* fmt, ...)
     std::string timestamp;
 
     {
-        time_t now;
         uint64_t good_now = getTimeMilliseconds();
-
-        now = good_now / 1000;
-        int short_now = good_now % 1000;
+        time_t now = static_cast<time_t>(good_now / 1000);
+        unsigned int short_now = static_cast<unsigned int>(good_now % 1000);
 
         timestamp.resize(128);
 
@@ -159,7 +157,7 @@ static void fnLogConsole(const char* file, int line, const char* fmt, ...)
         localtime_s(&t, &now);
         int printed = snprintf(timestamp.data(),
             timestamp.length() - 1,
-            "%04d-%02d-%02d %02d:%02d:%02d.%d",
+            "%04d-%02d-%02d %02d:%02d:%02d.%u",
             t.tm_year + 1900,
             t.tm_mon + 1,
             t.tm_mday,
@@ -172,7 +170,7 @@ static void fnLogConsole(const char* file, int line, const char* fmt, ...)
         localtime_r(&now, &t);
         int printed = snprintf(timestamp.data(),
             timestamp.length() - 1,
-            "%04d-%02d-%02d %02d:%02d:%02d.%d",
+            "%04d-%02d-%02d %02d:%02d:%02d.%u",
             t.tm_year + 1900,
             t.tm_mon + 1,
             t.tm_mday,
@@ -186,7 +184,7 @@ static void fnLogConsole(const char* file, int line, const char* fmt, ...)
             timestamp = "1970-01-01 00:00:00";
         }
         else
-            timestamp.resize(printed);
+            timestamp.resize(static_cast<size_t>(printed));
     }
 
     char buf[65535];
@@ -479,7 +477,7 @@ void somiLogCompressor::openFiles()
 
 void somiLogCompressor::compressBlock()
 {
-    auto len = (int) fread(&m_buf[0], 1, m_buf.size(), m_in);
+    size_t len = fread(&m_buf[0], 1, m_buf.size(), m_in);
     if (ferror(m_in))
     {
         logConsole("fread error: %s", strerror(errno));
@@ -493,7 +491,7 @@ void somiLogCompressor::compressBlock()
         return;
     }
 
-    if (gzwrite(m_out, &m_buf[0], (unsigned) len) != len)
+    if (gzwrite(m_out, &m_buf[0], static_cast<unsigned int>(len)) != static_cast<int>(len))
     {
         logConsole("gzwrite error: %s", gzerror(m_out, nullptr));
         m_state = State::ERROR;
@@ -561,23 +559,23 @@ void somiLogCompressor::removeOutputFile()
 }
 
 // log engine
-bool SomiLogStorageInterface::writeMessage(enum_somiLogLevel level,
-    enum_somiLogLevel userFilter,
-    const char* fileName,
-    int lineNo,
-    const tLogMetainfo& metainfo,
-    std::string_view message)
+bool SomiLogStorageInterface::writeMessage([[maybe_unused]] enum_somiLogLevel level,
+    [[maybe_unused]] enum_somiLogLevel userFilter,
+    [[maybe_unused]] const char* fileName,
+    [[maybe_unused]] int lineNo,
+    [[maybe_unused]] const tLogMetainfo& metainfo,
+    [[maybe_unused]] std::string_view message)
 {
     return false;
 }
 
-bool SomiLogStorageInterface::writeVAMessage(enum_somiLogLevel level,
-    enum_somiLogLevel userFilter,
-    const char* fileName,
-    int lineNo,
-    const tLogMetainfo& metainfo,
-    const char* format,
-    va_list argptr)
+bool SomiLogStorageInterface::writeVAMessage([[maybe_unused]] enum_somiLogLevel level,
+    [[maybe_unused]] enum_somiLogLevel userFilter,
+    [[maybe_unused]] const char* fileName,
+    [[maybe_unused]] int lineNo,
+    [[maybe_unused]] const tLogMetainfo& metainfo,
+    [[maybe_unused]] const char* format,
+    [[maybe_unused]] va_list argptr)
 {
     return false;
 }
@@ -606,7 +604,8 @@ enum_somiLogLevel SomiLogStorageInterface::getFilter() const
     return DELL_default;
 }
 
-bool SomiLogStorageInterface::checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter) const
+bool SomiLogStorageInterface::checkFilter(
+    [[maybe_unused]] enum_somiLogLevel level, [[maybe_unused]] enum_somiLogLevel userFilter) const
 {
     return false;
 }
@@ -810,7 +809,7 @@ bool SomiLogStorage::compressLogFile()
             {
                 logConsole("Unexpected state during compression %s, state %d",
                     m_compressor->getSrcFileName().c_str(),
-                    (int) m_compressionState);
+                    static_cast<int>(m_compressionState));
                 return false;
             }
         }
@@ -826,29 +825,29 @@ void SomiLogStorage::isCompressionRequired()
         return;
     }
 
-    float allocated_space_percent;
+    double allocated_space_percent;
     if (!getAllocatedSpacePercent(allocated_space_percent))
     {
         // error in getAllocatedSpacePercent
         return;
     }
 
-    bool need_cleanup = m_cfg._cleanup != SOMI_CLEANUP_OFF && allocated_space_percent >= m_cfg._cleanup;
+    bool need_cleanup = m_cfg._cleanup != SOMI_CLEANUP_OFF && allocated_space_percent >= static_cast<double>(m_cfg._cleanup);
     bool need_compress = !need_cleanup
         && (m_cfg._compress == 0 ||  // compres==0 means "all"
-            allocated_space_percent >= m_cfg._compress);
+            allocated_space_percent >= static_cast<double>(m_cfg._compress));
     if (need_compress)
     {
         m_compressionState = CompressionState::GET_FILE_NAME_FOR_COMPRESSION;
     }
 }
 
-bool SomiLogStorage::getAllocatedSpacePercent(float& result) const
+bool SomiLogStorage::getAllocatedSpacePercent(double& result) const
 {
     uint64_t total_bytes, bytes_free;
     if (getAllocatedSpace(total_bytes, bytes_free))
     {
-        result = 100.0f * (total_bytes - bytes_free) / total_bytes;
+        result = 100.0 * (static_cast<double>(total_bytes - bytes_free) / static_cast<double>(total_bytes));
         return true;
     }
     return false;
@@ -943,7 +942,7 @@ void SomiLogStorage::getFileNameForCompression()
     {
         m_compressor->setSrcFileName(file_name);
         m_compressionState = CompressionState::COMPRESSION;
-        float allocated_space_percent;
+        double allocated_space_percent;
         if (getAllocatedSpacePercent(allocated_space_percent))
         {
             logConsole("Found file %s for compression. Compress threshold=%d%%, partition usage=%.2f%%",
@@ -998,7 +997,7 @@ bool SomiLogStorage::getOldestRotatedFileNameWithExtension(const std::string& ex
 
     if (found_file_index > -1)
     {
-        file_name = logs_folder + std::filesystem::path::preferred_separator + files[found_file_index];
+        file_name = logs_folder + std::filesystem::path::preferred_separator + files[static_cast<size_t>(found_file_index)];
         return true;
     }
     return false;
@@ -1024,7 +1023,7 @@ void SomiLogStorage::doCompression()
         {
             logConsole("Unexpected result during compression %s, state %d",
                 m_compressor->getSrcFileName().c_str(),
-                (int) m_compressionState);
+                static_cast<int>(m_compressionState));
             m_compressionState = CompressionState::NOTHING_TO_DO;
         }
     }
@@ -1035,15 +1034,13 @@ bool SomiLogStorage::cleanupLogFile()
     if (m_cfg._exclude || m_cfg._cleanup == SOMI_CLEANUP_OFF)
         return false;
 
-    uint64_t total_bytes, bytes_free;
-    if (!getAllocatedSpace(total_bytes, bytes_free))
+    double allocated_space_percent;
+    if (!getAllocatedSpacePercent(allocated_space_percent))
     {
         logConsole("Failed to get allocated space");
         return false;
     }
-
-    float allocated_space_percent = 100.0f * (total_bytes - bytes_free) / total_bytes;
-    if (allocated_space_percent < m_cfg._cleanup)
+    if (allocated_space_percent < static_cast<double>(m_cfg._cleanup))
     {
         return false;
     }
@@ -1100,7 +1097,7 @@ int SomiLogStorage::flush(uint64_t t)
     }
 
     auto seconds_since_last_flush = t - m_lastFlushTime;
-    if (seconds_since_last_flush >= static_cast<uint>(m_cfg._flush))
+    if (seconds_since_last_flush >= m_cfg._flush)
     {
         // m_lastFlushTime is modified and read only here in rotation thread context.
         // We don't need any synchronization for that.
@@ -1112,13 +1109,13 @@ int SomiLogStorage::flush(uint64_t t)
             fflush(*File);
         }
     }
-    return m_cfg._flush - seconds_since_last_flush;
+    return static_cast<int>(m_cfg._flush - seconds_since_last_flush);
 }
 
 void SomiLogStorage::writeMessage(std::string& str,
     const tLogMetainfo& metainfo,
     std::string_view message,
-    int indent,
+    unsigned int indent,
     const char* fileName,
     int lineNo) const
 {
@@ -1151,7 +1148,7 @@ void SomiLogStorage::writeMessage(std::string& str,
     {
         if (str.length())
             str += ", ";
-        str += (std::string) "(" + fileName + ":" + i2ostr(lineNo) + ")";
+        str += std::string{ "(" } + fileName + ":" + std::to_string(lineNo) + ")";
     }
 
     if (message.length())
@@ -1220,7 +1217,7 @@ bool SomiLogStorage::writeMessage(enum_somiLogLevel level,
 
             if (fileName)
             {
-                ios.emplace_back((std::string) "CODE_FILE=" + fileName);
+                ios.emplace_back(std::string{ "CODE_FILE=" } + fileName);
                 iov.emplace_back(iovec{ reinterpret_cast<void*>(ios.back().data()), ios.back().length() });
 
                 ios.emplace_back("CODE_LINE=" + std::to_string(lineNo));
@@ -1241,7 +1238,7 @@ bool SomiLogStorage::writeMessage(enum_somiLogLevel level,
                 }
             }
 
-            sd_journal_sendv(&iov.front(), iov.size());
+            sd_journal_sendv(&iov.front(), static_cast<int>(iov.size()));
         }
 #endif
     }
@@ -1311,7 +1308,7 @@ bool SomiLogStorage::writeVAMessage(enum_somiLogLevel level,
 
             if (fileName)
             {
-                ios.emplace_back((std::string) "CODE_FILE=" + fileName);
+                ios.emplace_back(std::string{ "CODE_FILE=" } + fileName);
                 iov.emplace_back(iovec{ reinterpret_cast<void*>(ios.back().data()), ios.back().length() });
 
                 ios.emplace_back("CODE_LINE=" + std::to_string(lineNo));
@@ -1332,7 +1329,7 @@ bool SomiLogStorage::writeVAMessage(enum_somiLogLevel level,
                 }
             }
 
-            sd_journal_sendv(&iov.front(), iov.size());
+            sd_journal_sendv(&iov.front(), static_cast<int>(iov.size()));
         }
 #endif
     }
@@ -1373,11 +1370,9 @@ bool SomiLogStorage::writeFile(
 
         if (m_writeTimestamp)
         {
-            time_t now;
             uint64_t good_now = getTimeMilliseconds();
-
-            now = good_now / 1000;
-            int short_now = good_now % 1000;
+            time_t now = static_cast<time_t>(good_now / 1000);
+            unsigned int short_now = static_cast<unsigned int>(good_now % 1000);
 
             vbuf.resize(128);
 
@@ -1386,7 +1381,7 @@ bool SomiLogStorage::writeFile(
             localtime_s(&t, &now);
             int printed = snprintf(vbuf.data(),
                 vbuf.length() - 1,
-                "%04d-%02d-%02d %02d:%02d:%02d.%d",
+                "%04d-%02d-%02d %02d:%02d:%02d.%u",
                 t.tm_year + 1900,
                 t.tm_mon + 1,
                 t.tm_mday,
@@ -1399,7 +1394,7 @@ bool SomiLogStorage::writeFile(
             localtime_r(&now, &t);
             int printed = snprintf(vbuf.data(),
                 vbuf.length() - 1,
-                "%04d-%02d-%02d %02d:%02d:%02d.%d",
+                "%04d-%02d-%02d %02d:%02d:%02d.%u",
                 t.tm_year + 1900,
                 t.tm_mon + 1,
                 t.tm_mday,
@@ -1411,7 +1406,7 @@ bool SomiLogStorage::writeFile(
             if (printed < 0)
                 return false;
 
-            vbuf.resize(printed);
+            vbuf.resize(static_cast<size_t>(printed));
         }
 
         if (m_writeLevel)
@@ -1637,7 +1632,7 @@ const tLogMetainfo SomiLogger::unitedMetaInfo(const tLogMetainfo& metainfo) cons
 }
 
 // log factory
-SomiLogStorageFactory::SomiLogStorageFactory(std::string path, int max_log_size, int rotate_count)
+SomiLogStorageFactory::SomiLogStorageFactory(std::string path, size_t max_log_size, unsigned int rotate_count)
 : somi::parallel::worker(0)
 , m_path(path)
 , m_default_module_config(max_log_size, rotate_count)
@@ -1691,26 +1686,30 @@ bool SomiLogStorageFactory::readConfig(std::string file_name)
 
         if (node["size"])
         {
-            std::string str = node["size"].as<std::string>();
-
-            if (str.length())
+            try
             {
-                switch (std::toupper(
-                    static_cast<unsigned char>(str.back())))  // use static_cast<unsigned char> to avoid warnings,
-                                                              // see https://en.cppreference.com/w/cpp/string/byte/toupper
+                std::string str = node["size"].as<std::string>();
+
+                if (str.length())
                 {
-                    case 'K':
-                        conf._size = std::stol(str.substr(0, str.length() - 1)) * 1024;
-                        break;
-                    case 'M':
-                        conf._size = std::stol(str.substr(0, str.length() - 1)) * 1024 * 1024;
-                        break;
-                    case 'G':
-                        conf._size = std::stol(str.substr(0, str.length() - 1)) * 1024 * 1024 * 1024;
-                        break;
-                    default:  // for bytes take the whole string
-                        conf._size = std::stol(str);
+                    switch (std::toupper(str.back()))
+                    {
+                        case 'K':
+                            conf._size = std::stoul(str.substr(0, str.length() - 1)) * 1024;
+                            break;
+                        case 'M':
+                            conf._size = std::stoul(str.substr(0, str.length() - 1)) * 1024 * 1024;
+                            break;
+                        case 'G':
+                            conf._size = std::stoul(str.substr(0, str.length() - 1)) * 1024 * 1024 * 1024;
+                            break;
+                        default:  // for bytes take the whole string
+                            conf._size = std::stoul(str);
+                    }
                 }
+            }
+            catch (...)
+            {
             }
         }
 
@@ -1724,7 +1723,7 @@ bool SomiLogStorageFactory::readConfig(std::string file_name)
             }
             else
             {
-                conf._rotate_count = n;
+                conf._rotate_count = static_cast<unsigned int>(n);
             }
         }
 
@@ -1747,7 +1746,7 @@ bool SomiLogStorageFactory::readConfig(std::string file_name)
             int n = node["priority"].as<int>();
             if (n >= 0 && n <= 100)
             {
-                conf._priority = n;
+                conf._priority = static_cast<unsigned int>(n);
             }
         }
 
@@ -1765,7 +1764,7 @@ bool SomiLogStorageFactory::readConfig(std::string file_name)
             int n = node["flush"].as<int>();
             if (n >= 0 && n <= SOMI_LOGFLUSH_INTERVAL_MAX)
             {
-                conf._flush = n;
+                conf._flush = static_cast<unsigned int>(n);
             }
         }
 

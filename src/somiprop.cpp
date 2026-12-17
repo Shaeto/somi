@@ -34,12 +34,12 @@
 #include <signal.h>
 #endif
 
-int main(int argc, char* argv[])
+int main()
 {
     int app_result = 0;
 
-    int timeout_connect = 60;
-    int timeout_transfer = 60;
+    unsigned int timeout_connect = 60;
+    unsigned int timeout_transfer = 60;
 
 #ifndef _MSC_VER
     ::signal(SIGPIPE, SIG_IGN);
@@ -47,7 +47,8 @@ int main(int argc, char* argv[])
 
     somi::net::init();
 
-    std::string somi_base_url = (std::string) "unix://%2Fvar%2Frun%2F" + VENDOR_SPECIFIC_PATH + "%2F" + (std::string) somi::config::webapi_uds_file;
+    std::string somi_base_url
+        = std::string{ "unix://%2Fvar%2Frun%2F" } + VENDOR_SPECIFIC_PATH + "%2F" + std::string{ somi::config::webapi_uds_file };
     somi::net::Address somi_addr(somi_base_url);
 
     somi::http::Client cli;

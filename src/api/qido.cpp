@@ -23,6 +23,7 @@
 #include <somi/utils/strutil.h>
 #include <somi/globals.h>
 #include <somi/api/qido.h>
+#include <somi/api/utils.h>
 #include <somi/storages.h>
 #include <somi/net/session.h>
 #include <somi/dataobj.h>
@@ -321,9 +322,7 @@ bool SomiWebQIDOhandler::makeDataset(const somi::web::HTTPRequest& req, DcmDatas
 bool SomiWebQIDOhandler::waGet(
     const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
 {
-    int64_t tStart = getTimeMilliseconds();
-
-    _somiVLOG_DEBUG("waGet START - %s", req.uri().c_str());
+    StopWatch(*this, credential, req);
 
     bool can_accept_json = req.accept("application/json", {});
     bool can_accept_dicom_json = req.accept("application/dicom+json", {});
@@ -599,7 +598,6 @@ bool SomiWebQIDOhandler::waGet(
         _somiLOG_ERR("failed to build the dicom dataset");
         rsp.reportNotFound();
     }
-    _somiVLOG_DEBUG("waGet STOP, execution time : %d ms", (int) (getTimeMilliseconds() - tStart));
 
     return true;
 }

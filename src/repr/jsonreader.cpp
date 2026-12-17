@@ -90,15 +90,15 @@ OFCondition DicomJsonReader::createNewElement(const Json::ValueConstIterator& cu
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_JSONParseError,
                 OF_error,
-                ((std::string) "missing 'vr' attribute for node '" + current.name() + "'").c_str());
+                (std::string("missing 'vr' attribute for node '") + current.name() + "'").c_str());
         }
         /* determine group and element number from "tag" */
         else if (elemTag.length() == 8)
         {
             try
             {
-                group = std::stoul(elemTag.substr(0, 4), nullptr, 16);
-                elem = std::stoul(elemTag.substr(4, 4), nullptr, 16);
+                group = static_cast<unsigned int>(std::stoul(elemTag.substr(0, 4), nullptr, 16));
+                elem = static_cast<unsigned int>(std::stoul(elemTag.substr(4, 4), nullptr, 16));
 
                 dcmTagKey.set(OFstatic_cast(Uint16, group), OFstatic_cast(Uint16, elem));
                 DcmTag dcmTag(dcmTagKey);
@@ -134,13 +134,13 @@ OFCondition DicomJsonReader::createNewElement(const Json::ValueConstIterator& cu
                 result = makeOFCondition(OFM_somirepr,
                     ESOMI_JSONParseError,
                     OF_error,
-                    ((std::string) "invalid node name '" + elemTag + "' " + ex.what()).c_str());
+                    (std::string("invalid node name '") + elemTag + "' " + ex.what()).c_str());
             }
         }
         else
         {
             result = makeOFCondition(
-                OFM_somirepr, ESOMI_JSONParseError, OF_error, ((std::string) "invalid node name '" + elemTag + "'").c_str());
+                OFM_somirepr, ESOMI_JSONParseError, OF_error, (std::string("invalid node name '") + elemTag + "'").c_str());
         }
         if (result.bad())
         {
@@ -371,7 +371,7 @@ OFCondition DicomJsonReader::parseSequence(
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_JSONParseError,
                 OF_error,
-                ((std::string) "invalid sequence '" + current.name() + "'").c_str());
+                (std::string("invalid sequence '") + current.name() + "'").c_str());
         }
     }
     else
@@ -429,7 +429,7 @@ OFCondition DicomJsonReader::parsePixelSequence(
             result = makeOFCondition(OFM_somirepr,
                 ESOMI_JSONParseError,
                 OF_error,
-                ((std::string) "invalid sequence '" + current.name() + "'").c_str());
+                (std::string("invalid sequence '") + current.name() + "'").c_str());
         }
     }
     else
@@ -613,12 +613,12 @@ OFCondition DicomJsonReader::readJsonStream(
 
         if (!ok)
             return makeOFCondition(
-                OFM_somirepr, ESOMI_JSONParseError, OF_error, ((std::string) "JSON parse error: " + errs).c_str());
+                OFM_somirepr, ESOMI_JSONParseError, OF_error, (std::string("JSON parse error: ") + errs).c_str());
     }
     catch (const std::exception& ex)
     {
         return makeOFCondition(
-            OFM_somirepr, ESOMI_JSONParseError, OF_error, ((std::string) "JSON parse error: " + ex.what()).c_str());
+            OFM_somirepr, ESOMI_JSONParseError, OF_error, (std::string("JSON parse error: ") + ex.what()).c_str());
     }
 
     return readJsonDocument(doc, fileformat, xfer, stopOnError);
@@ -639,7 +639,7 @@ OFCondition DicomJsonReader::readJsonFile(
     catch (const std::exception& ex)
     {
         return makeOFCondition(
-            OFM_somirepr, ESOMI_JSONParseError, OF_error, ((std::string) "JSON document open error: " + ex.what()).c_str());
+            OFM_somirepr, ESOMI_JSONParseError, OF_error, (std::string("JSON document open error: ") + ex.what()).c_str());
     }
 
     return readJsonStream(istrm, fileformat, xfer, stopOnError);

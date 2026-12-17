@@ -187,7 +187,7 @@ void RequestHandlerWorker::closeNetwork(void)
     }
 }
 
-void RequestHandlerWorker::capture_aeRemoteFields(unsigned int index, const somi::props::AeRemoteEntry& entry)
+void RequestHandlerWorker::capture_aeRemoteFields(unsigned long index, const somi::props::AeRemoteEntry& entry)
 {
     m_aeRemoteIndex = index;
 
@@ -200,7 +200,7 @@ void RequestHandlerWorker::capture_aeRemoteFields(unsigned int index, const somi
     m_aeRemoteIgnoreCStoreData = entry.ignoreCstoreData;
 }
 
-void RequestHandlerWorker::capture_aeLocalFields(unsigned int index, const somi::props::AeLocalEntry& entry)
+void RequestHandlerWorker::capture_aeLocalFields(unsigned long index, const somi::props::AeLocalEntry& entry)
 {
     m_aeLocalIndex = index;
 
@@ -218,7 +218,7 @@ void RequestHandlerWorker::capture_aeLocalFields(unsigned int index, const somi:
 }
 
 
-void RequestHandlerWorker::capture_aeACLFields(unsigned int index, const somi::props::AeACLEntry& entry)
+void RequestHandlerWorker::capture_aeACLFields(unsigned long index, const somi::props::AeACLEntry& entry)
 {
     m_aeclIndex = index;
 
@@ -298,7 +298,7 @@ void RequestHandlerWorker::run()
     globalStatUpdater.start(getAES());
 
     getIncomingCallManager()->updateEntry(m_aeicProgressStatus.index(),
-        [this](const auto& index, auto& entry, auto& change_mask) -> bool
+        [this]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.template set_and_track<EntryType::FieldIndex::Cid>(entry.cid, m_session.cid(), change_mask);
@@ -502,13 +502,13 @@ void RequestHandlerWorker::run()
 
                 new_entry.address = somi::net::Address(somi::net::Scheme::Type::dicom,
                     somi::net::Host(m_session.callingHost()),
-                    somi::net::Port(getAES()->get_aeDefaultRemoteUnknownPort()),
+                    somi::net::Port(static_cast<int>(getAES()->get_aeDefaultRemoteUnknownPort())),
                     somi::net::Path(m_session.callingAE()));
                 new_entry.enabled = true;
 
                 // time to insert new record into table of remote devices
                 OFCondition add_cond = getPropertiesManager()->persistence().get_aeRemoteTable().add(
-                    [&new_entry](const auto& idx, auto& e, const auto& u)
+                    [&new_entry]([[maybe_unused]] const auto& idx, auto& e, [[maybe_unused]] const auto& u)
                     {
                         e = new_entry;
                         return EC_Normal;
@@ -536,7 +536,7 @@ void RequestHandlerWorker::run()
                 somi::props::AeRemoteTable::index_type update_index;
 
                 getPropertiesManager()->persistence().get_aeRemoteTable().getEach(
-                    [this, &found_entry_for_update](const auto& idx, const auto& e) -> bool
+                    [this, &found_entry_for_update]([[maybe_unused]] const auto& idx, const auto& e) -> bool
                     {
                         if (e.allowUpdateHostName && e.address.toString() == m_session.callingAE()
                             && e.address.host().tcp_hostname() != m_session.callingHost())
@@ -551,7 +551,8 @@ void RequestHandlerWorker::run()
                 {
                     somi::net::Address prev_aeRemoteAddress;
                     OFCondition update_cond = getPropertiesManager()->persistence().get_aeRemoteTable().set(update_index,
-                        [this, &prev_aeRemoteAddress](const auto& idx, auto& e, const auto& u) -> OFCondition
+                        [this, &prev_aeRemoteAddress](
+                            [[maybe_unused]] const auto& idx, auto& e, [[maybe_unused]] const auto& u) -> OFCondition
                         {
                             prev_aeRemoteAddress = e.address;
 
@@ -564,7 +565,7 @@ void RequestHandlerWorker::run()
                     if (update_cond.good())
                     {
                         _somiVLOG_WARN("Updated host name of remote device index %s ae %s from '%s' to '%s'",
-                            ((std::string) update_index).c_str(),
+                            std::string(update_index).c_str(),
                             m_session.callingAE().c_str(),
                             prev_aeRemoteAddress.host().tcp_hostname().c_str(),
                             m_session.callingHost().c_str());
@@ -572,7 +573,7 @@ void RequestHandlerWorker::run()
                     else
                     {
                         _somiVLOG_ERR("Failed to updated host name of remote device index %s ae %s from '%s' to '%s' : %s",
-                            ((std::string) update_index).c_str(),
+                            std::string(update_index).c_str(),
                             m_session.callingAE().c_str(),
                             prev_aeRemoteAddress.host().tcp_hostname().c_str(),
                             m_session.callingHost().c_str(),
@@ -756,7 +757,7 @@ void RequestHandlerWorker::run()
         _somiLOG_WARN("Can't update statistics, assoc==NULL");
     }
 cleanup:
-    cond = ASC_dropSCPAssociation(m_assoc, m_timeout);
+    cond = ASC_dropSCPAssociation(m_assoc, static_cast<int>(m_timeout));
     if (cond.bad())
     {
         _somiVLOG_WARN("Failed to drop association: %s", DimseCondition::dump(temp_str, cond).c_str());
@@ -772,7 +773,7 @@ cleanup2:
 
     if (m_aeRemoteIndex.has_value())
         getPropertiesManager()->persistence().get_aeRemoteTable().update(m_aeRemoteIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
+            [this, requestProcessed]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += m_nImagesReceived;
@@ -789,7 +790,7 @@ cleanup2:
 
     if (m_aeLocalIndex.has_value())
         getPropertiesManager()->persistence().get_aeLocalTable().update(m_aeLocalIndex.value(),
-            [this, requestProcessed](const auto& index, auto& entry, auto& change_mask) -> bool
+            [this, requestProcessed]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.inRequests++;
@@ -839,7 +840,7 @@ OFCondition RequestHandlerWorker::open(const somi::net::DicomSession& session, s
     setLogPrefix(log_prefix);
 
     m_timeout = con->getTransferTimeout();
-    OFCondition cond = ASC_initializeNetwork(NET_ACCEPTOR, nullptr, 0, con.get(), m_timeout, &m_net);
+    OFCondition cond = ASC_initializeNetwork(NET_ACCEPTOR, nullptr, 0, con.get(), static_cast<int>(m_timeout), &m_net);
     if (cond.bad())
     {
         _somiVLOG_ERR("Failed to initialize ASC network: %s", cond.text());
@@ -853,7 +854,7 @@ OFCondition RequestHandlerWorker::open(const somi::net::DicomSession& session, s
 }
 
 OFCondition RequestHandlerWorker::echoSCP(
-    const DcmQueryRetrieveDatabaseHandle& db, T_DIMSE_C_EchoRQ* req, T_ASC_PresentationContextID presID)
+    [[maybe_unused]] const DcmQueryRetrieveDatabaseHandle& db, T_DIMSE_C_EchoRQ* req, T_ASC_PresentationContextID presID)
 {
     getIncomingCallManager()->updateDescription(
         m_aeicProgressStatus.index(), std::string("C-ECHO, SOP Class UID: ") + req->AffectedSOPClassUID);
@@ -967,7 +968,8 @@ OFCondition RequestHandlerWorker::findSCP(
         _somiVLOG_INFO(
             "Received Worklist Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-        cond = DIMSE_findProvider(m_assoc, presID, request, worklistCallback, &context, DIMSE_NONBLOCKING, m_timeout);
+        cond = DIMSE_findProvider(
+            m_assoc, presID, request, worklistCallback, &context, DIMSE_NONBLOCKING, static_cast<int>(m_timeout));
     }
     else if (strcmp(request->AffectedSOPClassUID, UID_UnifiedProcedureStepPullSOPClass) == 0
         || strcmp(request->AffectedSOPClassUID, UID_UnifiedProcedureStepWatchSOPClass) == 0)
@@ -1004,7 +1006,8 @@ OFCondition RequestHandlerWorker::findSCP(
         _somiVLOG_INFO(
             "Received UPS Worklist Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-        cond = DIMSE_findProvider(m_assoc, presID, request, upsworklistCallback, &context, DIMSE_NONBLOCKING, m_timeout);
+        cond = DIMSE_findProvider(
+            m_assoc, presID, request, upsworklistCallback, &context, DIMSE_NONBLOCKING, static_cast<int>(m_timeout));
     }
     else
     {
@@ -1041,7 +1044,8 @@ OFCondition RequestHandlerWorker::findSCP(
         _somiVLOG_INFO(
             "Received Find Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-        cond = DIMSE_findProvider(m_assoc, presID, request, findCallback, &context, DIMSE_NONBLOCKING, m_timeout);
+        cond = DIMSE_findProvider(
+            m_assoc, presID, request, findCallback, &context, DIMSE_NONBLOCKING, static_cast<int>(m_timeout));
     }
     if (cond.bad())
     {
@@ -1096,7 +1100,7 @@ OFCondition RequestHandlerWorker::moveSCP(
 
     _somiVLOG_INFO("Received C-Move Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-    cond = DIMSE_moveProvider(m_assoc, presID, request, moveCallback, &context, DIMSE_NONBLOCKING, m_timeout);
+    cond = DIMSE_moveProvider(m_assoc, presID, request, moveCallback, &context, DIMSE_NONBLOCKING, static_cast<int>(m_timeout));
     if (cond.bad())
     {
         _somiVLOG_ERR("Move SCP Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
@@ -1131,8 +1135,6 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
  *                 the DIMSE command.
  */
 {
-    OFCondition cond = EC_Normal;
-    std::string temp_str;
     somi::list params;
     // заготовка для сохранения принятого объекта
     std::unique_ptr<DcmFileFormat> dcmff = std::make_unique<DcmFileFormat>();
@@ -1165,10 +1167,10 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
         = [this, req, &db, &dcmff, &params, &isNewImage, &isNewStudy, &objDescription, &studyUID](uint64_t transferBeginTime,
               uint64_t transferEndTime,
               uint64_t dataSize,
-              DcmDataset** dataSet,
+              DcmDataset** dataSet_,
               DcmQueryRetrieveDatabaseStatus& dbStatus) -> OFCondition
     {
-        if (!dataSet || !*dataSet)
+        if (!dataSet_ || !*dataSet_)
             return EC_IllegalParameter;
 
         params.Add64("t1", transferBeginTime);
@@ -1208,6 +1210,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
 
     chainLog(&context);
 
+    std::string temp_str;
     _somiVLOG_INFO("Received C-Store Request:\n%s", DIMSE_dumpMessage(temp_str, *req, DIMSE_INCOMING, NULL, presID).c_str());
 
     std::string def_charset = m_aeRemoteSupportedCharacterSet;
@@ -1221,7 +1224,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
 
     if (req->opts & O_STORE_MOVEORIGINATORID)
     {
-        params.Add("mo_id"sv, (int32_t) req->MoveOriginatorID, true);
+        params.Add("mo_id"sv, static_cast<int>(req->MoveOriginatorID), true);
     }
 
     if (m_aeLocalCompleteStudyMode != -1)
@@ -1240,7 +1243,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
         imageFileName = NULL_DEVICE_NAME;
     }
 
-    cond = DIMSE_storeProvider(m_assoc,
+    OFCondition cond = DIMSE_storeProvider(m_assoc,
         presID,
         req,
         imageFileName.empty() ? nullptr : imageFileName.c_str(),
@@ -1249,7 +1252,7 @@ OFCondition RequestHandlerWorker::storeSCP(DcmQueryRetrieveDatabaseHandle& db,
         storeCallback,
         reinterpret_cast<void*>(&context),
         DIMSE_NONBLOCKING,
-        m_timeout);
+        static_cast<int>(m_timeout));
 
     if (cond.good())
     {
@@ -1349,7 +1352,7 @@ OFCondition RequestHandlerWorker::getSCP(
 
     _somiVLOG_INFO("Received C-GET Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
-    cond = DIMSE_getProvider(m_assoc, presID, request, getCallback, &context, DIMSE_NONBLOCKING, m_timeout);
+    cond = DIMSE_getProvider(m_assoc, presID, request, getCallback, &context, DIMSE_NONBLOCKING, static_cast<int>(m_timeout));
     if (cond.bad())
     {
         _somiVLOG_ERR("Get SCP Failed: %s", DimseCondition::dump(temp_str, cond).c_str());
@@ -1382,7 +1385,8 @@ OFCondition RequestHandlerWorker::ngetSCP(
     {
         DcmDataset* dataset = NULL;
         // should not happen
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &dataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &dataset, NULL, NULL);
         if (cond.good())
         {
             _somiVLOG_INFO("Received N-GET Request:\n%s",
@@ -1470,7 +1474,8 @@ OFCondition RequestHandlerWorker::nsetSCP(
 
     if (rq.msg.NSetRQ.DataSetType == DIMSE_DATASET_PRESENT)
     {
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &rqDataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &rqDataset, NULL, NULL);
         if (cond.bad())
             return cond;
     }
@@ -1578,7 +1583,7 @@ OFCondition RequestHandlerWorker::nsetSCP(
 }
 
 OFCondition RequestHandlerWorker::nreportSCP(
-    const DcmQueryRetrieveDatabaseHandle& db, T_DIMSE_Message& rq, T_ASC_PresentationContextID presID)
+    [[maybe_unused]] const DcmQueryRetrieveDatabaseHandle& db, T_DIMSE_Message& rq, T_ASC_PresentationContextID presID)
 {
     std::string temp_str;
     OFCondition cond = EC_Normal;
@@ -1599,7 +1604,8 @@ OFCondition RequestHandlerWorker::nreportSCP(
 
     if (rq.msg.NEventReportRQ.DataSetType == DIMSE_DATASET_PRESENT)
     {
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &rqDataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &rqDataset, NULL, NULL);
         if (cond.bad())
             return cond;
     }
@@ -1831,7 +1837,8 @@ OFCondition RequestHandlerWorker::nactionSCP(
 
     if (rq.msg.NActionRQ.DataSetType == DIMSE_DATASET_PRESENT)
     {
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &rqDataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &rqDataset, NULL, NULL);
         if (cond.bad())
             return cond;
     }
@@ -2090,7 +2097,8 @@ OFCondition RequestHandlerWorker::nactionSCP(
                 if (!forceAsyncCommit)
                 {
                     /* receive response */
-                    cond = DIMSE_receiveCommand(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &eventRSP, NULL);
+                    cond = DIMSE_receiveCommand(
+                        m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &eventRSP, NULL);
                     if (cond.bad())
                     {
                         _somiVLOG_ERR("N-Event-Report failed to receive response, %s", cond.text());
@@ -2103,7 +2111,8 @@ OFCondition RequestHandlerWorker::nactionSCP(
                     if (eventRSP.CommandField != DIMSE_N_EVENT_REPORT_RSP)
                     {
                         char buf1[256];
-                        sprintf(buf1, "Unexpected Response Command Field: 0x%x", (unsigned) eventRSP.CommandField);
+                        sprintf(
+                            buf1, "Unexpected Response Command Field: 0x%x", static_cast<unsigned int>(eventRSP.CommandField));
                         cond = makeDcmnetCondition(DIMSEC_UNEXPECTEDRESPONSE, OF_error, buf1);
 
                         _somiVLOG_ERR("N-Event-Report response: %s", cond.text());
@@ -2162,30 +2171,30 @@ OFCondition RequestHandlerWorker::nactionSCP(
 }
 
 // MPPS
-OFCondition RequestHandlerWorker::mppsNCreate(const DcmQueryRetrieveDatabaseHandle& db,
-    const std::string& SOPInstanceUID,
-    const T_DIMSE_N_CreateRQ& rq,
-    const DcmDataset& rqDataset,
-    T_DIMSE_N_CreateRSP&,
-    DcmDataset*&)
+OFCondition RequestHandlerWorker::mppsNCreate([[maybe_unused]] const DcmQueryRetrieveDatabaseHandle& db,
+    [[maybe_unused]] const std::string& SOPInstanceUID,
+    [[maybe_unused]] const T_DIMSE_N_CreateRQ& rq,
+    [[maybe_unused]] const DcmDataset& rqDataset,
+    [[maybe_unused]] T_DIMSE_N_CreateRSP&,
+    [[maybe_unused]] DcmDataset*&)
 {
     return EC_Normal;
 }
 
-OFCondition RequestHandlerWorker::mppsNSet(const DcmQueryRetrieveDatabaseHandle& db,
-    const std::string& SOPInstanceUID,
-    const T_DIMSE_N_SetRQ& rq,
-    const DcmDataset& rqDataset,
-    T_DIMSE_N_SetRSP&,
-    DcmDataset*&)
+OFCondition RequestHandlerWorker::mppsNSet([[maybe_unused]] const DcmQueryRetrieveDatabaseHandle& db,
+    [[maybe_unused]] const std::string& SOPInstanceUID,
+    [[maybe_unused]] const T_DIMSE_N_SetRQ& rq,
+    [[maybe_unused]] const DcmDataset& rqDataset,
+    [[maybe_unused]] T_DIMSE_N_SetRSP&,
+    [[maybe_unused]] DcmDataset*&)
 {
     return EC_Normal;
 }
 
-OFCondition RequestHandlerWorker::mppsNDelete(const DcmQueryRetrieveDatabaseHandle& db,
-    const std::string& SOPInstanceUID,
-    const T_DIMSE_N_DeleteRQ& rq,
-    T_DIMSE_N_DeleteRSP&)
+OFCondition RequestHandlerWorker::mppsNDelete([[maybe_unused]] const DcmQueryRetrieveDatabaseHandle& db,
+    [[maybe_unused]] const std::string& SOPInstanceUID,
+    [[maybe_unused]] const T_DIMSE_N_DeleteRQ& rq,
+    [[maybe_unused]] T_DIMSE_N_DeleteRSP&)
 {
     return EC_Normal;
 }
@@ -2253,7 +2262,8 @@ OFCondition RequestHandlerWorker::ncreateSCP(
 
     if (rq.msg.NCreateRQ.DataSetType == DIMSE_DATASET_PRESENT)
     {
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &rqDataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &rqDataset, NULL, NULL);
         if (cond.bad())
             return cond;
     }
@@ -2364,7 +2374,8 @@ OFCondition RequestHandlerWorker::ndeleteSCP(
     {
         // should not happen
         DcmDataset* dataset = NULL;
-        cond = DIMSE_receiveDataSetInMemory(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &dataset, NULL, NULL);
+        cond = DIMSE_receiveDataSetInMemory(
+            m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &dataset, NULL, NULL);
         if (cond.good())
         {
             dumpNMessage(rq, dataset, false);
@@ -2456,7 +2467,7 @@ OFCondition RequestHandlerWorker::dispatch(DcmQueryRetrieveDatabaseHandle& db, b
     if (con)
     {
         con->onContinue(
-            [this](const somi::net::Connection& con, unsigned long waittime) -> bool
+            [this]([[maybe_unused]] const somi::net::Connection& con_, [[maybe_unused]] unsigned long waittime) -> bool
             {
                 return !cancelled();
             });
@@ -2468,7 +2479,7 @@ OFCondition RequestHandlerWorker::dispatch(DcmQueryRetrieveDatabaseHandle& db, b
     while (cond.good() && !cancelled())
     {
         // firstLoop = false;
-        cond = DIMSE_receiveCommand(m_assoc, DIMSE_NONBLOCKING, m_timeout, &presID, &msg, &statusDetail);
+        cond = DIMSE_receiveCommand(m_assoc, DIMSE_NONBLOCKING, static_cast<int>(m_timeout), &presID, &msg, &statusDetail);
 
         // if the command which was received has extra status
         // detail information, dump this information
@@ -2602,7 +2613,7 @@ OFCondition RequestHandlerWorker::dispatch(DcmQueryRetrieveDatabaseHandle& db, b
                 default:
                     /* we cannot handle this kind of message */
                     cond = DIMSE_BADCOMMANDTYPE;
-                    _somiVLOG_ERR("Cannot handle command: 0x%x", (unsigned) msg.CommandField);
+                    _somiVLOG_ERR("Cannot handle command: 0x%x", static_cast<unsigned int>(msg.CommandField));
 
                     dumpNMessage(msg, NULL, false);
 
@@ -2709,49 +2720,50 @@ OFCondition RequestHandlerWorker::refuseAssociation(T_ASC_Association** assoc, D
 
     if (infoLevelVerbosity())
     {
-        temp_str = "Refusing Association (";
         switch (reason)
         {
             case DE_TooManyAssociations:
-                temp_str += "too many associations";
+                temp_str = "too many associations";
                 break;
             case DE_CannotFork:
-                temp_str += "cannot fork";
+                temp_str = "cannot fork";
                 break;
             case DE_BadAppContext:
-                temp_str += "bad application context";
+                temp_str = "bad application context";
                 break;
             case DE_CallingAeTitleNotRecognized:
-                temp_str += "calling AE title not recognized";
+                temp_str = "calling AE title not recognized";
                 break;
             case DE_CalledAETitleNotRecognized:
-                temp_str += "called AE title not recognized";
+                temp_str = "called AE title not recognized";
                 break;
             case DE_NoImplementationClassUid:
-                temp_str += "no implementation class UID provided";
+                temp_str = "no implementation class UID provided";
                 break;
             case DE_NoAcceptableContexts:
-                temp_str += "no acceptable presentation contexts";
+                temp_str = "no acceptable presentation contexts";
                 break;
             case DE_InternalError:
-                temp_str += "internal error";
+                temp_str = "internal error";
                 break;
             case DE_Disabled:
-                temp_str += "called AE title is disabled";
+                temp_str = "called AE title is disabled";
                 break;
             case DE_Forced:
-                temp_str += "forced by called AE title settings";
+                temp_str = "forced by called AE title settings";
                 break;
             case DE_NoReason:
-                temp_str += "unknown reason";
+                temp_str = "unknown reason";
                 break;
             default:
-                temp_str += "???";
+                temp_str = "???";
                 break;
         }
-        temp_str += ") called AE: %s, calling AE: %s, calling host: %s";
-        _somiVLOG_WARN(
-            temp_str.c_str(), m_session.calledAE().c_str(), m_session.callingAE().c_str(), m_session.callingHost().c_str());
+        _somiVLOG_WARN("Refusing Association (%s) called AE: %s, calling AE: %s, calling host: %s",
+            temp_str.c_str(),
+            m_session.calledAE().c_str(),
+            m_session.callingAE().c_str(),
+            m_session.callingHost().c_str());
     }
 
     switch (reason)
@@ -2886,7 +2898,7 @@ RequestHandler::~RequestHandler(void)
 
     if (n)
     {
-        _somiVLOG_WARN("Shutting down %u queued incoming dicom connections", (unsigned int) n);
+        _somiVLOG_WARN("Shutting down %u queued incoming dicom connections", static_cast<unsigned int>(n));
     }
 
     _somiLOG_WARN("Stopping DICOM Request Manager");
@@ -2898,9 +2910,9 @@ void RequestHandler::dumpQueue()
     std::map<std::string, int> s;
 
     enumWorkers(
-        [&s](const auto& worker) -> bool
+        [&s](const auto& worker_) -> bool
         {
-            const RequestHandlerWorker& w = static_cast<const RequestHandlerWorker&>(worker);
+            const RequestHandlerWorker& w = static_cast<const RequestHandlerWorker&>(worker_);
             std::string n = w.getLogPrefix();
             if (s.find(n) == s.end())
             {
@@ -2949,12 +2961,12 @@ void RequestHandler::manage()
     if (now > m_time_check_slow_workers)
     {
         const int limit_sec = REQUEST_HANDLER_WORKER_TIME_LIMIT;
-        int num_slow_workers = getNumSlowWorkers(limit_sec);
+        auto num_slow_workers = getNumSlowWorkers(limit_sec);
 
         if (num_slow_workers)
         {
-            _somiVLOG_WARN("%d of %u DICOM request handlers are running > %d secs!",
-                num_slow_workers,
+            _somiVLOG_WARN("%u of %u DICOM request handlers are running > %d secs!",
+                static_cast<unsigned int>(num_slow_workers),
                 m_last_known_number_of_workers,
                 limit_sec);
         }
@@ -2966,17 +2978,17 @@ std::unique_ptr<somi::worker> RequestHandler::makeNextWorker(somi::worker::worke
 {
     for (auto it = m_incomings.begin(); it != m_incomings.end();)
     {
-        std::unique_ptr<RequestHandlerWorker> worker = std::make_unique<RequestHandlerWorker>(id);
-        chainLog(*worker);
-        worker->setLogChainId((*it)->m_session.cid());
+        std::unique_ptr<RequestHandlerWorker> worker_ = std::make_unique<RequestHandlerWorker>(id);
+        chainLog(*worker_);
+        worker_->setLogChainId((*it)->m_session.cid());
 
         auto con_ptr = (*it)->m_con.get();
-        if (worker->open((*it)->m_session, std::move((*it)->m_con)).bad())
+        if (worker_->open((*it)->m_session, std::move((*it)->m_con)).bad())
         {
             _somiVLOG_ERR("Failed to open worker thread for incoming request - name=%s port=%d con=%p workers=%u",
                 (*it)->m_session.calledAE().c_str(),
                 (*it)->m_session.calledPort(),
-                con_ptr,
+                reinterpret_cast<void*>(con_ptr),
                 m_last_known_number_of_workers);
 
             // temp workaround: remove 'bad' connection from the queue
@@ -2986,7 +2998,7 @@ std::unique_ptr<somi::worker> RequestHandler::makeNextWorker(somi::worker::worke
 
         it = m_incomings.erase(it);
 
-        return worker;
+        return worker_;
     }
 
     return nullptr;
@@ -2999,7 +3011,8 @@ bool RequestHandler::processRequest(std::unique_ptr<RequestHandlerWorkerParams> 
 
         if (m_incomings.size() > m_limit)
         {
-            _somiVLOG_WARN("Alarm! Limit for number (%d) of DICOM TCP incoming connections is exceeded!", (int) m_limit);
+            _somiVLOG_WARN(
+                "Alarm! Limit for number (%d) of DICOM TCP incoming connections is exceeded!", static_cast<int>(m_limit));
             // locker.unlock();
             // dumpQueue();
             return false;

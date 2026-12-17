@@ -193,6 +193,20 @@ int64_t list::Findi64(std::string_view name, int64_t def) const
     return val;
 }
 
+uint64_t list::Findu64(std::string_view name, uint64_t def) const
+{
+    const std::string_view sv = Find(name);
+    if (sv.empty())
+        return def;
+
+    uint64_t val = 0;
+    auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
+    if (ec != std::errc{})
+        return def;
+
+    return val;
+}
+
 // search for double in list
 double list::Findd(std::string_view name, double def) const
 {
@@ -498,9 +512,9 @@ list& list::operator+=(const list& that)
 }
 
 // how many elements are in list?
-int list::GetCount(void) const
+size_t list::GetCount(void) const
 {
-    int num = 0;
+    size_t num = 0;
     const struct alist_entry* tmp;
     // count them
     for (tmp = m_First; tmp; tmp = tmp->next)

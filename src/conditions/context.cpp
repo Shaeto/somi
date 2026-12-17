@@ -31,10 +31,12 @@
 
 namespace somi
 {
-namespace data {
+namespace data
+{
 class object;
 }  // namespace data
-namespace hl7 {
+namespace hl7
+{
 class Message;
 }  // namespace hl7
 
@@ -111,7 +113,7 @@ OFCondition Context::read(const std::string& ctx) const
         return makeOFCondition(OFM_somiprops,
             EGrammarCond_ContextReadFailed,
             OF_error,
-            ((std::string) "Failed to read context from string, " + e.what()).c_str());
+            (std::string{ "Failed to read context from string, " } + e.what()).c_str());
     }
 
     return EC_Normal;

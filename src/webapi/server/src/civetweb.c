@@ -14709,7 +14709,7 @@ handle_request(struct mg_connection *conn)
 {
 	struct mg_request_info *ri = &conn->request_info;
 	char path[UTF8_PATH_MAX];
-	int uri_len, ssl_index;
+	int ssl_index;
 	int is_found = 0, is_script_resource = 0, is_websocket_request = 0,
 	    is_put_or_delete_request = 0, is_callback_resource = 0,
 	    is_template_text_file = 0, is_webdav_request = 0;
@@ -14762,7 +14762,6 @@ handle_request(struct mg_connection *conn)
 		}
 		return;
 	}
-	uri_len = (int)strlen(ri->local_uri);
 
 	/* 1.3. decode url (if config says so) */
 	if (should_decode_url(conn)) {
@@ -15642,7 +15641,7 @@ parse_port_string(const struct vec *vec, struct socket *so, int *ip_version)
 	} else if (vec->ptr[0] == 'x') {
 		/* unix (linux) domain socket */
 		if (vec->len < sizeof(so->lsa.sun.sun_path)) {
-			len = vec->len;
+			len = (int) vec->len;
 			so->lsa.sun.sun_family = AF_UNIX;
 			memset(so->lsa.sun.sun_path, 0, sizeof(so->lsa.sun.sun_path));
 			memcpy(so->lsa.sun.sun_path, (char *)vec->ptr + 1, vec->len - 1);

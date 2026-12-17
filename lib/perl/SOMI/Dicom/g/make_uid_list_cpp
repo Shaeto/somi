@@ -105,6 +105,9 @@ print <<EOF;
 #include <string>
 #include <vector>
 
+// SPDX-FileCopyrightText: @{[ strftime( "%Y", localtime )]} Evgeny Sabelskiy <evgeny.sabelskiy\@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
 // Этот файл сгенерирован автоматически [@{[ strftime( "%d-%m-%Y %H:%M:%S", localtime )]}]
 
 namespace somi {
@@ -147,7 +150,7 @@ my @oids = sort { compare_uids( $a, $b ) } get_oids();
 const std::vector<std::string>& DefaultTransferSyntaxes()
 {
 
-// Таблица @{[scalar(@res) ]} синтаксисов передачи используемый SOMI SCU/SCP сервисами по умолчанию
+// Таблица @{[scalar(@res) ]} синтаксисов передачи используемые SOMI SCU/SCP сервисами по умолчанию
 // положение в списке определяет приоритет синтаксиса
 static const std::vector<std::string> defaultTransferSyntaxList = {
 EOF

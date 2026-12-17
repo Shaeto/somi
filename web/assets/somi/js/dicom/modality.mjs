@@ -1,27 +1,10 @@
-/*!
- * SPDX-License-Identifier: AGPL-3.0-or-later
- *
- * Copyright 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
- *
- * This program is free software: you can redistribute it and/or modify
- * it under the terms of the GNU Affero General Public License as
- * published by the Free Software Foundation, either version 3 of the
- * License, or (at your option) any later version.
- *
- * This program is distributed in the hope that it will be useful,
- * but WITHOUT ANY WARRANTY; without even the implied warranty of
- * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
- * GNU Affero General Public License for more details.
- *
- * You should have received a copy of the GNU Affero General Public License
- * along with this program. If not, see <https://gnu.org>.
- */
+// SPDX-FileCopyrightText: 2026 Evgeny Sabelskiy <evgeny.sabelskiy@yandex.ru>
+// SPDX-License-Identifier: AGPL-3.0-or-later
+
+// Этот файл сгенерирован автоматически [17-12-2026 22:30:04]
 
 // Словарь имен и свойств модальностей
-
-// Этот файл сгенерирован автоматически [13-06-2025 20:02:54]
-
-// a list of 207 known modality identifiers
+// a list of 210 known modality identifiers
 export const Modality = [
   "AI2",
   "AI3",
@@ -115,7 +98,9 @@ export const Modality = [
   "PSc",
   "PSg",
   "PSp",
+  "PSq",
   "PSv",
+  "PSw",
   "PSx",
   "QR",
   "RAW",
@@ -200,6 +185,7 @@ export const Modality = [
   "USf",
   "USm",
   "USr",
+  "UW",
   "VLd",
   "VLe",
   "VLm",

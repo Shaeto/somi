@@ -45,7 +45,7 @@ public:
         const std::string& name,
         int64_t value = 0,
         int64_t start = 0,
-        int64_t end = 0x7FFFFFFF,
+        int64_t end = 0x7FFFFFFFFFFFFFFF,
         int64_t step = 1);
     bool exists(const std::string& name) const;
     bool remove(const std::string& name);

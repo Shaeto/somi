@@ -26,36 +26,57 @@
 #error please include lua.hpp first
 #endif
 
-std::string luaL_checkstdstring (lua_State *L, int arg)
+std::string luaL_checkstdstring(lua_State* L, int arg)
 {
-    std::string r;
     size_t len;
-    const char *s = lua_tolstring(L, arg, &len);
+    const char* s = lua_tolstring(L, arg, &len);
     if (!s)
     {
         luaL_typerror(L, arg, "LUA_TSTRING");
     }
-    return r.assign(s, len);
+    return std::string{ s, len };
 }
 
 #if LUA_VERSION_NUM > 501
-int luaL_typerror (lua_State *L, int narg, const char *tname)
+int luaL_typerror(lua_State* L, int narg, const char* tname)
 {
-    const char *msg = lua_pushfstring(L, "%s expected, got %s",
-                                      tname, luaL_typename(L, narg));
+    const char* msg = lua_pushfstring(L, "%s expected, got %s", tname, luaL_typename(L, narg));
     return luaL_argerror(L, narg, msg);
 }
 #endif
 
-std::string lua_numbertostring (double num)
+std::string lua_numbertostring(double num)
 {
     double frac, integ;
 
     frac = modf(num, &integ);
 
-    if (frac == 0.0) {
-	return std::to_string((long) integ);
+    if (frac == 0.0)
+    {
+        return std::to_string(integ);
     }
 
     return std::to_string(num);
+}
+
+std::optional<std::string> luaL_try_get_string(lua_State* L, int idx)
+{
+    size_t len;
+    const char* s = lua_tolstring(L, idx, &len);
+    if (!s)
+    {
+        return std::nullopt;
+    }
+    return std::string{ s, len };
+}
+
+std::optional<lua_Integer> luaL_try_get_integer(lua_State* L, int idx)
+{
+    int isnum = 0;
+    lua_Integer res = lua_tointegerx(L, idx, &isnum);
+    if (isnum)
+    {
+        return res;
+    }
+    return std::nullopt;
 }

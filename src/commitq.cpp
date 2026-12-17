@@ -23,6 +23,7 @@
 #include <somi/remoteaes.h>
 #include <somi/dicom/scu.h>
 #include <somi/commitq.h>
+#include <somi/utils/utils.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcuid.h>
 #include <dcmtk/dcmnet/assoc.h>
@@ -202,17 +203,17 @@ void SomiCommitReportQueue::manage()
 {
     somi::parallel::activemanager::manage();
 
-    time_t now = time(NULL);
+    uint64_t now = getUpTimeSeconds();
     if (now > m_time_check_slow_workers)
     {
-        int num_slow_workers = getNumSlowWorkers(COMMITMENT_WORKER_TIME_LIMIT);
+        size_t num_slow_workers = getNumSlowWorkers(COMMITMENT_WORKER_TIME_LIMIT);
 
         if (num_slow_workers)
         {
-            _somiVLOG_WARN("%d of %u commitment reporters are running > %d secs!",
-                num_slow_workers,
+            _somiVLOG_WARN("%u of %u commitment reporters are running > %u secs!",
+                static_cast<unsigned int>(num_slow_workers),
                 m_last_known_number_of_workers,
-                COMMITMENT_WORKER_TIME_LIMIT);
+                static_cast<unsigned int>(COMMITMENT_WORKER_TIME_LIMIT));
         }
         m_time_check_slow_workers = now + COMMITMENT_WORKER_TIME_LIMIT + 10;
     }

@@ -186,12 +186,12 @@ OFCondition from_json(const Json::Value& value_, <%= $entry_class_name %>& e, <%
             if (!c.isBool())
                 return makeOFCondition(OFM_somiprops, EPropCond_InvalidValue, OF_error, "property <%= $pn %> has invalid type");
             r.<%= $gt->get_property_name($pn) %> = c.asBool();
-%    } elsif ($cpp_type eq 'int') {
-            int <%= $gt->get_property_name($pn) %> = c.asInt();
+%    } elsif ($cpp_type eq 'int32_t') {
+            int32_t <%= $gt->get_property_name($pn) %> = c.asInt();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>;
-%    } elsif ($cpp_type eq 'unsigned int') {
-            unsigned int <%= $gt->get_property_name($pn) %> = c.asUInt();
+%    } elsif ($cpp_type eq 'uint32_t') {
+            uint32_t <%= $gt->get_property_name($pn) %> = c.asUInt();
 <%= $gt->validate_property_ofcond($props, $pn, $form, $type, $subtype) %>
             r.<%= $gt->get_property_name($pn) %> = <%= $gt->get_property_name($pn) %>;
 %    } elsif ($cpp_type eq 'int64_t') {
@@ -341,9 +341,9 @@ Json::Value to_json(const <%= $entry_class_name %>& e, const <%= $entry_class_na
 %     }
 %   } elsif ($type eq 'boolean') {
     r["<%= $pn %>"] = e.<%= $gt->get_property_name($pn) %>;
-%   } elsif ($cpp_type eq 'int') {
+%   } elsif ($cpp_type eq 'int32_t') {
     r["<%= $pn %>"] = e.<%= $gt->get_property_name($pn) %>;
-%   } elsif ($cpp_type eq 'unsigned int') {
+%   } elsif ($cpp_type eq 'uint32_t') {
     r["<%= $pn %>"] = e.<%= $gt->get_property_name($pn) %>;
 %   } elsif ($cpp_type eq 'int64_t') {
     r["<%= $pn %>"] = e.<%= $gt->get_property_name($pn) %>;

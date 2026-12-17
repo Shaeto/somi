@@ -358,7 +358,7 @@ NSTEST(SRV)
     class ServerSocketAcceptor : public somi::net::SocketAcceptor
     {
     public:
-        ServerSocketAcceptor(int acceptTimeout, int transferTimeout, int backlog, std::string profile_name)
+        ServerSocketAcceptor(unsigned int acceptTimeout, unsigned int transferTimeout, int backlog, std::string profile_name)
         : somi::net::SocketAcceptor(acceptTimeout, transferTimeout, backlog)
         , m_profile_name(profile_name)
         {
@@ -371,7 +371,7 @@ NSTEST(SRV)
             const somi::net::Address& called,
             const somi::net::Address& socket_addr,
             DcmNativeSocketType sock,
-            int tranferTimeout,
+            unsigned int tranferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
         {
             return makeConnectionFromProfile(sock, NET_ACCEPTOR, m_profile_name, con);

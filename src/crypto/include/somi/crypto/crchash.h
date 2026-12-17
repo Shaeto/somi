@@ -191,7 +191,7 @@ T CRCHash<T, POLYNOM, INITIAL, FINAL>::Evaluate(const void* Buffer, size_t Lengt
 
 typedef unsigned char CRC08;
 typedef unsigned short CRC16;
-typedef unsigned long CRC32;
+typedef uint32_t CRC32;
 
 #ifdef _MSC_VER
 // partial specify template to prevent warning for MSVC

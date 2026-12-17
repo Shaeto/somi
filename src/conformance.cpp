@@ -26,8 +26,8 @@ namespace SomiDicomConformance
 
 OFCondition Handler::iteratePresentationContexts(
     // cppcheck-suppress constParameterReference
-    T_ASC_Parameters& params,
-    const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const
+    [[maybe_unused]] T_ASC_Parameters& params,
+    [[maybe_unused]] const std::function<bool(DUL_PRESENTATIONCONTEXT*)>&) const
 {
     return EC_NotYetImplemented;
 }
@@ -38,7 +38,7 @@ DefaultHandlerSCU::DefaultHandlerSCU()
 }
 
 OFCondition DefaultHandlerSCU::accept(
-    T_ASC_Parameters& params, somi::props::AeACLEntry::AccessMode mode, bool acceptUnknownClassesAsStorage) const
+    [[maybe_unused]] T_ASC_Parameters& params, [[maybe_unused]] somi::props::AeACLEntry::AccessMode mode, [[maybe_unused]] bool acceptUnknownClassesAsStorage) const
 {
     return EC_NotYetImplemented;
 }
@@ -48,7 +48,7 @@ DefaultHandlerSCP::DefaultHandlerSCP()
 }
 
 OFCondition DefaultHandlerSCP::accept(
-    T_ASC_Parameters& params, somi::props::AeACLEntry::AccessMode mode, bool acceptUnknownClassesAsStorage) const
+    T_ASC_Parameters& params, [[maybe_unused]] somi::props::AeACLEntry::AccessMode mode, [[maybe_unused]] bool acceptUnknownClassesAsStorage) const
 {
     OFCondition cond = EC_Normal;
 

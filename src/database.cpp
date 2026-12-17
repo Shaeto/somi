@@ -53,8 +53,8 @@ std::string SomiDatabase::timestampWithZone(uint64_t tms)
     char buf[64];
 
     struct tm t;
-    time_t ts = tms / 1000;
-    unsigned int ms = tms - ts * 1000;
+    time_t ts = static_cast<time_t>(tms / 1000);
+    unsigned int ms = static_cast<unsigned int>(tms - static_cast<uint64_t>(ts) * 1000);
 
 #ifdef _MSC_VER
     gmtime_s(&t, &ts);

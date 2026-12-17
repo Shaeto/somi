@@ -27,12 +27,12 @@ namespace somi
 namespace lua
 {
 
-OFCondition Registry::getScript(std::string name, std::string& out)
+OFCondition Registry::getScript([[maybe_unused]] const std::string& name, [[maybe_unused]] std::string& out)
 {
     return EC_NotYetImplemented;
 }
 
-OFCondition Registry::loadScript(Interpreter& inter, std::string name)
+OFCondition Registry::loadScript([[maybe_unused]] Interpreter& inter, [[maybe_unused]] std::string name)
 {
     return EC_NotYetImplemented;
 }

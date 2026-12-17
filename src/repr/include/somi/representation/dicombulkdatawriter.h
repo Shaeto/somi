@@ -34,9 +34,9 @@ public:
 
     DicomBulkDataWriter(const DicomBulkDataWriter& that) = default;
 
-    OFCondition frames(std::vector<int>& frames) const;
+    OFCondition frames(std::vector<unsigned int>& frames) const;
     OFCondition bulk_uri(std::string uri);
-    OFCondition frame(int _frame);
+    OFCondition frame(unsigned int _frame);
 
     OFCondition prepare(E_TransferSyntax syntax) override;
 
@@ -49,8 +49,8 @@ public:
 
 protected:
 private:
-    int m_current_frame;
-    int m_num_frames;
+    unsigned int m_current_frame;
+    unsigned int m_num_frames;
     std::string m_bulk_uri;
 
     OFCondition writeCompressedPixelData(DcmDataset* dataset, DcmElement* el, std::ostream& output);

@@ -78,7 +78,7 @@ public:
     , m_accnum(accnum)
     , m_eventType(eventType)
     {
-        m_exec_time = getUpTimeSeconds() + (uint64_t) ((eventType > 0) ? eventType : 0);
+        m_exec_time = getUpTimeSeconds() + static_cast<uint64_t>((eventType > 0) ? eventType : 0);
         m_task_uid = "complete-" + m_storageName + "-" + m_studyUid;
     }
 
@@ -685,7 +685,7 @@ std::unique_ptr<somi::worker> SomiDataProcessor::makeNextWorker(somi::worker::wo
 
 void SomiDataProcessor::workDone()
 {
-    _somiVLOG_DEBUG("Exiting data processor main loop (%d)", (int) cancelled());
+    _somiVLOG_DEBUG("Exiting data processor main loop (%d)", static_cast<int>(cancelled()));
     somi::parallel::activemanager::workDone();
 }
 

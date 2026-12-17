@@ -40,7 +40,7 @@ public:
 
     /** Returns the output position
      */
-    virtual size_t wtellp() const = 0;
+    virtual ssize_t wtellp() const = 0;
 
     /** write data to the output stream
      * @param s - pointer to the character string to write
@@ -49,7 +49,7 @@ public:
      */
     virtual ssize_t write(const uint8_t* s, size_t count) = 0;
 
-    virtual ssize_t write(const std::string& s)
+    virtual ssize_t write(std::string_view s)
     {
         return write(reinterpret_cast<const uint8_t*>(s.data()), s.length());
     }
@@ -68,7 +68,7 @@ public:
 
     /** Returns the input position
      */
-    virtual size_t rtellp() const = 0;
+    virtual ssize_t rtellp() const = 0;
 
     /** read data from the input stream
      * @param s - pointer to the destination character buffer
@@ -88,17 +88,18 @@ class FileOutputStream : public OutputStream
 public:
     FileOutputStream(FILE* f) : m_f(f){};
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
         return ftell(m_f);
     }
 
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override
     {
         if (!m_f)
             return -1;
 
-        return fwrite(s, 1, count, m_f);
+        return static_cast<ssize_t>(fwrite(s, 1, count, m_f));
     }
 
 protected:
@@ -118,15 +119,16 @@ class StringOutputStream : public OutputStream
 public:
     StringOutputStream(std::string& s) : m_s(s){};
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
-        return m_s.length();
+        return static_cast<ssize_t>(m_s.length());
     }
 
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override
     {
-        m_s.append(reinterpret_cast<const char*> (s), count);
-        return count;
+        m_s.append(reinterpret_cast<const char*>(s), count);
+        return static_cast<ssize_t>(count);
     }
 
 protected:
@@ -140,7 +142,7 @@ class FileInputStream : public InputStream
 public:
     FileInputStream(FILE* f) : m_f(f){};
 
-    size_t rtellp() const override
+    ssize_t rtellp() const override
     {
         return ftell(m_f);
     }
@@ -150,7 +152,7 @@ public:
         if (!m_f)
             return -1;
 
-        return fread(s, 1, count, m_f);
+        return static_cast<ssize_t>(fread(s, 1, count, m_f));
     }
 
 protected:
@@ -165,9 +167,9 @@ class StringInputStream : public InputStream
 public:
     StringInputStream(const std::string& s) : m_pos(0), m_s(s){};
 
-    size_t rtellp() const override
+    ssize_t rtellp() const override
     {
-        return m_pos;
+        return static_cast<ssize_t>(m_pos);
     }
 
     ssize_t read(uint8_t* s, size_t count) override
@@ -179,7 +181,7 @@ public:
         std::memcpy(s, m_s.data() + m_pos, avail_bytes);
         m_pos += avail_bytes;
 
-        return avail_bytes;
+        return static_cast<ssize_t>(avail_bytes);
     }
 
 protected:
@@ -194,12 +196,14 @@ class DoubleEndedInputOutputStream : public InputStream, public OutputStream
 public:
     DoubleEndedInputOutputStream();
 
-    size_t rtellp() const override;
+    ssize_t rtellp() const override;
     ssize_t read(uint8_t* s, size_t count) override;
 
     size_t avail() const;
 
-    size_t wtellp() const override;
+    ssize_t wtellp() const override;
+
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override;
 
 protected:
@@ -298,16 +302,18 @@ class MultipartRelatedDocumentOutputStream : public DocumentOutputStream
 public:
     MultipartRelatedDocumentOutputStream(std::shared_ptr<OutputStream> stream, std::string boundary);
 
-    ~MultipartRelatedDocumentOutputStream() override {};
+    ~MultipartRelatedDocumentOutputStream() override{};
 
     bool begin_document(std::string content_id, std::string content_type, size_t content_length = 0) override;
     bool end_document() override;
     bool finish() override;
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
-        return m_pos;
+        return static_cast<ssize_t>(m_pos);
     }
+
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override;
 
 protected:
@@ -321,13 +327,13 @@ class MultipartRelatedDocumentInputStream : public DocumentInputStream
 {
 public:
     MultipartRelatedDocumentInputStream(std::shared_ptr<InputStream> stream, std::string boundary);
-    ~MultipartRelatedDocumentInputStream() override {};
+    ~MultipartRelatedDocumentInputStream() override{};
 
     bool begin_document(std::string& content_name, std::string& content_type) override;
     bool end_document() override;
 
     // returns position in the current document
-    size_t rtellp() const override;
+    ssize_t rtellp() const override;
     // reads binary data of the current document
     ssize_t read(uint8_t* s, size_t count) override;
 
@@ -359,10 +365,12 @@ public:
     bool end_document() override;
     bool finish() override;
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
         return m_wos ? m_wos->wtellp() : 0;
     }
+
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override;
 
 private:
@@ -384,10 +392,12 @@ public:
     bool end_document() override;
     bool finish() override;
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
         return m_wos ? m_wos->wtellp() : 0;
     }
+
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override;
 
 protected:
@@ -406,10 +416,12 @@ public:
     bool end_document() override;
     bool finish() override;
 
-    size_t wtellp() const override
+    ssize_t wtellp() const override
     {
         return m_wos ? m_wos->wtellp() : 0;
     }
+
+    using OutputStream::write;
     ssize_t write(const uint8_t* s, size_t count) override;
 
 protected:
@@ -422,16 +434,14 @@ private:
 class SimpleDocumentInputStream : public DocumentInputStream
 {
 public:
-    SimpleDocumentInputStream(std::shared_ptr<InputStream> stream,
-        std::string content_name,
-        std::string content_type,
-        size_t content_length = -1);
+    SimpleDocumentInputStream(
+        std::shared_ptr<InputStream> stream, std::string content_name, std::string content_type, ssize_t content_length = -1);
 
     bool begin_document(std::string& content_name, std::string& content_type) override;
     bool end_document() override;
 
     // returns position in the current document
-    size_t rtellp() const override
+    ssize_t rtellp() const override
     {
         return m_wis ? m_wis->rtellp() : 0;
     }

@@ -233,8 +233,8 @@ static SomiIPCMessenger* g_ipcMessenger = NULL;
 static somi::api::Manager* g_router_api = NULL;
 
 /// set behaviour of the global scripting registry
-static bool g_enableByteCodeCaching = true;
-static bool g_enableVMCaching = false;
+//TODO: static bool g_enableByteCodeCaching = true;
+//TODO: static bool g_enableVMCaching = false;
 
 static STD_NAMESPACE ostream* l_old_cout = NULL;
 static STD_NAMESPACE ostream* l_old_cerr = NULL;
@@ -298,16 +298,16 @@ static bool changeGlobalLogLevel(enum_somiLogLevel level, bool force = false)
 }
 
 #ifdef _MSC_VER
-bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port)
+bool GlobalInit([[maybe_unused]] bool validate_storage, bool debug_mode, int ipc_port)
 #else
-bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::string ipc_unix_socket)
+bool GlobalInit([[maybe_unused]] bool validate_storage, bool debug_mode, int ipc_port, std::string ipc_unix_socket)
 #endif
 {
     g_debug_mode = debug_mode;
 
     somi::fsutil::SomiAutoDeleteFile f_starting(getRunTmpPath() + "router.starting");
     if (f_starting.is_ok())
-        fprintf(f_starting, "%lld Starting...\n", (long long) time(0));
+        fprintf(f_starting, "%lld Starting...\n", static_cast<long long>(time(0)));
 
     somi::fsutil::makeDirectory(getWorkPath());
     somi::fsutil::makeDirectory(getLuaCachePath());
@@ -377,7 +377,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_logLevel().addEventListener(
         somi::props::ScalarEntity<somi::props::LogLevelScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             enum_somiLogLevel level;
 
@@ -408,7 +408,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_syslogLevel().addEventListener(
         somi::props::ScalarEntity<somi::props::SyslogLevelScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             enum_somiLogLevel level;
 
@@ -444,7 +444,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_plainLog().addEventListener(
         somi::props::ScalarEntity<somi::props::PlainLogScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             somi::log::getFactory()->setWritePlainLogs(scalar.plainLog);
         });
@@ -452,7 +452,7 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_systemdLog().addEventListener(
         somi::props::ScalarEntity<somi::props::SystemdLogScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             somi::log::getFactory()->setWriteSystemdLogs(scalar.systemdLog);
         });
@@ -460,12 +460,12 @@ bool GlobalInit(bool validate_storage, bool debug_mode, int ipc_port, std::strin
     getPropertiesManager()->persistence().get_priorPullerWorkers().addEventListener(
         somi::props::ScalarEntity<somi::props::PriorPullerWorkersScalar>::EventType::kAny,
         "globals_onchange",
-        [](auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             if (g_dicomStudyPullerRequestManager
                 && g_dicomStudyPullerRequestManager->getMaxNumWorkers() != scalar.priorPullerWorkers)
             {
-                somiVLOG_INFO("Change number of prior puller workers to %d", (int) scalar.priorPullerWorkers);
+                somiVLOG_INFO("Change number of prior puller workers to %d", static_cast<int>(scalar.priorPullerWorkers));
                 g_dicomStudyPullerRequestManager->setMaxNumWorkers(scalar.priorPullerWorkers);
             }
         });

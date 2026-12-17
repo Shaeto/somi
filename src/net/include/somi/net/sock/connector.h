@@ -34,7 +34,7 @@ namespace net
 class SocketConnector : public Connector
 {
 public:
-    SocketConnector(int connectTimeout, int transferTimeout);
+    SocketConnector(unsigned int connectTimeout, unsigned int transferTimeout);
 
     ~SocketConnector() override;
 
@@ -47,19 +47,20 @@ protected:
     virtual OFCondition createConnection(const somi::net::Address& calling,
         const somi::net::Address& called,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const
         = 0;
 
 private:
-    int m_connectTimeout;
-    int m_transferTimeout;
+    unsigned int m_connectTimeout;
+    unsigned int m_transferTimeout;
 };
 
 class SocketTCPConnector : public SocketConnector
 {
 public:
-    SocketTCPConnector(int connectTimeout, int transferTimeout) : SocketConnector(connectTimeout, transferTimeout)
+    SocketTCPConnector(unsigned int connectTimeout, unsigned int transferTimeout)
+    : SocketConnector(connectTimeout, transferTimeout)
     {
     }
 
@@ -67,19 +68,19 @@ protected:
     OFCondition createConnection(const somi::net::Address& calling,
         const somi::net::Address& called,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const override;
 };
 
 class SocketTCPLazyConnector : public SocketTCPConnector
 {
 public:
-    SocketTCPLazyConnector(int connectTimeout,
-        int transferTimeout,
+    SocketTCPLazyConnector(unsigned int connectTimeout,
+        unsigned int transferTimeout,
         std::function<OFCondition(const somi::net::Address&,
             const somi::net::Address&,
             DcmNativeSocketType,
-            int,
+            unsigned int,
             std::unique_ptr<somi::net::Connection>&)> createFunc)
     : SocketTCPConnector(connectTimeout, transferTimeout)
     , m_createFunc(createFunc)
@@ -90,14 +91,14 @@ private:
     std::function<OFCondition(const somi::net::Address&,
         const somi::net::Address&,
         DcmNativeSocketType,
-        int,
+        unsigned int,
         std::unique_ptr<somi::net::Connection>&)>
         m_createFunc;
 
     OFCondition createConnection(const somi::net::Address& calling,
         const somi::net::Address& called,
         DcmNativeSocketType sock,
-        int transferTimeout,
+        unsigned int transferTimeout,
         std::unique_ptr<somi::net::Connection>& con) const override final
     {
         if (!m_createFunc)

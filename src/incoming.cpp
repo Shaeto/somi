@@ -44,7 +44,7 @@ CallEntry CallManager::makeEntry()
 void CallManager::updateDescription(const index_type& index, std::string_view value)
 {
     m_table.update(index,
-        [&value](const auto& index, auto& entry, auto& change_mask) -> bool
+        [&value]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             if (entry.description == value)
                 return false;
@@ -58,7 +58,7 @@ void CallManager::updateDescription(const index_type& index, std::string_view va
 void CallManager::updateExpectedData(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
+        [value, add]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.data_expected;
@@ -76,7 +76,7 @@ void CallManager::updateExpectedData(const index_type& index, uint64_t value, bo
 void CallManager::updateProcessedData(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
+        [value, add]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.data_processed;
@@ -94,7 +94,7 @@ void CallManager::updateProcessedData(const index_type& index, uint64_t value, b
 void CallManager::updateExpectedObjects(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
+        [value, add]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.objects_expected;
@@ -112,7 +112,7 @@ void CallManager::updateExpectedObjects(const index_type& index, uint64_t value,
 void CallManager::updateProcessedObjects(const index_type& index, uint64_t value, bool add)
 {
     m_table.update(index,
-        [value, add](const auto& index, auto& entry, auto& change_mask) mutable -> bool
+        [value, add]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) mutable -> bool
         {
             if (add)
                 value += entry.objects_processed;

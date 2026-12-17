@@ -117,7 +117,7 @@ somi::net::Addresses SomiHL7RemoteManager::resolve(const somi::net::Address& add
         if (str_tag_or_id.length() && str_tag_or_id[0] == '#')
         {
             m_table.getEach(
-                [&ra, &str_tag_or_id](const auto& idx, const auto& e) -> bool
+                [&ra, &str_tag_or_id]([[maybe_unused]] const auto& idx, const auto& e) -> bool
                 {
                     auto it = e.tags.find("group");
                     if (it != e.tags.end())
@@ -138,7 +138,7 @@ somi::net::Addresses SomiHL7RemoteManager::resolve(const somi::net::Address& add
             try
             {
                 m_table.get(std::stoul(str_tag_or_id),
-                    [&ra](const auto& idx, const auto& e)
+                    [&ra]([[maybe_unused]] const auto& idx, const auto& e)
                     {
                         ra.push_back(e.address);
                     });
@@ -158,15 +158,15 @@ somi::net::Addresses SomiHL7RemoteManager::resolve(const somi::net::Address& add
     return ra;
 }
 
-void SomiHL7RemoteManager::updateTableNetworkStatistic(unsigned int entry_index,
+void SomiHL7RemoteManager::updateTableNetworkStatistic(unsigned long index,
     uint64_t received,
     uint64_t receive_time,
     uint64_t sent,
-    uint64_t sent_orig,
+    [[maybe_unused]] uint64_t sent_orig,
     uint64_t transmit_time)
 {
-    m_table.update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+    m_table.update(index,
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
@@ -185,11 +185,11 @@ void SomiHL7RemoteManager::updateTableNetworkStatistic(unsigned int entry_index,
 void SomiHL7RemoteManager::updateHL7Received(const index_type& index,
     bool request_processed,
     unsigned int received_messages,
-    unsigned int processed_messages,
-    unsigned int failed_messages)
+    [[maybe_unused]] unsigned int processed_messages,
+    [[maybe_unused]] unsigned int failed_messages)
 {
     m_table.update(index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.inRequests++;
@@ -235,7 +235,7 @@ enum_somiLogLevel SomiHL7RemoteManager::logLevel(somi::props::Hl7RemoteEntry::Lo
 
 std::string SomiHL7RemoteManager::entryName(const index_type& index, const entry_type& entry)
 {
-    return (std::string) "[" + entry.address.toString() + "]." + std::to_string(index);
+    return std::string("[") + entry.address.toString() + "]." + std::to_string(index);
 }
 
 DcmTLSSecurityProfile SomiHL7RemoteManager::tlsProfile(somi::props::Hl7RemoteEntry::SecureTransportConnectionProfile value)

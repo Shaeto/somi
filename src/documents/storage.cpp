@@ -123,7 +123,7 @@ OFCondition Storage::getDocumentUrl(std::string urn, std::string& url)
     return EC_Normal;
 }
 
-OFCondition Storage::getDocumentMeta(std::string urn, Meta& meta)
+OFCondition Storage::getDocumentMeta([[maybe_unused]] std::string urn, [[maybe_unused]] Meta& meta)
 {
     // not implemented
     return EC_IllegalCall;
@@ -170,7 +170,7 @@ OFCondition Storage::getDocument(const Meta& meta, std::shared_ptr<const Documen
 
             if (gcount > 0)
             {
-                d.reserve(d.size() + gcount);
+                d.reserve(d.size() + static_cast<size_t>(gcount));
 
                 d.insert(d.end(), buf, buf + gcount);
             }

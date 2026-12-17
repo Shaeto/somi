@@ -91,7 +91,7 @@ private:
 class TableStatistic
 {
 public:
-    virtual void updateTableNetworkStatistic(unsigned int entry_index,
+    virtual void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,
@@ -114,13 +114,13 @@ public:
         m_client = client;
     }
 
-    StatisticStopWatch(unsigned int index, TableStatistic* table_client) : StatisticStopWatch()
+    StatisticStopWatch(unsigned long index, TableStatistic* table_client) : StatisticStopWatch()
     {
         m_table_index = index;
         m_table_client = table_client;
     }
 
-    StatisticStopWatch(Statistic* client, unsigned int index, TableStatistic* table_client) : StatisticStopWatch()
+    StatisticStopWatch(Statistic* client, unsigned long index, TableStatistic* table_client) : StatisticStopWatch()
     {
         m_client = client;
         m_table_index = index;
@@ -137,7 +137,7 @@ public:
         start();
     }
 
-    void start(unsigned int index, TableStatistic* table_client)
+    void start(unsigned long index, TableStatistic* table_client)
     {
         m_table_index = index;
         m_table_client = table_client;
@@ -186,7 +186,7 @@ private:
     uint64_t m_networkActivityStartTime, m_networkActivityLastFinishTime;
 
     Statistic* m_client;
-    unsigned int m_table_index;
+    unsigned long m_table_index;
     TableStatistic* m_table_client;
 };
 

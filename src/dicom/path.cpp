@@ -96,7 +96,7 @@ OFCondition Path::separatePathNodes(std::string_view path, bool allow_ranges, Pa
             return makeOFCondition(OFM_somidicom,
                 ESomiDicomCond_PathNodeParseError,
                 OF_error,
-                ((std::string) "Can't parse '" + (it != nodes_names.cend() ? *it : "") + "': " + e.what()).c_str());
+                (std::string{ "Can't parse '" } + (it != nodes_names.cend() ? *it : "") + "': " + e.what()).c_str());
         }
     }
     return EC_Normal;

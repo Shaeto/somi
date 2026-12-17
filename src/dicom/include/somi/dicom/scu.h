@@ -301,7 +301,7 @@ public:
      *  @param cancelAfterNResponses if non-negative, a C-FIND-CANCEL will be issued after the
      *    given number of incoming C-FIND-RSP messages
      */
-    SomiDcmFindSCUDefaultCallback(int cancelAfterNResponses);
+    SomiDcmFindSCUDefaultCallback(unsigned int cancelAfterNResponses);
 
     /// destructor
     ~SomiDcmFindSCUDefaultCallback() override
@@ -318,8 +318,8 @@ public:
         T_DIMSE_C_FindRQ* request, int responseCount, T_DIMSE_C_FindRSP* rsp, DcmDataset* responseIdentifiers) override;
 
 private:
-    /// if non-negative, a C-FIND-CANCEL will be issued after the given number of incoming C-FIND-RSP messages
-    int cancelAfterNResponses_;
+    /// if > 0, a C-FIND-CANCEL will be issued after the given number of incoming C-FIND-RSP messages
+    unsigned int cancelAfterNResponses_;
 };
 
 namespace somi
@@ -421,7 +421,7 @@ public:
     virtual OFCondition findSCU(DcmDataset& dset,
         const std::string& abstractSyntax,
         T_DIMSE_Priority priority,
-        int cancelAfterNResponses,
+        unsigned int cancelAfterNResponses,
         std::list<std::string>* overrideKeys,
         SomiDcmFindSCUCallback* callback = nullptr);
 
@@ -449,8 +449,10 @@ public:
     virtual OFCondition storeFile(
         const std::string& fname, uint64_t* pFileSize = NULL, T_DIMSE_DetectedCancelParameters* cancelParameters = NULL);
 
-    virtual OFCondition store(
-        DcmFileFormat& dfile, uint64_t fileSize, E_TransferSyntax ixfer = EXS_Unknown, T_DIMSE_DetectedCancelParameters* cancelParameters = NULL);
+    virtual OFCondition store(DcmFileFormat& dfile,
+        uint64_t fileSize,
+        E_TransferSyntax ixfer = EXS_Unknown,
+        T_DIMSE_DetectedCancelParameters* cancelParameters = NULL);
 
     virtual OFCondition store(DcmDataset& dataSet,
         uint64_t fileSize,
@@ -519,7 +521,7 @@ public:
         const std::string& /*SOPInstanceUID*/,
         DIC_US /*EventTypeID*/,
         DcmDataset* /*rqDataset*/,
-        unsigned int& /*DimseStatus*/)
+        DIC_US& /*DimseStatus*/)
     {
         return EC_NotYetImplemented;
     }
@@ -529,7 +531,7 @@ public:
         const std::string& /*SOPInstanceUID*/,
         DIC_US /*actionTypeID*/,
         DcmDataset* /*reqDataset*/,
-        unsigned int& /*DimseStatus*/)
+        DIC_US& /*DimseStatus*/)
     {
         return EC_NotYetImplemented;
     }

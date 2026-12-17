@@ -44,8 +44,8 @@ private:
         }
     };
 
-    long num_cores_ = 1;
-    long page_size_ = 4096;
+    size_t num_cores_ = 1;
+    size_t page_size_ = 4096;
 
     int statm_fd_ = -1;
     int stat_fd_ = -1;

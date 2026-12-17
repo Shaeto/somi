@@ -711,6 +711,7 @@
          "format" : "uint64",
          "description" : "Shows the total volume of data transmitted by the DICOM router.",
          "memOnly" : true,
+         "minimum" : 0,
          "readAllowed" : true,
          "title" : "Size of DICOM data routed",
          "type" : "string",
@@ -753,11 +754,12 @@
       "routeObjectsRouted" : {
          "default" : 0,
          "description" : "Total number of DICOM objects sent through all configured routing rules since the device was started.",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "title" : "DICOM objects routed",
-         "type" : "integer",
+         "type" : "string",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },
@@ -816,11 +818,12 @@
       "routeStudiesRouted" : {
          "default" : 0,
          "description" : "Total number of studies sent through all configured routing rules since the device was started.",
+         "format" : "uint64",
          "memOnly" : true,
          "minimum" : 0,
          "readAllowed" : true,
          "title" : "DICOM studies routed",
-         "type" : "integer",
+         "type" : "string",
          "scope" : "somi:stat:dicom",
          "x-group" : "dicom statistics"
       },

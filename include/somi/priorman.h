@@ -190,7 +190,7 @@ private:
 class SomiPriorRequestManager : public somi::parallel::activemanager, public SomiLogger
 {
 public:
-    SomiPriorRequestManager(int workers);
+    SomiPriorRequestManager(unsigned int workers);
 
     ~SomiPriorRequestManager() override;
 

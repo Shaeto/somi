@@ -71,7 +71,7 @@ void SomiWebOAuthTokenHandler::audit(std::string_view message) const
 }
 
 bool SomiWebOAuthTokenHandler::reportError(
-    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, [[maybe_unused]] int err_code, std::string detail)
 {
     Json::Value j;
 
@@ -168,7 +168,7 @@ bool SomiWebOAuthTokenHandler::waPost(
                     scopes_.assign(somi::access::Scope({ { "email" } }, somi::access::Permission::Empty));
 
                     // даем доступ до записи с данными пользователя
-                    scopes_.assign(somi::access::Scope({ { "somi"s }, { "identity"s }, { "user"s }, { (std::string) index } },
+                    scopes_.assign(somi::access::Scope({ { "somi"s }, { "identity"s }, { "user"s }, { std::to_string(index) } },
                         entry.canEditOwnRecord ? somi::access::Permission::Write : somi::access::Permission::Read));
                 }
             });
@@ -213,7 +213,7 @@ bool SomiWebOAuthTokenHandler::waPost(
         if (!required_change_password)
         {
             m_persistence.get_groupAccessTable().getEach(
-                [&acc_uid, &scopes_](const auto& index, const auto& entry) -> bool
+                [&acc_uid, &scopes_]([[maybe_unused]] const auto& index, const auto& entry) -> bool
                 {
                     if (!entry.enabled)
                         return true;
@@ -260,7 +260,7 @@ bool SomiWebOAuthTokenHandler::waPost(
 
         if (m_persistence.get_oauthAccessTable()
                 .add(
-                    [&tokens](const auto& index, auto& entry, auto& creator) -> OFCondition
+                    [&tokens]([[maybe_unused]] const auto& index, auto& entry, auto& creator) -> OFCondition
                     {
                         entry = tokens;
                         creator = "somi";
@@ -268,7 +268,7 @@ bool SomiWebOAuthTokenHandler::waPost(
                     })
                 .bad())
         {
-            std::string detail = "failed to issue tokens for index " + (std::string) acc_index;
+            std::string detail = "failed to issue tokens for index " + std::to_string(acc_index);
 
             _somiLOG_ERR(
                 "\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username + "\" \"CREATE ACCESS TOKEN\" " + detail);
@@ -280,7 +280,7 @@ bool SomiWebOAuthTokenHandler::waPost(
 
         if (m_persistence.get_userAccountTable()
                 .update(acc_index,
-                    [&acc_curLoginTime](const auto& index, auto& entry, auto& change_mask) -> bool
+                    [&acc_curLoginTime]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
                     {
                         acc_curLoginTime = std::time(nullptr);
                         entry.lastSignIn = acc_curLoginTime;
@@ -291,7 +291,7 @@ bool SomiWebOAuthTokenHandler::waPost(
                 .bad())
         {
             _somiLOG_ERR("\"" + req.remote_addr() + "\" \"" + client_id + "\" \"" + username
-                + "\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index " + (std::string) acc_index);
+                + "\" \"CREATE ACCESS TOKEN\" failed to update userAccountTable for index " + std::to_string(acc_index));
         }
 
         Json::Value answer;
@@ -338,18 +338,18 @@ bool SomiWebOAuthTokenHandler::waPost(
         OFCondition cond = getAuthorisationManager()->auth_refresh_token(req.remote_addr(),
             client_id,
             refresh_token,
-            [&answer](const auto& access_token,
-                auto access_token_expires_in,
-                const auto& refresh_token,
-                auto refresh_token_expires_in,
-                const auto& scopes)
+            [&answer](const auto& access_token_,
+                auto access_token_expires_in_,
+                const auto& refresh_token_,
+                auto refresh_token_expires_in_,
+                const auto& scopes_)
             {
-                answer["access_token"] = access_token;
+                answer["access_token"] = access_token_;
                 answer["token_type"] = "Bearer";
-                answer["expires_in"] = access_token_expires_in;
-                answer["refresh_token"] = refresh_token;
-                answer["refresh_token_expires_in"] = refresh_token_expires_in;
-                answer["scope"] = std::string(scopes);
+                answer["expires_in"] = access_token_expires_in_;
+                answer["refresh_token"] = refresh_token_;
+                answer["refresh_token_expires_in"] = refresh_token_expires_in_;
+                answer["scope"] = std::string(scopes_);
             });
 
         if (cond.bad())
@@ -423,15 +423,15 @@ bool SomiWebOAuthTokenHandler::waPost(
             client_id,
             client_id,
             client_secret,
-            [&answer](somi::access::Credential&& credential)
+            [&answer](somi::access::Credential&& credential_)
             {
-                answer["access_token"] = credential.get_access_token();
+                answer["access_token"] = credential_.get_access_token();
                 answer["token_type"] = "Bearer";
                 // answer["issued_token_type"] = "urn:ietf:params:oauth:token-type:access_token";
-                answer["expires_in"] = credential.get_access_token_expires_in();
-                answer["refresh_token"] = credential.get_refresh_token();
-                answer["refresh_token_expires_in"] = credential.get_refresh_token_expires_in();
-                answer["scope"] = std::string{ credential.scopes() };
+                answer["expires_in"] = credential_.get_access_token_expires_in();
+                answer["refresh_token"] = credential_.get_refresh_token();
+                answer["refresh_token_expires_in"] = credential_.get_refresh_token_expires_in();
+                answer["scope"] = std::string{ credential_.scopes() };
             });
 
         if (cond.bad())
@@ -467,7 +467,7 @@ void SomiWebOAuthIntrospectHandler::audit(std::string_view message) const
 }
 
 bool SomiWebOAuthIntrospectHandler::reportError(
-    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, [[maybe_unused]] int err_code, std::string detail)
 {
     Json::Value j;
 
@@ -538,19 +538,19 @@ bool SomiWebOAuthIntrospectHandler::waPost(
         client_secret,
         token,
         token_type_hint,
-        [&answer](somi::access::Credential&& credential)
+        [&answer](somi::access::Credential&& credential_)
         {
-            if (!credential.valid())
+            if (!credential_.valid())
                 return;
 
             answer["active"] = true;
-            answer["scope"] = std::string{ credential.scopes() };
-            answer["client_id"] = credential.get_client_id();
-            answer["username"] = credential.get_auth_name();
+            answer["scope"] = std::string{ credential_.scopes() };
+            answer["client_id"] = credential_.get_client_id();
+            answer["username"] = credential_.get_auth_name();
             answer["token_type"] = "Bearer";
-            answer["exp"] = credential.get_access_token_issued_at() + credential.get_access_token_expires_in();
-            answer["iat"] = credential.get_access_token_issued_at();
-            answer["sub"] = credential.get_auth_uid();
+            answer["exp"] = credential_.get_access_token_issued_at() + credential_.get_access_token_expires_in();
+            answer["iat"] = credential_.get_access_token_issued_at();
+            answer["sub"] = credential_.get_auth_uid();
             // answer["aud"] = ;
         });
 

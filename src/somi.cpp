@@ -52,6 +52,7 @@
 #include <somi/logfactory.h>
 #include <somi/utils/utils.h>
 #include <somi/utils/sysutils.h>
+#include <somi/utils/random.h>
 #include <somi/aes.h>
 #include <somi/hl7.h>
 #include <somi/dicom/nevtrptlst.h>
@@ -169,9 +170,9 @@ static bool InitService()
     InitPgSQLPool();
 
 #ifndef _MSC_VER
-    if (!GlobalInit(opt_validate_storage, opt_debug, opt_ipcport, opt_ipcpath))
+    if (!GlobalInit(opt_validate_storage, opt_debug, static_cast<int>(opt_ipcport), opt_ipcpath))
 #else
-    if (!GlobalInit(opt_validate_storage, opt_debug, opt_ipcport))
+    if (!GlobalInit(opt_validate_storage, opt_debug, static_cast<int>(opt_ipcport)))
 #endif
         return false;
 
@@ -312,15 +313,15 @@ static void term_signal_handler([[maybe_unused]] int signum)
 }
 #endif
 
-
 int main(int argc, char* argv[])
 {
     bool Fork = true;
     bool no_process_group = false;
     OFCmdString pidfile;
 
+    somi::init_legacy_rand();
+
     OFStandard::initializeNetwork();
-    srand((unsigned int) (time(0) + clock()));
 
     OFConsoleApplication app(SOMI_CONSOLE_APPLICATION, SOMI_CONSOLE_DESCRIPTION, rcsid);
     OFCommandLine cmd;
@@ -431,8 +432,8 @@ int main(int argc, char* argv[])
                 const struct passwd* userEntry = getpwnam(username.c_str());
                 if (userEntry)
                 {
-                    opt_userid = userEntry->pw_uid;
-                    opt_groupid = userEntry->pw_gid;
+                    opt_userid = static_cast<int>(userEntry->pw_uid);
+                    opt_groupid = static_cast<int>(userEntry->pw_gid);
                 }
             }
         }

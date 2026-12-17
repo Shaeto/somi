@@ -99,12 +99,13 @@ std::unique_ptr<somi::worker> SomiStatKeyManager::makeNextWorker(somi::worker::w
     return nullptr;
 }
 
-unsigned int SomiStatKeyManager::getCount() const
+size_t SomiStatKeyManager::getCount() const
 {
     return getPropertiesManager()->persistence().get_statKeyTable().size();
 }
 
-bool SomiStatKeyManager::analyze(std::string_view trigger_id, const somi::data::object& mo) const
+bool SomiStatKeyManager::analyze(
+    [[maybe_unused]] std::string_view trigger_id, [[maybe_unused]] const somi::data::object& mo) const
 {
     // somi::props::StatKeyEntry::StkTrigger event
     // somi::props::StatKeyEntry::StkTrigger::kUrnSomiEventStorageDicomObjectNew

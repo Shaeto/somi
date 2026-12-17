@@ -138,7 +138,7 @@ void SomiIPCEventManager::cancelWork()
 
 void SomiIPCEventManager::run()
 {
-    time_t last_events_db_update = 0;
+    uint64_t last_events_db_update = 0;
 
     while (!workCancelled())
     {

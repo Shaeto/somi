@@ -41,6 +41,7 @@
 #include <set>
 #include <list>
 #include <functional>
+#include <optional>
 
 enum class StorageType
 {
@@ -194,7 +195,7 @@ public:
         m_storage_item_removed = 1;
     }
 
-    time_t getLastAccessTime() const
+    uint64_t getLastAccessTime() const
     {
         return m_last_access;
     }
@@ -203,7 +204,7 @@ public:
 
 private:
     bool m_read_only;
-    volatile time_t m_last_access;
+    volatile uint64_t m_last_access;
     volatile int m_storage_item_removed;
 };
 
@@ -290,6 +291,10 @@ public:
     virtual OFCondition modifyDicomTag(std::string path, const std::string& value) = 0;
     virtual OFCondition insertDicomTag(std::string path, const std::string& value) = 0;
 
+    virtual ~SomiStorageObjectUpdater()
+    {
+    }
+
 private:
 protected:
 };
@@ -338,7 +343,7 @@ public:
     SomiStorageRouteParams(const std::string& uid, const std::string& type)
     : m_uid(uid)
     , m_type(type)
-    , m_priority(-1)
+    , m_priority(0)
     , m_delay(0)
     , m_created(0)
     , m_started(0)
@@ -354,7 +359,7 @@ public:
         const std::string& uid,
         const somi::net::Address& caller,
         const somi::net::Address& callee,
-        int priority,
+        unsigned int priority,
         unsigned int delay,
         const std::string& status,
         uint64_t created,
@@ -443,11 +448,11 @@ public:
         m_callee = value;
     }
 
-    int getPriority() const
+    unsigned int getPriority() const
     {
         return m_priority;
     }
-    void setPriority(int value)
+    void setPriority(unsigned int value)
     {
         m_priority = value;
     }
@@ -474,7 +479,7 @@ public:
     {
         return m_started;
     }
-    void setStarted(int64_t value)
+    void setStarted(uint64_t value)
     {
         m_started = value;
     }
@@ -483,7 +488,7 @@ public:
     {
         return m_finished;
     }
-    void setFinished(int64_t value)
+    void setFinished(uint64_t value)
     {
         m_finished = value;
     }
@@ -516,11 +521,11 @@ public:
         m_bytes_sent = value;
     }
 
-    int64_t getCloseTime() const
+    uint64_t getCloseTime() const
     {
         return m_close_time;
     }
-    void setCloseTime(int64_t value)
+    void setCloseTime(uint64_t value)
     {
         m_close_time = value;
     }
@@ -531,13 +536,13 @@ private:
     std::string m_type;
     somi::net::Address m_caller;
     somi::net::Address m_callee;
-    int m_priority;
+    unsigned int m_priority;
     unsigned int m_delay;
     std::string m_status;
     uint64_t m_created;
     uint64_t m_started;
     uint64_t m_finished;
-    int64_t m_close_time;
+    uint64_t m_close_time;
     uint64_t m_bytes_sent;
     unsigned int m_time_spent;
     unsigned int m_objects_sent;
@@ -566,19 +571,19 @@ public:
     virtual std::string getStudyDetails() const = 0;
     virtual const somi::dsi::node* getIndex() const = 0;
 
-    virtual unsigned int getNumImages() const = 0;
+    virtual unsigned long getNumImages() const = 0;
 
     virtual uint64_t getSize() const = 0;
 
-    virtual int isOnHold() const = 0;
+    virtual unsigned int isOnHold() const = 0;
 
-    virtual int getRouteStatus() const = 0;
-    virtual int updateRouteStatus() = 0;
+    virtual unsigned int getRouteStatus() const = 0;
+    virtual unsigned int updateRouteStatus() = 0;
 
-    virtual int getCommitStatus() const = 0;
+    virtual unsigned int getCommitStatus() const = 0;
 
     virtual bool sendStudy(
-        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, int priority)
+        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority)
         = 0;
 
     virtual bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const = 0;
@@ -668,7 +673,7 @@ public:
 
     // status
     virtual bool setCompressed(bool value) = 0;
-    virtual bool setHold(int value) = 0;
+    virtual bool setHold(unsigned int value) = 0;
 
     virtual bool setComplete() = 0;
     virtual bool resetComplete() = 0;
@@ -707,9 +712,16 @@ public:
     virtual OFDateTime getOFDateTimeModified() const = 0;
     virtual OFDateTime getOFDateTimeLastRouted() const = 0;
 
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeCreated() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeModified() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeLastRouted() const = 0;
+
+    // результат - миллисекунды unix epoch
     virtual uint64_t getDateTimeCompleted() const = 0;
 
     // commitment
@@ -880,7 +892,7 @@ public:
 
     virtual bool setStudyCompressed(const std::string& studyUid, bool value) = 0;
     virtual bool setCompleteStudy(SomiStorageStudy& study) = 0;
-    virtual bool setHoldStudy(SomiStorageStudy& study, int value) = 0;
+    virtual bool setHoldStudy(SomiStorageStudy& study, unsigned int value) = 0;
     virtual bool closeStudyRoutePath(SomiStorageStudy& study, const std::string& routeUid, const char* reason) = 0;
 
     virtual std::string getIncomingPath() const = 0;
@@ -927,11 +939,14 @@ public:
     // storage size and limits
     virtual uint64_t getSize() const = 0;
 
-    virtual uint64_t getMaxSize() const = 0;
-    virtual void setMaxSize(uint64_t value) = 0;
+    virtual uint64_t getQuotaSize() const = 0;
+    virtual void setQuotaSize(uint64_t value) = 0;
 
-    virtual unsigned int getMaxNumStudies() const = 0;
-    virtual void setMaxNumStudies(unsigned int num) = 0;
+    virtual uint64_t getQuotaHeadroomSize() const = 0;
+    virtual void setQuotaHeadroomSize(uint64_t value) = 0;
+
+    virtual unsigned long getQuotaNumStudies() const = 0;
+    virtual void setQuotaNumStudies(unsigned long num) = 0;
 
     virtual bool getOverwriteImages() const = 0;
     virtual void setOverwriteImages(bool value) = 0;
@@ -958,15 +973,15 @@ public:
         m_unroutedStudyMode = value;
     }
 
-    virtual unsigned int getNumImages(void) const = 0;
+    virtual unsigned long getNumImages(void) const = 0;
 
-    virtual unsigned int getNumStudies(void) const = 0;
+    virtual unsigned long getNumStudies(void) const = 0;
 
-    virtual unsigned int getNumHL7() const = 0;
+    virtual unsigned long getNumHL7() const = 0;
 
-    virtual unsigned int getNumReadRequests(void) const = 0;
+    virtual unsigned long getNumReadRequests(void) const = 0;
 
-    virtual unsigned int getNumWriteRequests(void) const = 0;
+    virtual unsigned long getNumWriteRequests(void) const = 0;
 
     // return true if storage is able to write data
     // false if no free space of something else

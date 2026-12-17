@@ -38,7 +38,7 @@ using namespace std::literals::string_view_literals;
 
 // cppcheck-suppress constParameterReference
 <%= $table_class_name %>REST::<%= $table_class_name %>REST(somi::props::<%= $table_class_name %>& <%= $table_id %>)
-: scopes_((std::vector<somi::access::Scope>) { somi::access::Scope("<%= $scope %>"sv) })
+: scopes_(std::vector<somi::access::Scope>{ somi::access::Scope("<%= $scope %>"sv) })
 , <%= $table_id %>_(<%= $table_id %>)
 {
 }
@@ -191,16 +191,16 @@ bool <%= $table_class_name %>REST::waPost(const somi::access::Credential& creden
 
     somi::props::<%= $table_class_name %>::index_type new_idx;
 
-    OFCondition cond = <%= $table_id %>_.add([this, &credential, &new_idx, &json_entry](auto idx, auto& e, auto& u) -> OFCondition
+    OFCondition cond = <%= $table_id %>_.add([this, &credential, &new_idx, &json_entry]([[maybe_unused]] auto idx, auto& e, auto& u) -> OFCondition
     {
         // import writable fields from json
-        OFCondition cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
-        if (cond.bad())
-            return cond;
+        OFCondition cond_ = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kAdd);
+        if (cond_.bad())
+            return cond_;
 
-        cond = <%= $table_id %>_.create(e);
-        if (cond.bad())
-            return cond;
+        cond_ = <%= $table_id %>_.create(e);
+        if (cond_.bad())
+            return cond_;
 
         u = credential.get_auth_name();
         new_idx = idx;
@@ -262,19 +262,19 @@ bool <%= $table_class_name %>REST::waPut(const somi::access::Credential& credent
 
     Json::Value a_orig_json, a_new_json;
 
-    OFCondition cond = <%= $table_id %>_.set(index, [this, &credential, &json_entry, &a_orig_json, &a_new_json](auto idx, auto& e, auto& u) -> OFCondition
+    OFCondition cond = <%= $table_id %>_.set(index, [this, &credential, &json_entry, &a_orig_json, &a_new_json]([[maybe_unused]] auto idx, auto& e, auto& u) -> OFCondition
     {
         // save orig data for auditing
         a_orig_json = somi::props::to_json(e, false);
 
         // import writable fields from json
-        OFCondition cond = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kSet);
-        if (cond.bad())
-            return cond;
+        OFCondition cond_ = somi::props::from_json(json_entry, e, somi::props::EntryReadMode::kSet);
+        if (cond_.bad())
+            return cond_;
 
-        cond = <%= $table_id %>_.create(e);
-        if (cond.bad())
-            return cond;
+        cond_ = <%= $table_id %>_.create(e);
+        if (cond_.bad())
+            return cond_;
 
         // save result for auditing
         a_new_json = somi::props::to_json(e, false);
@@ -345,7 +345,7 @@ bool <%= $table_class_name %>REST::waDelete(const somi::access::Credential& cred
         Json::Value a_orig_json;
 
         OFCondition del_cond = <%= $table_id %>_.remove(index,
-            [&a_orig_json](auto idx, const auto& e)
+            [&a_orig_json]([[maybe_unused]] auto idx, const auto& e)
             {
                 a_orig_json = somi::props::to_json(e, false);
             });
@@ -392,7 +392,7 @@ bool <%= $table_class_name %>REST::waDelete(const somi::access::Credential& cred
             Json::Value a_orig_json;
 
             OFCondition del_cond = <%= $table_id %>_.remove(index,
-                [&a_orig_json](auto idx, const auto& e)
+                [&a_orig_json]([[maybe_unused]] auto idx, const auto& e)
                 {
                     a_orig_json = somi::props::to_json(e, false);
                 });

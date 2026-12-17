@@ -84,7 +84,15 @@ OFCondition PgSQLStorage::getDocumentMeta(std::string urn, Meta& meta)
         const auto& rec = r.begin();
 
         int64_t created = static_cast<int64_t>(rec.at(0).as<double>());
-        int64_t updated = static_cast<int64_t>(rec.at(1).is_null() ? created : rec.at(1).as<double>());
+        int64_t updated;
+        if (!rec.at(1).is_null())
+        {
+            updated = static_cast<int64_t>(rec.at(1).as<double>());
+        }
+        else
+        {
+            updated = created;
+        }
 
         meta = Meta(urn, created, updated, rec.at(4).as<std::string>(), rec.at(3).as<std::string>());
     }

@@ -32,7 +32,7 @@ bool Connection::canContinue() const
     return m_fnContinue ? m_fnContinue(*this, 0) : true;
 }
 
-int Connection::getTransferTimeout() const
+unsigned int Connection::getTransferTimeout() const
 {
     return 0;
 }

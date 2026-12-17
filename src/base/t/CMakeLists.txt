@@ -1,7 +1,6 @@
 # testing binary
 add_executable(base_tests
   tests.cpp
-  crc.cpp
   dataobj.cpp
   deque.cpp
   dsi.cpp

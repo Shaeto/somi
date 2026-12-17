@@ -16,9 +16,8 @@ namespace metrics
 System::System() noexcept
 {
     // Кэшируем размер страницы памяти (обычно 4096 байт)
-    page_size_ = sysconf(_SC_PAGESIZE);
-    if (page_size_ <= 0)
-        page_size_ = 4096;
+    long page_size = sysconf(_SC_PAGESIZE);
+    page_size_ = (page_size <= 0) ? 4096U : static_cast<size_t>(page_size);
 
     // Открываем файловые дескрипторы в режиме "только чтение"
     statm_fd_ = open("/proc/self/statm", O_RDONLY | O_CLOEXEC);
@@ -53,7 +52,7 @@ System::~System() noexcept
         return { 0, 0 };
 
     buffer[bytes_read] = '\0';  // Гарантируем null-terminated строку для string_view
-    std::string_view sv(buffer, bytes_read);
+    std::string_view sv(buffer, static_cast<size_t>(bytes_read));
 
     size_t size_pages = 0;
     size_t resident_pages = 0;
@@ -83,7 +82,7 @@ System::~System() noexcept
     size_t idle_diff = current_global_cpu.idle - last_global_cpu_.idle;
     size_t active_diff = total_diff - idle_diff;
 
-    double load_percent = (static_cast<double>(active_diff) / total_diff) * 100.0;
+    double load_percent = (static_cast<double>(active_diff) / static_cast<double>(total_diff)) * 100.0;
 
     last_global_cpu_ = current_global_cpu;
     return load_percent;
@@ -103,7 +102,8 @@ System::~System() noexcept
     size_t process_diff = current_process_time - last_process_time_;
 
     // Возвращает шкалу htop (100% = полная загрузка 1 ядра, 400% = 4 ядра на максимум)
-    double load_percent = (static_cast<double>(process_diff) / system_diff) * 100.0 * num_cores_;
+    double load_percent
+        = (static_cast<double>(process_diff) / static_cast<double>(system_diff)) * 100.0 * static_cast<double>(num_cores_);
 
     // Обновляем базовые точки
     last_system_total_ = current_system_total;
@@ -126,7 +126,7 @@ System::~System() noexcept
         return {};
 
     buffer[bytes_read] = '\0';
-    std::string_view sv(buffer, bytes_read);
+    std::string_view sv(buffer, static_cast<size_t>(bytes_read));
 
     if (auto eol = sv.find('\n'); eol != std::string_view::npos)
     {
@@ -157,7 +157,7 @@ System::~System() noexcept
         return 0;
 
     buffer[bytes_read] = '\0';
-    std::string_view sv(buffer, bytes_read);
+    std::string_view sv(buffer, static_cast<size_t>(bytes_read));
 
     auto last_paren = sv.rfind(')');
     if (last_paren == std::string_view::npos)

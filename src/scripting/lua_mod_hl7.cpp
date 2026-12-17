@@ -189,59 +189,66 @@ static int HL7_new(lua_State* L)
     return 1;
 }
 
+// получение пути до элемента данных HL7 сообщения
+static somi::hl7::Path getHL7Path(lua_State* L, int idx)
+{
+    const int argc = lua_gettop(L);
+    if (argc < idx)
+        throw std::invalid_argument("no path");
+
+    if (lua_type(L, idx) == LUA_TSTRING)
+    {
+        auto path = luaL_try_get_string(L, idx);
+        if (!path.has_value())
+            throw std::invalid_argument("wrong path expression");
+        return somi::hl7::Path{ std::move(*path) };
+    }
+
+    auto read_uint = [&](const char* err_msg) -> size_t
+    {
+        auto arg = luaL_try_get_integer(L, idx++);
+        if (!arg.has_value() || *arg < 0)
+            throw std::invalid_argument(err_msg);
+        return static_cast<size_t>(*arg);
+    };
+
+    size_t segment = read_uint("wrong segment number");
+
+    std::string segname;
+    if (idx <= argc)
+    {
+        if (lua_type(L, idx) != LUA_TSTRING)
+            throw std::invalid_argument("wrong segment name");
+
+        auto arg = luaL_try_get_string(L, idx++);
+        if (!arg.has_value() || arg->empty())
+            throw std::invalid_argument("wrong segment name");
+        segname = std::move(*arg);
+    }
+
+    size_t field = (idx <= argc) ? read_uint("wrong field number") : 0;
+    size_t repetition = (idx <= argc) ? read_uint("wrong repetition number") : 0;
+    size_t component = (idx <= argc) ? read_uint("wrong component number") : 0;
+    size_t subcomponent = (idx <= argc) ? read_uint("wrong subcomponent number") : 0;
+
+    return somi::hl7::Path{ segment, std::move(segname), field, repetition, component, subcomponent };
+}
+
 static int HL7_get(lua_State* L)
 {
     int argc = lua_gettop(L);
     std::string res;
 
     const somi::lua::HL7Container* msg = checkHL7(L, 1);
-
     try
     {
-        switch (argc)
+        if (argc <= 1)
         {
-            case 1:
-                res = msg->cmessage()->toString();
-                break;
-            case 2:
-                if (lua_type(L, 2) == LUA_TSTRING)
-                {
-                    std::string path = luaL_checkstdstring(L, 2);
-                    res = msg->cmessage()->toString(somi::hl7::Path(path));
-                }
-                else
-                    res = msg->cmessage()->toString(somi::hl7::Path((size_t) luaL_checkinteger(L, 2)));
-                break;
-            case 3:
-                res = msg->cmessage()->toString(somi::hl7::Path((size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
-                break;
-            case 4:
-                res = msg->cmessage()->toString(somi::hl7::Path(
-                    (size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3), (size_t) luaL_checkinteger(L, 4)));
-                break;
-            case 5:
-                res = msg->cmessage()->toString(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5)));
-                break;
-            case 6:
-                res = msg->cmessage()->toString(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6)));
-                break;
-            case 7:
-                res = msg->cmessage()->toString(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6),
-                    (size_t) luaL_checkinteger(L, 7)));
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
+            res = msg->cmessage()->toString();
+        }
+        else
+        {
+            res = msg->cmessage()->toString(getHL7Path(L, 2));
         }
     }
     catch (const std::exception& e)
@@ -264,55 +271,20 @@ static int HL7_put(lua_State* L)
     if (!msg->message())
         return luaL_error(L, "read only HL7 object");
 
+    if (argc < 2)
+    {
+        return luaL_error(L, "wrong number of arguments");
+    }
+
     try
     {
-        switch (argc)
+        if (argc <= 2)
         {
-            case 2:
-                bRes = msg->message()->set(value);
-                break;
-            case 3:
-                if (lua_type(L, 3) == LUA_TSTRING)
-                {
-                    bRes = msg->message()->set(somi::hl7::Path(luaL_checkstdstring(L, 3)), value);
-                }
-                else
-                    bRes = msg->message()->set(somi::hl7::Path((size_t) luaL_checkinteger(L, 3)), value);
-                break;
-            case 4:
-                bRes = msg->message()->set(somi::hl7::Path((size_t) luaL_checkinteger(L, 3), luaL_checkstring(L, 4)), value);
-                break;
-            case 5:
-                bRes = msg->message()->set(
-                    somi::hl7::Path((size_t) luaL_checkinteger(L, 3), luaL_checkstring(L, 4), (size_t) luaL_checkinteger(L, 5)),
-                    value);
-                break;
-            case 6:
-                bRes = msg->message()->set(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                               luaL_checkstring(L, 4),
-                                               (size_t) luaL_checkinteger(L, 5),
-                                               (size_t) luaL_checkinteger(L, 6)),
-                    value);
-                break;
-            case 7:
-                bRes = msg->message()->set(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                               luaL_checkstring(L, 4),
-                                               (size_t) luaL_checkinteger(L, 5),
-                                               (size_t) luaL_checkinteger(L, 6),
-                                               (size_t) luaL_checkinteger(L, 7)),
-                    value);
-                break;
-            case 8:
-                bRes = msg->message()->set(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                               luaL_checkstring(L, 4),
-                                               (size_t) luaL_checkinteger(L, 5),
-                                               (size_t) luaL_checkinteger(L, 6),
-                                               (size_t) luaL_checkinteger(L, 7),
-                                               (size_t) luaL_checkinteger(L, 8)),
-                    value);
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
+            bRes = msg->message()->set(value);
+        }
+        else
+        {
+            bRes = msg->message()->set(getHL7Path(L, 3), value);
         }
     }
     catch (const std::exception& e)
@@ -335,55 +307,20 @@ static int HL7_insert(lua_State* L)
     if (!msg->message())
         return luaL_error(L, "read only HL7 object");
 
+    if (argc < 2)
+    {
+        return luaL_error(L, "wrong number of arguments");
+    }
+
     try
     {
-        switch (argc)
+        if (argc <= 2)
         {
-            case 2:
-                bRes = msg->message()->insert(value);
-                break;
-            case 3:
-                if (lua_type(L, 3) == LUA_TSTRING)
-                {
-                    bRes = msg->message()->insert(somi::hl7::Path(luaL_checkstdstring(L, 3)), value);
-                }
-                else
-                    bRes = msg->message()->insert(somi::hl7::Path((size_t) luaL_checkinteger(L, 3)), value);
-                break;
-            case 4:
-                bRes = msg->message()->insert(somi::hl7::Path((size_t) luaL_checkinteger(L, 3), luaL_checkstring(L, 4)), value);
-                break;
-            case 5:
-                bRes = msg->message()->insert(
-                    somi::hl7::Path((size_t) luaL_checkinteger(L, 3), luaL_checkstring(L, 4), (size_t) luaL_checkinteger(L, 5)),
-                    value);
-                break;
-            case 6:
-                bRes = msg->message()->insert(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                                  luaL_checkstring(L, 4),
-                                                  (size_t) luaL_checkinteger(L, 5),
-                                                  (size_t) luaL_checkinteger(L, 6)),
-                    value);
-                break;
-            case 7:
-                bRes = msg->message()->insert(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                                  luaL_checkstring(L, 4),
-                                                  (size_t) luaL_checkinteger(L, 5),
-                                                  (size_t) luaL_checkinteger(L, 6),
-                                                  (size_t) luaL_checkinteger(L, 7)),
-                    value);
-                break;
-            case 8:
-                bRes = msg->message()->insert(somi::hl7::Path((size_t) luaL_checkinteger(L, 3),
-                                                  luaL_checkstring(L, 4),
-                                                  (size_t) luaL_checkinteger(L, 5),
-                                                  (size_t) luaL_checkinteger(L, 6),
-                                                  (size_t) luaL_checkinteger(L, 7),
-                                                  (size_t) luaL_checkinteger(L, 8)),
-                    value);
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
+            bRes = msg->message()->insert(value);
+        }
+        else
+        {
+            bRes = msg->message()->insert(getHL7Path(L, 3), value);
         }
     }
     catch (const std::exception& e)
@@ -404,51 +341,20 @@ static int HL7_remove(lua_State* L)
     if (!msg->message())
         return luaL_error(L, "read only HL7 object");
 
+    if (argc < 1)
+    {
+        return luaL_error(L, "wrong number of arguments");
+    }
+
     try
     {
-        switch (argc)
+        if (argc <= 1)
         {
-            case 1:
-                msg->message()->remove();
-                break;
-            case 2:
-                if (lua_type(L, 2) == LUA_TSTRING)
-                {
-                    msg->message()->remove(somi::hl7::Path(luaL_checkstdstring(L, 2)));
-                }
-                else
-                    msg->message()->remove(somi::hl7::Path((size_t) luaL_checkinteger(L, 2)));
-                break;
-            case 3:
-                msg->message()->remove(somi::hl7::Path((size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
-                break;
-            case 4:
-                msg->message()->remove(somi::hl7::Path(
-                    (size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3), (size_t) luaL_checkinteger(L, 4)));
-                break;
-            case 5:
-                msg->message()->remove(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5)));
-                break;
-            case 6:
-                msg->message()->remove(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6)));
-                break;
-            case 7:
-                msg->message()->remove(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6),
-                    (size_t) luaL_checkinteger(L, 7)));
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
+            msg->message()->remove();
+        }
+        else
+        {
+            msg->message()->remove(getHL7Path(L, 2));
         }
     }
     catch (const std::exception& e)
@@ -465,49 +371,14 @@ static int HL7_check_exists(lua_State* L)
     const somi::lua::HL7Container* msg = checkHL7(L, 1);
     int argc = lua_gettop(L);
 
+    if (argc < 2)
+    {
+        return luaL_error(L, "wrong number of arguments");
+    }
+
     try
     {
-        switch (argc)
-        {
-            case 2:
-                if (lua_type(L, 2) == LUA_TSTRING)
-                {
-                    bExists = msg->cmessage()->exists(somi::hl7::Path(luaL_checkstdstring(L, 2)));
-                }
-                else
-                    bExists = msg->cmessage()->exists(somi::hl7::Path((size_t) luaL_checkinteger(L, 2)));
-                break;
-            case 3:
-                bExists = msg->cmessage()->exists(somi::hl7::Path((size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
-                break;
-            case 4:
-                bExists = msg->cmessage()->exists(somi::hl7::Path(
-                    (size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3), (size_t) luaL_checkinteger(L, 4)));
-                break;
-            case 5:
-                bExists = msg->cmessage()->exists(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5)));
-                break;
-            case 6:
-                bExists = msg->cmessage()->exists(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6)));
-                break;
-            case 7:
-                bExists = msg->cmessage()->exists(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6),
-                    (size_t) luaL_checkinteger(L, 7)));
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
-        }
+        bExists = msg->cmessage()->exists(getHL7Path(L, 2));
     }
     catch (const std::exception& e)
     {
@@ -521,47 +392,24 @@ static int HL7_check_exists(lua_State* L)
 
 static int HL7_sizeOf(lua_State* L)
 {
-    int size = 0;
+    size_t size = 0;
     const somi::lua::HL7Container* msg = checkHL7(L, 1);
     int argc = lua_gettop(L);
 
+    if (argc < 1)
+    {
+        return luaL_error(L, "wrong number of arguments");
+    }
+
     try
     {
-        switch (argc)
+        if (argc <= 1)
         {
-            case 1:
-                size = msg->cmessage()->size();
-                break;
-            case 2:
-                if (lua_type(L, 2) == LUA_TSTRING)
-                {
-                    size = msg->cmessage()->size(somi::hl7::Path(luaL_checkstdstring(L, 2)));
-                }
-                else
-                    size = msg->cmessage()->size(somi::hl7::Path((size_t) luaL_checkinteger(L, 2)));
-                break;
-            case 3:
-                size = msg->cmessage()->size(somi::hl7::Path((size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3)));
-                break;
-            case 4:
-                size = msg->cmessage()->size(somi::hl7::Path(
-                    (size_t) luaL_checkinteger(L, 2), luaL_checkstring(L, 3), (size_t) luaL_checkinteger(L, 4)));
-                break;
-            case 5:
-                size = msg->cmessage()->size(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5)));
-                break;
-            case 6:
-                size = msg->cmessage()->size(somi::hl7::Path((size_t) luaL_checkinteger(L, 2),
-                    luaL_checkstring(L, 3),
-                    (size_t) luaL_checkinteger(L, 4),
-                    (size_t) luaL_checkinteger(L, 5),
-                    (size_t) luaL_checkinteger(L, 6)));
-                break;
-            default:
-                return luaL_error(L, "wrong number of arguments");
+            size = msg->cmessage()->size();
+        }
+        else
+        {
+            size = msg->cmessage()->size(getHL7Path(L, 2));
         }
     }
     catch (const std::exception& e)
@@ -569,7 +417,7 @@ static int HL7_sizeOf(lua_State* L)
         return luaL_error(L, "failed to check HL7 data size '%s'", e.what());
     }
 
-    lua_pushinteger(L, size);
+    lua_pushinteger(L, static_cast<lua_Integer>(size));
 
     return 1;
 }
@@ -585,11 +433,11 @@ static int HL7_nameOf(lua_State* L)
     std::string name;
     try
     {
-        name = msg->cmessage()->get((size_t) segnum - 1).name();
+        name = msg->cmessage()->get(static_cast<size_t>(segnum) - 1).name();
     }
     catch (const std::exception& e)
     {
-        return luaL_error(L, "failed to get name of segment %d '%s'", (int) segnum, e.what());
+        return luaL_error(L, "failed to get name of segment %u '%s'", static_cast<unsigned int>(segnum), e.what());
     }
 
     lua_pushlstring(L, name.c_str(), name.length());

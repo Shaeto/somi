@@ -206,15 +206,15 @@ std::string url_decode(std::string s)
         {
             if (c >= '0' && c <= '9')
             {
-                hc |= (c - '0') << 4 * hn;
+                hc |= static_cast<char>((c - '0') << 4 * hn);
             }
             else if (c >= 'A' && c <= 'Z')
             {
-                hc |= (c - 'A' + 10) << 4 * hn;
+                hc |= static_cast<char>((c - 'A' + 10) << 4 * hn);
             }
             else if (c >= 'a' && c <= 'z')
             {
-                hc |= (c - 'a' + 10) << 4 * hn;
+                hc |= static_cast<char>((c - 'a' + 10) << 4 * hn);
             }
             else
             {

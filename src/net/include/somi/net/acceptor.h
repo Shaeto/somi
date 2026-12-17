@@ -48,7 +48,7 @@ public:
             const somi::net::Address& calling, const somi::net::Address& called, std::unique_ptr<Connection> con)> onAccept)
         = 0;
 
-    virtual void transferTimeout([[maybe_unused]] int transferTimeout)
+    virtual void transferTimeout([[maybe_unused]] unsigned int transferTimeout)
     {
     }
 };

@@ -50,8 +50,6 @@
           $includes{'somi/crypto/pbkdf2hmacstr.h'} = 2;
         } elsif ($subtype eq 'somi::access::Scope') {
           $includes{'somi/auth/access.h'} = 2;
-        } elsif ($subtype eq 'uint64' || $subtype eq 'int64') {
-          $includes{'cstdint'} = 1;
         } elsif ($type eq 'string') {
           if ($subtype eq 'enum') {
             $includes{'string_view'} = 1;
@@ -64,6 +62,8 @@
         } elsif ($type eq 'integer') {
           if ($subtype eq 'timestamp') {
             $includes{'ctime'} = 1;
+          } else {
+            $includes{'cstdint'} = 1;
           }
         } elsif ($type eq 'somi::props::Dicom::SyntaxConfiguration') {
           $includes{'somi/properties/dicom/syntaxconf.h'} = 2;

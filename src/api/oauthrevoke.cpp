@@ -57,7 +57,7 @@ void SomiWebOAuthRevokeHandler::audit(std::string_view message) const
 }
 
 bool SomiWebOAuthRevokeHandler::reportError(
-    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, [[maybe_unused]] int err_code, std::string detail)
 {
     Json::Value j;
 

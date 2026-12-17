@@ -70,19 +70,19 @@ private:
         setp(buffer, buffer + s_buf_size - 1);
     }
 
-    int flushoutput()
+    long int flushoutput()
     {
-        const int num = pptr() - pbase();
-        const uint8_t* p = reinterpret_cast<const uint8_t*> (pbase());
-        int _num;
+        const long int num = pptr() - pbase();
+        const uint8_t* p = reinterpret_cast<const uint8_t*>(pbase());
+        long int _num;
 
         while ((_num = pptr() - pbase()) > 0)
         {
-            int written = m_web_stream->write(p, _num);
+            ssize_t written = m_web_stream->write(p, static_cast<size_t>(_num));
             if (written <= 0)
                 return traits_type::eof();
 
-            pbump(-written);
+            pbump(static_cast<int>(-written));
             p += written;
         }
         return num;
@@ -108,19 +108,19 @@ protected:
     std::streamsize xsputn(const char_type* s, std::streamsize count) override
     {
         std::streamsize n = count;
-        while (n)
+        while (n > 0)
         {
-            unsigned int avail = epptr() - pptr();
+            long int avail = epptr() - pptr();
             if (n <= avail)
             {
-                memcpy(pptr(), s, n);
-                pbump(n);
+                memcpy(pptr(), s, static_cast<size_t>(n));
+                pbump(static_cast<int>(n));
                 n = 0;
             }
             else
             {
-                memcpy(pptr(), s, avail);
-                pbump(avail);
+                memcpy(pptr(), s, static_cast<size_t>(avail));
+                pbump(static_cast<int>(avail));
                 n -= avail;
                 s += avail;
             }
@@ -148,7 +148,7 @@ protected:
         if (epptr() == pptr() && flushoutput() == traits_type::eof())
             return traits_type::eof();
 
-        *(pptr()) = ch;
+        *(pptr()) = static_cast<char>(ch & 0xff);
         pbump(1);
 
         return ch;

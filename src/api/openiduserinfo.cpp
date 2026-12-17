@@ -53,8 +53,9 @@ SomiWebOpenIDUserInfoHandler::~SomiWebOpenIDUserInfoHandler()
 {
 }
 
-bool SomiWebOpenIDUserInfoHandler::hasAccess(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::access::Permission permission) const
+bool SomiWebOpenIDUserInfoHandler::hasAccess(const somi::access::Credential& credential,
+    [[maybe_unused]] const somi::web::HTTPRequest& req,
+    [[maybe_unused]] somi::access::Permission permission) const
 {
     if (!credential.valid())
         return false;
@@ -68,8 +69,11 @@ void SomiWebOpenIDUserInfoHandler::audit(std::string_view message) const
     somiLOG_AUDIT(message);
 }
 
-bool SomiWebOpenIDUserInfoHandler::reportError(
-    somi::web::HTTPResponse& rsp, int status_code, const std::string& text, int err_code, std::string detail)
+bool SomiWebOpenIDUserInfoHandler::reportError(somi::web::HTTPResponse& rsp,
+    int status_code,
+    const std::string& text,
+    [[maybe_unused]] int err_code,
+    [[maybe_unused]] std::string detail)
 {
     rsp.add_header("WWW-Authenticate", "Bearer error=\"$text\"", true);
 
@@ -84,7 +88,7 @@ bool SomiWebOpenIDUserInfoHandler::waGet(
     Json::Value reply = Json::objectValue;
 
     if (!getAuthorisationManager()->findAccessTokenEntry(credential.get_access_token(),
-            [&reply, &credential](const auto& index, const auto& entry)
+            [&reply, &credential]([[maybe_unused]] const auto& index, const auto& entry)
             {
                 reply["sub"] = entry.authUid;
                 reply["auth_id"] = credential.get_auth_id();

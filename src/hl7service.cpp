@@ -338,7 +338,7 @@ somi::net::Addresses SomiHl7ServiceManager::resolve(const somi::net::Address& ad
         if (str_tag_or_id.length() && str_tag_or_id[0] == '#')
         {
             m_table.getEach(
-                [&ra, &str_tag_or_id](const auto& idx, const auto& e) -> bool
+                [&ra, &str_tag_or_id]([[maybe_unused]] const auto& idx, const auto& e) -> bool
                 {
                     auto it = e.tags.find("group");
                     if (it != e.tags.end())
@@ -359,7 +359,7 @@ somi::net::Addresses SomiHl7ServiceManager::resolve(const somi::net::Address& ad
             try
             {
                 m_table.get(std::stoul(str_tag_or_id),
-                    [&ra](const auto& idx, const auto& e)
+                    [&ra]([[maybe_unused]] const auto& idx, const auto& e)
                     {
                         ra.push_back(e.address);
                     });
@@ -382,7 +382,7 @@ somi::net::Addresses SomiHl7ServiceManager::resolve(const somi::net::Address& ad
 OFCondition SomiHl7ServiceManager::updateStatusMessage(const index_type& index, std::string msg, bool failed)
 {
     return m_table.update(index,
-        [&msg, failed](const auto& index, auto& entry, auto& change_mask) -> bool
+        [&msg, failed]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.state = failed ? somi::props::Hl7ServiceEntry::State::kFAILED : somi::props::Hl7ServiceEntry::State::kOK;
@@ -393,15 +393,11 @@ OFCondition SomiHl7ServiceManager::updateStatusMessage(const index_type& index, 
         });
 }
 
-void SomiHl7ServiceManager::updateTableNetworkStatistic(unsigned int entry_index,
-    uint64_t received,
-    uint64_t receive_time,
-    uint64_t sent,
-    uint64_t sent_orig,
-    uint64_t transmit_time)
+void SomiHl7ServiceManager::updateTableNetworkStatistic(
+    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, [[maybe_unused]] uint64_t sent_orig, uint64_t transmit_time)
 {
-    m_table.update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+    m_table.update(index,
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;
@@ -420,11 +416,11 @@ void SomiHl7ServiceManager::updateTableNetworkStatistic(unsigned int entry_index
 void SomiHl7ServiceManager::updateHL7Received(const index_type& index,
     bool request_processed,
     unsigned int received_messages,
-    unsigned int processed_messages,
-    unsigned int failed_messages)
+    [[maybe_unused]] unsigned int processed_messages,
+    [[maybe_unused]] unsigned int failed_messages)
 {
     m_table.update(index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.inRequests++;

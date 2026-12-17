@@ -55,7 +55,7 @@ public:
      *  @param bulkURIPrefix parameter that defines prefix for the resulting URI to output
      */
     explicit DcmJsonFormat(
-        const bool printMetaInfo = true, ssize_t minBulkDataSize = -1, const std::string& bulkURIPrefix = "");
+        const bool printMetaInfo_ = true, ssize_t minBulkDataSize_ = -1, const std::string& bulkURIPrefix_ = "");
 
 protected:
     /** write an attribute as BulkDataURI.

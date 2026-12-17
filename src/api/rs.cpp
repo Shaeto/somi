@@ -58,7 +58,7 @@ bool SomiWebRSHandler::reportError(
     return somi::web::HTTPRequestHandler::reportError(rsp, status_code, text, err_code, detail);
 }
 
-static std::string getStatusString(int status, const char* def = NULL)
+static std::string getStatusString(unsigned int status, const char* def = nullptr)
 {
     switch (status)
     {
@@ -76,7 +76,7 @@ static std::string getStatusString(int status, const char* def = NULL)
     return !def ? "unknown" : def;
 }
 
-static std::string getHoldString(int hold)
+static std::string getHoldString(unsigned int hold)
 {
     switch (hold)
     {
@@ -87,7 +87,7 @@ static std::string getHoldString(int hold)
         case 2:
             return "auto";
     }
-    return i2ostr(hold);
+    return std::to_string(hold);
 }
 
 static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_json)
@@ -244,7 +244,7 @@ static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_jso
 
     // .state
     {
-        unsigned int num_objects = study.getNumImages();
+        unsigned long num_objects = study.getNumImages();
         j = Json::objectValue;
         j["completed"] = study.getCompleteStatus();
         j["routed"] = study.getRouteStatus();
@@ -253,13 +253,13 @@ static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_jso
         j["dicom_size"] = study.getSize();
         j["num_series"] = num_series;
         j["num_objects"] = num_objects;
-        j["created"] = epoch2local8601_str(study.getDateTimeCreated() / 1000);
+        j["created"] = epoch2local8601_str(static_cast<time_t>(study.getDateTimeCreated() / 1000));
 
-        time_t temp_time = study.getDateTimeModified() / 1000;
+        time_t temp_time = static_cast<time_t>(study.getDateTimeModified() / 1000);
         if (temp_time)
             j["modified"] = epoch2local8601_str(temp_time);
 
-        temp_time = study.getDateTimeCompleted() / 1000;
+        temp_time = static_cast<time_t>(study.getDateTimeCompleted() / 1000);
         if (temp_time)
             j["completed_time"] = epoch2local8601_str(temp_time);
 
@@ -272,8 +272,9 @@ static bool getStudyTracking(const SomiStorageStudy& study, Json::Value& rsp_jso
 // internal API dispatchers
 // HTTP POST - validate request path and route it to the called resource handler
 
-bool SomiWebRSHandler::waGet(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebRSHandler::waGet([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     std::string storage_name = req.param("storage");
     std::string study_uid = req.param("study");
@@ -328,8 +329,9 @@ bool SomiWebRSHandler::waGet(
 // internal API dispatchers
 // HTTP POST - validate request path and route it to the called resource handler
 
-bool SomiWebRSHandler::waPost(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebRSHandler::waPost([[maybe_unused]] const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    somi::web::HTTPResponse& rsp)
 {
     _somiVLOG_INFO("API RS POST - %s", req.uri().c_str());
 

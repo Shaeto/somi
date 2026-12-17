@@ -49,6 +49,7 @@
 #include <somi/process.h>
 #include <somi/globals.h>
 #include <somi/api/stow.h>
+#include <somi/api/utils.h>
 #include <somi/storages.h>
 #include <somi/xmlWrite.h>
 #include <somi/utils/zip/libzippp.h>
@@ -275,7 +276,7 @@ int SomiWebSTOWhandler::patchSeries(
                 return oi.uid;
             });
 
-        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", (int) vObjects.size(), seriesUID.c_str());
+        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", static_cast<int>(vObjects.size()), seriesUID.c_str());
         nCount = patchImages(pStudy, studyUID, vObjects, cmd);
         _somiVLOG_DEBUG("%d obects patched for SeriesID : %s", nCount, seriesUID.c_str());
     }
@@ -308,7 +309,7 @@ int SomiWebSTOWhandler::patchObject(SomiStorageStudy* pStudy,
         if (find_it != list.end())
             vObjects.emplace_back(find_it->uid);
 
-        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", (int) vObjects.size(), seriesUID.c_str());
+        _somiVLOG_DEBUG("%d obects listed for SeriesID : %s", static_cast<int>(vObjects.size()), seriesUID.c_str());
         nCount = patchImages(pStudy, studyUID, vObjects, cmd);
         _somiVLOG_DEBUG("%d obects patched for SeriesID : %s", nCount, seriesUID.c_str());
     }
@@ -330,8 +331,8 @@ int SomiWebSTOWhandler::loadCommands(_modify_commands& cmd)
 
     if (jPatch.isArray())
     {
-        int nCount = jPatch.size();
-        for (int i = 0; i < nCount; i++)
+        size_t nCount = jPatch.size();
+        for (Json::ArrayIndex i = 0; i < nCount; i++)
         {
             std::string sTagPath;
             std::string sValue;
@@ -419,7 +420,8 @@ int SomiWebSTOWhandler::processPATCH(const STOW_Parameters& params, somi::web::H
                     std::set<std::string> list;
                     if (study->getListOfSeries(list))
                     {
-                        _somiVLOG_DEBUG("Patch StudyID : %s, %d series", params.studyUID.c_str(), (int) list.size());
+                        _somiVLOG_DEBUG(
+                            "Patch StudyID : %s, %d series", params.studyUID.c_str(), static_cast<int>(list.size()));
 
                         bFound = true;
                         for (const auto& it : list)
@@ -618,12 +620,10 @@ bool SomiWebSTOWhandler::contentTypeIsSupported(const std::string& sType) const
 bool SomiWebSTOWhandler::waPost(
     const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
 {
-    int64_t tStart = getTimeMilliseconds();
-    _somiVLOG_DEBUG("waPost START - %s", req.uri().c_str());
+    StopWatch(*this, credential, req);
 
     bool bInvalidData = false;
     bool bRet = true;
-    int result = -1;
     std::string sMessage;
     std::string sInstanceUID, sSeriesUID, sStudyUID;
 
@@ -801,7 +801,7 @@ bool SomiWebSTOWhandler::waPost(
                                         done = docStream->read(&dataBuffer[0], dbLen);
                                         if (done > 0)
                                         {
-                                            if (fwrite(dataBuffer, 1, done, dFl) != size_t(done))
+                                            if (fwrite(dataBuffer, 1, static_cast<size_t>(done), dFl) != size_t(done))
                                             {
                                                 _somiVLOG_ERR("Couldn't write file %s", item.path.c_str());
 
@@ -817,7 +817,7 @@ bool SomiWebSTOWhandler::waPost(
                                             }
                                             else
                                             {
-                                                item.size += done;
+                                                item.size += static_cast<size_t>(done);
                                             }
                                         }
                                     } while (done > 0);
@@ -907,7 +907,7 @@ bool SomiWebSTOWhandler::waPost(
         }
         else
         {
-            result = processPOST(somi::net::DicomSession(0, somi::net::Address(calling_url), somi::net::Address(called_url)),
+            processPOST(somi::net::DicomSession(0, somi::net::Address(calling_url), somi::net::Address(called_url)),
                 params,
                 rsp,
                 std::move(vContent),
@@ -925,8 +925,6 @@ bool SomiWebSTOWhandler::waPost(
             bRet = false;
         }
     }
-
-    _somiVLOG_DEBUG("waPost STOP - %d, execution time : %d ms", result, (int) (getTimeMilliseconds() - tStart));
 
     if (bRet && !bInvalidData)
     {
@@ -946,12 +944,10 @@ bool SomiWebSTOWhandler::waPost(
 bool SomiWebSTOWhandler::waPatch(
     const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
 {
-    int64_t tStart = getTimeMilliseconds();
-    _somiVLOG_DEBUG("waPatch START - %s", req.uri().c_str());
+    StopWatch(*this, credential, req);
 
     STOW_Parameters params;
     bool bRet = true;
-    int result = -1;
 
     try
     {
@@ -986,15 +982,13 @@ bool SomiWebSTOWhandler::waPatch(
         }
         else
         {
-            result = processPATCH(params, rsp);
+            processPATCH(params, rsp);
         }
     }
     else
     {
         _somiLOG_ERR("getParameters FAILED");
     }
-
-    _somiVLOG_DEBUG("waPatch STOP - %d, execution time : %d ms", result, (int) (getTimeMilliseconds() - tStart));
 
     return bRet;
 }
@@ -1028,10 +1022,10 @@ int SomiWebSTOWhandler::processPOST(somi::net::DicomSession session,
                 auto& uploaderParams = std::get<1>(it);
                 vContent.pop_back();
 
-                time_t tStart = getTimeMilliseconds();
-                _somiVLOG_DEBUG("Start processing %s ( %d bytes) of type %s",
+                uint64_t tStart = getTimeMilliseconds();
+                _somiVLOG_DEBUG("Start processing %s (%d bytes) of type %s",
                     multPart.path.c_str(),
-                    (int) multPart.size,
+                    static_cast<int>(multPart.size),
                     multPart.type.c_str());
 
                 stow_item_t item;
@@ -1101,8 +1095,8 @@ int SomiWebSTOWhandler::processPOST(somi::net::DicomSession session,
                     bWarnings = true;
                 }
 
-                _somiVLOG_DEBUG("Processing done in %d ms, result : %s",
-                    (int) (getTimeMilliseconds() - tStart),
+                _somiVLOG_DEBUG("Processing done in %u ms, result : %s",
+                    static_cast<unsigned int>(getTimeMilliseconds() - tStart),
                     item.isOK ? "OK" : "Error");
 
                 if (item.isDICOM)

@@ -82,9 +82,9 @@ DicomBulkDataDocument::DicomBulkDataDocument(DcmFileFormat& source, std::string 
     m_current_doc_type = DocumentType::ApplicationOctetStream;
 }
 
-DicomBulkDataDocument::DicomBulkDataDocument(DcmFileFormat& source, std::vector<int> frames)
+DicomBulkDataDocument::DicomBulkDataDocument(DcmFileFormat& source, std::vector<unsigned int> frames)
 : DicomDocument(source)
-, m_frames(frames)
+, m_frames(std::move(frames))
 {
     m_current_doc_type = DocumentType::ApplicationOctetStream;
 }
@@ -160,7 +160,7 @@ OFCondition DicomBulkDataDocument::prepare_best_of(
 
                 if (target_syntax == current_syntax)
                 {
-                    w += 0.5;
+                    w += 0.5f;
                 }
                 ql.emplace_back(DicomDocumentParameters(params[i].first.doc_type, params[i].first.charset, target_syntax, w),
                     params[i].second);
@@ -215,8 +215,8 @@ std::pair<std::string, std::unique_ptr<Writer>> DicomBulkDataDocument::writer(si
 
     p->frame(m_frames[part] - 1);
 
-    r.first
-        = (to_string(m_current_doc_type) + "; transfer-syntax=").append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
+    r.first = (to_string(m_current_doc_type) + "; transfer-syntax=")
+                  .append(DcmXfer(m_source->getDataset()->getCurrentXfer()).getXferID());
     r.second = m_writer->clone();
 
     return r;
@@ -236,7 +236,7 @@ std::vector<std::pair<std::string, somi::repr::Parameters>> DicomBulkDataDocumen
     }
 
     r.emplace_back(
-        "application/octet-stream", somi::repr::Parameters({ { "transfer-syntax", (std::string) "1.2.840.10008.1.2.1" } }));
+        "application/octet-stream", somi::repr::Parameters({ { "transfer-syntax", std::string("1.2.840.10008.1.2.1") } }));
 
     std::string objSOPClass;
 

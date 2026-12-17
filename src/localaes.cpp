@@ -88,7 +88,7 @@ bool SomiAeLocalManager::open()
         "somi::dicom::SomiAeLocalManager",
         [this](auto event,
             const auto& index,
-            const auto& entry,
+            [[maybe_unused]] const auto& entry,
             [[maybe_unused]] const auto& change_mask,
             [[maybe_unused]] const auto& entry_meta)
         {
@@ -97,20 +97,20 @@ bool SomiAeLocalManager::open()
                 case TableEntity<AeLocalTable>::EventType::kSet:
                 case TableEntity<AeLocalTable>::EventType::kRemove:
                     m_tlayer_cache.invalidate(
-                        [&index](const auto& key, const auto& value)
+                        [&index]([[maybe_unused]] const auto& key, const auto& value)
                         {
                             return value.first == index;
                         },
-                        [this](const auto& cache_key, const auto& cache_value)
+                        [this](const auto& cache_key, [[maybe_unused]] const auto& cache_value)
                         {
                             _somiVLOG_DEBUG("Invalidate Transport Layer cache entry %s", cache_key.toString().c_str());
                         });
                     m_config_cache.invalidate(
-                        [&index](const auto& key, const auto& value)
+                        [&index]([[maybe_unused]] const auto& key, const auto& value)
                         {
                             return value.first == index;
                         },
-                        [this](const auto& cache_key, const auto& cache_value)
+                        [this](const auto& cache_key, [[maybe_unused]] const auto& cache_value)
                         {
                             _somiVLOG_DEBUG("Invalidate DICOM Net configuration cache entry %s", cache_key.toString().c_str());
                         });
@@ -288,7 +288,7 @@ bool SomiAeLocalManager::updateEntry(const somi::net::Address& address,
     index_type update_index;
 
     if (findEntry(address,
-            [&update_index](const auto& index, const auto& entry)
+            [&update_index](const auto& index, [[maybe_unused]] const auto& entry)
             {
                 update_index = index;
             }))
@@ -321,7 +321,7 @@ somi::net::Addresses SomiAeLocalManager::resolve(const somi::net::Address& addre
         if (str_tag_or_id.length() && str_tag_or_id[0] == '#')
         {
             m_table.getEach(
-                [&ra, &str_tag_or_id](const auto& idx, const auto& e) -> bool
+                [&ra, &str_tag_or_id]([[maybe_unused]] const auto& idx, const auto& e) -> bool
                 {
                     auto it = e.tags.find("group");
                     if (it != e.tags.end())
@@ -342,7 +342,7 @@ somi::net::Addresses SomiAeLocalManager::resolve(const somi::net::Address& addre
             try
             {
                 m_table.get(std::stoul(str_tag_or_id),
-                    [&ra](const auto& idx, const auto& e)
+                    [&ra]([[maybe_unused]] const auto& idx, const auto& e)
                     {
                         ra.push_back(e.address);
                     });
@@ -601,7 +601,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 OFCondition SomiAeLocalManager::updateStatusMessage(const index_type& index, const std::string& msg, bool failed)
 {
     return m_table.update(index,
-        [&msg, failed](const auto& index, auto& entry, auto& change_mask) -> bool
+        [&msg, failed]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             if (failed)
             {
@@ -621,45 +621,41 @@ OFCondition SomiAeLocalManager::updateStatusMessage(const index_type& index, con
         });
 }
 
-void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
+            [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesSent += images;
+                entry.imagesSent += static_cast<unsigned int>(images);
                 change_mask.set(EntryType::FieldIndex::ImagesSent);
-                entry.studiesSent += studies;
+                entry.studiesSent += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesSent);
                 return true;
             });
 }
 
-void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned int studies, unsigned int images)
+void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned long studies, unsigned long images)
 {
     if (studies || images)
         m_table.update(index,
-            [studies, images](const auto& index, auto& entry, auto& change_mask) -> bool
+            [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesReceived += images;
+                entry.imagesReceived += static_cast<unsigned int>(images);
                 change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += studies;
+                entry.studiesReceived += static_cast<unsigned int>(studies);
                 change_mask.set(EntryType::FieldIndex::StudiesReceived);
                 return true;
             });
 }
 
-void SomiAeLocalManager::updateTableNetworkStatistic(unsigned int entry_index,
-    uint64_t received,
-    uint64_t receive_time,
-    uint64_t sent,
-    uint64_t sent_orig,
-    uint64_t transmit_time)
+void SomiAeLocalManager::updateTableNetworkStatistic(
+    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
 {
-    m_table.update(entry_index,
-        [=](const auto& index, auto& entry, auto& change_mask) -> bool
+    m_table.update(index,
+        [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
             entry.transmitTime += transmit_time;

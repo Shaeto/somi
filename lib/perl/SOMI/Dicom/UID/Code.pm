@@ -4,7 +4,7 @@ use strict;
 use warnings;
 
 
-# Этот файл сгенерирован автоматически [25-06-2025 16:28:00]
+# Этот файл сгенерирован автоматически [17-12-2026 12:57:26]
 
 # Таблица соответствия коротких кодов используемых в СОМИ и DICOM UID
 our %Somi = (
@@ -70,6 +70,7 @@ our %Somi = (
 	'1.2.840.10008.1.2.7.1' => 'W',
 	'1.2.840.10008.1.2.7.2' => 'X',
 	'1.2.840.10008.1.2.7.3' => 'Y',
+	'1.2.840.10008.1.2.8.1' => '6D',
 	'1.2.840.10008.1.3.10' => '1m',
 	'1.2.840.10008.1.4.1.1' => '05',
 	'1.2.840.10008.1.4.1.2' => '06',
@@ -171,6 +172,9 @@ our %Somi = (
 	'1.2.840.10008.5.1.4.1.1.2' => '22',
 	'1.2.840.10008.5.1.4.1.1.2.1' => '23',
 	'1.2.840.10008.5.1.4.1.1.2.2' => '24',
+	'1.2.840.10008.5.1.4.1.1.2.3' => '6E',
+	'1.2.840.10008.5.1.4.1.1.2.4' => '6F',
+	'1.2.840.10008.5.1.4.1.1.2.5' => '6G',
 	'1.2.840.10008.5.1.4.1.1.3' => '25',
 	'1.2.840.10008.5.1.4.1.1.3.1' => '26',
 	'1.2.840.10008.5.1.4.1.1.4' => '27',
@@ -207,6 +211,8 @@ our %Somi = (
 	'1.2.840.10008.5.1.4.1.1.9.7.3' => '2C',
 	'1.2.840.10008.5.1.4.1.1.9.7.4' => '2D',
 	'1.2.840.10008.5.1.4.1.1.9.8.1' => '2E',
+	'1.2.840.10008.5.1.4.1.1.9.100.1' => '6H',
+	'1.2.840.10008.5.1.4.1.1.9.100.2' => '6I',
 	'1.2.840.10008.5.1.4.1.1.10' => '2F',
 	'1.2.840.10008.5.1.4.1.1.11' => '2G',
 	'1.2.840.10008.5.1.4.1.1.11.1' => '2H',
@@ -367,6 +373,7 @@ our %Somi = (
 	'1.2.840.10008.5.1.4.1.1.601.2' => '5b',
 	'1.2.840.10008.5.1.4.1.1.601.3' => '5c',
 	'1.2.840.10008.5.1.4.1.1.601.4' => '5d',
+	'1.2.840.10008.5.1.4.1.1.601.5' => '6J',
 	'1.2.840.10008.5.1.4.1.2.1.1' => '5e',
 	'1.2.840.10008.5.1.4.1.2.1.2' => '5f',
 	'1.2.840.10008.5.1.4.1.2.1.3' => '5g',
@@ -484,31 +491,3 @@ our %Somi = (
 );
 
 1;
-__END__
-
-=head1 NAME
-SOMI::Dicom::UID::Code
-
-=head1 AUTHOR
-Evgeny Sabelskiy E<lt>evgeny.sabelskiy@yandex.ruE<gt>
-
-=head1 COPYRIGHT AND LICENSE
-
-Copyright 2026 Evgeny Sabelskiy.
-
-SPDX-License-Identifier: AGPL-3.0-or-later
-
-This program is free software: you can redistribute it and/or modify
-it under the terms of the GNU Affero General Public License as
-published by the Free Software Foundation, either version 3 of the
-License, or (at your option) any later version.
-
-This program is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
-GNU Affero General Public License for more details.
-
-You should have received a copy of the GNU Affero General Public License
-along with this program. If not, see L<https://gnu.org>.
-
-=cut

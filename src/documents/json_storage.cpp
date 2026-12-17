@@ -146,7 +146,7 @@ OFCondition JSONObjectStorage::putDocument(Meta& meta, std::shared_ptr<const Doc
         (*m_json)["urn"] = meta.urn();
         (*m_json)["mimeType"] = meta.content_type().mime_type();
 
-        std::string data_url = (std::string) "data:" + meta.content_type().mime_type() + ",";
+        std::string data_url = std::string{ "data:" } + meta.content_type().mime_type() + ",";
         if (document->data())
         {
             data_url += std::string(document->data()->data().begin(), document->data()->data().end());

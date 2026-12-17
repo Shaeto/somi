@@ -198,7 +198,7 @@ static void storeCallback(void* callbackData,
 
 void SomiDcmPullGetCallback::callbackData([[maybe_unused]] const char* pData, size_t nSize)
 {
-    _somiVLOG_INFO("callbackData %d bytes", (int) nSize);
+    _somiVLOG_INFO("callbackData %u bytes", static_cast<unsigned int>(nSize));
 }
 
 void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
@@ -207,8 +207,6 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
     [[maybe_unused]] T_DIMSE_BlockingMode blockMode,
     [[maybe_unused]] int timeout)
 {
-    OFCondition cond = EC_Normal;
-    std::string temp_str;
     OFCondition dbcond = EC_Normal;
     std::string imageFileName;
     std::unique_ptr<DcmFileFormat> dcmff = std::make_unique<DcmFileFormat>();
@@ -226,7 +224,7 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
         return;
 
     if (!getAES()->getLocalAEManager()->findEntry(m_dstAddress,
-            [&](const auto& index, const auto& entry)
+            [&]([[maybe_unused]] const auto& entry_index, const auto& entry)
             {
                 storageName = entry.name;
                 completeMode = entry.completeStudyMode;
@@ -277,10 +275,10 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
               uint64_t transferBeginTime,
               uint64_t transferEndTime,
               uint64_t dataSize,
-              DcmDataset** dataSet,
+              DcmDataset** dataSet_,
               DcmQueryRetrieveDatabaseStatus& dbStatus) -> OFCondition
     {
-        if (!dataSet || !*dataSet || !dbHandle)
+        if (!dataSet_ || !*dataSet_ || !dbHandle)
             return EC_IllegalParameter;
 
         params.Add64("t1", transferBeginTime);
@@ -314,6 +312,7 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
     SomiQueryRetrieveStoreContext context(saver, false, false, true);
     chainLog(&context);
 
+    std::string temp_str;
     _somiVLOG_INFO(
         "Received C-Store Request:\n%s", DIMSE_dumpMessage(temp_str, *request, DIMSE_INCOMING, NULL, presID).c_str());
 
@@ -336,7 +335,7 @@ void SomiDcmPullGetCallback::callbackSubOp(T_ASC_Association* assoc,
     }
 
     /* we must still retrieve the data set even if some error has occured */
-    cond = DIMSE_storeProvider(assoc,
+    OFCondition cond = DIMSE_storeProvider(assoc,
         presID,
         request,
         imageFileName.empty() ? nullptr : imageFileName.c_str(),
@@ -558,13 +557,13 @@ void SomiDicomStudyPullerRequestManager::manage()
 
     if (uptime > m_time_check_slow_workers)
     {
-        int num_slow_workers = getNumSlowWorkers(DICOM_PULLER_WORKER_TIME_LIMIT);
+        size_t num_slow_workers = getNumSlowWorkers(DICOM_PULLER_WORKER_TIME_LIMIT);
         if (num_slow_workers > 0)
         {
-            _somiVLOG_WARN("%d of %d pullers is running > %d secs!",
-                num_slow_workers,
-                (int) numActiveWorkers(),
-                DICOM_PULLER_WORKER_TIME_LIMIT);
+            _somiVLOG_WARN("%u of %u pullers is running > %u secs!",
+                static_cast<unsigned int>(num_slow_workers),
+                static_cast<unsigned int>(numActiveWorkers()),
+                static_cast<unsigned int>(DICOM_PULLER_WORKER_TIME_LIMIT));
         }
         m_time_check_slow_workers = uptime + DICOM_PULLER_WORKER_TIME_LIMIT + 10;
     }
@@ -574,16 +573,11 @@ std::unique_ptr<somi::worker> SomiDicomStudyPullerRequestManager::makeNextWorker
 {
     if (m_tasks.size())
     {
-        std::unique_ptr<SomiDicomStudyPullerRequestWorker> worker
+        std::unique_ptr<SomiDicomStudyPullerRequestWorker> worker_
             = std::make_unique<SomiDicomStudyPullerRequestWorker>(worker_id, std::move(m_tasks.front()));
-        if (worker == nullptr)
-        {
-            _somiLOG_ERR("Memory exhausted");
-            return nullptr;
-        }
-        chainLog(*worker);
+        chainLog(*worker_);
         m_tasks.pop_front();
-        return worker;
+        return worker_;
     }
     return nullptr;
 }

@@ -6,6 +6,7 @@ add_library(somirepresentations
 target_include_directories(somirepresentations PUBLIC include)
 target_include_directories(somirepresentations PRIVATE ${LIBXML2_INCLUDE_DIR})
 target_link_libraries(somirepresentations
+  PRIVATE nssomi_warnings
   PUBLIC jsoncpp xmlcpp somiutils somibase
   PUBLIC -ldcmjp2k -ldcmjpls -ldcmjpeg
 )

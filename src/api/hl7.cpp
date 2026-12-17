@@ -76,8 +76,9 @@ bool SomiWebHL7handler::reportError(
     return somi::web::HTTPRequestHandler::reportError(rsp, status_code, text, err_code, detail);
 }
 
-bool SomiWebHL7handler::waGet(
-    const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
+bool SomiWebHL7handler::waGet(const somi::access::Credential& credential,
+    const somi::web::HTTPRequest& req,
+    [[maybe_unused]] somi::web::HTTPResponse& rsp)
 {
     StopWatch(*this, credential, req);
 
@@ -442,7 +443,7 @@ bool SomiWebHL7handler::waPost(
 
                 if (bytesRead > 0)
                 {
-                    hl7Message.append(reinterpret_cast<const char*>(dataBuffer), bytesRead);
+                    hl7Message.append(reinterpret_cast<const char*>(dataBuffer), static_cast<size_t>(bytesRead));
                 }
             } while (bytesRead > 0);
 
@@ -641,7 +642,7 @@ bool SomiWebHL7handler::waPut(
 
                 if (bytesRead > 0)
                 {
-                    hl7Message.append(reinterpret_cast<const char*>(dataBuffer), bytesRead);
+                    hl7Message.append(reinterpret_cast<const char*>(dataBuffer), static_cast<size_t>(bytesRead));
                 }
             } while (bytesRead > 0);
 
@@ -730,7 +731,7 @@ bool SomiWebHL7handler::waPut(
         {
             rsp.status_code(404);
             Json::Value errorResponse;
-            errorResponse["error"]["message"] = (std::string) "Failed to update HL7 message: " + cond.text();
+            errorResponse["error"]["message"] = std::string("Failed to update HL7 message: ") + cond.text();
             errorResponse["error"]["code"] = 404;
             rsp.replyJson(errorResponse);
             return false;

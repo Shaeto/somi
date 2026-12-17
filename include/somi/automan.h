@@ -48,7 +48,8 @@
 
 namespace somi
 {
-namespace data {
+namespace data
+{
 class AutomationContainer;
 }  // namespace data
 
@@ -93,7 +94,7 @@ public:
     struct DIMSE
     {
         // статус исполнения DICOM команды
-        std::optional<int> DIMSE_Status;
+        std::optional<uint16_t> DIMSE_Status;
         // детали статуса исполнения DICOM команды
         std::optional<std::string> DIMSE_Details;
     };
@@ -147,7 +148,7 @@ public:
     struct EventInDICOMListResponseResult : Result, EventInDICOMListResponseContext
     {
         EventInDICOMListResponseResult(index_type index_, OFCondition rc_, const somi::data::object* dataset_)
-        : Result{index_, rc_}
+        : Result{ index_, rc_ }
         , EventInDICOMListResponseContext(dataset_)
         {
         }
@@ -156,6 +157,9 @@ public:
     // результаты обработки единичного объекта DICOM
     struct EventDICOMObject : Result
     {
+        EventDICOMObject(index_type index_, OFCondition rc_) : Result{ index_, rc_ }, dataset{}
+        {
+        }
         // набор данных полученный в результате исполнения сценария
         std::unique_ptr<somi::data::object> dataset;
     };

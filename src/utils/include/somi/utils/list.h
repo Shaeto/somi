@@ -39,8 +39,8 @@ public:
     };
 
 protected:
-    mutable struct alist_entry *m_Where;
-    struct alist_entry *m_First;
+    mutable struct alist_entry* m_Where;
+    struct alist_entry* m_First;
 
 public:
     list() noexcept
@@ -81,6 +81,7 @@ public:
 
     int32_t Findi(std::string_view name, int32_t def = 0) const;
     int64_t Findi64(std::string_view name, int64_t def = 0) const;
+    uint64_t Findu64(std::string_view name, uint64_t def = 0) const;
 
     // search for double in list
     double Findd(std::string_view name, double def = 0.0) const;
@@ -133,7 +134,7 @@ public:
     }
 
     // how many elements are in list
-    int GetCount(void) const;
+    size_t GetCount(void) const;
 
     list& operator=(const list& that);
     list& operator+=(const list& that);

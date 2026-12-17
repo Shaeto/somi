@@ -151,6 +151,7 @@
       "bytes-sent" : {
          "format" : "uint64",
          "memOnly" : true,
+         "minimum" : 0,
          "description" : "Data size sent to remote device since application was started (in bytes).",
          "readAllowed" : true,
          "subid" : 48,
@@ -275,6 +276,7 @@
       "images-sent" : {
          "format" : "uint64",
          "memOnly" : true,
+         "minimum" : 0,
          "description" : "Number of images sent to remote device since the application was started.",
          "readAllowed" : true,
          "subid" : 43,

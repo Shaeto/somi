@@ -19,6 +19,7 @@
 
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <somi/api/wado.h>
+#include <somi/api/utils.h>
 #include <somi/storages.h>
 #include <somi/utils/strutil.h>
 #include <somi/representation/dicomdoc.h>
@@ -94,9 +95,7 @@ SomiWebWADOhandler::~SomiWebWADOhandler()
 bool SomiWebWADOhandler::waGet(
     const somi::access::Credential& credential, const somi::web::HTTPRequest& req, somi::web::HTTPResponse& rsp)
 {
-    int64_t tStart = getTimeMilliseconds();
-
-    _somiVLOG_DEBUG("GET START - [%s]", req.uri().c_str());
+    StopWatch swatch(*this, credential, req);
 
     int path_id = req.path_id();
 
@@ -110,8 +109,9 @@ bool SomiWebWADOhandler::waGet(
         return true;
     }
 
-    _somiVLOG_DEBUG(
-        "GET DATA SELECTED, execution time : %d ms, [%s]", (int) (getTimeMilliseconds() - tStart), req.uri().c_str());
+    _somiVLOG_DEBUG("GET DATA SELECTED, execution time : %d ms, [%s]",
+        static_cast<int>(getTimeMilliseconds() - swatch.started()),
+        req.uri().c_str());
 
     switch (path_id)
     {
@@ -157,8 +157,6 @@ bool SomiWebWADOhandler::waGet(
     {
         _somiVLOG_WARN("WADO-RS handler failed: %s", cond.text());
     }
-
-    _somiVLOG_DEBUG("GET STOP, execution time : %d ms, [%s]", (int) (getTimeMilliseconds() - tStart), req.uri().c_str());
 
     return true;
 }
@@ -293,8 +291,8 @@ OFCondition SomiWebWADOhandler::stream(std::string storage_name,
             return docrc.first;
         }
 
-        int num_parts = document->parts();
-        for (int i = 0; i < num_parts; i++)
+        size_t num_parts = document->parts();
+        for (size_t i = 0; i < num_parts; i++)
         {
             try
             {
@@ -303,8 +301,8 @@ OFCondition SomiWebWADOhandler::stream(std::string storage_name,
                 {
                     // skip bad part and continue ?
                     _somiVLOG_WARN("Failed to get writer for part #%d (%d) of the instance %s:%s:%s",
-                        i,
-                        num_parts,
+                        static_cast<int>(i),
+                        static_cast<int>(num_parts),
                         storage_name.c_str(),
                         study_uid.c_str(),
                         oi.uid.c_str());
@@ -387,10 +385,10 @@ OFCondition SomiWebWADOhandler::stream(std::string storage_name,
     if (docStrm)
     {
         docStrm->finish();
-        _somiVLOG_DEBUG("Streamed %d documents containing %d parts, totally %u bytes",
+        _somiVLOG_DEBUG("Streamed %d documents containing %d parts, totally %d bytes",
             stat_num_documents,
             stat_num_parts,
-            (unsigned int) docStrm->wtellp());
+            static_cast<int>(docStrm->wtellp()));
     }
     else
     {
@@ -753,7 +751,7 @@ OFCondition SomiWebWADOhandler::rendered(
     */
     std::string doc_container_type, doc_content_type;
     std::vector<std::pair<somi::repr::DicomDocumentParameters, somi::repr::DicomDocumentView>> doc_variants;
-    std::vector<int> frames;
+    std::vector<unsigned int> frames;
     std::string s;
 
     if (req.param("frames", s))
@@ -766,7 +764,7 @@ OFCondition SomiWebWADOhandler::rendered(
                 std::back_inserter(frames),
                 [](const auto& ss)
                 {
-                    return std::stol(ss);
+                    return std::stoul(ss);
                 });
         }
         catch (const std::exception& e)
@@ -915,9 +913,9 @@ OFCondition SomiWebWADOhandler::thumbnail(
     std::vector<std::pair<somi::repr::DicomDocumentParameters, somi::repr::DicomDocumentView>> doc_variants;
 
     std::string s;
-    std::vector<int> viewport;
+    std::vector<unsigned long> viewport;
     // cppcheck-suppress variableScope
-    std::vector<int> frames;
+    std::vector<unsigned int> frames;
 
     bool has_window = false;
     float window_center = 1.0, window_width = 1.0;
@@ -934,7 +932,7 @@ OFCondition SomiWebWADOhandler::thumbnail(
                 std::back_inserter(frames),
                 [](const auto& ss)
                 {
-                    return std::stol(ss);
+                    return std::stoul(ss);
                 });
         }
         catch (const std::exception& e)
@@ -956,7 +954,7 @@ OFCondition SomiWebWADOhandler::thumbnail(
                 std::back_inserter(viewport),
                 [](const auto& ss)
                 {
-                    return std::stol(ss);
+                    return std::stoul(ss);
                 });
         }
         catch (const std::exception& e)
@@ -1230,7 +1228,7 @@ OFCondition SomiWebWADOhandler::pixeldata(
     std::string doc_container_type, doc_content_type;
 
     std::string s;
-    std::vector<int> frames;
+    std::vector<unsigned int> frames;
 
     if (req.param("frames", s))
     {
@@ -1242,7 +1240,7 @@ OFCondition SomiWebWADOhandler::pixeldata(
                 std::back_inserter(frames),
                 [](const auto& ss)
                 {
-                    return std::stol(ss);
+                    return std::stoul(ss);
                 });
         }
         catch (const std::exception& e)

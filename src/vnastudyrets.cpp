@@ -39,7 +39,7 @@ bool SomiVnaStudyRetentionManager::open()
     return true;
 }
 
-unsigned int SomiVnaStudyRetentionManager::getCount() const
+size_t SomiVnaStudyRetentionManager::getCount() const
 {
     return getPropertiesManager()->persistence().get_vnaStudyRetentionTable().size();
 }

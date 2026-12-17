@@ -19,7 +19,6 @@
 
 #include <somi/scripting/interpreter.h>
 #include <somi/dataobj.h>
-#include <somi/dcmybr/dcmToYBRImage.h>
 #include <somi/frames/frames.h>
 #include <dcmtk/dcmdata/dcdeftag.h>
 #include <dcmtk/dcmdata/dcspchrs.h>
@@ -36,6 +35,7 @@
 #include <dcmtk/dcmdata/dcvr.h>
 #include <dcmtk/dcmdata/dcxfer.h>
 #include <dcmtk/dcmimgle/diutils.h>
+#include <dcmtk/dcmimage/diybrimg.h>
 #include <dcmtk/ofstd/ofcast.h>
 #include <dcmtk/ofstd/ofcond.h>
 #include <dcmtk/ofstd/offile.h>
@@ -369,20 +369,35 @@ static int Dicom_getn(lua_State* L)
             [&num_res, &L, &def_value](auto&& arg)
             {
                 using T = std::decay_t<decltype(arg)>;
+                constexpr std::size_t lua_int_bits = sizeof(lua_Integer) * CHAR_BIT;
                 if constexpr (std::is_same_v<T, int64_t>)
                 {
                     num_res = 1;
-                    lua_pushnumber(L, arg);
+                    if constexpr (lua_int_bits >= 64)
+                    {
+                        lua_pushinteger(L, static_cast<lua_Integer>(arg));
+                    }
+                    else
+                    {
+                        lua_pushnumber(L, static_cast<lua_Number>(arg));
+                    }
                 }
                 else if constexpr (std::is_same_v<T, uint64_t>)
                 {
                     num_res = 1;
-                    lua_pushnumber(L, arg);
+                    if constexpr (lua_int_bits >= 64)
+                    {
+                        lua_pushinteger(L, static_cast<lua_Integer>(arg));
+                    }
+                    else
+                    {
+                        lua_pushnumber(L, static_cast<lua_Number>(arg));
+                    }
                 }
                 else if constexpr (std::is_same_v<T, double>)
                 {
                     num_res = 1;
-                    lua_pushnumber(L, arg);
+                    lua_pushnumber(L, static_cast<lua_Number>(arg));
                 }
                 else if constexpr (std::is_same_v<T, std::string>)
                 {
@@ -429,15 +444,30 @@ static int Dicom_get(lua_State* L)
                 [&argc, &mo, &num_res, &L, &def_value](auto&& arg)
                 {
                     using T = std::decay_t<decltype(arg)>;
+                    constexpr std::size_t lua_int_bits = sizeof(lua_Integer) * CHAR_BIT;
                     if constexpr (std::is_same_v<T, int64_t>)
                     {
                         num_res = 1;
-                        lua_pushnumber(L, arg);
+                        if constexpr (lua_int_bits >= 64)
+                        {
+                            lua_pushinteger(L, static_cast<lua_Integer>(arg));
+                        }
+                        else
+                        {
+                            lua_pushnumber(L, static_cast<lua_Number>(arg));
+                        }
                     }
                     else if constexpr (std::is_same_v<T, uint64_t>)
                     {
                         num_res = 1;
-                        lua_pushnumber(L, arg);
+                        if constexpr (lua_int_bits >= 64)
+                        {
+                            lua_pushinteger(L, static_cast<lua_Integer>(arg));
+                        }
+                        else
+                        {
+                            lua_pushnumber(L, static_cast<lua_Number>(arg));
+                        }
                     }
                     else if constexpr (std::is_same_v<T, double>)
                     {
@@ -520,7 +550,7 @@ static int Dicom_getPixelFrameData(lua_State* L)
     }
 
     lua_Integer frame = 0;
-    int64_t max_size = -1;
+    lua_Integer max_size = -1;
 
     if (argc >= 2)
     {
@@ -543,14 +573,15 @@ static int Dicom_getPixelFrameData(lua_State* L)
     void* buf = NULL;
     uint64_t size = 0;
 
-    if (fa.getFrameData(dset, &buf, size, (unsigned int) frame, max_size > 0 ? 0 : -1, max_size > 0 ? max_size : -1).bad())
+    if (fa.getFrameData(dset, &buf, size, static_cast<unsigned int>(frame), max_size > 0 ? 0 : -1, max_size > 0 ? max_size : -1)
+            .bad())
     {
         if (inter && inter->logger())
             inter->logger()->extVLOG(DELL_warning, NULL, 0, "Failed to get pixel frame %d data", frame);
         return 0;
     }
 
-    lua_pushlstring(L, reinterpret_cast<char*>(buf), (size_t) size);
+    lua_pushlstring(L, reinterpret_cast<char*>(buf), size);
 
     free(buf);
 
@@ -585,7 +616,7 @@ static int Dicom_getPixelFrameBitsPerSample(lua_State* L)
     if (inter && inter->logger())
         inter->logger()->chainLog(&fa);
 
-    lua_pushnumber(L, fa.getFrameBitsPerSample(dset, (int) frame));
+    lua_pushnumber(L, fa.getFrameBitsPerSample(dset, static_cast<unsigned int>(frame)));
 
     return 1;
 }
@@ -778,7 +809,7 @@ static int Dicom_get_num(lua_State* L)
 
         if (dcm_path.parse(path, false).good())
         {
-            num = mo->cobject()->getNumElements(dcm_path);
+            num = static_cast<int>(mo->cobject()->getNumElements(dcm_path));
         }
     }
 
@@ -973,7 +1004,7 @@ static int Dicom_dest_port(lua_State* L)
             if (mo->object() == nullptr)
                 return luaL_error(L, "read only dicom object");
             lua_Integer new_value = luaL_checkinteger(L, 2);
-            mo->object()->setNetworkParams().destPort((int) new_value);
+            mo->object()->setNetworkParams().destPort(static_cast<int>(new_value));
         }
         value = mo->cobject()->getNetworkParams().destPort();
     }
@@ -1088,7 +1119,7 @@ static int Dicom_toRGB(lua_State* L)
     return 1;
 }
 
-int writeImage8BitToDataset(DicomImage* image, DcmItem& dataset, const int planar)
+static int writeImage8BitToDataset(DicomImage* image, DcmItem& dataset, const uint16_t planar)
 {
     int result = 0;
 
@@ -1102,7 +1133,7 @@ int writeImage8BitToDataset(DicomImage* image, DcmItem& dataset, const int plana
 
         /* write 8 bit pixel data (OB) */
         Uint8* data = NULL;
-        if (pixel->createUint8Array(count, data).good()
+        if (pixel->createUint8Array(static_cast<uint32_t>(count), data).good()
             && image->getOutputData(OFstatic_cast(void*, data), OFstatic_cast(size_t, count), 8, 0, planar))
         {
             ok = true;
@@ -1191,14 +1222,13 @@ static int Dicom_toYBR(lua_State* L)
             }
 
             // convert to YBR
-            DiDocument* doc = new DiDocument(dset, EXS_Unknown, /*CIF_KeepYCbCrColorModel | CIF_MayDetachPixelData*/ 0, 0, 0);
+            DiDocument* doc = new DiDocument(dset, EXS_Unknown, CIF_KeepYCbCrColorModel /*| CIF_MayDetachPixelData*/, 0, 0);
             if (doc == NULL)
             {
                 return luaL_error(L, "memory not found toYbr() error");
             }
 
-            DcmToYBRImage* imageYBR = new DcmToYBRImage(doc);
-
+            DiYBRImage* imageYBR = new DiYBRImage(doc, EIS_Normal);
             if (imageYBR != NULL)
             {
                 if (imageYBR->getStatus() == EIS_Normal)
@@ -1303,7 +1333,7 @@ static int Dicom_toRGB8bit(lua_State* L)
             {
                 if (image->getStatus() == EIS_Normal)
                 {
-                    res = writeImage8BitToDataset(image, *dset, (int) planar);
+                    res = writeImage8BitToDataset(image, *dset, static_cast<uint16_t>(planar));
                 }
                 /* cleanup original image */
                 delete image;
@@ -1402,7 +1432,7 @@ static int Dicom_toYBR8bit(lua_State* L)
             {
                 if (image->getStatus() == EIS_Normal)
                 {
-                    res = writeImage8BitToDataset(image, *dset, (int) planar);
+                    res = writeImage8BitToDataset(image, *dset, static_cast<uint16_t>(planar));
                 }
                 /* cleanup original image */
                 delete image;
@@ -1413,14 +1443,13 @@ static int Dicom_toYBR8bit(lua_State* L)
             }
 
             // convert to YBR
-            DiDocument* doc = new DiDocument(dset, EXS_Unknown, /*CIF_KeepYCbCrColorModel | CIF_MayDetachPixelData*/ 0, 0, 0);
+            DiDocument* doc = new DiDocument(dset, EXS_Unknown, CIF_KeepYCbCrColorModel /*| CIF_MayDetachPixelData*/, 0, 0);
             if (doc == NULL)
             {
                 return luaL_error(L, "memory not found toYbr() error");
             }
 
-            DcmToYBRImage* imageYBR = new DcmToYBRImage(doc);
-
+            DiYBRImage* imageYBR = new DiYBRImage(doc, EIS_Normal);
             if (imageYBR != NULL)
             {
                 if (imageYBR->getStatus() == EIS_Normal)
@@ -1529,7 +1558,8 @@ static int Dicom_resize(lua_State* L)
         return 2;
     }
 
-    std::unique_ptr<DicomImage> scaledImage(image->createScaledImage((unsigned long) width, (unsigned long) height));
+    std::unique_ptr<DicomImage> scaledImage(
+        image->createScaledImage(static_cast<unsigned long>(width), static_cast<unsigned long>(height)));
     image.reset();
 
     if (scaledImage == nullptr)
@@ -1720,9 +1750,12 @@ static int Dicom_compress(lua_State* L)
 template<typename T>
 static void fillRectMono(T* data, Uint16 cols, int x, int y, int w, int h, Uint32 pixsize, T color)
 {
-    for (int iy = y; iy < y + h; ++iy)
+    if (x < 0 || y < 0 || w < 0 || h < 0)
+        return;
+
+    for (size_t iy = static_cast<size_t>(y); iy < static_cast<size_t>(y + h); ++iy)
     {
-        for (int ix = x; ix < x + w; ++ix)
+        for (size_t ix = static_cast<size_t>(x); ix < static_cast<size_t>(x + w); ++ix)
         {
             data[(iy * cols + ix) * pixsize] = color;
         }
@@ -1733,9 +1766,12 @@ template<typename T>
 static void fillRect(
     T* data, Uint16 cols, int x, int y, int w, int h, Uint32 delta, Uint32 pixsize, T color1, T color2, T color3)
 {
-    for (int iy = y; iy < y + h; ++iy)
+    if (x < 0 || y < 0 || w < 0 || h < 0)
+        return;
+
+    for (size_t iy = static_cast<size_t>(y); iy < static_cast<size_t>(y + h); ++iy)
     {
-        for (int ix = x; ix < x + w; ++ix)
+        for (size_t ix = static_cast<size_t>(x); ix < static_cast<size_t>(x + w); ++ix)
         {
             data[(iy * cols + ix) * pixsize] = color1;
             data[(iy * cols + ix) * pixsize + delta] = color2;
@@ -1747,28 +1783,34 @@ static void fillRect(
 template<typename T>
 static void calcRectAvgColorMono(T* data, Uint16 cols, int x, int y, int w, int h, Uint32 pixsize, T& color)
 {
+    if (x < 0 || y < 0 || w < 0 || h < 0)
+        return;
+
     Uint32 d1 = 0;
-    for (int iy = y; iy < y + h; ++iy)
+    for (size_t iy = static_cast<size_t>(y); iy < static_cast<size_t>(y + h); ++iy)
     {
-        for (int ix = x; ix < x + w; ++ix)
+        for (size_t ix = static_cast<size_t>(x); ix < static_cast<size_t>(x + w); ++ix)
         {
             d1 += data[(iy * cols + ix) * pixsize];
         }
     }
-    color = (T) (d1 / h / w);
+    color = static_cast<T>(d1 / static_cast<unsigned int>(h) / static_cast<unsigned int>(w));
 }
 
 template<typename T>
 static void calcRectAvgColor(
     T* data, Uint16 cols, int x, int y, int w, int h, Uint32 delta, Uint32 pixsize, T& color1, T& color2, T& color3)
 {
+    if (x < 0 || y < 0 || w < 0 || h < 0)
+        return;
+
     Uint32 d1 = 0;
     Uint32 d2 = 0;
     Uint32 d3 = 0;
 
-    for (int iy = y; iy < y + h; ++iy)
+    for (size_t iy = static_cast<size_t>(y); iy < static_cast<size_t>(y + h); ++iy)
     {
-        for (int ix = x; ix < x + w; ++ix)
+        for (size_t ix = static_cast<size_t>(x); ix < static_cast<size_t>(x + w); ++ix)
         {
             d1 += data[(iy * cols + ix) * pixsize];
             d2 += data[(iy * cols + ix) * pixsize + delta];
@@ -1776,9 +1818,9 @@ static void calcRectAvgColor(
         }
     }
 
-    color1 = (T) (d1 / h / w);
-    color2 = (T) (d2 / h / w);
-    color3 = (T) (d3 / h / w);
+    color1 = static_cast<T>(d1 / static_cast<unsigned int>(h) / static_cast<unsigned int>(w));
+    color2 = static_cast<T>(d2 / static_cast<unsigned int>(h) / static_cast<unsigned int>(w));
+    color3 = static_cast<T>(d3 / static_cast<unsigned int>(h) / static_cast<unsigned int>(w));
 }
 
 static int Dicom_maskRects(lua_State* L)
@@ -1802,9 +1844,9 @@ static int Dicom_maskRects(lua_State* L)
     luaL_checktype(L, 2, LUA_TTABLE);
 
 #if LUA_VERSION_NUM < 502
-    int rectCount = lua_objlen(L, 2); /* get size of table */
+    int rectCount = static_cast<int>(lua_objlen(L, 2)); /* get size of table */
 #else
-    int rectCount = lua_rawlen(L, 2); /* get size of table */
+    int rectCount = static_cast<int>(lua_rawlen(L, 2)); /* get size of table */
 #endif
 
     DcmDataset* dset = mo->object()->getDset();
@@ -1839,31 +1881,31 @@ static int Dicom_maskRects(lua_State* L)
         lua_rawgeti(L, 2, i);
         luaL_checktype(L, -1, LUA_TTABLE);
 #if LUA_VERSION_NUM < 502
-        int n1 = lua_objlen(L, -1); /* get size of table */
+        int n1 = static_cast<int>(lua_objlen(L, -1)); /* get size of table */
 #else
-        int n1 = lua_rawlen(L, -1); /* get size of table */
+        int n1 = static_cast<int>(lua_rawlen(L, -1));   /* get size of table */
 #endif
         if (n1 == 4)
         {
             // get data from lua array
             lua_rawgeti(L, -1, 1);
-            int x1 = luaL_checkinteger(L, -1);
+            lua_Integer x1 = luaL_checkinteger(L, -1);
             lua_pop(L, 1);
             lua_rawgeti(L, -1, 2);
-            int y1 = luaL_checkinteger(L, -1);
+            lua_Integer y1 = luaL_checkinteger(L, -1);
             lua_pop(L, 1);
             lua_rawgeti(L, -1, 3);
-            int x2 = x1 + luaL_checkinteger(L, -1);
+            lua_Integer x2 = x1 + luaL_checkinteger(L, -1);
             lua_pop(L, 1);
             lua_rawgeti(L, -1, 4);
-            int y2 = y1 + luaL_checkinteger(L, -1);
+            lua_Integer y2 = y1 + luaL_checkinteger(L, -1);
             lua_pop(L, 1);
 
             // clip rectangle to fit in image
-            _rect r = { std::max((int) 0, (int) x1),
-                std::max((int) 0, (int) y1),
-                (std::min((int) x2, (int) cols) - r.x),
-                (std::min((int) y2, (int) rows) - r.y) };
+            _rect r = { std::max(int{ 0 }, static_cast<int>(x1)),
+                std::max(int{ 0 }, static_cast<int>(y1)),
+                (std::min(static_cast<int>(x2), static_cast<int>(cols)) - r.x),
+                (std::min(static_cast<int>(y2), static_cast<int>(rows)) - r.y) };
 
             if (r.x < cols && r.y < rows && r.w > 0 && r.h > 0)
             {
@@ -1970,14 +2012,7 @@ static int Dicom_maskRects(lua_State* L)
                 if (bitsAllocated <= 8)
                 {
                     Uint8 color = 0;
-                    fillRectMono<Uint8>(reinterpret_cast<Uint8*>(frameData),
-                        cols,
-                        rects[i].x,
-                        rects[i].y,
-                        rects[i].w,
-                        rects[i].h,
-                        pixsize,
-                        color);
+                    fillRectMono<Uint8>(frameData, cols, rects[i].x, rects[i].y, rects[i].w, rects[i].h, pixsize, color);
                 }
                 else if (bitsAllocated <= 16)
                 {
@@ -1997,7 +2032,7 @@ static int Dicom_maskRects(lua_State* L)
                 if (samplePerPixel <= 8)
                 {
                     Uint8 color1 = 0, color2 = 0, color3 = 0;
-                    fillRect<Uint8>(reinterpret_cast<Uint8*>(frameData),
+                    fillRect<Uint8>(frameData,
                         cols,
                         rects[i].x,
                         rects[i].y,
@@ -2084,10 +2119,10 @@ static int Dicom_fillRectAvgColor(lua_State* L)
         return luaL_error(L, "get cols error");
     }
 
-    lua_Integer x = std::max((lua_Integer) 0, (lua_Integer) x1);
-    lua_Integer y = std::max((lua_Integer) 0, (lua_Integer) y1);
-    lua_Integer w = std::min((lua_Integer) x2, (lua_Integer) cols) - x;
-    lua_Integer h = std::min((lua_Integer) y2, (lua_Integer) rows) - y;
+    int x = std::max(int{ 0 }, static_cast<int>(x1));
+    int y = std::max(int{ 0 }, static_cast<int>(y1));
+    int w = std::min(static_cast<int>(x2), static_cast<int>(cols)) - x;
+    int h = std::min(static_cast<int>(y2), static_cast<int>(rows)) - y;
 
     if (x >= cols || y >= rows || w <= 0 || h <= 0)
     {
@@ -2179,8 +2214,9 @@ static int Dicom_fillRectAvgColor(lua_State* L)
     Uint32 delta = planarConfiguration == 0 ? 1 : rows * cols;
     Uint32 pixsize = planarConfiguration == 0 ? samplePerPixel : 1;
 
-    int startFrame = (frame == -1) ? 1 : (int) frame;
-    int endFrame = (frame == -1) ? numOfFrames : std::min((int) numOfFrames, (int) frame);
+    int startFrame = (frame == -1) ? 1 : static_cast<int>(frame);
+    int endFrame
+        = (frame == -1) ? static_cast<int>(numOfFrames) : std::min(static_cast<int>(numOfFrames), static_cast<int>(frame));
 
     for (int f = startFrame - 1; f < endFrame; ++f)
     {
@@ -2194,18 +2230,14 @@ static int Dicom_fillRectAvgColor(lua_State* L)
             if (bitsAllocated <= 8)
             {
                 Uint8 color = 0;
-                calcRectAvgColorMono<Uint8>(
-                    reinterpret_cast<Uint8*>(frameData), cols, (int) x, (int) y, (int) w, (int) h, pixsize, color);
-                fillRectMono<Uint8>(
-                    reinterpret_cast<Uint8*>(frameData), cols, (int) x, (int) y, (int) w, (int) h, pixsize, color);
+                calcRectAvgColorMono<Uint8>(frameData, cols, x, y, w, h, pixsize, color);
+                fillRectMono<Uint8>(frameData, cols, x, y, w, h, pixsize, color);
             }
             else if (bitsAllocated <= 16)
             {
                 Uint16 color = 0;
-                calcRectAvgColorMono<Uint16>(
-                    reinterpret_cast<Uint16*>(frameData), cols, (int) x, (int) y, (int) w, (int) h, pixsize, color);
-                fillRectMono<Uint16>(
-                    reinterpret_cast<Uint16*>(frameData), cols, (int) x, (int) y, (int) w, (int) h, pixsize, color);
+                calcRectAvgColorMono<Uint16>(reinterpret_cast<Uint16*>(frameData), cols, x, y, w, h, pixsize, color);
+                fillRectMono<Uint16>(reinterpret_cast<Uint16*>(frameData), cols, x, y, w, h, pixsize, color);
             }
         }
         else
@@ -2213,54 +2245,16 @@ static int Dicom_fillRectAvgColor(lua_State* L)
             if (samplePerPixel <= 8)
             {
                 Uint8 color1, color2, color3;
-                calcRectAvgColor<Uint8>(reinterpret_cast<Uint8*>(frameData),
-                    cols,
-                    (int) x,
-                    (int) y,
-                    (int) w,
-                    (int) h,
-                    delta,
-                    pixsize,
-                    color1,
-                    color2,
-                    color3);
-                fillRect<Uint8>(reinterpret_cast<Uint8*>(frameData),
-                    cols,
-                    (int) x,
-                    (int) y,
-                    (int) w,
-                    (int) h,
-                    delta,
-                    pixsize,
-                    color1,
-                    color2,
-                    color3);
+                calcRectAvgColor<Uint8>(frameData, cols, x, y, w, h, delta, pixsize, color1, color2, color3);
+                fillRect<Uint8>(frameData, cols, x, y, w, h, delta, pixsize, color1, color2, color3);
             }
             else if (samplePerPixel <= 16)
             {
                 Uint16 color1, color2, color3;
-                calcRectAvgColor<Uint16>(reinterpret_cast<Uint16*>(frameData),
-                    cols,
-                    (int) x,
-                    (int) y,
-                    (int) w,
-                    (int) h,
-                    delta,
-                    pixsize,
-                    color1,
-                    color2,
-                    color3);
-                fillRect<Uint16>(reinterpret_cast<Uint16*>(frameData),
-                    cols,
-                    (int) x,
-                    (int) y,
-                    (int) w,
-                    (int) h,
-                    delta,
-                    pixsize,
-                    color1,
-                    color2,
-                    color3);
+                calcRectAvgColor<Uint16>(
+                    reinterpret_cast<Uint16*>(frameData), cols, x, y, w, h, delta, pixsize, color1, color2, color3);
+                fillRect<Uint16>(
+                    reinterpret_cast<Uint16*>(frameData), cols, x, y, w, h, delta, pixsize, color1, color2, color3);
             }
         }
     }
@@ -2298,15 +2292,15 @@ static int Dicom_pixelateRect(lua_State* L)
         return luaL_error(L, "invalid argument");
     }
 
-    lua_Integer x = luaL_checkinteger(L, 2);
-    lua_Integer y = luaL_checkinteger(L, 3);
-    lua_Integer w = luaL_checkinteger(L, 4);
-    lua_Integer h = luaL_checkinteger(L, 5);
+    int x = static_cast<int>(luaL_checkinteger(L, 2));
+    int y = static_cast<int>(luaL_checkinteger(L, 3));
+    int w = static_cast<int>(luaL_checkinteger(L, 4));
+    int h = static_cast<int>(luaL_checkinteger(L, 5));
 
-    lua_Integer frame = -1;
+    int frame = -1;
     if (argc > 6)
     {
-        frame = luaL_checkinteger(L, 7);
+        frame = static_cast<int>(luaL_checkinteger(L, 7));
         if (frame < 0)
             return luaL_error(L, "negative frame number");
     }
@@ -2407,8 +2401,8 @@ static int Dicom_pixelateRect(lua_State* L)
     Uint32 delta = planarConfiguration == 0 ? 1 : rows * cols;
     Uint32 pixsize = planarConfiguration == 0 ? samplePerPixel : 1;
 
-    int startFrame = (frame == -1) ? 1 : (int) frame;
-    int endFrame = (frame == -1) ? numOfFrames : std::min((int) numOfFrames, (int) frame);
+    int startFrame = (frame == -1) ? 1 : frame;
+    int endFrame = (frame == -1) ? static_cast<int>(numOfFrames) : std::min(static_cast<int>(numOfFrames), frame);
 
     // calc x, y, h and w (in case if it out of image)
     if (x < 0)
@@ -2421,14 +2415,14 @@ static int Dicom_pixelateRect(lua_State* L)
         h += y;
         y = 0;
     }
-    h = std::min((lua_Integer) h, (lua_Integer) (rows - y));
-    w = std::min((lua_Integer) w, (lua_Integer) (cols - x));
+    h = std::min(h, (rows - y));
+    w = std::min(w, (cols - x));
 
-    // auto calc pixel size if it isn't specefied in param
-    lua_Integer rectSize = (lua_Integer) std::max(10, (std::min((int) w, (int) h) / 5));
+    // auto calc pixel size if it isn't specified in param
+    int rectSize = std::max(int{ 10 }, (std::min(w, h) / 5));
     if (argc > 5)
     {
-        rectSize = luaL_checkinteger(L, 6);
+        rectSize = static_cast<int>(luaL_checkinteger(L, 6));
     }
 
     for (int f = startFrame - 1; f < endFrame; ++f)
@@ -2438,13 +2432,13 @@ static int Dicom_pixelateRect(lua_State* L)
         {
             for (int ix = 0; ix <= w / rectSize; ++ix)
             {
-                int rectW = std::min((int) rectSize, (int) w - (ix * (int) rectSize));
-                int rectH = std::min((int) rectSize, (int) h - (iy * (int) rectSize));
+                int rectW = std::min(rectSize, w - (ix * rectSize));
+                int rectH = std::min(rectSize, h - (iy * rectSize));
 
                 if ((rectW > 0) && (rectH > 0))
                 {
-                    int rectX = std::max(0, (int) x + ix * (int) rectSize);
-                    int rectY = std::max(0, (int) y + iy * (int) rectSize);
+                    int rectX = std::max(0, x + ix * rectSize);
+                    int rectY = std::max(0, y + iy * rectSize);
                     if (isPalette)
                     {
                         return luaL_error(L, "pixelateRect: Palette Image not supported");
@@ -2454,10 +2448,8 @@ static int Dicom_pixelateRect(lua_State* L)
                         if (bitsAllocated <= 8)
                         {
                             Uint8 color = 0;
-                            calcRectAvgColorMono<Uint8>(
-                                reinterpret_cast<Uint8*>(frameData), cols, rectX, rectY, rectW, rectH, pixsize, color);
-                            fillRectMono<Uint8>(
-                                reinterpret_cast<Uint8*>(frameData), cols, rectX, rectY, rectW, rectH, pixsize, color);
+                            calcRectAvgColorMono<Uint8>(frameData, cols, rectX, rectY, rectW, rectH, pixsize, color);
+                            fillRectMono<Uint8>(frameData, cols, rectX, rectY, rectW, rectH, pixsize, color);
                         }
                         else if (bitsAllocated <= 16)
                         {
@@ -2473,28 +2465,10 @@ static int Dicom_pixelateRect(lua_State* L)
                         if (samplePerPixel <= 8)
                         {
                             Uint8 color1, color2, color3;
-                            calcRectAvgColor<Uint8>(reinterpret_cast<Uint8*>(frameData),
-                                cols,
-                                rectX,
-                                rectY,
-                                rectW,
-                                rectH,
-                                delta,
-                                pixsize,
-                                color1,
-                                color2,
-                                color3);
-                            fillRect<Uint8>(reinterpret_cast<Uint8*>(frameData),
-                                cols,
-                                rectX,
-                                rectY,
-                                rectW,
-                                rectH,
-                                delta,
-                                pixsize,
-                                color1,
-                                color2,
-                                color3);
+                            calcRectAvgColor<Uint8>(
+                                frameData, cols, rectX, rectY, rectW, rectH, delta, pixsize, color1, color2, color3);
+                            fillRect<Uint8>(
+                                frameData, cols, rectX, rectY, rectW, rectH, delta, pixsize, color1, color2, color3);
                         }
                         else if (samplePerPixel <= 16)
                         {
