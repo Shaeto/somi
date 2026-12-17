@@ -3,7 +3,7 @@ package SOMI::Dicom::UID;
 use strict;
 use warnings;
 
-# Этот файл сгенерирован автоматически [09-06-2025 22:12:21] из /usr/include/dcmtk/dcmdata/dcuid.h
+# Этот файл сгенерирован автоматически [17-12-2026 12:54:19] из /usr/include/dcmtk/dcmdata/dcuid.h
 
 
 # DICOM Defined Standard Application Context UID
@@ -23,6 +23,8 @@ use constant UID_BigEndianExplicitTransferSyntax => '1.2.840.10008.1.2.2';
 use constant UID_EncapsulatedUncompressedExplicitVRLittleEndianTransferSyntax => '1.2.840.10008.1.2.1.98';
 # Deflated Explicit VR Little Endian
 use constant UID_DeflatedExplicitVRLittleEndianTransferSyntax => '1.2.840.10008.1.2.1.99';
+# Deflated Image Frame Compression
+use constant UID_DeflatedImageFrameCompressionTransferSyntax => '1.2.840.10008.1.2.8.1';
 ## JPEG Baseline (Process 1): Default Transfer Syntax
 #  for Lossy JPEG 8 Bit Image Compression
 #
@@ -174,6 +176,9 @@ use constant UID_DigitalIntraOralXRayImageStorageForProcessing => '1.2.840.10008
 use constant UID_CTImageStorage => '1.2.840.10008.5.1.4.1.1.2';
 use constant UID_EnhancedCTImageStorage => '1.2.840.10008.5.1.4.1.1.2.1';
 use constant UID_LegacyConvertedEnhancedCTImageStorage => '1.2.840.10008.5.1.4.1.1.2.2';
+use constant UID_CTImageStorageForProcessing => '1.2.840.10008.5.1.4.1.1.2.3';
+use constant UID_EnhancedCTImageStorageForProcessing => '1.2.840.10008.5.1.4.1.1.2.4';
+use constant UID_LegacyConvertedEnhancedCTImageStorageForProcessing => '1.2.840.10008.5.1.4.1.1.2.5';
 use constant UID_RETIRED_UltrasoundMultiframeImageStorage => '1.2.840.10008.5.1.4.1.1.3';
 use constant UID_UltrasoundMultiframeImageStorage => '1.2.840.10008.5.1.4.1.1.3.1';
 use constant UID_MRImageStorage => '1.2.840.10008.5.1.4.1.1.4';
@@ -209,6 +214,8 @@ use constant UID_ElectromyogramWaveformStorage => '1.2.840.10008.5.1.4.1.1.9.7.2
 use constant UID_ElectrooculogramWaveformStorage => '1.2.840.10008.5.1.4.1.1.9.7.3';
 use constant UID_SleepElectroencephalogramWaveformStorage => '1.2.840.10008.5.1.4.1.1.9.7.4';
 use constant UID_BodyPositionWaveformStorage => '1.2.840.10008.5.1.4.1.1.9.8.1';
+use constant UID_WaveformPresentationStateStorage => '1.2.840.10008.5.1.4.1.1.9.100.1';
+use constant UID_WaveformAcquisitionPresentationStateStorage => '1.2.840.10008.5.1.4.1.1.9.100.2';
 use constant UID_RETIRED_StandaloneModalityLUTStorage => '1.2.840.10008.5.1.4.1.1.10';
 use constant UID_RETIRED_StandaloneVOILUTStorage => '1.2.840.10008.5.1.4.1.1.11';
 use constant UID_GrayscaleSoftcopyPresentationStateStorage => '1.2.840.10008.5.1.4.1.1.11.1';
@@ -364,6 +371,7 @@ use constant UID_DICONDE_EddyCurrentImageStorage => '1.2.840.10008.5.1.4.1.1.601
 use constant UID_DICONDE_EddyCurrentMultiframeImageStorage => '1.2.840.10008.5.1.4.1.1.601.2';
 use constant UID_DICONDE_ThermographyImageStorage => '1.2.840.10008.5.1.4.1.1.601.3';
 use constant UID_DICONDE_ThermographyMultiFrameImageStorage => '1.2.840.10008.5.1.4.1.1.601.4';
+use constant UID_DICONDE_UltrasoundWaveformStorage => '1.2.840.10008.5.1.4.1.1.601.5';
 
 # Query/Retrieve
 use constant UID_FINDPatientRootQueryRetrieveInformationModel => '1.2.840.10008.5.1.4.1.2.1.1';

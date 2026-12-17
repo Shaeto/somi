@@ -207,14 +207,14 @@ int main(int argc, char** argv)
 
     std::string prefix = "\t\t";
 
-    const char* name = dcmFindNameOfUID(sopClassUID);
-    if (!name)
+    OFStringView name = dcmFindNameOfUID(sopClassUID);
+    if (name.empty())
         return -1;
 
     std::cout << prefix << "id => '" << name << "'";
 
-    const char* keyword = dcmFindKeywordOfUID(sopClassUID);
-    if (keyword)
+    OFStringView keyword = dcmFindKeywordOfUID(sopClassUID);
+    if (!keyword.empty())
         std::cout << "," << std::endl << prefix << "keyword => '" << keyword << "'";
 
     DcmUIDProperties properties;
@@ -235,8 +235,8 @@ int main(int argc, char** argv)
             std::cout << "," << std::endl << prefix << "EnhancedMF => 1";
     }
 
-    const char* modality = dcmSOPClassUIDToModality(sopClassUID);
-    if (modality)
+    OFStringView modality = dcmSOPClassUIDToModality(sopClassUID);
+    if (!modality.empty())
         std::cout << "," << std::endl << prefix << "modality => '" << modality << "'";
 
     unsigned long averageSize = dcmGuessModalityBytes(sopClassUID);
@@ -264,10 +264,9 @@ int main(int argc, char** argv)
     {
         std::string fname, nl;
 
-        const char* p = name;
-        while (*p)
+        for (char p : name)
         {
-            if (std::islower(*p) && nl.length() && std::isupper(nl.back()))
+            if (std::islower(p) && nl.length() && std::isupper(nl.back()))
             {
                 if (nl.length() > 1)
                 {
@@ -276,8 +275,8 @@ int main(int argc, char** argv)
                     fname += nl.substr(0, nl.length() - 1);
                     nl = nl.back();
                 }
-                nl += *p;
-            } else if (std::isupper(*p) && nl.length() && std::islower(nl.back()))
+                nl += p;
+            } else if (std::isupper(p) && nl.length() && std::islower(nl.back()))
             {
                 if (nl.length())
                 {
@@ -286,9 +285,9 @@ int main(int argc, char** argv)
                     fname += nl;
                     nl.clear();
                 }
-                nl += *p;
+                nl += p;
             }
-            else if (*p == '_')
+            else if (p == '_')
             {
                 if (nl.length())
                 {
@@ -298,7 +297,7 @@ int main(int argc, char** argv)
                     nl.clear();
                 }
             }
-            else if (*p == ':')
+            else if (p == ':')
             {
                 if (nl.length())
                 {
@@ -308,9 +307,8 @@ int main(int argc, char** argv)
                     nl.clear();
                 }
             } else {
-                nl += *p;
+                nl += p;
             }
-            p++;
         }
         if (nl.length())
         {

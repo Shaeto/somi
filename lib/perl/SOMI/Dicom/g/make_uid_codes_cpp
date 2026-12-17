@@ -109,7 +109,7 @@ bool UidToCode(const std::string& uid, std::string & code)
 
 bool CodeToUid(const std::string& code, std::string & uid)
 {
-    auto it = CodeToUIDMap().find(uid);
+    auto it = CodeToUIDMap().find(code);
     if (it == CodeToUIDMap().end())
         return false;
     uid = it->second;
