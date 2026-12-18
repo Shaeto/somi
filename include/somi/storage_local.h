@@ -29,6 +29,7 @@
 #include <somi/database-pgsql.h>
 #include <somi/storages.h>
 #include <somi/utils/list.h>
+#include <somi/concepts.h>
 
 #include <map>
 #include <atomic>
@@ -198,10 +199,6 @@ public:
     bool getOverwriteStudies() const override;
     void setOverwriteStudies(bool value) override;
 
-    unsigned long getNumReadRequests(void) const override;
-
-    unsigned long getNumWriteRequests(void) const override;
-
     bool canStore() const override;
     bool isActive() const override
     {
@@ -314,8 +311,10 @@ protected:
 
     entryStatus tryGetStudy(const std::string& SOPInstanceUID, bool wrlock, SomiStorageStudyLocal** study);
 
+    // удаляет nWindowWidth старейших исследований
+    // approver может прервать удаление в любой момент возвратив false
     bool unlinkOldest(
-        std::string* unlinkedStudyUID, bool onlyObsolete, int nWindowWidth = 10);  // delete nWindowWidth oldest studies
+        std::string* unlinkedStudyUID, bool onlyObsolete, int nWindowWidth, somi::OptionalInvocableR<bool> auto&& approver);
 
     deletionStatus tryRemoveStudy(const std::string& SOPInstanceUID) override;
 

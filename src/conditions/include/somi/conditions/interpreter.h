@@ -53,9 +53,7 @@ protected:
 class Interpreter
 {
 public:
-    Interpreter()
-    {
-    }
+    Interpreter();
 
     Interpreter(const std::string& expression);
 

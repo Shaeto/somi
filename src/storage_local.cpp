@@ -1075,12 +1075,20 @@ void SomiStorageLocal::checkStorageSize(uint64_t delta)
                     break;
                 }
 
-                if (!unlinkOldest(NULL, false))
+                if (!unlinkOldest(NULL,
+                        false,
+                        10,
+                        [this, delta, quota_size, quota_studies]() -> bool
+                        {
+                            return !cancelled()
+                                && ((getSize() + delta) > quota_size || (quota_studies && (getNumStudies() > quota_studies)));
+                        }))
                 {
                     _somiLOG_DEBUG("No studies available for auto-deletion, will try later");
                     m_overfilled = true;
                     break;
                 }
+                _somiVLOG_DEBUG("Storage size %" PRIu64, getSize());
             }
             _somiVLOG_INFO("Autodeleting finished at size (%" PRIu64 ") num (%lu)", getSize(), getNumStudies());
         }
@@ -1097,7 +1105,7 @@ bool SomiStorageLocal::removeObsoleteStudies()
     if (m_study_max_live_time || typeOf() == StorageType::vna)
     {
         // TODO: can take a long time need to add time limit
-        if (unlinkOldest(NULL, true))
+        if (unlinkOldest(NULL, true, 10, nullptr))
         {
             return true;
         }
@@ -1138,6 +1146,8 @@ bool SomiStorageLocal::createStudyDbRecord(std::string studyUid)
 {
     if (!m_db)
         return false;
+
+    updateNumWriteRequests(1);
 
     // prepare variable for local instance of the study
     SomiStorageStudyLocal study(studyUid, getAES()->get_aeDefaultSupportedCharacterSet());
@@ -1347,6 +1357,8 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
     bool new_study = false, new_image = false, filterApplied = false;
     std::string studyUID, instanceUID, sopClassUID, studyAccNUM;
     std::list<somi::automation::DelayedParams> delay_params;
+
+    updateNumWriteRequests(1);
 
     DEFINE_LOCAL_LOG(cid_log);
     chainLog(LOCAL_LOG(cid_log));
@@ -1852,16 +1864,6 @@ void SomiStorageLocal::setQuotaHeadroomSize(uint64_t value)
     }
 }
 
-unsigned long SomiStorageLocal::getNumReadRequests(void) const
-{
-    return 0;
-}
-
-unsigned long SomiStorageLocal::getNumWriteRequests(void) const
-{
-    return 0;
-}
-
 void SomiStorageLocal::setLogStorage(SomiLogStorageInterface* log)
 {
     SomiLogger::setLogStorage(log);
@@ -2134,6 +2136,11 @@ SomiStorageLocal::getStudyStatus SomiStorageLocal::getStudy(
     SomiStorageStudyLocal** entry, const std::string& SOPInstanceUID, bool wrlock, DcmFileFormat* dff)
 {
     uint64_t startLock = getUpTimeMilliseconds();
+
+    if (wrlock)
+        updateNumWriteRequests(1);
+    else
+        updateNumReadRequests(1);
 
     if (entry)
         *entry = NULL;
@@ -2655,6 +2662,8 @@ OFCondition SomiStorageLocal::deleteUPS(const somi::net::DicomSession& session, 
 
 bool SomiStorageLocal::removeImage(const std::string& studyUid, const std::string& imageUid)
 {
+    updateNumWriteRequests(1);
+
     SomiStorageStudy* study = getStudy(studyUid, true);
 
     if (study)
@@ -2879,7 +2888,8 @@ void SomiStorageLocal::unloadOldest([[maybe_unused]] int max_lag_sec)
 // storage "Study retention period" (for regular storages)
 // or by "VNA Study retention period" (for VNA storages)
 // onlyObsolete = true if this is periodic request and we don't have problem with disk size
-bool SomiStorageLocal::unlinkOldest(std::string* unlinkedStudyUID, bool onlyObsolete, int nWindowWidth)
+bool SomiStorageLocal::unlinkOldest(
+    std::string* unlinkedStudyUID, bool onlyObsolete, int nWindowWidth, somi::OptionalInvocableR<bool> auto&& approver)
 {
     // hmm ?    std::unique_lock locker(m_mutex);
 
@@ -2942,6 +2952,7 @@ bool SomiStorageLocal::unlinkOldest(std::string* unlinkedStudyUID, bool onlyObso
         }
     }
 
+    bool bRemoveStopped = false;
     int nOffset = 0;
     int studies_removed = 0;
     do
@@ -2966,6 +2977,16 @@ bool SomiStorageLocal::unlinkOldest(std::string* unlinkedStudyUID, bool onlyObso
         auto it = uids.begin();
         while (it != uids.end())
         {
+            // если доступен функтор подтверждения удаления вызываем его
+            std::optional<bool> remove_approved = somi::tryInvokeResult(std::forward<decltype(approver)>(approver));
+            if (remove_approved.has_value() && !remove_approved.value())
+            {
+                // удаление не подтверждено
+                bRemoveStopped = true;
+                _somiVLOG_DEBUG("The deletion of the oldest DICOM studies has been stopped (at %d)", studies_removed + 1);
+                break;
+            }
+
             std::string uid = (*it);
             SomiStorageStudyLocal* study = nullptr;
             switch (tryGetStudy(uid, true, &study))
@@ -2997,7 +3018,7 @@ bool SomiStorageLocal::unlinkOldest(std::string* unlinkedStudyUID, bool onlyObso
             it++;
         }
 
-    } while (studies_removed < nWindowWidth);
+    } while (!bRemoveStopped && (studies_removed < nWindowWidth));
 
     return (studies_removed > 0) ? true : false;
 }

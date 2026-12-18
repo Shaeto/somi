@@ -233,8 +233,8 @@ static SomiIPCMessenger* g_ipcMessenger = NULL;
 static somi::api::Manager* g_router_api = NULL;
 
 /// set behaviour of the global scripting registry
-//TODO: static bool g_enableByteCodeCaching = true;
-//TODO: static bool g_enableVMCaching = false;
+// TODO: static bool g_enableByteCodeCaching = true;
+// TODO: static bool g_enableVMCaching = false;
 
 static STD_NAMESPACE ostream* l_old_cout = NULL;
 static STD_NAMESPACE ostream* l_old_cerr = NULL;
@@ -455,6 +455,45 @@ bool GlobalInit([[maybe_unused]] bool validate_storage, bool debug_mode, int ipc
         []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
             somi::log::getFactory()->setWriteSystemdLogs(scalar.systemdLog);
+        });
+
+    getPropertiesManager()->persistence().get_logStorages().addEventListener(
+        somi::props::ScalarEntity<somi::props::LogStoragesScalar>::EventType::kAny,
+        "globals_onchange",
+        []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
+        {
+            enum_somiLogLevel level;
+
+            switch (scalar.logStorages)
+            {
+                case somi::props::LogStoragesProp::LogStorages::kDefault:
+                    level = DELL_default;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kNone:
+                    level = DELL_none;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kError:
+                    level = DELL_error;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kWarning:
+                    level = DELL_warning;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kNotification:
+                    level = DELL_notice;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kInformational:
+                    level = DELL_informational;
+                    break;
+                case somi::props::LogStoragesProp::LogStorages::kDebug:
+                    level = DELL_debug;
+                    break;
+            }
+            auto log = somi::log::getFactory()->getLogStorage(SOMI_STORAGES_LOG, true);
+            if (log)
+            {
+                log->setFilter(level);
+                somiVLOG_WARN("new storages verbosity level is %d", level);
+            }
         });
 
     getPropertiesManager()->persistence().get_priorPullerWorkers().addEventListener(
