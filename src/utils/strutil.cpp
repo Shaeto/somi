@@ -153,9 +153,9 @@ std::string_view trim_sv(std::string_view sv)
     return std::string_view(i, j + 1);
 }
 
-string toLower(const string& str)
+string toLower(string_view str)
 {
-    string t = str;
+    string t{ str };
     std::transform(t.begin(),
         t.end(),
         t.begin(),
@@ -166,9 +166,9 @@ string toLower(const string& str)
     return t;
 }
 
-string toUpper(const string& str)
+string toUpper(string_view str)
 {
-    string t = str;
+    string t{ str };
     std::transform(t.begin(),
         t.end(),
         t.begin(),

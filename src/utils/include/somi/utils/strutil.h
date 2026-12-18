@@ -44,8 +44,8 @@ std::string trim(const std::string& str);
 std::string& trim(std::string& str);
 std::string_view trim_sv(std::string_view sv);
 
-std::string toLower(const std::string& str);
-std::string toUpper(const std::string& str);
+std::string toLower(std::string_view str);
+std::string toUpper(std::string_view str);
 
 std::string repeat(char c, int n);
 std::string repeat(const std::string& str, int n);
