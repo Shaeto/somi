@@ -267,7 +267,7 @@ public:
      * @param module       - log storage name
      * @param filename     - log storage destination file (.log)
      */
-    SomiLogStorage(std::string module, std::string filename);
+    SomiLogStorage(std::string_view module, std::string filename);
 
     ~SomiLogStorage() override;
 
@@ -704,8 +704,8 @@ public:
     /* returns somiLog class
      *
      */
-    virtual SomiLogStorage* getLogStorage(std::string module, bool create = true);
-    void closeLogStorage(std::string module);
+    virtual SomiLogStorage* getLogStorage(std::string_view module, bool create = true);
+    void closeLogStorage(std::string_view module);
 
     bool writeMessage(const char* module, enum_somiLogLevel level, std::string_view message);
     bool setFilter(enum_somiLogLevel filter);

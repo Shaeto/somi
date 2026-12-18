@@ -22,6 +22,7 @@
 #include <somi/utils/utils.h>
 #include <somi/utils/fsutils.h>
 #include <somi/utils/strutil.h>
+#include <somi/utils/fmt.h>
 #include <dcmtk/ofstd/ofconsol.h>
 #include <zlib.h>
 #include <sys/types.h>
@@ -610,7 +611,7 @@ bool SomiLogStorageInterface::checkFilter(
     return false;
 }
 
-SomiLogStorage::SomiLogStorage(std::string module, std::string filename)
+SomiLogStorage::SomiLogStorage(std::string_view module, std::string filename)
 : m_module(module)
 , m_filename(filename)
 #ifdef DEBUG
@@ -781,30 +782,20 @@ bool SomiLogStorage::compressLogFile()
         switch (m_compressionState)
         {
             case CompressionState::CHECK:
-            {
                 isCompressionRequired();
                 break;
-            }
             case CompressionState::GET_FILE_NAME_FOR_COMPRESSION:
-            {
                 getFileNameForCompression();
                 break;
-            }
             case CompressionState::COMPRESSION:
-            {
                 doCompression();
                 break;
-            }
             case CompressionState::YIELD:
-            {
                 m_compressionState = CompressionState::COMPRESSION;
                 return true;
-            }
             case CompressionState::NOTHING_TO_DO:
-            {
                 m_compressionState = CompressionState::CHECK;
                 return false;
-            }
             default:
             {
                 logConsole("Unexpected state during compression %s, state %d",
@@ -814,6 +805,7 @@ bool SomiLogStorage::compressLogFile()
             }
         }
     }
+    return false;
 }
 
 void SomiLogStorage::isCompressionRequired()
@@ -1812,10 +1804,11 @@ void SomiLogStorageFactory::run()
 {
     using namespace std::chrono_literals;
     std::chrono::time_point<std::chrono::steady_clock> rotatation_time{ 0ns }, flush_time{ 0ns }, compression_time{ 0ns };
+    bool compression_is_active = false;
 
     while (!cancelled())
     {
-        std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+        std::this_thread::sleep_for(std::chrono::milliseconds(compression_is_active ? 10 : 1000));
 #ifdef ENABLE_LOGFACTORY_CONFIG
         auto t = std::chrono::steady_clock::now();
 
@@ -1832,17 +1825,10 @@ void SomiLogStorageFactory::run()
             rotatation_time = t + 30s;
         }
 
-        if (t >= compression_time)
+        if (compression_is_active || t >= compression_time)
         {
-            if (compressLogs())
-            {
-                compression_time = t;
-                continue;  // avoid sleep in case of pending compression.
-            }
-            else
-            {
-                compression_time = t + 30s;
-            }
+            compression_is_active = compressLogs();
+            compression_time = t + 30s;
         }
 #endif
     }
@@ -1877,44 +1863,40 @@ bool SomiLogStorageFactory::compressLogs()
     std::vector<SomiLogStorage*> sorted_storages;
     getSortedStoragesByPriority(sorted_storages);
 
-    bool found = false;
-    bool have_to_recheck = !m_lastCompressedModule.empty();
-    do
+    // есть информация о модуле компрессия для которого уже началась?
+    if (!m_lastCompressedModule.empty())
     {
-        // cppcheck-suppress knownEmptyContainer
+        // да, ищем и продолжаем процесс
         for (const auto& l : sorted_storages)
         {
-            if (m_lastCompressedModule.empty() || l->getModuleName() == m_lastCompressedModule)
+            if (l->getModuleName() == m_lastCompressedModule)
             {
-                found = true;
                 if (l->compressLogFile())
                 {
-                    // A pending compressor (in somiLogStorage object) was found and
-                    // will be used on the next call until it completes.
-                    if (m_lastCompressedModule.empty())
-                        // Save the module name of pending compressor.
-                        m_lastCompressedModule = l->getModuleName();
+                    // возвращаем признак того что компрессия идёт
                     return true;
                 }
-                else
-                {
-                    // No pending compression for selected somiLogStorage object.
-                    if (!m_lastCompressedModule.empty())  // Just finished compression?
-                    {
-                        // Yes -> clear m_lastCompressedModule...
-                        m_lastCompressedModule.clear();
-                    }
-                }
+                // процесс завершился
+                break;
             }
-        }  // for
-        if (!found)
-        {
-            // m_lastCompressedModule is not empty but corresponding somiLogStorage object was removed.
-            // We must clear m_lastCompressedModule and repeat for-loop over sorted_storages again.
-            m_lastCompressedModule.clear();
         }
-    } while (!found);
-    return have_to_recheck;
+        // модуль не найден или процесс закончен, переходим к обычному обходу
+        m_lastCompressedModule.clear();
+    }
+
+    // обходим все модули и предлагаем им подумать - нужно ли начать сжатие даннных
+    for (const auto& l : sorted_storages)
+    {
+        if (l->compressLogFile())
+        {
+            // модуль начал сжатие, запомним это
+            m_lastCompressedModule = l->getModuleName();
+            return true;
+        }
+    }
+
+    // процесса компрессии не началось
+    return false;
 }
 
 void SomiLogStorageFactory::cancelCompression()
@@ -2009,7 +1991,7 @@ void SomiLogStorageFactory::redirectModule(std::string name)
     m_redirect_module = name;
 }
 
-SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string module, bool create)
+SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string_view module, bool create)
 {
     {
         std::shared_lock locker(m_theLocker);
@@ -2051,7 +2033,7 @@ SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string module, bool cr
             return find_it->get();
         }
 
-        logConsole("Creating log storage %s", module.c_str());
+        logConsole("Creating log storage %.*s", SOMI_FMT_SV(module));
         std::string pathFmt = m_path + somi::strutil::toLower(module) + ".log";
 
         log = new SomiLogStorage(module, pathFmt);
@@ -2059,7 +2041,7 @@ SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string module, bool cr
         log->setFilter(m_filter);
         log->setSyslogFilter(m_syslog_filter);
         log->setWritePlainLogs(m_plain_text);
-        log->setConfig(getConfig(module));
+        log->setConfig(getConfig(std::string{ module }));
         log->setWriteSystemdLogs(m_journald);
 
         m_storages.emplace_back(log);
@@ -2068,7 +2050,7 @@ SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string module, bool cr
     return log;
 }
 
-void SomiLogStorageFactory::closeLogStorage(std::string module)
+void SomiLogStorageFactory::closeLogStorage(std::string_view module)
 {
     std::unique_lock locker(m_theLocker);
 
