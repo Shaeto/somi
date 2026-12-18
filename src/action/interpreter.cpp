@@ -3806,7 +3806,13 @@ OFCondition Interpreter::execute(Context& ctx) const
     return executor_->execute(ctx);
 }
 
-Interpreter::Interpreter(const std::string& expression) : expression_(expression)
+Interpreter::Interpreter() : expression_{}, executor_(std::make_unique<ActionExecutor>())
+{
+}
+
+Interpreter::Interpreter(const std::string& expression)
+: expression_(expression)
+, executor_{ std::make_unique<ActionExecutor>() }
 {
     std::stringstream istr(expression);
 
@@ -3836,7 +3842,6 @@ Interpreter::Interpreter(const std::string& expression) : expression_(expression
 
     antlr4::tree::IterativeParseTreeWalker walker;
 
-    executor_ = std::make_unique<ActionExecutor>();
     walker.walk(reinterpret_cast<ActionExecutor*>((executor_.get())), tree);
 }
 

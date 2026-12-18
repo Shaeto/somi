@@ -447,8 +447,8 @@ void SomiStorageManager::updateStatistics()
             unsigned long numImages = s->getNumImages();
             unsigned long numStudies = s->getNumStudies();
             uint64_t size = s->getSize();
-            unsigned long nrr = s->getNumReadRequests();
-            unsigned long nwr = s->getNumWriteRequests();
+            uint64_t nrr = s->getNumReadRequests();
+            uint64_t nwr = s->getNumWriteRequests();
 
             s_numHL7 += numHL7;
             s_numImages += numImages;

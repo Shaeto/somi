@@ -3241,6 +3241,10 @@ private:
     std::string error_msg;
 };
 
+Interpreter::Interpreter() : expression_{}, solver_(std::make_unique<Solver4>())
+{
+}
+
 Interpreter::Interpreter(const std::string& expression) : expression_(expression), solver_(std::make_unique<Solver4>())
 {
     std::string texpr(somi::strutil::trim(expression));

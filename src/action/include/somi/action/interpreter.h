@@ -59,9 +59,7 @@ protected:
 class Interpreter
 {
 public:
-    Interpreter()
-    {
-    }
+    Interpreter();
 
     Interpreter(const std::string& expression);
 
@@ -75,7 +73,8 @@ public:
 
     Interpreter& operator=(const Interpreter& that)
     {
-       if (this == &that) {
+        if (this == &that)
+        {
             return *this;
         }
 

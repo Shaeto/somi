@@ -83,8 +83,8 @@ constexpr auto tryInvokeResult(F&& fn, Args&&... args) noexcept(std::is_nothrow_
 }
 
 // Перегрузка tryInvokeResult для литерала nullptr
-template<typename Ret, typename... Args>
-constexpr std::optional<Ret> tryInvokeResult(std::nullptr_t, Args&&...) noexcept
+template<typename... Args>
+constexpr std::nullopt_t tryInvokeResult(std::nullptr_t, Args&&...) noexcept
 {
     return std::nullopt;
 }

@@ -42,6 +42,7 @@
 #include <list>
 #include <functional>
 #include <optional>
+#include <atomic>
 
 enum class StorageType
 {
@@ -582,8 +583,10 @@ public:
 
     virtual unsigned int getCommitStatus() const = 0;
 
-    virtual bool sendStudy(
-        const std::string& logUID, const std::string& pathUID, const somi::net::Address& address, std::optional<unsigned int> priority)
+    virtual bool sendStudy(const std::string& logUID,
+        const std::string& pathUID,
+        const somi::net::Address& address,
+        std::optional<unsigned int> priority)
         = 0;
 
     virtual bool getRoutingInfo(const std::string& pathUid, SomiStorageRouteParams& params) const = 0;
@@ -806,7 +809,11 @@ public:
 
 public:
     // default constructor
-    SomiStorage(StorageType type) : m_type(type), m_unroutedStudyMode(usm_default)
+    SomiStorage(StorageType type)
+    : m_type(type)
+    , m_unroutedStudyMode(usm_default)
+    , m_numWriteRequests{ 0 }
+    , m_numReadRequests{ 0 }
     {
     }
 
@@ -979,9 +986,25 @@ public:
 
     virtual unsigned long getNumHL7() const = 0;
 
-    virtual unsigned long getNumReadRequests(void) const = 0;
+    uint64_t getNumReadRequests() const
+    {
+        return m_numReadRequests.load(std::memory_order_relaxed);
+    }
 
-    virtual unsigned long getNumWriteRequests(void) const = 0;
+    uint64_t updateNumReadRequests(uint64_t value)
+    {
+        return m_numReadRequests.fetch_add(value, std::memory_order_relaxed);
+    }
+
+    uint64_t getNumWriteRequests() const
+    {
+        return m_numWriteRequests.load(std::memory_order_relaxed);
+    }
+
+    uint64_t updateNumWriteRequests(uint64_t value)
+    {
+        return m_numWriteRequests.fetch_add(value, std::memory_order_relaxed);
+    }
 
     // return true if storage is able to write data
     // false if no free space of something else
@@ -1024,6 +1047,11 @@ private:
 
     // auto-delete bahaviour for unrouted studies
     volatile enum_storageUnroutedStudyMode m_unroutedStudyMode;
+
+    // количество запросов на изменение данных
+    std::atomic<uint64_t> m_numWriteRequests;
+    // количество запросов на чтение данных
+    std::atomic<uint64_t> m_numReadRequests;
 };
 
 #endif
