@@ -5,45 +5,9 @@ package SOMI::Locale;
 use strict;
 use warnings;
 
-use v5.14;
-use base 'Locale::Maketext::Gettext';
-
 use SOMI::Lib;
 use SOMI::Const;
-
-# модуль для русского языка
-package SOMI::Locale::ru {
-    use strict;
-    use warnings;
-    use base 'SOMI::Locale';
-    BEGIN { $INC{'SOMI/Locale/ru.pm'} = __FILE__; }
-}
-
-# резервный модуль если нужного языка нет
-package SOMI::Locale::en {
-    use strict;
-    use warnings;
-    use base 'SOMI::Locale';
-    BEGIN { $INC{'SOMI/Locale/en.pm'} = __FILE__; }
-
-    sub gettext {
-        my $self = shift;
-        my $text = shift;
-        return $text;
-    }
-
-    sub ngettext {
-        my $self         = shift;
-        my $msgid        = $_[0];
-        my $msgid_plural = $_[1];
-        my $count        = $_[2];
-
-        return '' unless defined $msgid && length($msgid) > 0;
-        return $msgid unless defined($msgid_plural) && defined($count);
-        return $msgid if $count == 1;
-        return $msgid_plural;
-    }
-}
+use SOMI::Gettext;
 
 # технический режим для разработчика
 # если != 0 библиотека будет осуществлять захват всех проходящих текстов
@@ -80,12 +44,9 @@ sub initLocale {
     return $lh if defined($lh);
 
     # нет, создаем
-    $lh = SOMI::Locale->get_handle($lang);
+    $lh = SOMI::Locale->new($lang);
     return undef unless defined($lh);
-    $lh->bindtextdomain('somi');
     $lh->textdomain('somi');
-    #$lh->encoding('UTF-8');
-    $lh->encoding(undef);
     $locales{$lang} = $lh;
 
     _init_capture() if $capture && !$capture_initialized;
@@ -93,30 +54,39 @@ sub initLocale {
     return $lh;
 }
 
+sub new {
+    my $class  = shift;
+    my $locale = shift // 'en';
+
+    my $self = {
+        gettext   => SOMI::Gettext->new($locale, 'somi')
+    };
+
+    bless $self, ref $class || $class;
+    return $self;
+}
+
 # все текстовые сообщения проекта выводятся в кодировке utf-8
 sub charset {
+    my $self  = shift;
     return 'UTF-8';
 }
 
 # язык продукта по умолчанию
 sub language {
+    my $self  = shift;
     return 'ru';
 }
 
 # страна по умолчанию
 sub country {
+    my $self  = shift;
     return 'RU';
 }
 
-sub _prepare_message {
-    my ($self, $str) = @_;
-
-    return $str unless defined($str) && length($str);
-
-    $str =~ s/~/~~/g;
-    $str =~ s/([\[\]])/~$1/g;
-
-    return $str;
+sub textdomain {
+    my $self  = shift;
+    return $self->{gettext}->textdomain(@_);
 }
 
 # перевод сообщения
@@ -130,18 +100,13 @@ sub gettext {
         $captured_data->{$text} = 1;
     }
 
-    return $self->maketext( $self->_prepare_message($text), @_ );
+    return $self->{gettext}->gettext($text);
 }
 
 sub ngettext {
     my $self         = shift;
-    my $msgid        = $_[0];
-    my $msgid_plural = $_[1];
-    my $count        = $_[2];
 
-    return '' unless defined $msgid && length($msgid) > 0;
-
-    return $self->quant( $count, $self->_prepare_message($msgid), $self->_prepare_message($msgid_plural) );
+    return $self->{gettext}->ngettext(@_);
 }
 
 # перевод всех сообщений помеченных в тексте ограничивающими тегами {=! !=}
