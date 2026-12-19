@@ -223,7 +223,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     if (!entry.condition.empty())
                     {
                         somi::net::Addresses addresses(static_cast<somi::net::AddressResolver*>(getAES()->getRemoteAEManager())
-                                                           ->resolve(entry.dstAddress));
+                                ->resolve(entry.dstAddress));
 
                         somi::data::object mo_local;
                         mo_local.attach(mo);
@@ -313,7 +313,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                             std::string logUid;
 
                             dateTime.setCurrentDateTime();
-                            dateTime.getISOFormattedDateTime(logUid, true, true, true, true, " ");
+                            dateTime.getISOFormattedDateTime(logUid, true, true, true, true, true);
 
                             logUid = "log " + logUid + "_" + entry.uid;
 

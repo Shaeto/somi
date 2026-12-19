@@ -32,7 +32,7 @@ public:
     {
     }
 
-    void set_window(float _window_center, float _window_width)
+    void set_window(double _window_center, double _window_width)
     {
         has_window = true;
         window_center = _window_center;
@@ -47,7 +47,7 @@ public:
 
     bool has_viewport, has_window;
     unsigned long vw, vh;
-    float window_center, window_width;
+    double window_center, window_width;
 };
 
 }

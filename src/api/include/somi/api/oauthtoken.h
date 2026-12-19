@@ -94,7 +94,7 @@ protected:
 private:
     somi::access::Scopes m_scopes;
 
-    somi::props::Persistence& m_persistence;
+    [[maybe_unused]] somi::props::Persistence& m_persistence;
 };
 
 }

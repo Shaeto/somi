@@ -237,7 +237,8 @@ public:
         int lineNo,
         const tLogMetainfo& metainfo,
         std::string_view message);
-    virtual bool writeVAMessage(enum_somiLogLevel level,
+
+    __attribute__((format(printf, 7, 0))) virtual bool writeVAMessage(enum_somiLogLevel level,
         enum_somiLogLevel userFilter,
         const char* fileName,
         int lineNo,
@@ -245,7 +246,7 @@ public:
         const char* format,
         va_list argptr);
 
-    bool writeVMessage(enum_somiLogLevel level,
+    __attribute__((format(printf, 7, 8))) bool writeVMessage(enum_somiLogLevel level,
         enum_somiLogLevel userFilter,
         const char* fileName,
         int lineNo,
@@ -278,7 +279,7 @@ public:
         const tLogMetainfo& metainfo,
         std::string_view message) override;
 
-    bool writeVAMessage(enum_somiLogLevel level,
+    __attribute__((format(printf, 7, 0))) bool writeVAMessage(enum_somiLogLevel level,
         enum_somiLogLevel userFilter,
         const char* fileName,
         int lineNo,
@@ -642,7 +643,9 @@ public:
     }
 
     void extLOG(enum_somiLogLevel level, const char* fileName, int lineNo, std::string_view msg);
-    void extVLOG(enum_somiLogLevel level, const char* fileName, int lineNo, const char* fmt, ...);
+
+    __attribute__((format(printf, 5, 6))) void extVLOG(
+        enum_somiLogLevel level, const char* fileName, int lineNo, const char* fmt, ...);
 
     virtual void setLogFilter(enum_somiLogLevel filter)
     {

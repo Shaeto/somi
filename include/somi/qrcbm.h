@@ -117,7 +117,7 @@ public:
         T_DIMSE_Priority priority,
         bool hasAccess,
         std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus = std::nullopt)
-    : dbHandle(handle)
+    : m_dbHandle(handle)
     , m_provider(handle)
     , m_priority(priority)
     , assocStarted(false)
@@ -134,6 +134,7 @@ public:
     , m_aeicProgressStatus(aeicProgressStatus)
     , hasAccessPermissions(hasAccess)
     {
+        (void) m_dbHandle;
     }
 
     ~QRData() override;
@@ -191,7 +192,7 @@ private:
         bool& allow_renegotiation_alg);
 
     /// reference to database handle
-    DcmQueryRetrieveDatabaseHandle& dbHandle;
+    DcmQueryRetrieveDatabaseHandle& m_dbHandle;
 
     /// провайдер списка данных
     somi::qrcbm::QRDataProvider m_provider;

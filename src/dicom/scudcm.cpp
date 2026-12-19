@@ -381,16 +381,20 @@ static void progressCallback(void* callbackData, T_DIMSE_StoreProgress* progress
         switch (progress->state)
         {
             case DIMSE_StoreBegin:
-                context->extVLOG(
-                    DELL_informational, NULL, 0, "XMIT Started (%d : %d)", progress->totalBytes, progress->progressBytes);
+                context->extVLOG(DELL_informational,
+                    NULL,
+                    0,
+                    "XMIT Started (%lu : %lu)",
+                    static_cast<long unsigned>(progress->totalBytes),
+                    static_cast<long unsigned>(progress->progressBytes));
                 break;
             case DIMSE_StoreEnd:
                 context->extVLOG(DELL_informational,
                     NULL,
                     0,
-                    "XMIT Finished, %d of %d bytes sent",
-                    progress->progressBytes,
-                    progress->totalBytes);
+                    "XMIT Finished, %lu of %lu bytes sent",
+                    static_cast<long unsigned>(progress->progressBytes),
+                    static_cast<long unsigned>(progress->totalBytes));
                 break;
             case DIMSE_StoreProgressing:
                 [[fallthrough]];
@@ -2180,14 +2184,14 @@ OFCondition scudcm::createPresentationContexts(const somi::net::DicomSession& se
 
     return proposedRole == ASC_SC_ROLE_SCP
         ? m_ctx.syntaxConfig->createSCPContexts(session,
-            m_local_device_idx,
-            m_remote_device_idx,
-            *m_params,
-            m_context_pid,
-            pSOPClassesAndTransferSyntaxes,
-            skipUnknownSOPClasses)
+              m_local_device_idx,
+              m_remote_device_idx,
+              *m_params,
+              m_context_pid,
+              pSOPClassesAndTransferSyntaxes,
+              skipUnknownSOPClasses)
         : m_ctx.syntaxConfig->createSCUContexts(
-            session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
+              session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
 }
 
 bool scudcm::areSOPClassesAccepted(const std::unordered_map<std::string, int>& pSOPClasses) const

@@ -69,7 +69,7 @@ void DicomImageWriter::set_frames(std::vector<unsigned int> frames)
     m_frames = std::move(frames);
 }
 
-void DicomImageWriter::set_window(float window_center, float window_width)
+void DicomImageWriter::set_window(double window_center, double window_width)
 {
     m_has_window = true;
     m_window_center = window_center;

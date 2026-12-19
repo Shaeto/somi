@@ -65,6 +65,11 @@ SomiQueryRetrieveStoreContext::SomiQueryRetrieveStoreContext(DataHandler saver,
 , m_transferEndTime(0)
 , m_transferBytes(0)
 {
+    (void) m_sequenceType;
+    (void) m_groupLength;
+    (void) m_paddingType;
+    (void) m_filepad;
+    (void) m_itempad;
 }
 
 SomiQueryRetrieveStoreContext::~SomiQueryRetrieveStoreContext()

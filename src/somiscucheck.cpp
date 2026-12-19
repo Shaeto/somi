@@ -312,11 +312,11 @@ static constexpr auto deAllKnownSCPSOPClasses = std::to_array<std::string_view>(
 
 class SomiScuCheckEngine
 {
-    const char* _localAE;
-    const char* _dstAE;
-    const char* _dstHost;
-    unsigned int _dstPort;
-    Uint32 _timeout;
+    [[maybe_unused]] const char* _localAE;
+    [[maybe_unused]] const char* _dstAE;
+    [[maybe_unused]] const char* _dstHost;
+    [[maybe_unused]] unsigned int _dstPort;
+    [[maybe_unused]] Uint32 _timeout;
     bool _stop;
     [[maybe_unused]] bool _onlyVerification;
 

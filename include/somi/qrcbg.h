@@ -121,14 +121,14 @@ public:
         T_DIMSE_Priority priority_,
         bool hasAccess,
         std::optional<somi::incoming::CallManager::index_type> aeicProgressStatus = std::nullopt)
-    : dbHandle(handle)
+    : m_dbHandle(handle)
     , m_provider(handle)
     , m_origassoc(origassoc)
     , m_origmsgid(origmsgid)
     , m_origpresid(origpresid)
     , priority(priority_)
     , m_session(session)
-    , failAllSubOperations(false)
+    , m_failAllSubOperations(false)
     , failedUIDs()
     , nRemaining(0)
     , nCompleted(0)
@@ -137,6 +137,8 @@ public:
     , m_aeicProgressStatus(aeicProgressStatus)
     , hasAccessPermissions(hasAccess)
     {
+        (void) m_dbHandle;
+        (void) m_failAllSubOperations;
     }
 
     ~QRData() override;
@@ -175,7 +177,7 @@ private:
     void buildFailedInstanceList(DcmDataset** rspIds);
 
     /// reference to database handle
-    DcmQueryRetrieveDatabaseHandle& dbHandle;
+    DcmQueryRetrieveDatabaseHandle& m_dbHandle;
 
     /// провайдер списка данных
     somi::qrcbg::QRDataProvider m_provider;
@@ -199,7 +201,7 @@ private:
     somi::net::DicomSession m_session;
 
     /// true if we want to report rest of objects as failed instances
-    bool failAllSubOperations;
+    bool m_failAllSubOperations;
 
     /// instance UIDs of failed store sub-ops
     std::string failedUIDs;

@@ -207,8 +207,7 @@ class SomiIPCManager : public OFThread
 {
 public:
     SomiIPCManager(SomiIPCEventManager& m, bool _unixSocket)
-    : m_work_done(false)
-    , m_cancelled(false)
+    : m_cancelled(false)
     , man(m)
     , m_tcpPort(IPCPORT)
     , m_unixPath(IPCADDRESS)
@@ -245,7 +244,6 @@ public:
 
 protected:
 private:
-    bool m_work_done;
     volatile bool m_cancelled;
     SomiIPCEventManager& man;
     bool unixSocket;

@@ -577,7 +577,7 @@ static int Dicom_getPixelFrameData(lua_State* L)
             .bad())
     {
         if (inter && inter->logger())
-            inter->logger()->extVLOG(DELL_warning, NULL, 0, "Failed to get pixel frame %d data", frame);
+            inter->logger()->extVLOG(DELL_warning, NULL, 0, "Failed to get pixel frame %d data", static_cast<int>(frame));
         return 0;
     }
 
@@ -1883,7 +1883,7 @@ static int Dicom_maskRects(lua_State* L)
 #if LUA_VERSION_NUM < 502
         int n1 = static_cast<int>(lua_objlen(L, -1)); /* get size of table */
 #else
-        int n1 = static_cast<int>(lua_rawlen(L, -1));   /* get size of table */
+        int n1 = static_cast<int>(lua_rawlen(L, -1)); /* get size of table */
 #endif
         if (n1 == 4)
         {

@@ -96,7 +96,7 @@ static uint16_t FromLE(uint16_t n)
 {
     if (!isLittleEndian())
     {
-        return (n << 8) | (n >> 8);
+        return static_cast<uint16_t>((n << 8) & 0xFFFF) | (n >> 8);
     }
     return n;
 }
@@ -273,7 +273,7 @@ bool HLSXFile::fopen(const char* filename)
             // Length of marker segment = 11 bytes including the length field
             head.insert(head.end(), { 0x00, 0x0B });
             // P = Precision
-            head.insert(head.end(), header.bits_stored % 256);
+            head.insert(head.end(), static_cast<unsigned char>((header.bits_stored % 256) & 0xFF));
             // Y = Number of lines (big endian)
             head.insert(
                 head.end(), { static_cast<unsigned char>(header.rows / 256), static_cast<unsigned char>(header.rows % 256) });
@@ -299,7 +299,7 @@ bool HLSXFile::fopen(const char* filename)
             // Tm1 = Mapping table index = 0 (no mapping table)
             head.insert(head.end(), 0x00);
             // NEAR
-            head.insert(head.end(), header.near_lossless % 256);
+            head.insert(head.end(), static_cast<unsigned char>((header.near_lossless % 256) & 0xFF));
             // ILV = 0 (interleave mode = non-interleaved)
             head.insert(head.end(), 0x00);
             // Al = 0, Ah = 0 (no point transform)
@@ -379,7 +379,7 @@ int HLSXFile::fseek(off_t off, int whence)
     else
         return -1;
 
-    if (new_pos < 0 || std::labs(new_pos) >= frame_size)
+    if (new_pos < 0 || static_cast<size_t>(new_pos) >= frame_size)
         return -1;
 
     m_current_off = static_cast<size_t>(new_pos);

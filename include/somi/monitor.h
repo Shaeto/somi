@@ -58,7 +58,6 @@ private:
     std::unique_ptr<somi::dicom::scu> m_scu;
     bool m_echo_status;
     unsigned int m_numPresentationCtx;
-    unsigned int m_numXferSyntaxes;
 
     void run() override final;
 };

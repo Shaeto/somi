@@ -773,7 +773,7 @@ cleanup2:
 
     if (m_aeRemoteIndex.has_value())
         getPropertiesManager()->persistence().get_aeRemoteTable().update(m_aeRemoteIndex.value(),
-            [this, requestProcessed]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
+            [this]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
                 entry.imagesReceived += m_nImagesReceived;
@@ -2840,9 +2840,9 @@ OFCondition RequestHandlerWorker::negotiateAssociation()
 
     if (!m_assoc->params
         || getSOPClassManager()
-               ->acceptAllRoles(
-                   m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
-               .bad())
+            ->acceptAllRoles(
+                m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
+            .bad())
     {
     }
 

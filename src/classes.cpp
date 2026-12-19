@@ -317,6 +317,9 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
     OFCondition cond = iterateRequestedPresentationContexts(params,
         [&LOCAL_LOG(cid_log), &mode, &idx_local_device, &idx_remote_device](auto& params_, auto& pc) -> bool
         {
+            (void) idx_local_device;
+            (void) idx_remote_device;
+
             // пропускаем контексты с чистой SCP ролью
             if (pc.proposedSCRole == DUL_SC_ROLE_SCP)
                 return true;

@@ -551,7 +551,7 @@ std::string epoch2localtime_str(const time_t dt, bool showTimeZone)
         static_cast<unsigned int>(t.tm_sec),
         OFTime::getLocalTimeZone());
 
-    datetime.getISOFormattedDateTime(timeStr, true, false, showTimeZone, true, " ");
+    datetime.getISOFormattedDateTime(timeStr, true, false, showTimeZone, true, true);
 
     return timeStr;
 }
@@ -576,7 +576,7 @@ std::string epoch2utctime_str(const time_t dt, bool showTimeZone)
         static_cast<unsigned int>(t.tm_min),
         static_cast<unsigned int>(t.tm_sec));
 
-    datetime.getISOFormattedDateTime(timeStr, true, false, showTimeZone, true, " ");
+    datetime.getISOFormattedDateTime(timeStr, true, false, showTimeZone, true, true);
 
     return timeStr;
 }

@@ -220,9 +220,9 @@ class dcmScuCheckEngine
     std::string _filename;
     std::string _token;
 
-    Uint32 _timeout;
+    [[maybe_unused]] Uint32 _timeout;
     bool _stop;
-    bool _onlyVerification;
+    [[maybe_unused]] bool _onlyVerification;
 
     OFCondition checkService() const;
 

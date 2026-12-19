@@ -561,7 +561,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 
     // проверяем, вдруг уже запись есть в кэше?
     if (m_config_cache.get(find_addr,
-            [&address, &maxReceivePDULength](const auto& value)
+            [&maxReceivePDULength](const auto& value)
             {
                 // да, есть, возвращаем
                 maxReceivePDULength = value.second.maxReceivePDULength;

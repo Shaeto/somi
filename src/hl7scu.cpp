@@ -109,6 +109,7 @@ public:
     {
     }
 
+    using DcmTLSOptions::createTransportLayer;
     OFCondition createTransportLayer(std::shared_ptr<somi::net::Layer>& layer, OFConsoleApplication& app, OFCommandLine& cmd)
     {
         // use mode that was passed via command line options

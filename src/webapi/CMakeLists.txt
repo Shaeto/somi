@@ -7,9 +7,16 @@ add_library(somiwebapi
   server/src/civetweb.c
 )
 
+set(CIVET_COMPILE_OPTIONS "")
+if(CMAKE_CXX_COMPILER_ID STREQUAL "GNU")
+    list(APPEND CIVET_COMPILE_OPTIONS "-Wno-useless-cast")
+elseif(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
+    list(APPEND CIVET_COMPILE_OPTIONS "-Wno-format-nonliteral" "-Wno-cast-align")
+endif()
+
 set_source_files_properties(server/src/CivetServer.cpp server/src/civetweb.c PROPERTIES
     SKIP_LINTING TRUE
-    COMPILE_OPTIONS "-Wno-useless-cast"
+    COMPILE_OPTIONS "${CIVET_COMPILE_OPTIONS}"
 )
 
 target_include_directories(somiwebapi PUBLIC include)

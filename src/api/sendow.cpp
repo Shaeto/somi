@@ -349,7 +349,7 @@ bool SomiWebSendowHandler::waPost([[maybe_unused]] const somi::access::Credentia
     std::string logUid;
 
     dateTime.setCurrentDateTime();
-    dateTime.getISOFormattedDateTime(logUid, true, true, true, true, " ");
+    dateTime.getISOFormattedDateTime(logUid, true, true, true, true, true);
 
     if (!study->sendStudy("log " + logUid, params.remote_uid, params.remote_address, params.priority))
     {

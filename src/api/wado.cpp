@@ -918,7 +918,7 @@ OFCondition SomiWebWADOhandler::thumbnail(
     std::vector<unsigned int> frames;
 
     bool has_window = false;
-    float window_center = 1.0, window_width = 1.0;
+    double window_center = 1.0, window_width = 1.0;
     // cppcheck-suppress variableScope
     std::string window_function;
 
@@ -985,13 +985,13 @@ OFCondition SomiWebWADOhandler::thumbnail(
             switch (re.size())
             {
                 case 2:
-                    window_center = std::stof(re[0]);
-                    window_width = std::stof(re[1]);
+                    window_center = std::stod(re[0]);
+                    window_width = std::stod(re[1]);
                     window_function = "linear";
                     break;
                 case 3:
-                    window_center = std::stof(re[0]);
-                    window_width = std::stof(re[1]);
+                    window_center = std::stod(re[0]);
+                    window_width = std::stod(re[1]);
                     window_function = re[2];
                     break;
                 default:

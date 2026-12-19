@@ -71,56 +71,56 @@ public:
         const std::string& refresh_token,
         somi::props::OauthAccessTable& table)
     : somi::EphemeralTableEntry<somi::props::OauthAccessTable>(table,
-        [&life_time, &access_token, &refresh_token](auto& entry)
-        {
-            // меньше 5 минут не может быть
-            life_time = std::max(300u, life_time);
-            entry.issuer = "somi"sv;
+          [&life_time, &access_token, &refresh_token](auto& entry)
+          {
+              // меньше 5 минут не может быть
+              life_time = std::max(300u, life_time);
+              entry.issuer = "somi"sv;
 
-            entry.client_id = "somi"sv;
-            entry.authUid = "00000000-0000-0000-0000-000000000000"sv;
-            entry.auth_id = "0"sv;
-            entry.auth_role = "supervisor"sv;
-            entry.auth_name = "somi"sv;
-            entry.auth_addr = "127.0.0.1"sv;
+              entry.client_id = "somi"sv;
+              entry.authUid = "00000000-0000-0000-0000-000000000000"sv;
+              entry.auth_id = "0"sv;
+              entry.auth_role = "supervisor"sv;
+              entry.auth_name = "somi"sv;
+              entry.auth_addr = "127.0.0.1"sv;
 
-            entry.access_token = access_token;
-            entry.issued = std::time(nullptr);
-            entry.expires = entry.issued + life_time;
+              entry.access_token = access_token;
+              entry.issued = std::time(nullptr);
+              entry.expires = entry.issued + life_time;
 
-            entry.refresh_token = refresh_token;
-            entry.rt_issued = entry.issued;
-            entry.rt_expires = entry.rt_issued + life_time;
+              entry.refresh_token = refresh_token;
+              entry.rt_issued = entry.issued;
+              entry.rt_expires = entry.rt_issued + life_time;
 
-            // выдаём максимальные права на весь функционал СОМИ
-            somi::access::Scopes scopes;
-            scopes.assign(somi::access::Scope{
-                std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
-            entry.scopes = scopes.list();
+              // выдаём максимальные права на весь функционал СОМИ
+              somi::access::Scopes scopes;
+              scopes.assign(somi::access::Scope{
+                  std::vector<std::string>{ std::string{ somi::access::scope::all } }, somi::access::Permission::Write });
+              entry.scopes = scopes.list();
 
-            std::string file_name = getDBPath() + "access_token";
-            std::filebuf fb;
-            if (fb.open(file_name, std::ios::out))
-            {
-                fb.sputn(entry.access_token.data(), static_cast<std::streamsize>(entry.access_token.size()));
-                fb.close();
-            }
-            else
-                throw std::runtime_error("unable to open " + file_name);
+              std::string file_name = getDBPath() + "access_token";
+              std::filebuf fb;
+              if (fb.open(file_name, std::ios::out))
+              {
+                  fb.sputn(entry.access_token.data(), static_cast<std::streamsize>(entry.access_token.size()));
+                  fb.close();
+              }
+              else
+                  throw std::runtime_error("unable to open " + file_name);
 
-            somiVLOG_AUDIT(
-                "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s/%s], auth address [%s], for SOMI administration tools",
-                entry.access_token.c_str(),
-                epoch2localtime_str(entry.issued).c_str(),
-                epoch2localtime_str(entry.expires).c_str(),
-                entry.refresh_token.c_str(),
-                epoch2localtime_str(entry.rt_issued).c_str(),
-                epoch2localtime_str(entry.rt_expires).c_str(),
-                somi::access::to_string(entry.scopes).c_str(),
-                entry.auth_id.c_str(),
-                entry.auth_name.c_str(),
-                entry.auth_addr.c_str());
-        })
+              somiVLOG_AUDIT(
+                  "CREATED supervisor access token [%s/%s/%s], refresh token [%s/%s/%s] scopes {%s}, auth id [%s/%s], auth address [%s], for SOMI administration tools",
+                  entry.access_token.c_str(),
+                  epoch2localtime_str(entry.issued).c_str(),
+                  epoch2localtime_str(entry.expires).c_str(),
+                  entry.refresh_token.c_str(),
+                  epoch2localtime_str(entry.rt_issued).c_str(),
+                  epoch2localtime_str(entry.rt_expires).c_str(),
+                  somi::access::to_string(entry.scopes).c_str(),
+                  entry.auth_id.c_str(),
+                  entry.auth_name.c_str(),
+                  entry.auth_addr.c_str());
+          })
     , m_access_token(access_token)
     {
         // время валидности не может быть < 30 секунд
@@ -300,7 +300,7 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_userAccountTable().addEventListener(
             TableEntity<UserAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this]([[maybe_unused]] auto event,
+            []([[maybe_unused]] auto event,
                 const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
@@ -348,7 +348,7 @@ void AuthorisationManager::run()
         getPropertiesManager()->persistence().get_clientAccountTable().addEventListener(
             TableEntity<ClientAccountTable>::EventType::kRemove,
             "AuthManUsers",
-            [this]([[maybe_unused]] auto event,
+            []([[maybe_unused]] auto event,
                 const auto& index,
                 const auto& entry,
                 [[maybe_unused]] const auto& change_mask,
@@ -1322,7 +1322,6 @@ OFCondition AuthorisationManager::auth_introspect(const std::string& host_id,
     std::string authrole;
     std::string authname;
     std::optional<somi::props::ClientAccountTable::index_type> client_index;
-    std::optional<somi::props::UserAccountTable::index_type> user_index;
 
     getPropertiesManager()->persistence().get_clientAccountTable().getById(client_id,
         [this, &host_id, &signed_uid, &authrole, &authname, &client_index, &client_secret](const auto& index, const auto& entry)

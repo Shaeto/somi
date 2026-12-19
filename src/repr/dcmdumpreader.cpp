@@ -42,7 +42,6 @@
 #include <string>
 
 const unsigned short ESOMI_DUMPParseError = 1;
-makeOFConditionConst(EC_SOMI_DUMPParseError, OFM_somirepr, ESOMI_DUMPParseError, OF_error, "DUMP parse error");
 
 namespace somi
 {

@@ -166,6 +166,20 @@ public:
 
     struct EventInHL7AcceptResult : Result
     {
+        EventInHL7AcceptResult(index_type index_,
+            OFCondition rc_,
+            std::unique_ptr<somi::hl7::Message> msg_,
+            std::string ackCode_,
+            std::string ackCodeReason_,
+            std::unique_ptr<somi::hl7::Message> ack_)
+        : Result{ index_, rc_ }
+        , msg{ std::move(msg_) }
+        , ackCode{ ackCode_ }
+        , ackCodeReason{ ackCodeReason_ }
+        , ack{ std::move(ack_) }
+        {
+        }
+
         // HL7 сообщение
         std::unique_ptr<somi::hl7::Message> msg;
         // опциональный MSA.1 - Acknowledgment Code
@@ -178,6 +192,18 @@ public:
 
     struct EventInHL7ProcessResult : Result
     {
+        EventInHL7ProcessResult(index_type index_,
+            OFCondition rc_,
+            std::string ackCode_,
+            std::string ackCodeReason_,
+            std::unique_ptr<somi::hl7::Message> ack_)
+        : Result{ index_, rc_ }
+        , ackCode{ ackCode_ }
+        , ackCodeReason{ ackCodeReason_ }
+        , ack{ std::move(ack_) }
+        {
+        }
+
         // опциональный MSA.1 - Acknowledgment Code
         std::string ackCode;
         // опциональное текстовое описание проблемы
@@ -188,6 +214,11 @@ public:
 
     struct EventInHL7AckResult : Result
     {
+        EventInHL7AckResult(index_type index_, OFCondition rc_, std::unique_ptr<somi::hl7::Message> ack_)
+        : Result{ index_, rc_ }
+        , ack{ std::move(ack_) }
+        {
+        }
         // опциональное ACK сообщение для возврата клиенту
         std::unique_ptr<somi::hl7::Message> ack;
     };

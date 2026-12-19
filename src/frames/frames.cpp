@@ -114,7 +114,7 @@ static bool isJPXStartOfImage(const Uint8* fragmentData)
 
 static Uint16 readUint16(const Uint8* data)
 {
-    return ((static_cast<uint16_t>(*data) << 8) | static_cast<uint16_t>(*(data + 1)));
+    return (static_cast<uint16_t>(static_cast<unsigned int>(*data) << 8) | static_cast<uint16_t>(*(data + 1)));
 }
 
 static Uint32 readUint32(const Uint8* data)
@@ -173,7 +173,7 @@ unsigned int SomiFrameAccess::scanJpeg2000DataForBitDepth(const Uint8* data,
                 }
                 break;
         }
-    }          // while
+    }  // while
     return 0;  // no SIZ marker found
 }
 
@@ -325,7 +325,7 @@ unsigned int SomiFrameAccess::scanJpegDataForBitDepth(const Uint8* data, const U
                 }
                 break;
         }
-    }          // while
+    }  // while
     return 0;  // no SOF marker found
 }
 
@@ -532,7 +532,7 @@ Uint32 SomiFrameAccess::computeNumberOfFragments(
                         }
                         else
                             break; /* something went wrong, break out of while loop */
-                    }              /* while */
+                    } /* while */
                 }
             }
         }

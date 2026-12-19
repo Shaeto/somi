@@ -518,6 +518,8 @@ public:
     {
     }
 
+    QueueStatusItem& operator=(const QueueStatusItem&) = default;
+
     unsigned long getIndex() const
     {
         return m_index;
