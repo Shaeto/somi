@@ -1617,7 +1617,9 @@ OFCondition SomiStorageLocal::newObject(const somi::net::DicomSession& session,
 
     if (new_image || duplicated_image)
     {
-        study->buildRoutePaths(duplicate_study, duplicated_image, *dataset, false);
+        somi::data::object mo(*dataset);
+        mo.setNetworkParams(session);
+        study->buildRoutePaths(duplicate_study, duplicated_image, mo, false);
         study->routeStudy(/*true*/);
     }
 
