@@ -385,16 +385,16 @@ static void progressCallback(void* callbackData, T_DIMSE_StoreProgress* progress
                     NULL,
                     0,
                     "XMIT Started (%lu : %lu)",
-                    static_cast<long unsigned>(progress->totalBytes),
-                    static_cast<long unsigned>(progress->progressBytes));
+                    progress->totalBytes,
+                    progress->progressBytes);
                 break;
             case DIMSE_StoreEnd:
                 context->extVLOG(DELL_informational,
                     NULL,
                     0,
                     "XMIT Finished, %lu of %lu bytes sent",
-                    static_cast<long unsigned>(progress->progressBytes),
-                    static_cast<long unsigned>(progress->totalBytes));
+                    progress->progressBytes,
+                    progress->totalBytes);
                 break;
             case DIMSE_StoreProgressing:
                 [[fallthrough]];
