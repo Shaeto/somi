@@ -22,9 +22,6 @@ sub new {
       $self->path(SOMI::Const::AUDIT_LOG_FILE);
     }
 
-    # временно
-    $self->level('debug');
-
     return $self;
 }
 
