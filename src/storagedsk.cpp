@@ -1704,25 +1704,29 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     if (!m_index)
         return false;
 
+    // ветка где хранятся списки маршрутов
     const somi::dsi::node* route_paths = m_index->findSubStr("route_paths"sv);
-
     if (!route_paths)
         return false;
 
+    // ищем заказанный маршрут по идентификатору
     const somi::dsi::node* ritem = route_paths->findSubStr(pathUid);
-
     if (!ritem)
         return false;
 
+    // время добавления
     uint64_t added = ritem->findu64("added"sv, 0);
+    // время завершения
     uint64_t finished = ritem->findu64("finished"sv, 0);
 
     int64_t data_delay = getDataDelay();
+    // значение интервала задержки отправки
     int64_t route_delay = ritem->findi64("delay"sv, 0);
 
     if (data_delay > route_delay)
         route_delay = data_delay;
 
+    // время создания
     uint64_t created = m_index->findu64("created"sv, 0);
     if (created == 0)
         created = getTimeMilliseconds();
@@ -1730,8 +1734,14 @@ bool SomiStorageStudyDisk::getRoutingInfo(const std::string& pathUid, SomiStorag
     std::string caller, callee, status;
     int priority;
 
-    m_index->find("addr"sv, caller, "");
+    // адрес отправителя
+    ritem->find("caller"sv, caller, "");
+    if (caller.empty()) {
+        // как запасной вариант используем адрес оригинального получателя
+        m_index->find("callee"sv, caller, "");
+    }
 
+    // адресат получения данных
     ritem->find("callee"sv, callee, "");
 
     ritem->find("reason"sv, status, "");
@@ -3248,7 +3258,7 @@ bool SomiStorageStudyDisk::markImageSent(const somi::net::DicomSession& session,
     if (!route_paths->findStr("cid"sv))
     {
         route_paths->add64("cid"sv, session.cid());
-        route_paths->add("addr"sv, session.callingAddress().toString());
+        route_paths->add("caller"sv, session.callingAddress().toString());
     }
 
     somi::dsi::node* cid_paths = route_paths->findSubStr("cids"sv);
@@ -3317,11 +3327,13 @@ bool SomiStorageStudyDisk::updateSendPath(
     somi::dsi::node* route_paths;
     bool updateIsRequired = false;
 
+    // ищем ветку в автоматических маршрутах
     route_paths = m_index->findSubStr("route_paths"sv);
     if (route_paths)
     {
         route_paths = route_paths->findSubStr(dest_guid);
     }
+    // если не найдено ищем в ветках ручной отправки
     if (!route_paths)
     {
         // checking for manual send paths
@@ -3348,17 +3360,22 @@ bool SomiStorageStudyDisk::updateSendPath(
         }
     }
 
-    if (!route_paths->findStr("addr"sv))
+    // известна ли информация об адресе отправителя
+    // от имени которого осуществляется посылка данных ?
+    if (!route_paths->findStr("caller"sv))
     {
+        // нет, нужно обновить
         updateIsRequired = true;
     }
 
     if (isReadOnly())
+        // в данный момент обновление невозможно, просто сообщаем статус необходимости
         return updateIsRequired;
 
     if (updateIsRequired)
     {
-        route_paths->add("addr"sv, session.callingAddress().toString());
+        // заполняем поле адреса отправителя
+        route_paths->add("caller"sv, session.callingAddress().toString());
         changeIndex();
     }
 
@@ -3836,7 +3853,7 @@ bool SomiStorageStudyDisk::getSendStatus(const somi::net::Address& calledAddress
         {
             std::string addr, status;
 
-            item->find("addr"sv, addr);
+            item->find("called"sv, addr);
             item->find("reason", status, "");
 
             if (calledAddress.matches(somi::net::Address(addr)))
@@ -4486,7 +4503,7 @@ bool SomiStorageStudyDisk::getListOfImageSOPClassesAndTransferSyntaxes(
 bool SomiStorageStudyDisk::getLocalAE(somi::net::Address& addr)
 {
     std::string dst_addr;
-    if (m_index->find("addr"sv, dst_addr))
+    if (m_index->find("callee"sv, dst_addr))
     {
         addr = { dst_addr };
         return true;

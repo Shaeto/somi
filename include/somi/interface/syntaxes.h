@@ -45,7 +45,7 @@ public:
      * @param transferSyntaxes list to receive transfer syntaxes on method return
      * @return true if the SOP class is found, false otherwise
      */
-    virtual bool getPreferredSyntaxes(std::optional<unsigned int> idx_remote_device,
+    virtual bool getPreferredSyntaxes(std::optional<unsigned long> idx_remote_device,
         const std::string& sopClassUID,
         std::list<E_TransferSyntax>& transferSyntaxes) const
         = 0;
@@ -54,7 +54,7 @@ public:
      *  результат есть пересечение настроек устройств
      */
     virtual OFCondition createSCUContexts(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         T_ASC_PresentationContextID& pcCurrentId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
@@ -64,8 +64,8 @@ public:
     /** создать контексты типа "сервис" согласно конфигурации удалённого устройства
      */
     virtual OFCondition createSCPContexts(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         T_ASC_PresentationContextID& pcCurrentId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,

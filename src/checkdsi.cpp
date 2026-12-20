@@ -278,13 +278,8 @@ public:
                         stat = pathStat.setMap(pathUid);
                         std::string str;
 
-                        ritem->find("ae", str, "unknown");
-                        stat->add("ae", str);
-
-                        ritem->find("host", str, "unknown");
-                        stat->add("host", str);
-
-                        stat->add("port", ritem->findi("port"));
+                        ritem->find("callee", str, "unknown");
+                        stat->add("callee", str);
                     }
                     // get study date/time
                     time_t studyTime = dsi.findi64("created");
@@ -348,17 +343,14 @@ public:
             const somi::dsi::node* ritem = itemToNode(itemPath);
             std::string_view pathUid = pathStat.get_str_name(itemPath);
 
-            std::string ae, host;
+            std::string callee;
 
-            ritem->find("ae", ae);
-            ritem->find("host", host);
+            ritem->find("callee", callee);
 
-            printf("%.*s, ae: %s, host: %s, port %d\n",
+            printf("%.*s, callee: %s\n",
                 static_cast<int>(pathUid.size()),
                 pathUid.data(),
-                ae.c_str(),
-                host.c_str(),
-                ritem->findi("port"));
+                callee.c_str());
             printf("\tstudies: %d\n", ritem->findi("studies"));
             printf("\timages: routed [%d] failed [%d]\n", ritem->findi("simages"), ritem->findi("fimages"));
             printf("\n");

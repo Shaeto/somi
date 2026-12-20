@@ -3725,9 +3725,7 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& logUID,
             _somiLOG_ERR("Memory exhausted, can't add send path!");
             return false;
         }
-        send_path->add("ae"sv, address.path().toString());
-        send_path->add("host"sv, address.host().tcp_hostname());
-        send_path->add("port"sv, address.port().tcp_port());
+        send_path->add("callee"sv, address.toString());
         if (priority.has_value())
             send_path->add("priority"sv, static_cast<int>(priority.value()));
 

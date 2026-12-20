@@ -169,38 +169,30 @@ void RequestHandlerWorker::run()
 
     globalStatUpdater.start(getHL7());
 
-    // копируем адрес вызывающего
-    somi::net::Address callingAddressAnyPort = m_session.callingAddress();
-    // в данном случае нас не интересует его удалённый порт
-    callingAddressAnyPort.port(somi::net::Port::Type::any);
     // опциональный адрес на случай разрешения IP в имя хоста
-    std::optional<somi::net::Address> callingHostAddrAnyPort;
+    std::optional<somi::net::Address> callingHostAddrResolved;
 
-    if (!getHL7()->getHL7RemoteManager()->findEntry(callingAddressAnyPort,
+    if (!getHL7()->getHL7RemoteManager()->findEntry(m_session.callingAddress(),
             [this](const auto& index, const auto& entry)
             {
                 capture_hl7RemoteFields(index, entry);
             }))
     {
-        if (!callingHostAddrAnyPort.has_value())
+        // прямого совпадения не нашлось пытаемся разрешить имя хоста клиента в адрес
+        somi::net::Address callingHostAddr;
+        if (somi::net::Utils::resolveIPToHostName(m_session.callingAddress(), callingHostAddr).good())
         {
-            somi::net::Address callingHostAddr;
-            if (somi::net::Utils::resolveIPToHostName(callingAddressAnyPort, callingHostAddr).good())
-            {
-                callingHostAddrAnyPort = callingHostAddr;
-            }
-        }
+            // получилось, запоминаем и ищем по записям ещё раз
+            callingHostAddrResolved = callingHostAddr;
 
-        if (callingHostAddrAnyPort.has_value())
-        {
-            if (getHL7()->getHL7RemoteManager()->findEntry(*callingHostAddrAnyPort,
+            if (getHL7()->getHL7RemoteManager()->findEntry(*callingHostAddrResolved,
                     [this](const auto& index, const auto& entry)
                     {
                         capture_hl7RemoteFields(index, entry);
                     }))
             {
                 _somiVLOG_DEBUG("got remote device record by host name %s (%s)",
-                    callingHostAddrAnyPort->host().toString().c_str(),
+                    callingHostAddrResolved->host().toString().c_str(),
                     m_session.callingHost().c_str());
             }
         }
@@ -240,7 +232,7 @@ void RequestHandlerWorker::run()
         goto cleanup;
     }
 
-    if (!getHL7()->getHL7ACLManager()->findEntry(callingAddressAnyPort,
+    if (!getHL7()->getHL7ACLManager()->findEntry(m_session.callingAddress(),
             m_calling_ae_known,
             m_session.calledAddress(),
             m_called_ae_known,
@@ -251,18 +243,18 @@ void RequestHandlerWorker::run()
             }))
     {
         // resolve host name by address and try to find record again
-        if (!callingHostAddrAnyPort.has_value())
+        if (!callingHostAddrResolved.has_value())
         {
             somi::net::Address callingHostAddr;
-            if (somi::net::Utils::resolveIPToHostName(callingAddressAnyPort, callingHostAddr).good())
+            if (somi::net::Utils::resolveIPToHostName(m_session.callingAddress(), callingHostAddr).good())
             {
-                callingHostAddrAnyPort = callingHostAddr;
+                callingHostAddrResolved = callingHostAddr;
             }
         }
 
-        if (callingHostAddrAnyPort.has_value())
+        if (callingHostAddrResolved.has_value())
         {
-            if (getHL7()->getHL7ACLManager()->findEntry(*callingHostAddrAnyPort,
+            if (getHL7()->getHL7ACLManager()->findEntry(*callingHostAddrResolved,
                     m_calling_ae_known,
                     m_session.calledAddress(),
                     m_called_ae_known,
@@ -273,7 +265,7 @@ void RequestHandlerWorker::run()
                     }))
             {
                 _somiVLOG_DEBUG("got acl record by host name %s (%s)",
-                    callingHostAddrAnyPort->host().toString().c_str(),
+                    callingHostAddrResolved->host().toString().c_str(),
                     m_session.callingHost().c_str());
             }
         }

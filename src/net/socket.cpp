@@ -749,14 +749,14 @@ OFCondition Socket::accept(int listenSocketDomain,
                 // гибридный адрес IPv4/IPv6,
                 client_addr = somi::net::Address(somi::net::Scheme(somi::net::Scheme::Type::tcp),
                     somi::net::Host("[" + std::string{ host } + "]"),
-                    somi::net::Port(serv),
+                    somi::net::Port(serv).ephemeral(true),
                     somi::net::Path());
             }
             else
             {
                 client_addr = somi::net::Address(somi::net::Scheme(somi::net::Scheme::Type::tcp),
                     somi::net::Host(host),
-                    somi::net::Port(serv),
+                    somi::net::Port(serv).ephemeral(true),
                     somi::net::Path());
             }
         }

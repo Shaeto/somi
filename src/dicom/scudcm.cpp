@@ -426,8 +426,8 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
     unsigned int transferTimeout,
     bool acceptor,
     unsigned int pduSize,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device)
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device)
 {
     somi::net::TLSConnectionProfile profile;
 
@@ -449,8 +449,8 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
     unsigned int transferTimeout,
     bool acceptor,
     unsigned int pduSize,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device)
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device)
 {
     // класс - посредник создания первичного TCP подключения
     somi::net::SocketTCPLazyConnector stc(connectTimeout,
@@ -525,8 +525,8 @@ OFCondition scudcm::open(std::unique_ptr<somi::net::Connection> conn,
     const somi::net::Address& calledAddress,
     bool acceptor,
     unsigned int pduSize,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device)
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device)
 {
     OFCondition cond = scu::init(std::move(conn), callingAddress, calledAddress, idx_local_device, idx_remote_device);
     if (cond.bad())

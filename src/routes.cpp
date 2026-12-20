@@ -114,7 +114,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
             somi::dsi::node* ritem = paths.findSubStr(entry.uid);
             std::string subj;
 
-            std::string_view subjname;
+            std::string_view subjname{ "" };
 
             // calculate route subject name
             switch (entry.subject)
@@ -223,16 +223,14 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     if (!entry.condition.empty())
                     {
                         somi::net::Addresses addresses(static_cast<somi::net::AddressResolver*>(getAES()->getRemoteAEManager())
-                                ->resolve(entry.dstAddress));
+                                                           ->resolve(entry.dstAddress));
 
                         somi::data::object mo_local;
                         mo_local.attach(mo);
 
                         if (addresses.size())
                         {
-                            mo_local.setNetworkParams().destAE(addresses.address(0).path().toString());
-                            mo_local.setNetworkParams().destHost(addresses.address(0).host().tcp_hostname());
-                            mo_local.setNetworkParams().destPort(addresses.address(0).port().tcp_port());
+                            mo_local.setNetworkParams().destAddress(addresses.address(0));
                         }
 
                         int64_t timeUntilTruth;
@@ -323,9 +321,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
 
                             ritem = paths.setMap(entry.uid);
                             ritem->add64("delay", rule_delay);
-                            ritem->add("ae", dst_addresses.address(0).path().toString());
-                            ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
-                            ritem->add("port", dst_addresses.address(0).port().tcp_port());
+                            ritem->add("callee", dst_addresses.address(0).toString());
                             ritem->add("priority", static_cast<int>(entry.priority));
 
                             ritem->add("subject", subjname);
@@ -362,9 +358,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                     {
                         ritem = paths.setMap(entry.uid);
                         ritem->add64("delay", rule_delay);
-                        ritem->add("ae", dst_addresses.address(0).path().toString());
-                        ritem->add("host", dst_addresses.address(0).host().tcp_hostname());
-                        ritem->add("port", dst_addresses.address(0).port().tcp_port());
+                        ritem->add("callee", dst_addresses.address(0).toString());
                         ritem->add("priority", static_cast<int>(entry.priority));
 
                         ritem->add("subject", subjname);

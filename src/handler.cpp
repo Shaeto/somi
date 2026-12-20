@@ -317,25 +317,22 @@ void RequestHandlerWorker::run()
             return true;
         });
 
-    // копируем адрес вызывающего
-    somi::net::Address callingAddressAnyPort = m_session.callingAddress();
-    // в данном случае нас не интересует его удалённый порт
-    callingAddressAnyPort.port(somi::net::Port::Type::any);
     // опциональный адрес на случай разрешения IP в имя хоста
-    std::optional<somi::net::Address> callingHostAddrAnyPort;
+    std::optional<somi::net::Address> callingHostAddrResolved;
 
     if (!getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
-            callingAddressAnyPort,
+            m_session.callingAddress(),
             [this](const auto& index, const auto& entry)
             {
                 capture_aeRemoteFields(index, entry);
             }))
     {
-        // resolve host name by address and try to find record again
+        // прямого совпадения не нашлось пытаемся разрешить имя хоста клиента в адрес
         somi::net::Address callingHostAddr;
-        if (somi::net::Utils::resolveIPToHostName(callingAddressAnyPort, callingHostAddr).good())
+        if (somi::net::Utils::resolveIPToHostName(m_session.callingAddress(), callingHostAddr).good())
         {
-            callingHostAddrAnyPort = callingHostAddr;
+            // получилось, запоминаем и ищем по записям ещё раз
+            callingHostAddrResolved = callingHostAddr;
 
             if (getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
                     callingHostAddr,
@@ -436,7 +433,7 @@ void RequestHandlerWorker::run()
 
     _somiVLOG_DEBUG("Set connection timeout to %us", m_timeout);
 
-    if (!getAES()->getACLManager()->findEntry(callingAddressAnyPort,
+    if (!getAES()->getACLManager()->findEntry(m_session.callingAddress(),
             m_aeRemoteIndex.has_value(),
             m_session.calledAddress(),
             m_aeLocalIndex.has_value(),
@@ -447,18 +444,18 @@ void RequestHandlerWorker::run()
             }))
     {
         // resolve host name by address and try to find record again
-        if (!callingHostAddrAnyPort.has_value())
+        if (!callingHostAddrResolved.has_value())
         {
             somi::net::Address callingHostAddr;
-            if (somi::net::Utils::resolveIPToHostName(callingAddressAnyPort, callingHostAddr).good())
+            if (somi::net::Utils::resolveIPToHostName(m_session.callingAddress(), callingHostAddr).good())
             {
-                callingHostAddrAnyPort = callingHostAddr;
+                callingHostAddrResolved = callingHostAddr;
             }
         }
 
-        if (callingHostAddrAnyPort.has_value())
+        if (callingHostAddrResolved.has_value())
         {
-            if (getAES()->getACLManager()->findEntry(*callingHostAddrAnyPort,
+            if (getAES()->getACLManager()->findEntry(*callingHostAddrResolved,
                     m_aeRemoteIndex.has_value(),
                     m_session.calledAddress(),
                     m_aeLocalIndex.has_value(),
@@ -469,7 +466,7 @@ void RequestHandlerWorker::run()
                     }))
             {
                 _somiVLOG_DEBUG("got acl record by host name %s (%s)",
-                    callingHostAddrAnyPort->host().toString().c_str(),
+                    callingHostAddrResolved->host().toString().c_str(),
                     m_session.callingHost().c_str());
             }
         }

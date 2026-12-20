@@ -49,8 +49,8 @@ public:
      * пользователя результат является пересечением конфигурации взятых из настроек локального и удалённого устройств
      */
     OFCondition acceptSCURoles(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         somi::props::AeACLEntry::AccessMode mode,
         bool acceptUnknownClassesAsStorage) const;
@@ -60,7 +60,7 @@ public:
      * сервис
      */
     OFCondition acceptSCPRoles(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         somi::props::AeACLEntry::AccessMode mode,
         bool acceptUnknownClassesAsStorage) const;
@@ -69,8 +69,8 @@ public:
      *  смотри описание acceptSCURoles и acceptSCPRoles
      */
     OFCondition acceptAllRoles(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         somi::props::AeACLEntry::AccessMode mode,
         bool acceptUnknownClassesAsStorage) const;
@@ -79,7 +79,7 @@ public:
      *  результат есть пересечение настроек устройств
      */
     OFCondition createSCUContexts(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         T_ASC_PresentationContextID& pcCurrentId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
@@ -88,8 +88,8 @@ public:
     /** создать контексты типа "сервис" согласно конфигурации удалённого устройства
      */
     OFCondition createSCPContexts(const somi::net::DicomSession& session,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device,
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
         T_ASC_PresentationContextID& pcCurrentId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
@@ -107,7 +107,7 @@ public:
      * @param transferSyntaxes list to receive transfer syntaxes on method return
      * @return true if the SOP class is found, false otherwise
      */
-    bool getPreferredSyntaxes(std::optional<unsigned int> idx_remote_device,
+    bool getPreferredSyntaxes(std::optional<unsigned long> idx_remote_device,
         const std::string& sopClassUID,
         std::list<E_TransferSyntax>& transferSyntaxes) const override;
 
