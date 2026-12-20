@@ -20,6 +20,7 @@
 #ifndef NSSOMI_DICOM_REMOTE_DEVICES_H
 #define NSSOMI_DICOM_REMOTE_DEVICES_H
 
+#include <somi/lru.h>
 #include <somi/logfactory.h>
 #include <somi/net/statistic.h>
 
@@ -28,7 +29,9 @@
 #include <somi/properties.h>
 #include <somi/properties/aeremotetable.h>
 
+#include <somi/net/layer.h>
 #include <dcmtk/dcmtls/tlslayer.h>
+#include <dcmtk/dcmtls/tlsciphr.h>
 
 class SomiAeRemoteManager : public somi::TableManager<somi::props::AeRemoteTable>,
                             public SomiLogger,
@@ -52,6 +55,8 @@ public:
     ~SomiAeRemoteManager() override;
 
     bool open();
+
+    void close();
 
     bool getEntryByUID(
         const std::string& uid, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
@@ -86,6 +91,13 @@ public:
 
     OFCondition openSCU(T_ASC_Association* assoc, bool acceptor, std::unique_ptr<somi::dicom::scu>& scu) const;
 
+    /** доступ до объекта транспортного уровня соответствующего настройкам искомого удаленного DICOM сетевого устройства
+     *  @param address - адрес удаленного устройства
+     *  @param[out] transportLayer - указатель на объект транспортного уровня
+     *  @return EC_Normal если успех или код ошибки
+     */
+    OFCondition allocTransportLayer(const somi::net::Address& address, std::shared_ptr<somi::net::Layer>& transportLayer);
+
     static DcmTLSSecurityProfile tlsProfile(somi::props::AeRemoteEntry::SecureTransportConnectionProfile value);
     static DcmCertificateVerification certVerification(somi::props::AeRemoteEntry::CertVerification value);
     static enum_somiLogLevel logLevel(somi::props::AeRemoteEntry::LogLevel value);
@@ -106,6 +118,31 @@ public:
         uint64_t transmit_time) override;
 
 protected:
+    bool m_opened;
+
+    struct _SomiAeRemoteTransport
+    {
+        // время создания структуры
+        uint64_t created;
+        // указатель на объект сетевой конфигурации соединений клиента
+        std::shared_ptr<somi::net::Layer> tLayer;
+    };
+    // MT-безопасный кэш инициализированных классов транспортного уровня
+    somi::LRUCache<somi::net::Address,
+        std::pair<std::optional<typename somi::props::AeRemoteTable::index_type>, _SomiAeRemoteTransport>,
+        true>
+        m_tlayer_cache;
+
+    struct _SomiAeRemoteConfig
+    {
+        // время создания структуры
+        uint64_t created;
+    };
+    // MT-безопасный кэш некоторых параметров клиентских классов
+    somi::LRUCache<somi::net::Address,
+        std::pair<std::optional<typename somi::props::AeRemoteTable::index_type>, _SomiAeRemoteConfig>,
+        true>
+        m_config_cache;
 };
 
 #endif /* NSSOMI_DICOM_REMOTE_DEVICES_H */
