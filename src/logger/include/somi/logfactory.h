@@ -130,6 +130,32 @@
 /// @brief Max log flush interval in seconds.
 #define SOMI_LOGFLUSH_INTERVAL_MAX 30
 
+namespace somi::log::detail
+{
+inline const char* toPrintfArg(const std::string& s) noexcept
+{
+    return s.c_str();
+}
+
+inline const char* toPrintfArg(const char* s) noexcept
+{
+    return s;
+}
+
+template<typename T>
+decltype(auto) toPrintfArg(T&& val) noexcept
+{
+    return std::forward<T>(val);
+}
+
+template<typename... Args>
+void writeStderrFormatted(const char* fmt, Args&&... args)
+{
+    fprintf(stderr, fmt, toPrintfArg(std::forward<Args>(args))...);
+    fputs("\n", stderr);
+}
+}
+
 enum enum_somiLogLevel
 {
     /** do not change log level (for filters inheritance)
@@ -246,19 +272,34 @@ public:
         const char* format,
         va_list argptr);
 
-    __attribute__((format(printf, 7, 8))) bool writeVMessage(enum_somiLogLevel level,
+    template<typename... Args>
+    bool writeVMessage(enum_somiLogLevel level,
         enum_somiLogLevel userFilter,
         const char* fileName,
         int lineNo,
         const tLogMetainfo& metainfo,
         const char* format,
-        ...);
+        Args&&... args)
+    {
+        return writeVMessageImpl(
+            level, userFilter, fileName, lineNo, metainfo, format, somi::log::detail::toPrintfArg(std::forward<Args>(args))...);
+    }
+
 
     virtual enum_somiLogLevel getFilter() const;
 
     virtual bool checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter = DELL_default) const;
 
     virtual ~SomiLogStorageInterface() = default;
+
+private:
+    __attribute__((format(printf, 7, 8))) bool writeVMessageImpl(enum_somiLogLevel level,
+        enum_somiLogLevel userFilter,
+        const char* fileName,
+        int lineNo,
+        const tLogMetainfo& metainfo,
+        const char* format,
+        ...);
 };
 
 class SomiLogStorage : public SomiLogStorageInterface
@@ -823,8 +864,7 @@ extern tLogMetainfo cLogEmptyMetainfo;
     }                                                                                                                      \
     else                                                                                                                   \
     {                                                                                                                      \
-        fprintf(stderr, fmt, __VA_ARGS__);                                                                                 \
-        fputs("\n", stderr);                                                                                               \
+        somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__);                                                         \
     }
 
 #define class__LOG(level, fileName, lineNo, msg)                                              \
@@ -849,8 +889,7 @@ extern tLogMetainfo cLogEmptyMetainfo;
     }                                                                                                       \
     else                                                                                                    \
     {                                                                                                       \
-        fprintf(stderr, fmt, __VA_ARGS__);                                                                  \
-        fputs("\n", stderr);                                                                                \
+        somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__);                                          \
     }
 
 #define LOCAL_LOG(name) __local_log_##name
@@ -870,32 +909,30 @@ extern tLogMetainfo cLogEmptyMetainfo;
         }                                                                                                            \
         else                                                                                                         \
         {                                                                                                            \
-            fputs(msg, stderr);                                                                                      \
-            fputs("\n", stderr);                                                                                     \
+            std::cerr << msg << std::endl;                                                                           \
         }                                                                                                            \
     }
 
-#define class__VLLOG(name, level, fileName, lineNo, fmt, ...)   \
-    {                                                           \
-        auto class__LLOG_log = LOCAL_LOG(name).getLogStorage(); \
-        if (class__LLOG_log)                                    \
-        {                                                       \
-            if (LOCAL_LOG(name).checkLevelVerbosity(level))     \
-            {                                                   \
-                class__LLOG_log->writeVMessage(level,           \
-                    LOCAL_LOG(name).getLogFilter(),             \
-                    fileName,                                   \
-                    lineNo,                                     \
-                    LOCAL_LOG(name).getLogMetainfo(),           \
-                    fmt,                                        \
-                    __VA_ARGS__);                               \
-            }                                                   \
-        }                                                       \
-        else                                                    \
-        {                                                       \
-            fprintf(stderr, fmt, __VA_ARGS__);                  \
-            fputs("\n", stderr);                                \
-        }                                                       \
+#define class__VLLOG(name, level, fileName, lineNo, fmt, ...)          \
+    {                                                                  \
+        auto class__LLOG_log = LOCAL_LOG(name).getLogStorage();        \
+        if (class__LLOG_log)                                           \
+        {                                                              \
+            if (LOCAL_LOG(name).checkLevelVerbosity(level))            \
+            {                                                          \
+                class__LLOG_log->writeVMessage(level,                  \
+                    LOCAL_LOG(name).getLogFilter(),                    \
+                    fileName,                                          \
+                    lineNo,                                            \
+                    LOCAL_LOG(name).getLogMetainfo(),                  \
+                    fmt,                                               \
+                    __VA_ARGS__);                                      \
+            }                                                          \
+        }                                                              \
+        else                                                           \
+        {                                                              \
+            somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__); \
+        }                                                              \
     }
 
 #define somiLOG_AUDIT(msg)                                                                               \
