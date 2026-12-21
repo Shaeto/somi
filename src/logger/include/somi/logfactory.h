@@ -143,16 +143,16 @@ inline const char* toPrintfArg(const char* s) noexcept
 }
 
 template<typename T>
+    requires(!std::same_as<std::remove_cvref_t<T>, std::string>)
 decltype(auto) toPrintfArg(T&& val) noexcept
 {
     return std::forward<T>(val);
 }
 
 template<typename... Args>
-void writeStderrFormatted(const char* fmt, Args&&... args)
+auto makePrintfTuple(Args&&... args) noexcept
 {
-    fprintf(stderr, fmt, toPrintfArg(std::forward<Args>(args))...);
-    fputs("\n", stderr);
+    return std::make_tuple(toPrintfArg(std::forward<Args>(args))...);
 }
 }
 
@@ -272,34 +272,19 @@ public:
         const char* format,
         va_list argptr);
 
-    template<typename... Args>
-    bool writeVMessage(enum_somiLogLevel level,
-        enum_somiLogLevel userFilter,
-        const char* fileName,
-        int lineNo,
-        const tLogMetainfo& metainfo,
-        const char* format,
-        Args&&... args)
-    {
-        return writeVMessageImpl(
-            level, userFilter, fileName, lineNo, metainfo, format, somi::log::detail::toPrintfArg(std::forward<Args>(args))...);
-    }
-
-
-    virtual enum_somiLogLevel getFilter() const;
-
-    virtual bool checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter = DELL_default) const;
-
-    virtual ~SomiLogStorageInterface() = default;
-
-private:
-    __attribute__((format(printf, 7, 8))) bool writeVMessageImpl(enum_somiLogLevel level,
+    __attribute__((format(printf, 7, 8))) bool writeVMessage(enum_somiLogLevel level,
         enum_somiLogLevel userFilter,
         const char* fileName,
         int lineNo,
         const tLogMetainfo& metainfo,
         const char* format,
         ...);
+
+    virtual enum_somiLogLevel getFilter() const;
+
+    virtual bool checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter = DELL_default) const;
+
+    virtual ~SomiLogStorageInterface() = default;
 };
 
 class SomiLogStorage : public SomiLogStorageInterface
@@ -857,14 +842,26 @@ extern tLogMetainfo cLogEmptyMetainfo;
     {                                                                                                        \
         std::cerr << msg << std::endl;                                                                       \
     }
-#define global__VLOG(level, fileName, lineNo, fmt, ...)                                                                    \
-    if (somi::log::getLogger())                                                                                            \
-    {                                                                                                                      \
-        somi::log::getLogger()->writeVMessage(level, DELL_default, fileName, lineNo, cLogEmptyMetainfo, fmt, __VA_ARGS__); \
-    }                                                                                                                      \
-    else                                                                                                                   \
-    {                                                                                                                      \
-        somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__);                                                         \
+#define global__VLOG(level, fileName, lineNo, fmt, ...)                                               \
+    if (somi::log::getLogger())                                                                       \
+    {                                                                                                 \
+        std::apply(                                                                                   \
+            [&](auto&&... unpacked_args)                                                              \
+            {                                                                                         \
+                somi::log::getLogger()->writeVMessage(                                                \
+                    level, DELL_default, fileName, lineNo, cLogEmptyMetainfo, fmt, unpacked_args...); \
+            },                                                                                        \
+            somi::log::detail::makePrintfTuple(__VA_ARGS__));                                         \
+    }                                                                                                 \
+    else                                                                                              \
+    {                                                                                                 \
+        std::apply(                                                                                   \
+            [&](auto&&... unpacked_args)                                                              \
+            {                                                                                         \
+                fprintf(stderr, fmt, unpacked_args...);                                               \
+                fputs("\n", stderr);                                                                  \
+            },                                                                                        \
+            somi::log::detail::makePrintfTuple(__VA_ARGS__));                                         \
     }
 
 #define class__LOG(level, fileName, lineNo, msg)                                              \
@@ -879,17 +876,28 @@ extern tLogMetainfo cLogEmptyMetainfo;
     {                                                                                         \
         std::cerr << msg << std::endl;                                                        \
     }
-#define class__VLOG(level, fileName, lineNo, fmt, ...)                                                      \
-    if (m_log)                                                                                              \
-    {                                                                                                       \
-        if (checkLevelVerbosity(level))                                                                     \
-        {                                                                                                   \
-            m_log->writeVMessage(level, m_logFilter, fileName, lineNo, getLogMetainfo(), fmt, __VA_ARGS__); \
-        }                                                                                                   \
-    }                                                                                                       \
-    else                                                                                                    \
-    {                                                                                                       \
-        somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__);                                          \
+#define class__VLOG(level, fileName, lineNo, fmt, ...)                                                                   \
+    if (m_log)                                                                                                           \
+    {                                                                                                                    \
+        if (checkLevelVerbosity(level))                                                                                  \
+        {                                                                                                                \
+            std::apply(                                                                                                  \
+                [&](auto&&... unpacked_args)                                                                             \
+                {                                                                                                        \
+                    m_log->writeVMessage(level, m_logFilter, fileName, lineNo, getLogMetainfo(), fmt, unpacked_args...); \
+                },                                                                                                       \
+                somi::log::detail::makePrintfTuple(__VA_ARGS__));                                                        \
+        }                                                                                                                \
+    }                                                                                                                    \
+    else                                                                                                                 \
+    {                                                                                                                    \
+        std::apply(                                                                                                      \
+            [&](auto&&... unpacked_args)                                                                                 \
+            {                                                                                                            \
+                fprintf(stderr, fmt, unpacked_args...);                                                                  \
+                fputs("\n", stderr);                                                                                     \
+            },                                                                                                           \
+            somi::log::detail::makePrintfTuple(__VA_ARGS__));                                                            \
     }
 
 #define LOCAL_LOG(name) __local_log_##name
@@ -913,26 +921,37 @@ extern tLogMetainfo cLogEmptyMetainfo;
         }                                                                                                            \
     }
 
-#define class__VLLOG(name, level, fileName, lineNo, fmt, ...)          \
-    {                                                                  \
-        auto class__LLOG_log = LOCAL_LOG(name).getLogStorage();        \
-        if (class__LLOG_log)                                           \
-        {                                                              \
-            if (LOCAL_LOG(name).checkLevelVerbosity(level))            \
-            {                                                          \
-                class__LLOG_log->writeVMessage(level,                  \
-                    LOCAL_LOG(name).getLogFilter(),                    \
-                    fileName,                                          \
-                    lineNo,                                            \
-                    LOCAL_LOG(name).getLogMetainfo(),                  \
-                    fmt,                                               \
-                    __VA_ARGS__);                                      \
-            }                                                          \
-        }                                                              \
-        else                                                           \
-        {                                                              \
-            somi::log::detail::writeStderrFormatted(fmt, __VA_ARGS__); \
-        }                                                              \
+#define class__VLLOG(name, level, fileName, lineNo, fmt, ...)         \
+    {                                                                 \
+        auto class__LLOG_log = LOCAL_LOG(name).getLogStorage();       \
+        if (class__LLOG_log)                                          \
+        {                                                             \
+            if (LOCAL_LOG(name).checkLevelVerbosity(level))           \
+            {                                                         \
+                std::apply(                                           \
+                    [&](auto&&... unpacked_args)                      \
+                    {                                                 \
+                        class__LLOG_log->writeVMessage(level,         \
+                            LOCAL_LOG(name).getLogFilter(),           \
+                            fileName,                                 \
+                            lineNo,                                   \
+                            LOCAL_LOG(name).getLogMetainfo(),         \
+                            fmt,                                      \
+                            unpacked_args...);                        \
+                    },                                                \
+                    somi::log::detail::makePrintfTuple(__VA_ARGS__)); \
+            }                                                         \
+        }                                                             \
+        else                                                          \
+        {                                                             \
+            std::apply(                                               \
+                [&](auto&&... unpacked_args)                          \
+                {                                                     \
+                    fprintf(stderr, fmt, unpacked_args...);           \
+                    fputs("\n", stderr);                              \
+                },                                                    \
+                somi::log::detail::makePrintfTuple(__VA_ARGS__));     \
+        }                                                             \
     }
 
 #define somiLOG_AUDIT(msg)                                                                               \
@@ -947,18 +966,24 @@ extern tLogMetainfo cLogEmptyMetainfo;
             global__LOG(DELL_audit, NULL, 0, msg);                                                       \
     }
 
-#define somiVLOG_AUDIT(fmt, ...)                                                                                       \
-    {                                                                                                                  \
-        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                                             \
-        auto _audit_logger_s = _audit_logger.getLogStorage();                                                          \
-        if (_audit_logger_s)                                                                                           \
-        {                                                                                                              \
-            _audit_logger_s->writeVMessage(DELL_audit, DELL_default, nullptr, 0, cLogEmptyMetainfo, fmt, __VA_ARGS__); \
-        }                                                                                                              \
-        else                                                                                                           \
-        {                                                                                                              \
-            global__VLOG(DELL_audit, NULL, 0, fmt, __VA_ARGS__);                                                       \
-        }                                                                                                              \
+#define somiVLOG_AUDIT(fmt, ...)                                                                         \
+    {                                                                                                    \
+        SomiLogger _audit_logger(somi::log::getFactory(), SOMI_AUDIT_LOG);                               \
+        auto _audit_logger_s = _audit_logger.getLogStorage();                                            \
+        if (_audit_logger_s)                                                                             \
+        {                                                                                                \
+            std::apply(                                                                                  \
+                [&](auto&&... unpacked_args)                                                             \
+                {                                                                                        \
+                    _audit_logger_s->writeVMessage(                                                      \
+                        DELL_audit, DELL_default, nullptr, 0, cLogEmptyMetainfo, fmt, unpacked_args...); \
+                },                                                                                       \
+                somi::log::detail::makePrintfTuple(__VA_ARGS__));                                        \
+        }                                                                                                \
+        else                                                                                             \
+        {                                                                                                \
+            global__VLOG(DELL_audit, NULL, 0, fmt, __VA_ARGS__);                                         \
+        }                                                                                                \
     }
 
 #define somiLOG_ERR(msg) global__LOG(DELL_error, __FILE__, __LINE__, msg)

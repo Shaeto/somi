@@ -582,7 +582,7 @@ bool SomiLogStorageInterface::writeVAMessage([[maybe_unused]] enum_somiLogLevel 
     return false;
 }
 
-bool SomiLogStorageInterface::writeVMessageImpl(enum_somiLogLevel level,
+bool SomiLogStorageInterface::writeVMessage(enum_somiLogLevel level,
     enum_somiLogLevel userFilter,
     const char* fileName,
     int lineNo,
