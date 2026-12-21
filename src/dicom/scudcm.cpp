@@ -381,12 +381,8 @@ static void progressCallback(void* callbackData, T_DIMSE_StoreProgress* progress
         switch (progress->state)
         {
             case DIMSE_StoreBegin:
-                context->extVLOG(DELL_informational,
-                    NULL,
-                    0,
-                    "XMIT Started (%lu : %lu)",
-                    progress->totalBytes,
-                    progress->progressBytes);
+                context->extVLOG(
+                    DELL_informational, NULL, 0, "XMIT Started (%lu : %lu)", progress->totalBytes, progress->progressBytes);
                 break;
             case DIMSE_StoreEnd:
                 context->extVLOG(DELL_informational,
@@ -504,6 +500,68 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
 
             // преобразуем его в экземпляр подключения СОМИ
             con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout_, layer, std::move(tcon));
+            if (con == nullptr)
+                return EC_MemoryExhausted;
+
+            return EC_Normal;
+        });
+
+    // этап первый и второй (смотри выше), запрашиваем подключение
+    std::unique_ptr<somi::net::Connection> con;
+
+    OFCondition cond = stc.connect(callingAddress, calledAddress, nullptr, con);
+    if (cond.bad())
+        return cond;
+
+    return open(std::move(con), callingAddress, calledAddress, acceptor, pduSize, idx_local_device, idx_remote_device);
+}
+
+OFCondition scudcm::open(const somi::net::Address& callingAddress,
+    const somi::net::Address& calledAddress,
+    std::shared_ptr<somi::net::Layer>& transportLayer,
+    unsigned int connectTimeout,
+    unsigned int transferTimeout,
+    bool acceptor,
+    unsigned int pduSize,
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device)
+{
+    if (!transportLayer)
+        return EC_IllegalParameter;
+
+    // класс - посредник создания первичного TCP подключения
+    somi::net::SocketTCPLazyConnector stc(connectTimeout,
+        transferTimeout,
+        [&transportLayer, acceptor](const somi::net::Address& /*calling*/,
+            const somi::net::Address& called,
+            DcmNativeSocketType sock,
+            unsigned int transferTimeout_,
+            std::unique_ptr<somi::net::Connection>& con) -> OFCondition
+        {
+            // этап второй, первичное подключение свершилось
+            // создаём транспортное подключение с помощью transportLayer
+            if (!called.isSecure())
+            {
+                // это TCP подключение
+
+                // запрашиваем экземпляр класса транспортного уровня DCMTK
+                std::unique_ptr<DcmTransportConnection> tcon(transportLayer->createConnection(sock, false));
+                if (tcon == nullptr)
+                    return EC_IllegalParameter;
+                // преобразуем его в транспортный класс соединения СОМИ
+                con = std::make_unique<somi::net::ConnectionTCP>(transferTimeout_, transportLayer, std::move(tcon));
+                if (con == nullptr)
+                    return EC_MemoryExhausted;
+                return EC_Normal;
+            }
+
+            // запрашиваем у объекта уровня создание экземпляра класса транспортного соединения DCMTK
+            std::unique_ptr<DcmTransportConnection> tcon(transportLayer->createConnection(sock, true));
+            if (tcon == nullptr)
+                return EC_IllegalParameter;
+
+            // преобразуем его в экземпляр подключения СОМИ
+            con = std::make_unique<somi::net::ConnectionSSL>(transferTimeout_, transportLayer, std::move(tcon));
             if (con == nullptr)
                 return EC_MemoryExhausted;
 
@@ -2184,14 +2242,14 @@ OFCondition scudcm::createPresentationContexts(const somi::net::DicomSession& se
 
     return proposedRole == ASC_SC_ROLE_SCP
         ? m_ctx.syntaxConfig->createSCPContexts(session,
-              m_local_device_idx,
-              m_remote_device_idx,
-              *m_params,
-              m_context_pid,
-              pSOPClassesAndTransferSyntaxes,
-              skipUnknownSOPClasses)
+            m_local_device_idx,
+            m_remote_device_idx,
+            *m_params,
+            m_context_pid,
+            pSOPClassesAndTransferSyntaxes,
+            skipUnknownSOPClasses)
         : m_ctx.syntaxConfig->createSCUContexts(
-              session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
+            session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
 }
 
 bool scudcm::areSOPClassesAccepted(const std::unordered_map<std::string, int>& pSOPClasses) const

@@ -23,6 +23,7 @@
 #include <somi/scripting/library.h>
 #include <somi/automan.h>
 #include <somi/stats.h>
+#include <somi/aes.h>
 #include <somi/certificates.h>
 #include <somi/logaccess.h>
 #include <somi/dicom/scudcm.h>
@@ -366,7 +367,7 @@ OFCondition SomiAeRemoteManager::allocTransportLayer(
     }
 
     // TLS
-    std::shared_ptr<somi::net::LayerSSL> tLayer = std::make_shared<somi::net::LayerSSL>(NET_ACCEPTOR, nullptr, false);
+    std::shared_ptr<somi::net::LayerSSL> tLayer = std::make_shared<somi::net::LayerSSL>(NET_REQUESTOR, nullptr, false);
     if (tLayer.get() == nullptr)
         return EC_MemoryExhausted;
 
@@ -464,14 +465,78 @@ OFCondition SomiAeRemoteManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(address,
-        std::make_pair(entry_index, _SomiAeRemoteTransport{ getUpTimeSeconds(), tLayer }),
+        std::make_pair(entry_index, _SomiAeRemoteTransport{ getUpTimeSeconds(), std::move(tLayer) }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
             _somiVLOG_DEBUG("Transport layer cache item %s:%s removed",
-                key.toString().c_str(),
-                value.first.has_value() ? std::to_string(value.first.value()).c_str() : "??");
+                key.toString(),
+                value.first.has_value() ? std::to_string(value.first.value()) : std::string("??"));
         });
+
+    return EC_Normal;
+}
+
+OFCondition SomiAeRemoteManager::getRemoteConfiguration(const somi::net::Address& address,
+    unsigned int& connectTimeout,
+    unsigned int& transferTimeout,
+    unsigned int& maxSendPDULength)
+{
+    // проверяем, вдруг уже запись есть в кэше?
+    if (!m_config_cache.get(address,
+            [&connectTimeout, &transferTimeout, &maxSendPDULength](const auto& value)
+            {
+                // да, есть, возвращаем
+                connectTimeout = value.second.connectTimeout;
+                transferTimeout = value.second.transferTimeout;
+                maxSendPDULength = value.second.maxSendPDULength;
+            }))
+    {
+        // нет, ищем
+
+        std::optional<index_type> entry_index;
+
+        if (findEntry(MatchType::kFull,
+                address,
+                [&entry_index, &connectTimeout, &transferTimeout, &maxSendPDULength](
+                    const auto& index, const auto& entry) -> void
+                {
+                    // копируем только то что нужно
+                    entry_index = index;
+                    connectTimeout = entry.timeout;
+                    transferTimeout = entry.timeout;
+                    maxSendPDULength = entry.pduSize;
+                }))
+        {
+            _somiVLOG_DEBUG("Create DICOM Net configuration cache entry %s based on record %s",
+                address.toString(),
+                std::to_string(entry_index.value()));
+        }
+        else
+        {
+            _somiVLOG_DEBUG("Create DICOM Net configuration cache entry %s based on default settings", address.toString());
+            entry_type entry;
+            connectTimeout = entry.timeout;
+            transferTimeout = entry.timeout;
+            maxSendPDULength = entry.pduSize;
+        }
+
+        // добавляем конфигурацию в кэш
+        m_config_cache.set(address,
+            std::make_pair(
+                entry_index, _SomiAeRemoteConfig{ getUpTimeSeconds(), connectTimeout, transferTimeout, maxSendPDULength }),
+            [this](const auto& key, const auto& value)
+            {
+                // может помочь с настройкой размера кэша
+                _somiVLOG_DEBUG("Config cache item %s:%s removed",
+                    key.toString(),
+                    value.first.has_value() ? std::to_string(value.first.value()) : std::string("??"));
+            });
+    }
+
+    // проверяем таймауты и при необходимости нормализуем
+    connectTimeout = getAES()->getTimeout(connectTimeout);
+    transferTimeout = getAES()->getTimeout(transferTimeout);
 
     return EC_Normal;
 }
@@ -503,28 +568,136 @@ OFCondition SomiAeRemoteManager::report_aeRemoteLastCheckConnectionStatus(
 }
 
 OFCondition SomiAeRemoteManager::openSCU(MatchType match_type,
-    [[maybe_unused]] somi::net::Address callingAddress,
+    somi::net::Address callingAddress,
     somi::net::Address calledAddress,
     std::unique_ptr<somi::dicom::scu>& scu,
-    [[maybe_unused]] unsigned int timeout) const
+    unsigned int timeout)
 {
-    somi::props::AeRemoteEntry entry;
+    // индексы устройств на основании конфигураций которых строятся
+    // правила утверждения списка DICOM классов и синтаксисов передачи
+    std::optional<unsigned long> idx_local_device_classes;
+    std::optional<unsigned long> idx_remote_device_classes;
 
-    scu.reset();
+    // получаем адрес устройства через поиск
+    if (!findEntry(match_type,
+            calledAddress,
+            [&calledAddress, &idx_remote_device_classes](const auto& idx, const auto& entry)
+            {
+                idx_remote_device_classes = idx;
+                calledAddress = entry.address;
+                return false;
+            })
+        && !calledAddress.defined())
+        return EC_IllegalParameter;
 
-    findEntry(match_type, calledAddress, [](const auto&, const auto&) {});
+    // распределяем транспортный уровень соответствующий адресу и, опционально, настройкам в свойствах
+    std::shared_ptr<somi::net::Layer> layer;
+    OFCondition cond = allocTransportLayer(calledAddress, layer);
+    if (cond.bad())
+        return cond;
 
-    return EC_IllegalParameter;
+    auto scu_ = std::make_unique<somi::dicom::scudcm>(*this,
+        somi::dicom::scu_context(getWorkPath(),
+            getSOPClassManager(),
+            getAutomationManager(),
+            getStatKeyManager(),
+            getAccessLogger(),
+            somi::lua::getFactory()));
+
+    unsigned int connectTimeout;
+    unsigned int transferTimeout;
+    unsigned int pduSize;
+
+
+    cond = getRemoteConfiguration(calledAddress, connectTimeout, transferTimeout, pduSize);
+    if (cond.bad())
+        return cond;
+
+    if (timeout)
+    {
+        connectTimeout = timeout;
+        transferTimeout = timeout;
+    }
+
+    cond = scu_->open(callingAddress,
+        calledAddress,
+        layer,
+        connectTimeout,
+        transferTimeout,
+        false,
+        pduSize,
+        idx_local_device_classes,
+        idx_remote_device_classes);
+
+    if (cond.bad())
+        return cond;
+
+    scu = std::move(scu_);
+    return EC_Normal;
 }
 
-OFCondition SomiAeRemoteManager::openSCU([[maybe_unused]] somi::net::Address callingAddress,
-    [[maybe_unused]] index_type calledIndex,
-    std::unique_ptr<somi::dicom::scu>& scu,
-    [[maybe_unused]] unsigned int timeout) const
+OFCondition SomiAeRemoteManager::openSCU(
+    somi::net::Address callingAddress, index_type calledIndex, std::unique_ptr<somi::dicom::scu>& scu, unsigned int timeout)
 {
-    scu.reset();
+    somi::net::Address calledAddress;
 
-    return EC_IllegalParameter;
+    // получаем адрес устройства
+    OFCondition cond = m_table.get(calledIndex,
+        [&calledAddress]([[maybe_unused]] const auto& idx, const auto& e)
+        {
+            calledAddress = e.address;
+        });
+    if (cond.bad())
+        return cond;
+
+    // распределяем транспортный уровень соответствующий адресу и, опционально, настройкам в свойствах
+    std::shared_ptr<somi::net::Layer> layer;
+    cond = allocTransportLayer(calledAddress, layer);
+    if (cond.bad())
+        return cond;
+
+    auto scu_ = std::make_unique<somi::dicom::scudcm>(*this,
+        somi::dicom::scu_context(getWorkPath(),
+            getSOPClassManager(),
+            getAutomationManager(),
+            getStatKeyManager(),
+            getAccessLogger(),
+            somi::lua::getFactory()));
+
+    unsigned int connectTimeout;
+    unsigned int transferTimeout;
+    unsigned int pduSize;
+
+    // индексы устройств на основании конфигураций которых строятся
+    // правила утверждения списка DICOM классов и синтаксисов передачи
+    std::optional<unsigned long> idx_local_device_classes;
+    std::optional<unsigned long> idx_remote_device_classes = calledIndex;
+
+    cond = getRemoteConfiguration(calledAddress, connectTimeout, transferTimeout, pduSize);
+    if (cond.bad())
+        return cond;
+
+    if (timeout)
+    {
+        connectTimeout = timeout;
+        transferTimeout = timeout;
+    }
+
+    cond = scu_->open(callingAddress,
+        calledAddress,
+        layer,
+        connectTimeout,
+        transferTimeout,
+        false,
+        pduSize,
+        idx_local_device_classes,
+        idx_remote_device_classes);
+
+    if (cond.bad())
+        return cond;
+
+    scu = std::move(scu_);
+    return EC_Normal;
 }
 
 OFCondition SomiAeRemoteManager::openSCU(T_ASC_Association* assoc, bool acceptor, std::unique_ptr<somi::dicom::scu>& scu) const
@@ -536,8 +709,6 @@ OFCondition SomiAeRemoteManager::openSCU(T_ASC_Association* assoc, bool acceptor
             getStatKeyManager(),
             getAccessLogger(),
             somi::lua::getFactory()));
-    if (scu_ == nullptr)
-        return EC_MemoryExhausted;
 
     OFCondition cond = scu_->open(assoc, acceptor);
     if (cond.bad())
