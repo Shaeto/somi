@@ -311,7 +311,8 @@ OFCondition SomiHl7ServiceManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(find_addr,
-        std::make_pair(entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
+        std::make_pair(
+            entry_index, _SomiHl7ServiceTransport{ getUpTimeSeconds(), std::move(tLayer), entry_record.address.scheme() }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
@@ -393,8 +394,12 @@ OFCondition SomiHl7ServiceManager::updateStatusMessage(const index_type& index, 
         });
 }
 
-void SomiHl7ServiceManager::updateTableNetworkStatistic(
-    unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, [[maybe_unused]] uint64_t sent_orig, uint64_t transmit_time)
+void SomiHl7ServiceManager::updateTableNetworkStatistic(unsigned long index,
+    uint64_t received,
+    uint64_t receive_time,
+    uint64_t sent,
+    [[maybe_unused]] uint64_t sent_orig,
+    uint64_t transmit_time)
 {
     m_table.update(index,
         [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
