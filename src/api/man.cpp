@@ -168,7 +168,7 @@ protected:
     }
 
 private:
-    somi::props::Persistence& m_persistence;
+    [[maybe_unused]] somi::props::Persistence& m_persistence;
 };
 
 Manager::Manager(somi::props::Persistence& persistence, somi::lua::Factory* lua_factory)

@@ -43,7 +43,7 @@ namespace somi
 {
 namespace automation
 {
-class DelayedParams;
+struct DelayedParams;
 }
 }
 

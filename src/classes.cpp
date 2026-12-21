@@ -304,8 +304,8 @@ static void checkConfigurationCompliance(const somi::dicom::SyntaxConfiguration&
 }
 
 OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession& session,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device,
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device,
     T_ASC_Parameters& params,
     somi::props::AeACLEntry::AccessMode mode,
     [[maybe_unused]] bool acceptUnknownClassesAsStorage) const
@@ -317,6 +317,9 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
     OFCondition cond = iterateRequestedPresentationContexts(params,
         [&LOCAL_LOG(cid_log), &mode, &idx_local_device, &idx_remote_device](auto& params_, auto& pc) -> bool
         {
+            (void) idx_local_device;
+            (void) idx_remote_device;
+
             // пропускаем контексты с чистой SCP ролью
             if (pc.proposedSCRole == DUL_SC_ROLE_SCP)
                 return true;
@@ -512,7 +515,7 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
  *  то есть, мы указываем - какие классы и какие данные мы можем и хотим передавать в качестве пользователя на удаленный сервис
  */
 OFCondition SomiAeSOPClassManager::acceptSCPRoles([[maybe_unused]] const somi::net::DicomSession& session,
-    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+    [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     // cppcheck-suppress constParameterReference
     [[maybe_unused]] T_ASC_Parameters& params,
     [[maybe_unused]] somi::props::AeACLEntry::AccessMode mode,
@@ -525,8 +528,8 @@ OFCondition SomiAeSOPClassManager::acceptSCPRoles([[maybe_unused]] const somi::n
  *  смотри описание acceptSCURoles и acceptSCPRoles
  */
 OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession& session,
-    std::optional<unsigned int> idx_local_device,
-    std::optional<unsigned int> idx_remote_device,
+    std::optional<unsigned long> idx_local_device,
+    std::optional<unsigned long> idx_remote_device,
     T_ASC_Parameters& params,
     somi::props::AeACLEntry::AccessMode mode,
     bool acceptUnknownClassesAsStorage) const
@@ -542,7 +545,7 @@ OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession&
 }
 
 OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi::net::DicomSession& session,
-    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+    [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
     [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
@@ -553,8 +556,8 @@ OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi
 }
 
 OFCondition SomiAeSOPClassManager::createSCPContexts([[maybe_unused]] const somi::net::DicomSession& session,
-    [[maybe_unused]] std::optional<unsigned int> idx_local_device,
-    [[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+    [[maybe_unused]] std::optional<unsigned long> idx_local_device,
+    [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
     [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
@@ -572,7 +575,7 @@ bool SomiAeSOPClassManager::isStorageClass(const std::string& SOPClassUID, const
     return (it->second.properties.subType == EUST_Storage) && (it->second.storageType & static_cast<unsigned int>(type)) != 0;
 }
 
-bool SomiAeSOPClassManager::getPreferredSyntaxes([[maybe_unused]] std::optional<unsigned int> idx_remote_device,
+bool SomiAeSOPClassManager::getPreferredSyntaxes([[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     const std::string& sopClassUID,
     std::list<E_TransferSyntax>& transferSyntaxes) const
 {

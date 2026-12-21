@@ -74,18 +74,12 @@
       "<%== $StudyInstanceUID %>",
       { gcid: "<%= $tracking_ctrl_id %>" });
 
-  ctrl.subscribe({
+  somi.controls.subscribe("<%= $baseId %>", {
     oninit: (id, ctrl) => {
       // после визуальной инициализации заказываем данные
       ctrl.next()
-    },
-    onvalue: (tracking) => {
-      // заказанные данные поступают сюда
-      // пока они нам не нужны, логика их обработки в классе SomiStudyTrackingInfo
-      // но если вдруг...
-    },
+    }
   });
-
   somi.controls.add("<%= $baseId %>", ctrl, { gcid: "<%= $tracking_ctrl_id %>" });
   SomiUIUtil.init_copy_buttons("<%= $tracking_ctrl_id %>");
 </script>

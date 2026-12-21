@@ -129,7 +129,7 @@ public:
             OFDateTime dateTime;
             std::string logUid;
             dateTime.setCurrentDateTime();
-            dateTime.getISOFormattedDateTime(logUid, true, true, true, true, " ");
+            dateTime.getISOFormattedDateTime(logUid, true, true, true, true, true);
             bRet = study->sendStudy("log " + logUid, sRemoteUID, calledAddress, 0);
             if (!bRet)
             {
@@ -329,7 +329,8 @@ static int DicomQueue_sendstatus(lua_State* L)
 
 static SomiDicomQueueContainer** pushDicomQueue(lua_State* L, SomiDicomQueueContainer* di)
 {
-    SomiDicomQueueContainer** pi = reinterpret_cast<SomiDicomQueueContainer**>(lua_newuserdata(L, sizeof(SomiDicomQueueContainer*)));
+    SomiDicomQueueContainer** pi
+        = reinterpret_cast<SomiDicomQueueContainer**>(lua_newuserdata(L, sizeof(SomiDicomQueueContainer*)));
     *pi = di;
     luaL_getmetatable(L, somi::lua::ModuleDicomQueue::CLASS_TYPE);
     lua_setmetatable(L, -2);

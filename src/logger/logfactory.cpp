@@ -139,7 +139,8 @@ const char* somiLogLevel_to_str(enum_somiLogLevel value)
 }
 
 #ifdef ENABLE_LOGFACTORY_CONFIG
-static void fnLogConsole([[maybe_unused]] const char* file, [[maybe_unused]] int line, const char* fmt, ...)
+__attribute__((format(printf, 3, 4))) static void fnLogConsole(
+    [[maybe_unused]] const char* file, [[maybe_unused]] int line, const char* fmt, ...)
 {
     va_list args;
     va_start(args, fmt);

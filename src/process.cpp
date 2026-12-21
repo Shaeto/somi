@@ -78,6 +78,8 @@ public:
     , m_accnum(accnum)
     , m_eventType(eventType)
     {
+        (void) m_eventType;
+
         m_exec_time = getUpTimeSeconds() + static_cast<uint64_t>((eventType > 0) ? eventType : 0);
         m_task_uid = "complete-" + m_storageName + "-" + m_studyUid;
     }

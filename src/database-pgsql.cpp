@@ -530,7 +530,7 @@ static inline std::optional<std::string> _dsi_to_string(
     return std::nullopt;
 }
 
-static inline std::optional<std::string> _dsi_to_string(const somi::dsi::node& obj,
+[[maybe_unused]] static inline std::optional<std::string> _dsi_to_string(const somi::dsi::node& obj,
     std::string_view name,
     std::string_view def_value = std::string_view{},
     bool* is_valid = nullptr)
@@ -569,7 +569,7 @@ static inline std::optional<int> _dsi_to_int(
     return def_value;
 }
 
-static inline std::optional<int> _dsi_to_int(
+[[maybe_unused]] static inline std::optional<int> _dsi_to_int(
     const somi::dsi::node& obj, std::string_view name, std::optional<int> def_value = std::nullopt, bool* is_valid = nullptr)
 {
     int i;

@@ -62,7 +62,6 @@ HostMonitorWorker::HostMonitorWorker(uint64_t worker_id)
 , m_scu(nullptr)
 , m_echo_status(false)
 , m_numPresentationCtx(1)
-, m_numXferSyntaxes(1)
 {
 }
 

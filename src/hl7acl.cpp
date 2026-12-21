@@ -59,6 +59,8 @@ bool SomiHL7ACLManager::findEntry(const somi::net::Address& remoteAddress,
         [&reader, &remoteAddress, remoteIsKnown, &localAddress, localIsKnown, &entry_found](
             const auto& idx, const entry_type& e) -> bool
         {
+            (void) localIsKnown;
+
             somi::net::Addresses acl_local_addresses(getHL7()->getHL7ServiceManager()->resolve(e.localAddress));
 
             if (!acl_local_addresses.matches_any(localAddress))

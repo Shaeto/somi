@@ -326,7 +326,6 @@ public:
 
 private:
     volatile bool* m_ext_cancelled;
-    bool m_bitpreserving;
     int m_nImagesReceived;
 
     DIC_US m_moveMsgID;
@@ -343,7 +342,6 @@ SomiDcmProxyGetCallback::SomiDcmProxyGetCallback(DIC_US moveMsgID,
     somi::net::Address dstAddress,
     volatile bool* ext_cancelled)
 : m_ext_cancelled(ext_cancelled)
-, m_bitpreserving(false)
 , m_nImagesReceived(0)
 , m_moveMsgID(moveMsgID)
 , m_moveOrigAE(moveOrigAE)
@@ -1248,7 +1246,7 @@ public:
 
                     if (getAES()->getRemoteAEManager()->findEntry(SomiAeRemoteManager::MatchType::kFull,
                             tp_address,
-                            [&targets]([[maybe_unused]] const auto& entry_index, [[maybe_unused]] const auto& entry) {}))
+                            []([[maybe_unused]] const auto& entry_index, [[maybe_unused]] const auto& entry) {}))
                     {
                         targets.push_back(tp_address);
                         break;

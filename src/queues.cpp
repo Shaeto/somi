@@ -2022,24 +2022,25 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
 // return study to routing queue
 bool RoutingQueue::backStudy(std::unique_ptr<QueueItem> study)
 {
+    // ищем контейнер содержащий статистику по направлению маршрутизации
     auto it = m_destinations.find(study->getDestinationUid());
     if (it != m_destinations.end())
     {
+        // контейнер есть, ищем в нём ссылку на задачу
         QueueDestination* dest = it->second.get();
         auto it1 = dest->items.find(study->getHashUid());
         if (it1 == dest->items.end())
         {
-            // new study
+            // исследование не зарегистрировано, добавляем
             dest->getPenalty(*study);
             dest->items[study->getHashUid()] = study.get();
             makeTaskIndex(*study);
             m_indexed_tasks[study->getIndex()] = study.get();
-
-            m_tasks.insert(std::lower_bound(m_tasks.begin(), m_tasks.end(), study, compare), std::move(study));
         }
     }
     else
     {
+        // новое направление, статистики ещё нет
         QueueDestination* dest
             = new QueueDestination(study->getDestinationUid(), getDestinationMaxSenders(study->getDestinationUid()));
         chainLog(dest);
@@ -2048,9 +2049,10 @@ bool RoutingQueue::backStudy(std::unique_ptr<QueueItem> study)
         m_destinations.emplace(study->getDestinationUid(), dest);
         makeTaskIndex(*study);
         m_indexed_tasks[study->getIndex()] = study.get();
-
-        m_tasks.insert(std::lower_bound(m_tasks.begin(), m_tasks.end(), study, compare), std::move(study));
     }
+
+    // возвращаем задачу в общую очередь
+    m_tasks.insert(std::lower_bound(m_tasks.begin(), m_tasks.end(), study, compare), std::move(study));
 
     return true;
 }
@@ -2147,7 +2149,7 @@ bool RoutingQueue::checkPenalties()
     }
 
     // resort queue
-    m_tasks.sort(compare);
+    std::sort(m_tasks.begin(), m_tasks.end(), compare);
 
     return true;
 }

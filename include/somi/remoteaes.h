@@ -20,6 +20,7 @@
 #ifndef NSSOMI_DICOM_REMOTE_DEVICES_H
 #define NSSOMI_DICOM_REMOTE_DEVICES_H
 
+#include <somi/lru.h>
 #include <somi/logfactory.h>
 #include <somi/net/statistic.h>
 
@@ -28,7 +29,9 @@
 #include <somi/properties.h>
 #include <somi/properties/aeremotetable.h>
 
+#include <somi/net/layer.h>
 #include <dcmtk/dcmtls/tlslayer.h>
+#include <dcmtk/dcmtls/tlsciphr.h>
 
 class SomiAeRemoteManager : public somi::TableManager<somi::props::AeRemoteTable>,
                             public SomiLogger,
@@ -52,6 +55,8 @@ public:
     ~SomiAeRemoteManager() override;
 
     bool open();
+
+    void close();
 
     bool getEntryByUID(
         const std::string& uid, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
@@ -77,12 +82,12 @@ public:
         somi::net::Address callingAddress,
         somi::net::Address calledAddress,
         std::unique_ptr<somi::dicom::scu>& scu,
-        unsigned int timeout) const;
+        unsigned int timeout);
 
     OFCondition openSCU(somi::net::Address callingAddress,
         index_type calledIndex,
         std::unique_ptr<somi::dicom::scu>& scu,
-        unsigned int timeout) const;
+        unsigned int timeout);
 
     OFCondition openSCU(T_ASC_Association* assoc, bool acceptor, std::unique_ptr<somi::dicom::scu>& scu) const;
 
@@ -106,6 +111,57 @@ public:
         uint64_t transmit_time) override;
 
 protected:
+    /** доступ до объекта транспортного уровня соответствующего настройкам искомого удаленного DICOM сетевого устройства
+     *  @param address - адрес удаленного устройства
+     *  @param[out] transportLayer - указатель на объект транспортного уровня
+     *  @return EC_Normal если успех или код ошибки
+     */
+    OFCondition allocTransportLayer(const somi::net::Address& address, std::shared_ptr<somi::net::Layer>& transportLayer);
+
+    /** получить параметры конфигурации удалённого DICOM Net устройства
+     *  @param address - адрес удалённого сервиса
+     *  @param[out] connectTimeout - таймаут для соединения с сервисом
+     *  @param[out] transferTimeout - таймаут для передачи данных
+     *  @param[out] maxSendPDULength - максимальный размер PDU который может принять сервис
+     *  @return EC_Normal если успех или код ошибки
+     */
+    OFCondition getRemoteConfiguration(const somi::net::Address& address,
+        unsigned int& connectTimeout,
+        unsigned int& transferTimeout,
+        unsigned int& maxSendPDULength);
+
+private:
+    bool m_opened;
+
+    struct _SomiAeRemoteTransport
+    {
+        // время создания структуры
+        uint64_t created;
+        // указатель на объект сетевой конфигурации соединений клиента
+        std::shared_ptr<somi::net::Layer> tLayer;
+    };
+    // MT-безопасный кэш инициализированных классов транспортного уровня
+    somi::LRUCache<somi::net::Address,
+        std::pair<std::optional<typename somi::props::AeRemoteTable::index_type>, _SomiAeRemoteTransport>,
+        true>
+        m_tlayer_cache;
+
+    struct _SomiAeRemoteConfig
+    {
+        // время создания структуры
+        uint64_t created;
+        // таймаут для соединения, секунд
+        unsigned int connectTimeout;
+        // таймаут для соединения, секунд
+        unsigned int transferTimeout;
+        // максимально допустимый размер DICOM PDU для устройства, байт
+        unsigned int maxSendPDULength;
+    };
+    // MT-безопасный кэш некоторых параметров удалённых устройств
+    somi::LRUCache<somi::net::Address,
+        std::pair<std::optional<typename somi::props::AeRemoteTable::index_type>, _SomiAeRemoteConfig>,
+        true>
+        m_config_cache;
 };
 
 #endif /* NSSOMI_DICOM_REMOTE_DEVICES_H */

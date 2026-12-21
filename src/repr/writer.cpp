@@ -34,7 +34,7 @@ OFCondition Writer::write(std::string& output)
 
     OFCondition cond = write(str);
 
-    output = std::move(str.str());
+    output = str.str();
 
     return cond;
 }

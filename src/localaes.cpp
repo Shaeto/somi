@@ -538,7 +538,8 @@ OFCondition SomiAeLocalManager::allocTransportLayer(
 
     // добавляем ссылку на экземпляр транспортного класса в кэш
     m_tlayer_cache.set(find_addr,
-        std::make_pair(entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), tLayer, entry_record.address.scheme() }),
+        std::make_pair(
+            entry_index, _SomiAeLocalTransport{ getUpTimeSeconds(), std::move(tLayer), entry_record.address.scheme() }),
         [this](const auto& key, const auto& value)
         {
             // может помочь с настройкой размера кэша
@@ -561,7 +562,7 @@ OFCondition SomiAeLocalManager::getServiceConfiguration(const somi::net::Address
 
     // проверяем, вдруг уже запись есть в кэше?
     if (m_config_cache.get(find_addr,
-            [&address, &maxReceivePDULength](const auto& value)
+            [&maxReceivePDULength](const auto& value)
             {
                 // да, есть, возвращаем
                 maxReceivePDULength = value.second.maxReceivePDULength;

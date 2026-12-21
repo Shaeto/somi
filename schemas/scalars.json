@@ -86,6 +86,7 @@
      "routeStudiesRouted",
      "routeTransferTime",
      "aeLocalNumber",
+     "aeRemoteNumber",
      "hl7BytesReceived",
      "hl7MessagesReceived",
      "storageNumber",
@@ -345,6 +346,16 @@
          "readAllowed" : true,
          "type" : "integer",
          "scope" : "somi:stat:dicom:local",
+         "x-group" : "dicom statistics"
+      },
+      "aeRemoteNumber" : {
+         "default" : 0,
+         "description" : "Number of remote DICOM network devices",
+         "memOnly" : true,
+         "minimum" : 0,
+         "readAllowed" : true,
+         "type" : "integer",
+         "scope" : "somi:stat:dicom:remote",
          "x-group" : "dicom statistics"
       },
       "aeMaxHandlers" : {

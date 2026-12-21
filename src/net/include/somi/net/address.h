@@ -52,7 +52,7 @@ namespace net
 class Component
 {
 public:
-    Component() {};
+    Component(){};
 
     Component(std::string_view s) : m_component(s)
     {
@@ -768,6 +768,17 @@ public:
         return m_type;
     }
 
+    bool ephemeral() const
+    {
+        return m_ephemeral;
+    }
+
+    Port& ephemeral(bool value)
+    {
+        m_ephemeral = value;
+        return *this;
+    }
+
     bool defined() const override
     {
         return (m_type != Type::unknown && m_type != Type::any);
@@ -776,22 +787,24 @@ public:
     bool matches(const Port& that) const
     {
         if (m_type == Type::unknown)
-            // если наш порт не задан то всё равно какой порт у той стороны
+            // если наш порт не задан или эфемерный то всё равно какой порт у той стороны
             return true;
 
         return that.m_type != Type::unknown
-            && ((m_type == Type::any || that.m_type == Type::any) || m_tcp_port == that.m_tcp_port);
+            && ((m_type == Type::any || that.m_type == Type::any) || (m_ephemeral || that.m_ephemeral)
+                || m_tcp_port == that.m_tcp_port);
     }
 
     bool operator==(const Port& that) const
     {
-        return m_type == that.m_type && m_tcp_port == that.m_tcp_port;
+        return m_type == that.m_type && m_tcp_port == that.m_tcp_port && m_ephemeral == that.m_ephemeral;
     }
 
 protected:
 private:
     Type m_type = Type::unknown;
     int m_tcp_port = -1;
+    bool m_ephemeral = false;
 };
 
 class Path : public Component
@@ -1088,11 +1101,11 @@ public:
         return m_port;
     }
 
-    void port(Port value)
+    Port& port(Port value)
     {
         m_port = value;
-
         m_component = toString();
+        return m_port;
     }
 
     int tcp_port() const
@@ -1123,11 +1136,11 @@ public:
         return m_path;
     }
 
-    void path(Path value)
+    Path& path(Path value)
     {
         m_path = value;
-
         m_component = toString();
+        return m_path;
     }
 
     const Query& query() const

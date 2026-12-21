@@ -592,7 +592,7 @@ msgstr "Закрыть"
 #: schemas/vnaStudyCompressionTable.json:1
 #: schemas/vnaStudyRetentionTable.json:1 schemas/workerTable.json:1
 msgid "Comment"
-msgstr ""
+msgstr "Комментарий"
 
 #: web/widgets/control/widget.pm:547
 msgid "Commit immediately after c-store was finished"
@@ -654,11 +654,11 @@ msgstr "Подтверждение пароля"
 
 #: schemas/incomingCallTable.json:1
 msgid "Connection Identifier"
-msgstr ""
+msgstr "Идентификатор соединения"
 
 #: schemas/incomingCallTable.json:1
 msgid "Connection beginning date/time"
-msgstr ""
+msgstr "Время начала подключения"
 
 #: schemas/aeLocalTable.json:1 schemas/aeRemoteTable.json:1
 #: schemas/hl7RemoteTable.json:1 schemas/hl7ServiceTable.json:1
@@ -735,7 +735,7 @@ msgstr "Управление криптоключами"
 
 #: schemas/storageTable.json:1
 msgid "Current number of studies in data storage."
-msgstr ""
+msgstr "Текущее количество исследований в хранилище"
 
 #: web/widgets/app/chpsw/confirm.mt:3
 msgid ""

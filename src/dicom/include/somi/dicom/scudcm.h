@@ -46,10 +46,11 @@ public:
         unsigned int transferTimeout,
         bool acceptor,
         unsigned int pduSize,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device);
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device);
 
     // создание подключения с удалённым DICOM NET TLS устройством
+    // используя данные из профиля безопасности
     OFCondition open(const somi::net::Address& callingAddress,
         const somi::net::Address& calledAddress,
         somi::net::TLSConnectionProfile& profile,
@@ -57,8 +58,20 @@ public:
         unsigned int transferTimeout,
         bool acceptor,
         unsigned int pduSize,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device);
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device);
+
+    // создание подключения с удалённым DICOM NET TLS устройством
+    // с помощью готового транспортного уровня
+    OFCondition open(const somi::net::Address& callingAddress,
+        const somi::net::Address& calledAddress,
+        std::shared_ptr<somi::net::Layer>& transportLayer,
+        unsigned int connectTimeout,
+        unsigned int transferTimeout,
+        bool acceptor,
+        unsigned int pduSize,
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device);
 
     // использование готового подключения с удалённым DICOM NET устройством
     OFCondition open(std::unique_ptr<somi::net::Connection> conn,
@@ -66,8 +79,8 @@ public:
         const somi::net::Address& calledAddress,
         bool acceptor,
         unsigned int pduSize,
-        std::optional<unsigned int> idx_local_device,
-        std::optional<unsigned int> idx_remote_device);
+        std::optional<unsigned long> idx_local_device,
+        std::optional<unsigned long> idx_remote_device);
 
     OFCondition open(T_ASC_Association* assoc, bool acceptor);
 

@@ -506,11 +506,10 @@
       "pdu-size" : {
          "default" : 131072,
          "description" : "Sets the PDU size for the DICOM communication protocol with this device.",
-         "hide" : true,
          "maximum" : 131072,
          "minimum" : 4096,
          "subid" : 32,
-         "title" : "Mode",
+         "title" : "PDU Size",
          "type" : "integer",
          "widget" : "somi.widgets.control.scp.pdu.size",
          "units" : "bytes"

@@ -287,6 +287,7 @@ function init_menu() {
         explanation: somi.locale.gettext("Any DICOM (TCP/TLS) service"),
         layout: {
           hostname: { any: true, registered: true },
+          port: { any: true, registered: true },
           ae: { any: true, registered: true },
         },
       },
@@ -848,12 +849,15 @@ class SomiUIAddress extends SomiUIControl {
             }
 
             if ("registered" in options && options.registered && "registered" in this.#dict_addresses) {
+              const _added = {};
               for (const r of this.#dict_addresses.registered) {
-                if (r.hostname !== undefined && r.hostname !== "*")
+                if (r.hostname !== undefined && r.hostname !== "*" && !(r.hostname in _added)) {
                   list.push({
                     value: r.hostname,
                     description: somi.locale.gettext("host") + " " + r.hostname,
                   });
+                  _added[r.hostname] = true;
+                }
               }
               if ("all" in options) {
                 if (list.length) list.unshift({ divider: true });

@@ -45,8 +45,8 @@
 #include <inttypes.h>
 #endif
 
-#define DUMPDSI_VERSION "1.0"
-#define DUMPDSI_RELEASEDATE "2008"
+#define DUMPDSI_VERSION "2.0"
+#define DUMPDSI_RELEASEDATE "2026"
 
 #define DUMPDSI_CONSOLE_APPLICATION "dumpdsi"
 #define DUMPDSI_CONSOLE_DESCRIPTION "DSI dumping tool"
@@ -185,8 +185,8 @@ int main(int argc, char* argv[])
     cmd.setOptionColumns(LONGCOL, SHORTCOL);
     cmd.addGroup("general options:", LONGCOL, SHORTCOL + 2);
     {
-        cmd.addOption("--help", "-h", "print this help text and exit", OFCommandLine::AF_NoWarning);
-        cmd.addOption("--version", "print version information and exit", true /* exclusive */);
+        cmd.addOption("--help", "-h", "print this help text and exit", OFCommandLine::AF_Exclusive);
+        cmd.addOption("--version", "print version information and exit", OFCommandLine::AF_Exclusive);
         cmd.addOption("--verbose", "-v", "verbose mode, print processing details");
         cmd.addOption("--debug", "-d", "debug mode, print debug information");
     }
@@ -214,11 +214,12 @@ int main(int argc, char* argv[])
     if (app.parseCommandLine(cmd, argc, argv, OFCommandLine::PF_ExpandWildcards))
     {
         /* check exclusive options first */
-
-        if (cmd.getParamCount() == 0)
+        /* check exclusive options first */
+        if (cmd.hasExclusiveOption())
         {
             if (cmd.findOption("--version"))
             {
+                app.printHeader(true);
                 return 0;
             }
         }

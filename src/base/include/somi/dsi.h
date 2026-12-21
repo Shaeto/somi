@@ -340,12 +340,6 @@ constexpr bool isScalar(const T& t) noexcept
 }
 
 template<typename T>
-constexpr void isScalar(T& t, bool flag) noexcept
-{
-    t.config.bits.item_type = item_type_t::SCALAR;
-}
-
-template<typename T>
 constexpr bool isMap(const T& t) noexcept
 {
     if constexpr (std::is_pointer_v<T>)
@@ -359,12 +353,6 @@ constexpr bool isMap(const T& t) noexcept
 }
 
 template<typename T>
-constexpr void isMap(T& t, bool flag) noexcept
-{
-    t.config.bits.item_type = item_type_t::MAP;
-}
-
-template<typename T>
 constexpr bool isArray(const T& t) noexcept
 {
     if constexpr (std::is_pointer_v<T>)
@@ -375,12 +363,6 @@ constexpr bool isArray(const T& t) noexcept
     {
         return t.config.bits.item_type == item_type_t::ARRAY;
     }
-}
-
-template<typename T>
-constexpr void isArray(T& t, bool flag) noexcept
-{
-    t.config.bits.item_type = item_type_t::ARRAY;
 }
 
 template<typename T>

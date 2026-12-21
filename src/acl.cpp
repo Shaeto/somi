@@ -59,6 +59,8 @@ bool SomiAeACLManager::findEntry(const somi::net::Address& remoteAddress,
         [&reader, &remoteAddress, remoteIsKnown, &localAddress, localIsKnown, &entry_found](
             const auto& idx, const entry_type& e) -> bool
         {
+            (void) localIsKnown;
+
             // превращаем конфигурационный параметр адреса локального устройства в сетевой
             somi::net::Addresses acl_local_addresses(getAES()->getLocalAEManager()->resolve(e.localAddress));
 

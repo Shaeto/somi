@@ -518,6 +518,8 @@ public:
     {
     }
 
+    QueueStatusItem& operator=(const QueueStatusItem&) = default;
+
     unsigned long getIndex() const
     {
         return m_index;
@@ -907,7 +909,7 @@ private:
     mutable std::shared_mutex m_theStatusMutex;
     std::mutex m_incomingMutex;
     std::list<std::unique_ptr<QueueItem>> m_incomings;
-    std::list<std::unique_ptr<QueueItem>> m_tasks;
+    std::vector<std::unique_ptr<QueueItem>> m_tasks;
     std::map<unsigned long, QueueItem*> m_indexed_tasks;
     std::vector<QueueStatusItem> m_status_table;
 

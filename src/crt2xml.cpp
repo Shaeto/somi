@@ -35,19 +35,18 @@ typedef __int64 int64_t;
 #include <openssl/opensslv.h>
 #include <time.h>
 
-#define FORMAT_UNDEF    0
-#define FORMAT_ASN1     1
-#define FORMAT_TEXT     2
-#define FORMAT_PEM      3
+#define FORMAT_UNDEF 0
+#define FORMAT_ASN1 1
+#define FORMAT_TEXT 2
+#define FORMAT_PEM 3
 #define FORMAT_NETSCAPE 4
-#define FORMAT_PKCS12   5
-#define FORMAT_SMIME    6
-#define FORMAT_ENGINE   7
-#define FORMAT_IISSGC   8
-#define NETSCAPE_CERT_HDR   "certificate"
+#define FORMAT_PKCS12 5
+#define FORMAT_SMIME 6
+#define FORMAT_ENGINE 7
+#define FORMAT_IISSGC 8
+#define NETSCAPE_CERT_HDR "certificate"
 
-void
-print_usage(void)
+void print_usage(void)
 {
     fprintf(stderr, "Usage: crt2xml infile outfile\n");
 }
@@ -56,23 +55,21 @@ int main(int argc, char* argv[])
 {
     argc--;
     argv++;
-    while (*argv)
+    while (argc && *argv)
     {
         if (**argv == '-')
         {
             switch (*(*argv + 1))
             {
-            case '?':
-            default:
-                fprintf(stderr, "Wrong option -'%c'\n\n", *(*argv + 1));
-                print_usage();
-                return -1;
+                case '?':
+                default:
+                    fprintf(stderr, "Wrong option -'%c'\n\n", *(*argv + 1));
+                    print_usage();
+                    return -1;
             }
         }
-        else
-        {
-            argv++;
-        }
+        argc--;
+        argv++;
     }
 
 #if OPENSSL_VERSION_NUMBER < 0x10100000L

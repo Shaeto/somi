@@ -116,6 +116,7 @@ public:
     , m_session(sess)
     , m_hasAccessPermissions(hasAccess)
     {
+        (void) m_dbHandle;
     }
 
     ~QRList() override;

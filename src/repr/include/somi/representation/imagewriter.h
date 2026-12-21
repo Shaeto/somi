@@ -41,7 +41,7 @@ public:
 
     void set_frame(unsigned int frame);
     void set_frames(std::vector<unsigned int> frames);
-    void set_window(float window_center, float window_width);
+    void set_window(double window_center, double window_width);
     void set_viewport(unsigned long vw, unsigned long vh);
     void set_viewport(unsigned long vw, unsigned long vh, unsigned long sx, unsigned long sy, long sw, long sh);
 
@@ -57,7 +57,7 @@ private:
     unsigned long m_sx, m_sy;
     long m_sw, m_sh;
     bool m_has_window;
-    float m_window_center, m_window_width;
+    double m_window_center, m_window_width;
 };
 
 }

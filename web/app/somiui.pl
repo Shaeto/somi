@@ -43,7 +43,7 @@ app->config(
 SOMI::Locale::preloadLocales(qw/ru en/);
 
 # Инициализируем лог и приложение один раз при старте воркера
-my $log = SOMI::Log->new( path => SOMI::Const::ADMINUI_LOG_FILE );
+my $log = SOMI::Log->new( path => SOMI::Const::ADMINUI_LOG_FILE, level => 'debug' );
 app->log($log);
 my $somi_app = SOMI::UI::App->new( SOMI::Const::WEB_PATH, { log => $log } );
 
@@ -130,7 +130,6 @@ if ( -d $plugins_dir ) {
 
 # отрисовка визуального элемента
 any ['GET'] => '/widget.cgi' => { format => 0 } => sub ($c) {
-
 
     my $req = $c->req;
 
