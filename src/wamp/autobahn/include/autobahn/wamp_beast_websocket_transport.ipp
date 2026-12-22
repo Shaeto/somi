@@ -40,15 +40,11 @@ inline wamp_beast_websocket_transport<Stream>::~wamp_beast_websocket_transport()
 
 template<typename Stream>
 inline bool wamp_beast_websocket_transport<Stream>::is_connected() const
-{
-    return m_ws.is_open() && !m_done;
-}
+{ return m_ws.is_open() && !m_done; }
 
 template<typename Stream>
 inline bool wamp_beast_websocket_transport<Stream>::is_open() const
-{
-    return m_ws.is_open();
-}
+{ return m_ws.is_open(); }
 
 template<typename Stream>
 inline void wamp_beast_websocket_transport<Stream>::close()
@@ -118,8 +114,12 @@ inline void wamp_beast_websocket_transport<Stream>::on_connect(boost::beast::err
 }
 
 template<typename Stream>
-inline void wamp_beast_websocket_transport<Stream>::async_connect([[maybe_unused]] const std::string& uri, [[maybe_unused]] boost::promise<void>& connect_promise)
+inline void wamp_beast_websocket_transport<Stream>::async_connect(
+    [[maybe_unused]] const std::string& uri, [[maybe_unused]] boost::promise<void>& connect_promise)
 {
+    std::weak_ptr<wamp_beast_websocket_transport<Stream>> weak_self
+        = std::static_pointer_cast<wamp_beast_websocket_transport<Stream>>(shared_from_this());
+
     // Проверяем на этапе компиляции, нужен ли сетевой резолвер (для TCP нужен, для UDS — нет)
     if constexpr (std::is_same_v<Stream, boost::asio::ip::tcp::socket>)
     {
@@ -129,41 +129,44 @@ inline void wamp_beast_websocket_transport<Stream>::async_connect([[maybe_unused
             service = std::to_string(port);
         m_resolver = std::make_unique<boost::asio::ip::tcp::resolver>(boost::asio::make_strand(m_io));
 
-        std::weak_ptr<wamp_beast_websocket_transport<Stream>> weak_self
-            = std::static_pointer_cast<wamp_beast_websocket_transport<Stream>>(shared_from_this());
-
         m_resolver->async_resolve(m_uri.host().tcp_hostname(),
             service,
             [this, weak_self](const boost::system::error_code& ec, boost::asio::ip::tcp::resolver::results_type endpoints)
             {
                 auto shared_self = weak_self.lock();
-                if (shared_self)
-                {
-                    // узнали адреc ?
-                    if (ec)
-                    {
-                        on_connect(ec);
-                        return;
-                    }
+                if (!shared_self)
+                    return;
 
-                    boost::beast::get_lowest_layer(m_ws).async_connect(*endpoints.begin(),
-                        [this, weak_self](boost::system::error_code ec_)
-                        {
-                            auto shared_self_ = weak_self.lock();
-                            if (shared_self_)
-                            {
-                                on_connect(ec_);
-                            }
-                        });
+                if (ec)
+                {
+                    on_connect(ec);
+                    return;
                 }
+
+                boost::beast::get_lowest_layer(m_ws).async_connect(*endpoints.begin(),
+                    [this, weak_self](boost::system::error_code ec_)
+                    {
+                        auto shared_self_ = weak_self.lock();
+                        if (shared_self_)
+                        {
+                            on_connect(ec_);
+                        }
+                    });
             });
     }
     else
     {
         // Для Unix Domain Sockets эндпоинт создается напрямую из пути к файлу сокета
         endpoint_type ep(m_uri.host().toString());
-        boost::beast::get_lowest_layer(m_ws).async_connect(
-            ep, std::bind(&wamp_beast_websocket_transport::on_connect, this, std::placeholders::_1));
+        boost::beast::get_lowest_layer(m_ws).async_connect(ep,
+            [this, weak_self](boost::system::error_code ec)
+            {
+                auto shared_self = weak_self.lock();
+                if (shared_self)
+                {
+                    on_connect(ec);
+                }
+            });
     }
 }
 
@@ -177,28 +180,27 @@ inline void wamp_beast_websocket_transport<Stream>::async_read()
         [this, weak_self](boost::beast::error_code ec, std::size_t bytes_read)
         {
             auto shared_self = weak_self.lock();
-            if (shared_self)
+            if (!shared_self)
+                return;
+
+            if (ec)
             {
-                if (ec)
+                m_done = true;
+                if (has_handler())
                 {
-                    if (ec == boost::beast::websocket::error::closed)
-                    {
-                        // std::cout << "Соединение закрыто сервером." << std::endl;
-                        return;
-                    }
-                    // std::cerr << "Ошибка чтения: " << ec.message() << std::endl;
-                    return;
+                    detach();
                 }
-
-                // Обрабатываем полученное сообщение
-                receive_message(boost::beast::buffers_to_string(m_ws_buffer.data()));
-
-                // Очищаем буфер для следующего чтения
-                m_ws_buffer.consume(bytes_read);
-
-                // Запускаем ожидание следующего сообщения
-                async_read();
+                return;
             }
+
+            // Обрабатываем полученное сообщение
+            receive_message(boost::beast::buffers_to_string(m_ws_buffer.data()));
+
+            // Очищаем буфер для следующего чтения
+            m_ws_buffer.consume(bytes_read);
+
+            // Запускаем ожидание следующего сообщения
+            async_read();
         });
 }
 
