@@ -2,6 +2,8 @@
 add_executable(condition_tests conditions.cpp tests.cpp)
 
 target_link_libraries(condition_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somibase somiutils somilogger somiscripting_core somiconditions somidocuments
   PRIVATE -ldcmdata -ldcmxml
   PRIVATE ${OPENSSL_LIBRARIES}

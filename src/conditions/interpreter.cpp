@@ -49,9 +49,20 @@
 #include "future.h"
 #include "error.h"
 #include <stdint.h>
-#include <regex>
 
 #include <somi/conditions/interpreter.h>
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace somi
 {

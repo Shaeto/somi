@@ -1,0 +1,81 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "cacheVariables": {
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "debug",
+      "displayName": "Debug (без санитайзеров, для Perl и отладки)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-debug",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "NSSOMI_WARNINGS_AS_ERRORS": "ON",
+        "NSSOMI_ENABLE_SANITIZER_ADDRESS": "OFF",
+        "NSSOMI_ENABLE_SANITIZER_UNDEFINED": "OFF"
+      }
+    },
+    {
+      "name": "asan",
+      "displayName": "Debug + ASan/UBSan (для C++ тестов и сервисов)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-asan",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "NSSOMI_WARNINGS_AS_ERRORS": "ON",
+        "NSSOMI_ENABLE_SANITIZER_ADDRESS": "ON",
+        "NSSOMI_ENABLE_SANITIZER_UNDEFINED": "ON"
+      }
+    },
+    {
+      "name": "release",
+      "displayName": "Release / Production (RelWithDebInfo + LTO)",
+      "inherits": "base",
+      "binaryDir": "${sourceDir}/build-release",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo",
+        "NSSOMI_PACKAGING_MAINTAINER_MODE": "TRUE",
+        "NSSOMI_ENABLE_UBSAN_MINIMAL_RUNTIME": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug"
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan"
+    },
+    {
+      "name": "release",
+      "configurePreset": "release"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "output": { "outputOnFailure": true }
+    },
+    {
+      "name": "asan",
+      "configurePreset": "asan",
+      "output": { "outputOnFailure": true },
+      "environment": {
+        "UBSAN_OPTIONS": "print_stacktrace=1:halt_on_error=1"
+      }
+    }
+  ]
+}

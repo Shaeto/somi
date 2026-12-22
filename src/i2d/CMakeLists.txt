@@ -5,6 +5,7 @@ target_include_directories(somii2d PUBLIC include)
 
 target_link_libraries(somii2d
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC xmlcpp somiutils
   PUBLIC ImageMagick::Magick++ ImageMagick::MagickCore
   PUBLIC -lofstd -loflog -ldcmdata -li2d -ldcmxml

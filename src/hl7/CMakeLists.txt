@@ -11,6 +11,7 @@ add_library(somihl7
 target_include_directories(somihl7 PUBLIC include)
 target_link_libraries(somihl7
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC jsoncpp
   PUBLIC somilogger
   PUBLIC -ldcmdata
@@ -25,6 +26,7 @@ target_include_directories(somihl7net
 
 target_link_libraries(somihl7net
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase
   PUBLIC somihl7
   PUBLIC jsoncpp

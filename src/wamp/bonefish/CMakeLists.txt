@@ -36,6 +36,7 @@ set(SOURCES
 add_library(somibonefish STATIC ${SOURCES})
 
 target_link_libraries(somibonefish
+  PRIVATE nssomi_options
   PUBLIC ${Boost_LIBRARIES}
   PUBLIC msgpack-cxx
   PUBLIC jsoncpp

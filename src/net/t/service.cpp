@@ -88,7 +88,7 @@ private:
 
         // прописываем соединению функцию определения экстренного завершения работы
         m_con->onContinue(
-            [this](const somi::net::Connection& con, unsigned long uptime) -> bool
+            [this]([[maybe_unused]] const somi::net::Connection& con, [[maybe_unused]] unsigned long uptime) -> bool
             {
                 return !cancelled();
             });
@@ -123,7 +123,7 @@ private:
         std::vector<std::byte> buffer(user_length);
         try
         {
-            io.read(reinterpret_cast<char*>(buffer.data()), buffer.size());
+            io.read(reinterpret_cast<char*>(buffer.data()), static_cast<ssize_t>(buffer.size()));
             if (io.gcount() != user_length)
             {
                 OFLOG_INFO(testLogger, "Server Error: Invalid number of packet bytes " << io.gcount());
@@ -286,7 +286,7 @@ public:
         unsigned int wait_time_ms,
         unsigned int acceptTimeout,
         unsigned int transferTimeout,
-        int backlog,
+        unsigned int backlog,
         TestServiceRequestManager* req_man)
     : somi::net::SocketAcceptManager(max_workers, wait_time_ms, acceptTimeout, transferTimeout, backlog)
     , m_req_man(req_man)
@@ -401,7 +401,7 @@ private:
         std::mt19937 engine(rd());
         std::uniform_int_distribution<unsigned int> dist(0, 255);
 
-        const uint32_t size = std::uniform_int_distribution<int>(1, 65535)(engine);
+        const uint32_t size = std::uniform_int_distribution<uint32_t>(1, 65535)(engine);
         std::vector<std::byte> data(size);
 
         std::generate(data.begin(),
@@ -425,7 +425,7 @@ private:
         }
         try
         {
-            io.write(reinterpret_cast<const char*>(data.data()), data.size());
+            io.write(reinterpret_cast<const char*>(data.data()), static_cast<ssize_t>(data.size()));
             io.flush();
         }
         catch (const std::ios_base::failure& e)
@@ -572,7 +572,7 @@ NSTEST(SOCKET_SERVICE)
     TestServiceRequestManager srm(num_parallel_handlers, 10);
 
     // количество приёмников ставим по описанию, цикл проверки команд и состояний 10 мс
-    TestSocketAcceptManager02 sam(services.size() + 1, 10, 5, 5, 50, &srm);
+    TestSocketAcceptManager02 sam(static_cast<unsigned int>(services.size()) + 1, 10, 5, 5, 50, &srm);
 
     // запускаем менеджер обработчиков запросов
     srm.start();
@@ -586,7 +586,7 @@ NSTEST(SOCKET_SERVICE)
         sam.acceptorAdd(srv.uid, srv.bind_addr, 5);
     }
 
-    int num_listening = 0;
+    unsigned int num_listening = 0;
     {
         // дожидаемся достижения приёмниками рабочего состояния и узнаём номера портов (мы используем динамические для теста)
         std::this_thread::sleep_for(std::chrono::milliseconds(2000));

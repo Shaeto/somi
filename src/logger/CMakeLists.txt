@@ -14,6 +14,7 @@ target_compile_definitions(somilogger
 
 target_link_libraries(somilogger
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase somiutils
   PUBLIC ${YAMLCPP_LIBRARIES}
   PUBLIC ${ZLIB_LIBRARIES}

@@ -14,7 +14,8 @@ function(
       list(APPEND SANITIZERS "address")
     endif()
 
-    if(${ENABLE_SANITIZER_LEAK})
+    # На Linux LSan уже встроен в ASan; добавляем отдельно, только если ASan выключен
+    if(${ENABLE_SANITIZER_LEAK} AND NOT ${ENABLE_SANITIZER_ADDRESS})
       list(APPEND SANITIZERS "leak")
     endif()
 
@@ -61,30 +62,42 @@ function(
     ","
     LIST_OF_SANITIZERS)
 
-  if(LIST_OF_SANITIZERS)
-    if(NOT
-       "${LIST_OF_SANITIZERS}"
-       STREQUAL
-       "")
-      if(NOT MSVC)
-        target_compile_options(${project_name} INTERFACE -fsanitize=${LIST_OF_SANITIZERS})
-        target_link_options(${project_name} INTERFACE -fsanitize=${LIST_OF_SANITIZERS})
-      else()
-        string(FIND "$ENV{PATH}" "$ENV{VSINSTALLDIR}" index_of_vs_install_dir)
-        if("${index_of_vs_install_dir}" STREQUAL "-1")
-          message(
-            SEND_ERROR
-              "Using MSVC sanitizers requires setting the MSVC environment before building the project. Please manually open the MSVC command prompt and rebuild the project."
-          )
-        endif()
-        target_compile_options(${project_name} INTERFACE /fsanitize=${LIST_OF_SANITIZERS} /Zi /INCREMENTAL:NO)
-        target_compile_definitions(${project_name} INTERFACE _DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
-        target_link_options(${project_name} INTERFACE /INCREMENTAL:NO)
+  if(LIST_OF_SANITIZERS AND NOT "${LIST_OF_SANITIZERS}" STREQUAL "")
+    if(NOT MSVC)
+      set(SAN_COMPILE_OPTIONS
+        -fsanitize=${LIST_OF_SANITIZERS}
+        -fno-omit-frame-pointer
+        -U_FORTIFY_SOURCE
+      )
+      set(SAN_LINK_OPTIONS
+        -fsanitize=${LIST_OF_SANITIZERS}
+      )
+
+      # Останавливать выполнение сразу при обнаружении Undefined Behavior
+      if("undefined" IN_LIST SANITIZERS)
+        list(APPEND SAN_COMPILE_OPTIONS -fno-sanitize-recover=undefined)
+        list(APPEND SAN_LINK_OPTIONS -fno-sanitize-recover=undefined)
       endif()
+
+      # Ускоряем работу санитайзеров в Debug-сборке без потери качества отладки
+      if(CMAKE_BUILD_TYPE STREQUAL "Debug")
+        list(APPEND SAN_COMPILE_OPTIONS -O1)
+      endif()
+
+      target_compile_options(${project_name} INTERFACE ${SAN_COMPILE_OPTIONS})
+      target_link_options(${project_name} INTERFACE ${SAN_LINK_OPTIONS})
+    else()
+      string(FIND "$ENV{PATH}" "$ENV{VSINSTALLDIR}" index_of_vs_install_dir)
+      if("${index_of_vs_install_dir}" STREQUAL "-1")
+        message(
+          SEND_ERROR
+            "Using MSVC sanitizers requires setting the MSVC environment before building the project. Please manually open the MSVC command prompt and rebuild the project."
+        )
+      endif()
+      target_compile_options(${project_name} INTERFACE /fsanitize=${LIST_OF_SANITIZERS} /Zi /INCREMENTAL:NO)
+      target_compile_definitions(${project_name} INTERFACE _DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+      target_link_options(${project_name} INTERFACE /INCREMENTAL:NO)
     endif()
   endif()
 
 endfunction()
-
-
-

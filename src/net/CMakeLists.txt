@@ -25,6 +25,7 @@ target_include_directories(sominet
 
 target_link_libraries(sominet
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somiutils somibase somicrypto
   PUBLIC ${OPENSSL_LIBRARIES}
   PUBLIC -ldcmnet -ldcmtls

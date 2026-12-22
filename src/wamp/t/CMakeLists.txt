@@ -7,6 +7,7 @@ add_executable(wamp_tests
 
 target_link_libraries(wamp_tests
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somiwamp
 )
 

@@ -7,6 +7,8 @@ add_executable(dicom_tests
 )
 
 target_link_libraries(dicom_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somidicom somidcmnet
 )
 

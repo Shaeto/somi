@@ -21,6 +21,10 @@ add_test(
     '${CMAKE_CURRENT_SOURCE_DIR}/blib/lib', '${CMAKE_CURRENT_SOURCE_DIR}/blib/arch')"
     "${CMAKE_CURRENT_SOURCE_DIR}/t/*.t"
 )
-set_tests_properties(somi_perl_test_hash_lib PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test_hash_lib PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)
 
 install(CODE "execute_process(COMMAND make install WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})")

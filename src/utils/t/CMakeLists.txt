@@ -11,6 +11,7 @@ add_executable(utils_tests
 
 target_link_libraries(utils_tests
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests
   PRIVATE somiutils
 )

@@ -21,6 +21,7 @@ target_include_directories(somicrypto
 
 target_link_libraries(somicrypto
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somiutils
   PUBLIC ${OPENSSL_LIBRARIES}
 )

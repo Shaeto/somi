@@ -53,6 +53,8 @@ NSTEST(PROPENTITY)
                 case TableEntity<AeLocalTable>::EventType::kRemove:
                     events.push_back("remove:" + std::to_string(index));
                     break;
+                case TableEntity<AeLocalTable>::EventType::kAny:
+                    break;
             }
         });
 

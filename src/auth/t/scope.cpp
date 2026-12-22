@@ -30,10 +30,10 @@ NSTEST(auth_access_scopeA)
 {
     somi::access::Scope scopeR("somi"), scopeC("somi:test.read");
 
-    NSCHECK(scopeR.path() == ((std::vector<std::string>){ "somi" }));
+    NSCHECK(scopeR.path() == std::vector<std::string>{ "somi" });
     NSCHECK(scopeR.permission() == somi::access::Permission::Empty);
 
-    NSCHECK(scopeC.path() == ((std::vector<std::string>){ "somi", "test" }));
+    NSCHECK(scopeC.path() == (std::vector<std::string>{ "somi", "test" }));
     NSCHECK(scopeC.permission() == somi::access::Permission::Read);
 
     NSCHECK(scopeR.contains(scopeC));
@@ -56,7 +56,7 @@ NSTEST(auth_access_scopeB)
         "00000000-0000-4000-8000-000000000001",
         "somi.testing",
         "client",
-        (std::list<std::string>){ "somi:test.read" });
+        std::list<std::string>{ "somi:test.read" });
     credential.set_auth_name("tester");
     credential.set_access_token("0123456789", 1, 60);
 
@@ -68,7 +68,7 @@ NSTEST(auth_access_scopeB)
     NSCHECK(credential.get_access_token_issued_at() == 1);
     NSCHECK(credential.get_access_token_expires_in() == 60);
 
-    NSCHECK(credential.scopes().list().front().path() == ((std::vector<std::string>){ "somi", "test" }));
+    NSCHECK(credential.scopes().list().front().path() == (std::vector<std::string>{ "somi", "test" }));
     NSCHECK(credential.scopes().list().front().permission() == somi::access::Permission::Read);
 
     NSCHECK(!credential.containsScope("somi"sv));

@@ -18,7 +18,6 @@
  */
 
 #include <vector>
-#include <regex>
 #include <locale>
 #include <codecvt>
 
@@ -57,6 +56,18 @@
 
 #include <somi/utils/strutil.h>
 #include <somi/utils/utils.h>
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace somi
 {

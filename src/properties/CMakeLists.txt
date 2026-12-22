@@ -206,6 +206,7 @@ target_include_directories(somiproperties PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/in
 
 target_link_libraries(somiproperties
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase
   PUBLIC somicrypto
   PUBLIC jsoncpp

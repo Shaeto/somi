@@ -26,7 +26,18 @@
 #include <list>
 #include <utility>
 #include <functional>
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
 #include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 #include <json/value.h>
 
@@ -195,8 +206,7 @@ public:
      */
     virtual size_t content(std::vector<multipart_content_t>& vContent,
         std::string& sReport,
-        const std::function<std::string()>& fGetFileName) const
-        = 0;
+        const std::function<std::string()>& fGetFileName) const = 0;
 
     /** Make and return a raw input stream
      */
@@ -208,8 +218,7 @@ public:
      * @return pointer to the streamer instance
      */
     virtual std::unique_ptr<DocumentInputStream> begin_document_transfer(
-        std::string& container_type, std::string& content_type) const
-        = 0;
+        std::string& container_type, std::string& content_type) const = 0;
 
     /** get information about request
      * @return string describing request headers and parameters
@@ -423,8 +432,7 @@ public:
      * @return pointer to the streamer instance
      */
     virtual std::unique_ptr<DocumentOutputStream> begin_document_transfer(
-        const std::string& container_type, const std::string& content_type)
-        = 0;
+        const std::string& container_type, const std::string& content_type) = 0;
 
     /**
         Sends HTTP response using the body data supplying function

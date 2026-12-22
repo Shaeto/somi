@@ -35,7 +35,7 @@ class OFLogger;
 
 extern OFLogger tpropertiesLogger;
 
-static EVP_PKEY* readPrivateKey(const std::string& key_file)
+[[maybe_unused]] static EVP_PKEY* readPrivateKey(const std::string& key_file)
 {
     FILE* fp = NULL;
     EVP_PKEY* key = NULL;
@@ -84,14 +84,14 @@ NSTEST(CRYPTOKEYS)
 
         somi::props::CryptoKeyTable table;
         NSCHECK(table
-                    .add(
-                        [&table, &key](const auto& index, auto& entry, std::string& creator) -> OFCondition
-                        {
-                            creator = "tester";
-                            entry.uri = key;
-                            return table.create(entry);
-                        })
-                    .good());
+                .add(
+                    [&table, &key]([[maybe_unused]] const auto& index, auto& entry, std::string& creator) -> OFCondition
+                    {
+                        creator = "tester";
+                        entry.uri = key;
+                        return table.create(entry);
+                    })
+                .good());
 
         Json::Value t = somi::props::to_json(table, false);
 

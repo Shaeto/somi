@@ -70,9 +70,7 @@ client::client(somi::wamp::client::Key,
 }
 
 std::shared_ptr<somi::app::IMessaging> client::shared_as_IMessaging()
-{
-    return std::shared_ptr<somi::app::IMessaging>(shared_from_this(), static_cast<somi::app::IMessaging*>(this));
-}
+{ return std::shared_ptr<somi::app::IMessaging>(shared_from_this(), static_cast<somi::app::IMessaging*>(this)); }
 
 void client::run()
 {
@@ -404,15 +402,24 @@ void client::start_wamp_session(const std::string& authmethod, const std::string
         {
             m_auth_state = auth_state::DENIED;
         }
+        if (m_transport)
+        {
+            m_transport->detach();
+            m_transport.reset();
+        }
+        m_session.reset();
+
         throw;
     }
 }
 
 void client::stop_wamp_session()
 {
-    try
+    std::exception_ptr ep;
+
+    if (m_session)
     {
-        if (m_session)
+        try
         {
             m_state = state::LEAVING;
             auto leave_future = m_session->leave();
@@ -426,28 +433,50 @@ void client::stop_wamp_session()
                 throw std::runtime_error("timeout or cancelled");
             stop_future.get();
             _somiLOG_DEBUG("stopped session");
-
-            m_session.reset();
         }
-        if (m_transport)
+        catch (...)
+        {
+            ep = std::current_exception();
+        }
+    }
+
+    if (m_transport)
+    {
+        try
         {
             auto disconnect_future = m_transport->disconnect();
             if (!waitFutureReady(disconnect_future, m_channel_timeout))
                 throw std::runtime_error("timeout or cancelled");
             disconnect_future.get();
-            m_transport.reset();
             _somiLOG_DEBUG("disconnected");
         }
-        m_state = state::CLOSED;
-        m_is_joined = false;
+        catch (...)
+        {
+            if (!ep)
+                ep = std::current_exception();
+        }
+        // m_transport->detach();
+        m_transport.reset();
     }
-    catch (const std::exception& e)
+
+    m_session.reset();
+    m_is_joined = false;
+
+    if (ep)
     {
-        m_is_joined = false;
         m_state = state::EXCEPTION;
-        _somiVLOG_ERR("wamp disconnect: %s", e.what());
-        throw;
+        try
+        {
+            std::rethrow_exception(ep);
+        }
+        catch (const std::exception& e)
+        {
+            _somiVLOG_ERR("wamp disconnect: %s", e.what());
+            throw;
+        }
     }
+
+    m_state = state::CLOSED;
 }
 
 void client::handle_disconnect(const std::string& reason)
@@ -592,9 +621,7 @@ void client::unsubscribe(const somi::app::IMessaging::sub_id_t& id)
 
 // сигнал о начале отправки wamp публикации
 void client::wamp_publish_begin()
-{
-    m_pub_active = true;
-}
+{ m_pub_active = true; }
 
 // сигнал об окончании отправки wamp публикации
 void client::wamp_publish_end(bool succ)
@@ -616,14 +643,16 @@ void client::wamp_publish_end(bool succ)
 
 // есть активная передача WAMP публикации ?
 bool client::is_wamp_publishing() const
-{
-    return m_pub_active;
-}
+{ return m_pub_active; }
 
 client::~client()
 {
+    if (m_transport)
+    {
+        m_transport->detach();
+        m_transport.reset();
+    }
     m_session.reset();
-    m_transport.reset();
 }
 
 }  // namespace wamp

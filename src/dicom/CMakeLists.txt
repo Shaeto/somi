@@ -70,6 +70,7 @@ target_include_directories(somidcmnet
 
 target_link_libraries(somidcmnet
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase
   PUBLIC somicrypto
   PUBLIC sominet

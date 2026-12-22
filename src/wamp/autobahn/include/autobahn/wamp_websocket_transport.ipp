@@ -73,6 +73,11 @@ inline boost::future<void> wamp_websocket_transport::disconnect()
 
     close();
 
+    if (has_handler())
+    {
+        detach();
+    }
+
     m_disconnect.set_value();
     return m_disconnect.get_future();
 }

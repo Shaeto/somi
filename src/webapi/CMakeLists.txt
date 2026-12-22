@@ -28,6 +28,7 @@ target_compile_definitions(somiwebapi
 
 target_link_libraries(somiwebapi
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC jsoncpp somiutils somibase somiauth
 )
 

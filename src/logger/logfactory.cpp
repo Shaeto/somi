@@ -49,7 +49,6 @@
 #include <memory>
 #include <mutex>
 #include <ostream>
-#include <regex>
 #include <shared_mutex>
 #include <string>
 #include <string_view>

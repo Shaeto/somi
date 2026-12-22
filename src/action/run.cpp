@@ -414,7 +414,7 @@ int main(int argc, char* argv[])
             std::ofstream outfile(opt_filepath_output_context, std::ios::out | std::ios::binary);
             if (outfile.is_open())
             {
-                outfile.write(output.data(), output.size());
+                outfile.write(output.data(), static_cast<ssize_t>(output.size()));
                 outfile.close();
             }
         }
