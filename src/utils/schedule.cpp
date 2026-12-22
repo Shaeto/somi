@@ -20,10 +20,21 @@
 #include <somi/utils/schedule.h>
 #include <somi/utils/strutil.h>
 #include <string>
-#include <regex>
 #include <algorithm>
 #include <stdexcept>
 #include <vector>
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace somi
 {

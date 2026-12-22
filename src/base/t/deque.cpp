@@ -420,7 +420,7 @@ NSTEST(DequeueMixed)
     {
         somi::dequeue dq;
         std::string expected;
-        for (int i = 0; i < 100; i++)
+        for (unsigned int i = 0; i < 100; i++)
         {
             std::string part = make_data(i + 1);
             expected += part;

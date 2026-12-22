@@ -176,7 +176,8 @@ NSTEST(LRU)
 
         NSCHECK(cache.set_if("A",
             'A',
-            [](const auto& key, const auto& value, const auto* prev_value) -> bool
+            []([[maybe_unused]] const auto& key, [[maybe_unused]] const auto& value, [[maybe_unused]] const auto* prev_value)
+                -> bool
             {
                 return true;
             }));
@@ -191,7 +192,8 @@ NSTEST(LRU)
 
         NSCHECK(!cache.set_if("B",
             'B',
-            [](const auto& key, const auto& value, const auto* prev_value) -> bool
+            []([[maybe_unused]] const auto& key, [[maybe_unused]] const auto& value, [[maybe_unused]] const auto* prev_value)
+                -> bool
             {
                 return false;
             }));

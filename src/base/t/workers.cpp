@@ -129,8 +129,8 @@ NSTEST(PARALLEL_WORKERS_1)
     mgr.cancel();
     mgr.join();
 
-    OFLOG_INFO(testLogger, "SUM = " << (int) sum << ", CHECKSUM = " << (int) checksum);
-    NSCHECK((int) sum == (int) checksum);
+    OFLOG_INFO(testLogger, "SUM = " << sum << ", CHECKSUM = " << checksum);
+    NSCHECK(sum == checksum);
 
     mgr.freeAllWorkers();
     NSCHECK(mgr.numOfWorkers() == 0);
@@ -211,8 +211,8 @@ NSTEST(PARALLEL_WORKERS_1F)
     mgr.cancel();
     mgr.join();
 
-    OFLOG_INFO(testLogger, "SUM = " << (int) sum << ", CHECKSUM = " << (int) checksum);
-    NSCHECK((int) sum == (int) checksum);
+    OFLOG_INFO(testLogger, "SUM = " << sum << ", CHECKSUM = " << checksum);
+    NSCHECK(sum == checksum);
 
     mgr.freeAllWorkers();
     NSCHECK(mgr.numOfWorkers() == 0);
@@ -314,8 +314,8 @@ NSTEST(PARALLEL_WORKERS_2)
     mgr.cancel();
     mgr.join();
 
-    OFLOG_INFO(testLogger, "SUM = " << (int) sum << ", CHECKSUM = " << (int) checksum);
-    NSCHECK((int) sum == (int) checksum);
+    OFLOG_INFO(testLogger, "SUM = " << sum << ", CHECKSUM = " << checksum);
+    NSCHECK(sum == checksum);
 
     mgr.freeAllWorkers();
     NSCHECK(mgr.numOfWorkers() == 0);
@@ -414,8 +414,8 @@ NSTEST(SIMPLE_WORKERS_1)
             break;
     }
 
-    OFLOG_INFO(testLogger, "SUM = " << (int) sum << ", CHECKSUM = " << (int) checksum);
-    NSCHECK((int) sum == (int) checksum);
+    OFLOG_INFO(testLogger, "SUM = " << sum << ", CHECKSUM = " << checksum);
+    NSCHECK(sum == checksum);
     NSCHECK(mgr.numActiveWorkers() == 0);
 
     mgr.freeAllWorkers();

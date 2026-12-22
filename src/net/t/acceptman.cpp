@@ -126,7 +126,7 @@ NSTEST(SOCKET_ACCEPT_MANAGER_2)
     // 127.0.0.1:0 и [::1]:0 поглощены *:0
     NSCHECK(sam.numOfWorkers() == 2);
 
-    int num_listening = 0;
+    size_t num_listening = 0;
 
     for (const auto& srv : services)
     {
@@ -174,7 +174,7 @@ NSTEST(SOCKET_ACCEPT_MANAGER_3)
 
     NSCHECK(sam.numOfWorkers() == 3);
 
-    int num_listening = 0;
+    size_t num_listening = 0;
 
     for (const auto& srv : services)
     {

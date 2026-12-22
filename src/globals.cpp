@@ -379,7 +379,7 @@ bool GlobalInit([[maybe_unused]] bool validate_storage, bool debug_mode, int ipc
         "globals_onchange",
         []([[maybe_unused]] auto et, const auto& scalar, [[maybe_unused]] const auto& scalar_meta)
         {
-            enum_somiLogLevel level;
+            enum_somiLogLevel level = DELL_debug;
 
             switch (scalar.logLevel)
             {
@@ -801,7 +801,9 @@ bool GlobalFree()
         g_router_api->stop();
     }
 
-    if (g_authManager) {}
+    if (g_authManager)
+    {
+    }
 
     // cancellation is atomic opcode
     {

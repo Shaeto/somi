@@ -84,31 +84,31 @@ struct NetTestCases
 {
     NetTestCases()
     : cases({
-        { "tcp://*", "tcp-unencrypted", "tcp://*:0", "tcp-unencrypted", true },
-        { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
-        { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://*:0", "tcp-unencrypted", false },
-        { "tcp://*", "tcp-unencrypted", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", false },
-        { "tcp://*", "BCP195_ND-ec_secp384r1-b-allow-rsa-4096-a", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
-        { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://[::1]:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
-        { "unix:",
-            "BCP195_ND-rsa-4096-b-allow-rsa-4096-a",
-            "unix://%2Ftmp%2F" + createGUID(),
-            "BCP195_ND-rsa-4096-a-allow-all_b",
-            true },
-    })
+          { "tcp://*", "tcp-unencrypted", "tcp://*:0", "tcp-unencrypted", true },
+          { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
+          { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://*:0", "tcp-unencrypted", false },
+          { "tcp://*", "tcp-unencrypted", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", false },
+          { "tcp://*", "BCP195_ND-ec_secp384r1-b-allow-rsa-4096-a", "tcp://*:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
+          { "tcp://*", "BCP195_ND-rsa-4096-b-allow-rsa-4096-a", "tcp://[::1]:0", "BCP195_ND-rsa-4096-a-allow-all_b", true },
+          { "unix:",
+              "BCP195_ND-rsa-4096-b-allow-rsa-4096-a",
+              "unix://%2Ftmp%2F" + createGUID(),
+              "BCP195_ND-rsa-4096-a-allow-all_b",
+              true },
+      })
     {
         if (is_gost_digest_supported())
         {
             cases.emplace_back(
-                (TestCase){ "tcp://*", "GOST2012a-256-MAGMA-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
+                TestCase{ "tcp://*", "GOST2012a-256-MAGMA-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
             cases.emplace_back(
-                (TestCase){ "tcp://*", "GOST2012a-256-KUZNYECHIK-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
+                TestCase{ "tcp://*", "GOST2012a-256-KUZNYECHIK-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
             cases.emplace_back(
-                (TestCase){ "tcp://*", "GOST2012a-256-28147-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
+                TestCase{ "tcp://*", "GOST2012a-256-28147-b-allow-a", "tcp://*:0", "GOST2012a-256-a-allow-b", true });
             cases.emplace_back(
-                (TestCase){ "tcp://*", "GOST2012a-512-MAGMA-b-allow-a", "tcp://*:0", "GOST2012a-512-a-allow-b", true });
+                TestCase{ "tcp://*", "GOST2012a-512-MAGMA-b-allow-a", "tcp://*:0", "GOST2012a-512-a-allow-b", true });
             cases.emplace_back(
-                (TestCase){ "tcp://*", "GOST2012a-512-KUZNYECHIK-b-allow-a", "tcp://*:0", "GOST2012a-512-a-allow-b", true });
+                TestCase{ "tcp://*", "GOST2012a-512-KUZNYECHIK-b-allow-a", "tcp://*:0", "GOST2012a-512-a-allow-b", true });
         }
     }
 
@@ -146,135 +146,135 @@ struct NetTestProfiles
 {
     NetTestProfiles()
     : profiles({
-        { "tcp-unencrypted", { false, TSP_Profile_None, {}, {}, DCV_ignoreCertificate, {}, {}, {}, {}, {} } },
-        { "BCP195_ND-rsa-4096-a-allow-all_b",
-            { true,
-                TSP_Profile_BCP195_ND,
-                {},
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-rsa-4096-signed-a.crt",
-                "tls/private/somi-test-rsa-4096-a.key",
-                { "tls/certs/somi-test-rsa-4096-signed-b.crt",
-                    "tls/certs/somi-test-ed25519-signed-b.crt",
-                    "tls/certs/somi-test-ec-secp384r1-signed-b.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "BCP195_ND-rsa-4096-b-allow-rsa-4096-a",
-            { true,
-                TSP_Profile_BCP195_ND,
-                {},
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-rsa-4096-signed-b.crt",
-                "tls/private/somi-test-rsa-4096-b.key",
-                { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "BCP195_ND-ed25519-b-allow-rsa-4096-a",
-            { true,
-                TSP_Profile_BCP195_ND,
-                {},
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-ed25519-signed-b.crt",
-                "tls/private/somi-test-ed25519-b.key",
-                { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "BCP195_ND-ec_secp384r1-b-allow-rsa-4096-a",
-            { true,
-                TSP_Profile_BCP195_ND,
-                {},
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-ec-secp384r1-signed-b.crt",
-                "tls/private/somi-test-ec-secp384r1-b.key",
-                { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-256-a-allow-b",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC",
-                    "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC",
-                    "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-256-signed-a.crt",
-                "tls/private/somi-test-gost2012a-256-a.key",
-                { "tls/certs/somi-test-gost2012a-256-signed-b.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-256-MAGMA-b-allow-a",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-256-signed-b.crt",
-                "tls/private/somi-test-gost2012a-256-b.key",
-                { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-256-KUZNYECHIK-b-allow-a",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-256-signed-b.crt",
-                "tls/private/somi-test-gost2012a-256-b.key",
-                { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-256-28147-b-allow-a",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-256-signed-b.crt",
-                "tls/private/somi-test-gost2012a-256-b.key",
-                { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-512-a-allow-b",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC",
-                    "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC",
-                    "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-512-signed-a.crt",
-                "tls/private/somi-test-gost2012a-512-a.key",
-                { "tls/certs/somi-test-gost2012a-512-signed-b.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-512-MAGMA-b-allow-a",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-512-signed-b.crt",
-                "tls/private/somi-test-gost2012a-512-b.key",
-                { "tls/certs/somi-test-gost2012a-512-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-        { "GOST2012a-512-KUZNYECHIK-b-allow-a",
-            { true,
-                TSP_Profile_Basic,
-                { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC" },
-                {},
-                DCV_requireCertificate,
-                "tls/certs/somi-test-gost2012a-512-signed-b.crt",
-                "tls/private/somi-test-gost2012a-512-b.key",
-                { "tls/certs/somi-test-gost2012a-512-signed-a.crt" },
-                { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
-                {} } },
-    })
+          { "tcp-unencrypted", { false, TSP_Profile_None, {}, {}, DCV_ignoreCertificate, {}, {}, {}, {}, {} } },
+          { "BCP195_ND-rsa-4096-a-allow-all_b",
+              { true,
+                  TSP_Profile_BCP195_ND,
+                  {},
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-rsa-4096-signed-a.crt",
+                  "tls/private/somi-test-rsa-4096-a.key",
+                  { "tls/certs/somi-test-rsa-4096-signed-b.crt",
+                      "tls/certs/somi-test-ed25519-signed-b.crt",
+                      "tls/certs/somi-test-ec-secp384r1-signed-b.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "BCP195_ND-rsa-4096-b-allow-rsa-4096-a",
+              { true,
+                  TSP_Profile_BCP195_ND,
+                  {},
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-rsa-4096-signed-b.crt",
+                  "tls/private/somi-test-rsa-4096-b.key",
+                  { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "BCP195_ND-ed25519-b-allow-rsa-4096-a",
+              { true,
+                  TSP_Profile_BCP195_ND,
+                  {},
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-ed25519-signed-b.crt",
+                  "tls/private/somi-test-ed25519-b.key",
+                  { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "BCP195_ND-ec_secp384r1-b-allow-rsa-4096-a",
+              { true,
+                  TSP_Profile_BCP195_ND,
+                  {},
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-ec-secp384r1-signed-b.crt",
+                  "tls/private/somi-test-ec-secp384r1-b.key",
+                  { "tls/certs/somi-test-rsa-4096-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-256-a-allow-b",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC",
+                      "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC",
+                      "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-256-signed-a.crt",
+                  "tls/private/somi-test-gost2012a-256-a.key",
+                  { "tls/certs/somi-test-gost2012a-256-signed-b.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-256-MAGMA-b-allow-a",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-256-signed-b.crt",
+                  "tls/private/somi-test-gost2012a-256-b.key",
+                  { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-256-KUZNYECHIK-b-allow-a",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-256-signed-b.crt",
+                  "tls/private/somi-test-gost2012a-256-b.key",
+                  { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-256-28147-b-allow-a",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-256-signed-b.crt",
+                  "tls/private/somi-test-gost2012a-256-b.key",
+                  { "tls/certs/somi-test-gost2012a-256-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-512-a-allow-b",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC",
+                      "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC",
+                      "TLS_GOSTR341112_256_WITH_28147_CNT_IMIT" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-512-signed-a.crt",
+                  "tls/private/somi-test-gost2012a-512-a.key",
+                  { "tls/certs/somi-test-gost2012a-512-signed-b.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-512-MAGMA-b-allow-a",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_MAGMA_CTR_OMAC" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-512-signed-b.crt",
+                  "tls/private/somi-test-gost2012a-512-b.key",
+                  { "tls/certs/somi-test-gost2012a-512-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+          { "GOST2012a-512-KUZNYECHIK-b-allow-a",
+              { true,
+                  TSP_Profile_Basic,
+                  { "TLS_GOSTR341112_256_WITH_KUZNYECHIK_CTR_OMAC" },
+                  {},
+                  DCV_requireCertificate,
+                  "tls/certs/somi-test-gost2012a-512-signed-b.crt",
+                  "tls/private/somi-test-gost2012a-512-b.key",
+                  { "tls/certs/somi-test-gost2012a-512-signed-a.crt" },
+                  { "CA/certs/novoscript-ca-1.crt", "CA/certs/novoscript-network-ca-1.crt" },
+                  {} } },
+      })
     {
     }
     std::map<std::string, TestNodeProfile> profiles;
@@ -297,7 +297,9 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
         {
             t->join();
         }
-        else if (t) {}
+        else if (t)
+        {
+        }
         delete t;
     };
 
@@ -338,18 +340,18 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
                         assigned_address = assignedAddr;
                         started.release();
                     },
-                    [&num_requests, &socket_address](const somi::net::Address& calling,
-                        const somi::net::Address& called,
+                    [&num_requests, &socket_address](const somi::net::Address& calling_,
+                        const somi::net::Address& called_,
                         std::unique_ptr<somi::net::Connection> con) -> bool
                     {
                         OFLOG_INFO(
-                            testLogger, "accepted connection [" << calling.toString() << " -> " << called.toString() << "]");
+                            testLogger, "accepted connection [" << calling_.toString() << " -> " << called_.toString() << "]");
 
                         {
                             std::string con_info;
                             OFLOG_INFO(testLogger, con->dumpConnectionParameters(con_info));
                         }
-                        socket_address = called;
+                        socket_address = called_;
                         num_requests++;
 
                         somi::net::iostream io(std::move(con));
@@ -445,7 +447,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
 
         if (!profile.dhfile.empty())
         {
-            if (!layer->setTempDHParameters(((std::string) SOMI_TEST_PKI_DIR "/" + profile.dhfile).c_str()))
+            if (!layer->setTempDHParameters((std::string(SOMI_TEST_PKI_DIR) + "/" + profile.dhfile).c_str()))
                 return EC_IllegalParameter;
         }
 
@@ -465,14 +467,14 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         if (!profile.certificate.empty())
         {
             cond = layer->setCertificateFile(
-                ((std::string) SOMI_TEST_PKI_DIR "/" + profile.certificate).c_str(), DCF_Filetype_PEM, profile.tlsprofile);
+                (std::string(SOMI_TEST_PKI_DIR) + "/" + profile.certificate).c_str(), DCF_Filetype_PEM, profile.tlsprofile);
             if (cond.bad())
                 return cond;
         }
         if (!profile.privatekey.empty())
         {
             cond = layer->setPrivateKeyFile(
-                ((std::string) SOMI_TEST_PKI_DIR "/" + profile.privatekey).c_str(), DCF_Filetype_PEM);
+                (std::string(SOMI_TEST_PKI_DIR) + "/" + profile.privatekey).c_str(), DCF_Filetype_PEM);
             if (cond.bad())
                 return cond;
             if (!layer->checkPrivateKeyMatchesCertificate())
@@ -481,7 +483,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         for (const auto& file_name : profile.authenticatedCertificates)
         {
             somi::crypto::x509::Certificate cert;
-            if (cert.readFile((std::string) SOMI_TEST_PKI_DIR + "/" + file_name).bad())
+            if (cert.readFile(std::string(SOMI_TEST_PKI_DIR) + "/" + file_name).bad())
             {
                 std::string message = "Failed to load certificate from file " + file_name;
                 return makeOFCondition(OFM_sominet, ENetworkCond_InvalidCertificate, OF_error, message.c_str());
@@ -496,7 +498,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         }
         for (const auto& c : profile.trustedCertificates)
         {
-            cond = layer->addTrustedCertificateFile(((std::string) SOMI_TEST_PKI_DIR "/" + c).c_str(), DCF_Filetype_PEM);
+            cond = layer->addTrustedCertificateFile((std::string(SOMI_TEST_PKI_DIR) + "/" + c).c_str(), DCF_Filetype_PEM);
             if (cond.bad())
                 return cond;
         }
@@ -530,8 +532,8 @@ NSTEST(CONNECTION)
     protected:
         std::string m_profile_name;
 
-        OFCondition createConnection(const somi::net::Address& calling,
-            const somi::net::Address& called,
+        OFCondition createConnection([[maybe_unused]] const somi::net::Address& calling,
+            [[maybe_unused]] const somi::net::Address& called,
             DcmNativeSocketType sock,
             unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
@@ -554,9 +556,9 @@ NSTEST(CONNECTION)
     protected:
         std::string m_profile_name;
 
-        OFCondition createConnection(const somi::net::Address& calling,
-            const somi::net::Address& called,
-            const somi::net::Address& socket_addr,
+        OFCondition createConnection([[maybe_unused]] const somi::net::Address& calling,
+            [[maybe_unused]] const somi::net::Address& called,
+            [[maybe_unused]] const somi::net::Address& socket_addr,
             DcmNativeSocketType sock,
             unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final

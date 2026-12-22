@@ -48,18 +48,18 @@ static bool compareDataWithFile(const std::string& file_path, const std::string&
         std::streamsize file_size;
         file.seekg(0, std::ios::end);
         file_size = file.tellg();
-        if (file_size != data.length())
+        if (file_size < 0 || static_cast<size_t>(file_size) != data.length())
             return false;
 
         file.seekg(0, std::ios::beg);
 
-        std::vector<char> buffer(file_size);
+        std::vector<char> buffer(static_cast<size_t>(file_size));
         file.read(buffer.data(), file_size);
 
         if (!file)
             return false;
 
-        if (memcmp(data.data(), buffer.data(), file_size))
+        if (memcmp(data.data(), buffer.data(), static_cast<size_t>(file_size)))
             return false;
     }
     catch (const std::exception& e)
@@ -85,7 +85,7 @@ static std::unique_ptr<somi::hl7::Message> parseFile(const std::string& file_pat
     return nullptr;
 }
 
-static bool writeFile(const somi::hl7::Message& msg, const std::string& file_path)
+[[maybe_unused]] static bool writeFile(const somi::hl7::Message& msg, const std::string& file_path)
 {
     try
     {
@@ -104,7 +104,7 @@ static bool writeFile(const somi::hl7::Message& msg, const std::string& file_pat
     return true;
 }
 
-static bool writeJson(const somi::hl7::Message& msg, const std::string& file_path)
+[[maybe_unused]] static bool writeJson(const somi::hl7::Message& msg, const std::string& file_path)
 {
     try
     {
@@ -123,7 +123,7 @@ static bool writeJson(const somi::hl7::Message& msg, const std::string& file_pat
     return true;
 }
 
-static std::unique_ptr<somi::hl7::Message> readJson(const std::string& file_path)
+[[maybe_unused]] static std::unique_ptr<somi::hl7::Message> readJson(const std::string& file_path)
 {
     try
     {
@@ -296,7 +296,8 @@ NSTEST(SET)
 
         // это использовалось при подготовке проверочного файла
         // writeFile(*msg, data_folder + std::filesystem::path::preferred_separator + "001_out.txt");
-        NSCHECK(compareDataWithFile(TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "001_out.txt", msg->toString()));
+        NSCHECK(compareDataWithFile(
+            TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "001_out.txt", msg->toString()));
     }
 
     return 0;
@@ -323,7 +324,8 @@ NSTEST(INSERT)
 
         // это использовалось при подготовке проверочного файла
         // writeFile(*msg, data_folder + std::filesystem::path::preferred_separator + "002_out.txt");
-        NSCHECK(compareDataWithFile(TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "002_out.txt", msg->toString()));
+        NSCHECK(compareDataWithFile(
+            TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "002_out.txt", msg->toString()));
     }
 
     // insert into group
@@ -338,7 +340,8 @@ NSTEST(INSERT)
 
         // это использовалось при подготовке проверочного файла
         // writeFile(*msg, data_folder + std::filesystem::path::preferred_separator + "003_out.txt");
-        NSCHECK(compareDataWithFile(TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "003_out.txt", msg->toString()));
+        NSCHECK(compareDataWithFile(
+            TESTMAN.dataPath() + std::filesystem::path::preferred_separator + "003_out.txt", msg->toString()));
     }
 
     return 0;

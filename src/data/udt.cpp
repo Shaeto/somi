@@ -33,10 +33,21 @@
 #include <numeric>
 #include <string>
 #include <stack>
-#include <regex>
 #include <exception>
 #include <istream>
 #include <iterator>
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
+#endif
 
 namespace somi
 {
@@ -674,7 +685,7 @@ std::vector<std::vector<std::string>> UserDefinedTable::query(const std::string&
                 {
                     /* If we're expecting an operator, we're very disappointed. */
                     if (expectingOperator)
-                        throw std::runtime_error( std::string("Expecting operator, found ") + norm_item);
+                        throw std::runtime_error(std::string("Expecting operator, found ") + norm_item);
 
                     /* Shift the number, then say we're looking for an operator. */
                     result.push_back(norm_item);
@@ -682,7 +693,7 @@ std::vector<std::vector<std::string>> UserDefinedTable::query(const std::string&
                 }
             }
             else
-                throw std::runtime_error( std::string("Unrecognized string ") + item);
+                throw std::runtime_error(std::string("Unrecognized string ") + item);
         }
 
         /* At this point we've parsed everything.  We should be expecting an
@@ -901,7 +912,7 @@ UserDefinedTable& UserDefinedTables::table(const std::string& udt_name) const
         OFCondition cond = m_registry->getDocument(*m_storage, urn, document);
 
         if (cond.bad() || !document)
-            throw std::runtime_error(( std::string("failed to load document ") + urn + ", " + cond.text()).c_str());
+            throw std::runtime_error((std::string("failed to load document ") + urn + ", " + cond.text()).c_str());
 
         m_tables.emplace(udt_name, *document);
 

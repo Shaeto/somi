@@ -23,7 +23,6 @@
 #include <sys/types.h>
 #include <somi/auth/access.h>
 #include <somi/webapi/webstream.h>
-#include <regex>
 #include <algorithm>
 #include <cctype>
 #include <exception>
@@ -662,7 +661,7 @@ public:
         class SomiWebCivetInputStream : public InputStream
         {
         public:
-            SomiWebCivetInputStream(struct mg_connection* conn) : m_conn(conn), m_pos(0){};
+            SomiWebCivetInputStream(struct mg_connection* conn) : m_conn(conn), m_pos(0) {};
 
             ssize_t rtellp() const override
             {
@@ -1542,7 +1541,7 @@ private:
 class SomiCivetWebHandlerProxy : public CivetHandler
 {
 public:
-    SomiCivetWebHandlerProxy(HTTPServer* handler) : m_handler(handler){};
+    SomiCivetWebHandlerProxy(HTTPServer* handler) : m_handler(handler) {};
 
     ~SomiCivetWebHandlerProxy() override
     {
@@ -1668,7 +1667,7 @@ private:
 class SomiCivetWebSocketHandlerProxy : public CivetWebSocketHandler
 {
 public:
-    SomiCivetWebSocketHandlerProxy(HTTPServer* handler) : m_handler(handler){};
+    SomiCivetWebSocketHandlerProxy(HTTPServer* handler) : m_handler(handler) {};
 
     SomiCivetWebSocketHandlerProxy(const SomiCivetWebSocketHandlerProxy&) = delete;
 

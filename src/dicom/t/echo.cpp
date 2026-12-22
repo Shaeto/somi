@@ -108,11 +108,13 @@ struct DicomTestCases
 {
     DicomTestCases()
     : cases({
-        { "dicom:///scu_ae", "tcp-unencrypted", "dicom://*:0/scp_ae", "tcp-unencrypted", true },
-        { "dicom:///scu_ae", "tcp-unencrypted", "unix://%2Ftmp%2F" + createGUID() + "/scp_ae", "tcp-unencrypted", true },
-    })
+          { "dicom:///scu_ae", "tcp-unencrypted", "dicom://*:0/scp_ae", "tcp-unencrypted", true },
+          { "dicom:///scu_ae", "tcp-unencrypted", "unix://%2Ftmp%2F" + createGUID() + "/scp_ae", "tcp-unencrypted", true },
+      })
     {
-        if (is_gost_digest_supported()) {}
+        if (is_gost_digest_supported())
+        {
+        }
     }
 
     std::list<TestCase> cases;
@@ -149,8 +151,8 @@ struct DicomTestProfiles
 {
     DicomTestProfiles()
     : profiles({
-        { "tcp-unencrypted", { false, TSP_Profile_None, {}, {}, DCV_ignoreCertificate, {}, {}, {}, {}, {} } },
-    })
+          { "tcp-unencrypted", { false, TSP_Profile_None, {}, {}, DCV_ignoreCertificate, {}, {}, {}, {}, {} } },
+      })
     {
     }
     std::map<std::string, TestNodeProfile> profiles;
@@ -317,7 +319,9 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
         {
             t->join();
         }
-        else if (t) {}
+        else if (t)
+        {
+        }
         delete t;
     };
 
@@ -345,7 +349,7 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
 
                 acceptor_cond = server_acceptor.accept(
                     acceptor_address,
-                    [&num_requests](unsigned long uptime) -> bool
+                    [&num_requests]([[maybe_unused]] unsigned long uptime) -> bool
                     {
                         // wait first request only
                         return (num_requests == 0) ? true : false;
@@ -358,25 +362,26 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
                         assigned_address = assignedAddr;
                         started.release();
                     },
-                    [&num_requests, &socket_address](const somi::net::Address& calling,
-                        const somi::net::Address& called,
+                    [&num_requests, &socket_address](const somi::net::Address& calling_,
+                        const somi::net::Address& called_,
                         std::unique_ptr<somi::net::Connection> con) -> bool
                     {
                         OFLOG_INFO(
-                            testLogger, "accepted connection [" << calling.toString() << " -> " << called.toString() << "]");
+                            testLogger, "accepted connection [" << calling_.toString() << " -> " << called_.toString() << "]");
 
                         {
                             std::string con_info;
                             OFLOG_INFO(testLogger, con->dumpConnectionParameters(con_info));
                         }
-                        socket_address = called;
+                        socket_address = called_;
                         num_requests++;
 
                         T_ASC_Network* net = nullptr;
 
-                        int asce_timeout = con->getTransferTimeout();
+                        unsigned int asce_timeout = con->getTransferTimeout();
 
-                        OFCondition cond = ASC_initializeNetwork(NET_ACCEPTOR, nullptr, 0, con.get(), asce_timeout, &net);
+                        OFCondition cond
+                            = ASC_initializeNetwork(NET_ACCEPTOR, nullptr, 0, con.get(), static_cast<int>(asce_timeout), &net);
                         if (cond.good())
                         {
                             OFLOG_INFO(testLogger, "network initialized");
@@ -384,7 +389,7 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
                             (void) con.release();
 
                             // принимаем входящее DICOM соединение и обрабатываем запросы
-                            acceptAssociation(net, asce_timeout, ASC_DEFAULTMAXPDU);
+                            acceptAssociation(net, static_cast<int>(asce_timeout), ASC_DEFAULTMAXPDU);
 
                             // закрываем сетевое подключение
                             cond = ASC_dropNetwork(&net);
@@ -432,7 +437,7 @@ static OFCondition call_acceptor(somi::net::SocketConnector& client_connector,
 
 // функция превращения сокета согласно данным профиля в класс соединения
 static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
-    int transferTimeout,
+    unsigned int transferTimeout,
     T_ASC_NetworkRole role,
     const std::string& profile_name,
     std::unique_ptr<somi::net::Connection>& con)
@@ -479,7 +484,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
 
         if (!profile.dhfile.empty())
         {
-            if (!layer->setTempDHParameters(((std::string) SOMI_TEST_PKI_DIR "/" + profile.dhfile).c_str()))
+            if (!layer->setTempDHParameters((std::string(SOMI_TEST_PKI_DIR) + "/" + profile.dhfile).c_str()))
                 return EC_IllegalParameter;
         }
 
@@ -499,14 +504,14 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         if (!profile.certificate.empty())
         {
             cond = layer->setCertificateFile(
-                ((std::string) SOMI_TEST_PKI_DIR "/" + profile.certificate).c_str(), DCF_Filetype_PEM, profile.tlsprofile);
+                (std::string(SOMI_TEST_PKI_DIR) + "/" + profile.certificate).c_str(), DCF_Filetype_PEM, profile.tlsprofile);
             if (cond.bad())
                 return cond;
         }
         if (!profile.privatekey.empty())
         {
             cond = layer->setPrivateKeyFile(
-                ((std::string) SOMI_TEST_PKI_DIR "/" + profile.privatekey).c_str(), DCF_Filetype_PEM);
+                (std::string(SOMI_TEST_PKI_DIR) + "/" + profile.privatekey).c_str(), DCF_Filetype_PEM);
             if (cond.bad())
                 return cond;
             if (!layer->checkPrivateKeyMatchesCertificate())
@@ -515,7 +520,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         for (const auto& file_name : profile.authenticatedCertificates)
         {
             somi::crypto::x509::Certificate cert;
-            if (cert.readFile((std::string) SOMI_TEST_PKI_DIR + "/" + file_name).bad())
+            if (cert.readFile(std::string(SOMI_TEST_PKI_DIR) + "/" + file_name).bad())
             {
                 std::string message = "Failed to load certificate from file " + file_name;
                 return makeOFCondition(OFM_sominet, ENetworkCond_InvalidCertificate, OF_error, message.c_str());
@@ -530,7 +535,7 @@ static OFCondition makeConnectionFromProfile(DcmNativeSocketType sock,
         }
         for (const auto& c : profile.trustedCertificates)
         {
-            cond = layer->addTrustedCertificateFile(((std::string) SOMI_TEST_PKI_DIR "/" + c).c_str(), DCF_Filetype_PEM);
+            cond = layer->addTrustedCertificateFile((std::string(SOMI_TEST_PKI_DIR) + "/" + c).c_str(), DCF_Filetype_PEM);
             if (cond.bad())
                 return cond;
         }
@@ -564,8 +569,8 @@ NSTEST(SCUDCM)
     protected:
         std::string m_profile_name;
 
-        OFCondition createConnection(const somi::net::Address& calling,
-            const somi::net::Address& called,
+        OFCondition createConnection([[maybe_unused]] const somi::net::Address& calling,
+            [[maybe_unused]] const somi::net::Address& called,
             DcmNativeSocketType sock,
             unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final
@@ -578,7 +583,8 @@ NSTEST(SCUDCM)
     class ServerSocketAcceptor : public somi::net::SocketAcceptor
     {
     public:
-        ServerSocketAcceptor(int connectTimeout, int transferTimeout, int backlog, std::string profile_name)
+        ServerSocketAcceptor(
+            unsigned int connectTimeout, unsigned int transferTimeout, unsigned int backlog, std::string profile_name)
         : somi::net::SocketAcceptor(connectTimeout, transferTimeout, backlog)
         , m_profile_name(profile_name)
         {
@@ -587,9 +593,9 @@ NSTEST(SCUDCM)
     protected:
         std::string m_profile_name;
 
-        OFCondition createConnection(const somi::net::Address& calling,
-            const somi::net::Address& called,
-            const somi::net::Address& socket_addr,
+        OFCondition createConnection([[maybe_unused]] const somi::net::Address& calling,
+            [[maybe_unused]] const somi::net::Address& called,
+            [[maybe_unused]] const somi::net::Address& socket_addr,
             DcmNativeSocketType sock,
             unsigned int transferTimeout,
             std::unique_ptr<somi::net::Connection>& con) const override final

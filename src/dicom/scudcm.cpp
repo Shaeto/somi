@@ -538,6 +538,8 @@ OFCondition scudcm::open(const somi::net::Address& callingAddress,
             unsigned int transferTimeout_,
             std::unique_ptr<somi::net::Connection>& con) -> OFCondition
         {
+            (void) acceptor;
+
             // этап второй, первичное подключение свершилось
             // создаём транспортное подключение с помощью transportLayer
             if (!called.isSecure())
@@ -910,7 +912,9 @@ OFCondition scudcm::moveSCU(DIC_US moveMsgID,
                 _somiVLOG_INFO("Response Identifiers:\n%s", stream.str().c_str());
             }
         }
-        if (rsp.DimseStatus == STATUS_Success) {}
+        if (rsp.DimseStatus == STATUS_Success)
+        {
+        }
         else if (DICOM_WARNING_STATUS(rsp.DimseStatus))
         {
             _somiVLOG_WARN("Move SCU: Move Warning: Response Status: %s", DU_cmoveStatusString(rsp.DimseStatus));
@@ -1356,7 +1360,9 @@ OFCondition scudcm::commitSCU(
     OFCondition cond = commitSCU(
         asyncMode,
         &rqDataset,
-        [](const T_DIMSE_N_ActionRSP& /*rsp*/, const DcmDataset* /*dset*/, const DcmDataset* /*statusDetail*/) {},
+        [](const T_DIMSE_N_ActionRSP& /*rsp*/, const DcmDataset* /*dset*/, const DcmDataset* /*statusDetail*/)
+        {
+        },
         [&rspDataset](const T_DIMSE_N_EventReportRQ& /*rq*/, const DcmDataset* dset, const DcmDataset* /*statusDetail*/)
         {
             if (dset)
@@ -2242,14 +2248,14 @@ OFCondition scudcm::createPresentationContexts(const somi::net::DicomSession& se
 
     return proposedRole == ASC_SC_ROLE_SCP
         ? m_ctx.syntaxConfig->createSCPContexts(session,
-            m_local_device_idx,
-            m_remote_device_idx,
-            *m_params,
-            m_context_pid,
-            pSOPClassesAndTransferSyntaxes,
-            skipUnknownSOPClasses)
+              m_local_device_idx,
+              m_remote_device_idx,
+              *m_params,
+              m_context_pid,
+              pSOPClassesAndTransferSyntaxes,
+              skipUnknownSOPClasses)
         : m_ctx.syntaxConfig->createSCUContexts(
-            session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
+              session, m_remote_device_idx, *m_params, m_context_pid, pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses);
 }
 
 bool scudcm::areSOPClassesAccepted(const std::unordered_map<std::string, int>& pSOPClasses) const
@@ -2854,7 +2860,9 @@ OFCondition scudcm::createMPPS(
             }
 
             Uint16 statusCode = response.msg.NSetRSP.DimseStatus;
-            if (statusCode == STATUS_Success) {}
+            if (statusCode == STATUS_Success)
+            {
+            }
             else if (DICOM_WARNING_STATUS(statusCode))
             {
                 _somiVLOG_WARN("MPPS SCU: N-SET Warning: Response Status: %s", DU_nsetStatusString(statusCode));
@@ -2984,7 +2992,9 @@ OFCondition scudcm::updateMPPS(const std::string& uid, const std::string& ppsSta
         if (cond.good())
         {
             Uint16 statusCode = response.msg.NSetRSP.DimseStatus;
-            if (statusCode == STATUS_Success) {}
+            if (statusCode == STATUS_Success)
+            {
+            }
             else if (DICOM_WARNING_STATUS(statusCode))
             {
                 _somiVLOG_WARN("MPPS SCU: N-SET Warning: Response Status: %s", DU_nsetStatusString(statusCode));

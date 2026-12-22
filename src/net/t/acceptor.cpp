@@ -59,11 +59,11 @@ NSTEST(SOCKET_ACCEPTOR)
             using somi::net::SocketAcceptor::SocketAcceptor;
 
         protected:
-            OFCondition createConnection(const somi::net::Address& calling,
-                const somi::net::Address& called,
-                const somi::net::Address& socket_addr,
-                DcmNativeSocketType sock,
-                unsigned int transferTimeout,
+            OFCondition createConnection([[maybe_unused]] const somi::net::Address& calling,
+                [[maybe_unused]] const somi::net::Address& called,
+                [[maybe_unused]] const somi::net::Address& socket_addr,
+                [[maybe_unused]] DcmNativeSocketType sock,
+                [[maybe_unused]] unsigned int transferTimeout,
                 std::unique_ptr<somi::net::Connection>& con) const override final
             {
                 // отказываемся создавать соединение, вызывающий сам позаботится о сокете
@@ -96,7 +96,7 @@ NSTEST(SOCKET_ACCEPTOR)
                     },
                     [&socket_address](const somi::net::Address& calling,
                         const somi::net::Address& called,
-                        std::unique_ptr<somi::net::Connection> con) -> bool
+                        [[maybe_unused]] std::unique_ptr<somi::net::Connection> con) -> bool
                     {
                         OFLOG_INFO(
                             testLogger, "accepted connection [" << calling.toString() << " -> " << called.toString() << "]");

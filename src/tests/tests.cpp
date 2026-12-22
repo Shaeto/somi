@@ -84,10 +84,12 @@ bool Manager::readDataFile(const std::string& filename, std::string& buffer) con
         std::streamsize file_size;
         file.seekg(0, std::ios::end);
         file_size = file.tellg();
+        if (file_size < 0)
+            return false;
 
         file.seekg(0, std::ios::beg);
 
-        buffer.resize(file_size, '\0');
+        buffer.resize(static_cast<size_t>(file_size), '\0');
         file.read(buffer.data(), file_size);
 
         if (!file)

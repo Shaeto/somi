@@ -47,8 +47,10 @@
 #include <utility>
 #include <vector>
 
-namespace somi {
-namespace lua {
+namespace somi
+{
+namespace lua
+{
 class IInterpreterCreator;
 }  // namespace lua
 }  // namespace somi
@@ -410,11 +412,11 @@ std::string SomiArchive::buildShortName(DcmDataset* dataset)
             char r = static_cast<char>(h % 37);
             if (r < 10)
             {
-                result += ('0' + r);
+                result += static_cast<char>('0' + r);
             }
             else if (r < 36)
             {
-                result += ('A' + r - 10);
+                result += static_cast<char>('A' + r - 10);
             }
             else
             {

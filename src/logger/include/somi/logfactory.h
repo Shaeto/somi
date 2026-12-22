@@ -28,7 +28,6 @@
 #include <string>
 #include <list>
 #include <atomic>
-#include <regex>
 #include <thread>
 #include <shared_mutex>
 #include <unordered_map>
@@ -36,6 +35,18 @@
 
 #if defined(__GNUC__) && !defined(__clang__)
 #include <ext/stdio_filebuf.h>  // __gnu_cxx::stdio_filebuf
+#endif
+
+// выключаем для GCC из за ложного срабатывания
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wmaybe-uninitialized"
+#endif
+
+#include <regex>
+
+#if defined(__GNUC__) && !defined(__clang__)
+#pragma GCC diagnostic pop
 #endif
 
 #ifdef _MSC_VER

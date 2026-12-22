@@ -37,7 +37,7 @@ class OFLogger;
 
 extern OFLogger tpropertiesLogger;
 
-static X509* readCert(const std::string& cert_file)
+[[maybe_unused]] static X509* readCert(const std::string& cert_file)
 {
     FILE* fp = NULL;
     X509* cert = NULL;
@@ -73,10 +73,12 @@ static bool readFile(const std::string& file_path, std::string& buffer)
         std::streamsize file_size;
         file.seekg(0, std::ios::end);
         file_size = file.tellg();
+        if (file_size < 0)
+            return false;
 
         file.seekg(0, std::ios::beg);
 
-        buffer.resize(file_size, '\0');
+        buffer.resize(static_cast<size_t>(file_size), '\0');
         file.read(buffer.data(), file_size);
 
         if (!file)
@@ -120,14 +122,14 @@ NSTEST(PROP_CERTIFICATE)
 
         somi::props::CertificateTable table;
         NSCHECK(table
-                    .add(
-                        [&table, &crt](const auto& index, auto& entry, std::string& creator) -> OFCondition
-                        {
-                            creator = "tester";
-                            entry.uri = crt;
-                            return table.create(entry);
-                        })
-                    .good());
+                .add(
+                    [&table, &crt]([[maybe_unused]] const auto& index, auto& entry, std::string& creator) -> OFCondition
+                    {
+                        creator = "tester";
+                        entry.uri = crt;
+                        return table.create(entry);
+                    })
+                .good());
 
         Json::Value t = somi::props::to_json(table, false);
 
@@ -138,7 +140,7 @@ NSTEST(PROP_CERTIFICATE)
             = "SHA256:4E:8C:0C:89:CE:58:70:09:1E:71:DB:D6:D1:99:30:B7:4E:37:47:00:8B:77:37:C9:8D:E4:11:09:2A:29:67:BE";
 
         table.getEach(
-            [&cert_found, &req_cert_fp](const auto& index, const auto& entry) -> bool
+            [&cert_found, &req_cert_fp]([[maybe_unused]] const auto& index, const auto& entry) -> bool
             {
                 if (entry.fingerprint == req_cert_fp && !entry.hasprivkey)
                 {
@@ -174,15 +176,16 @@ NSTEST(CERTIFICATE_AND_PKEY)
 
         somi::props::CertificateTable table;
         NSCHECK(table
-                    .add(
-                        [&table, &crt, &privkey](const auto& index, auto& entry, std::string& creator) -> OFCondition
-                        {
-                            creator = "tester";
-                            entry.uri = crt;
-                            entry.privkeyuri = privkey;
-                            return table.create(entry);
-                        })
-                    .good());
+                .add(
+                    [&table, &crt, &privkey](
+                        [[maybe_unused]] const auto& index, auto& entry, std::string& creator) -> OFCondition
+                    {
+                        creator = "tester";
+                        entry.uri = crt;
+                        entry.privkeyuri = privkey;
+                        return table.create(entry);
+                    })
+                .good());
 
         Json::Value t = somi::props::to_json(table, false);
 
@@ -193,7 +196,7 @@ NSTEST(CERTIFICATE_AND_PKEY)
             = "SHA256:4E:8C:0C:89:CE:58:70:09:1E:71:DB:D6:D1:99:30:B7:4E:37:47:00:8B:77:37:C9:8D:E4:11:09:2A:29:67:BE";
 
         table.getEach(
-            [&cert_found, &req_cert_fp](const auto& index, const auto& entry) -> bool
+            [&cert_found, &req_cert_fp]([[maybe_unused]] const auto& index, const auto& entry) -> bool
             {
                 if (entry.fingerprint == req_cert_fp && entry.hasprivkey)
                 {
