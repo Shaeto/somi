@@ -112,6 +112,7 @@ x^16 + x^15 + x^2 + 1 = 1-[1000-0000-0000-0101] = 8005
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 //******************************************************************************
 // Template class 'CRCHash' implements mirror-algorithm of CRC calculation.
@@ -119,68 +120,78 @@ x^16 + x^15 + x^2 + 1 = 1-[1000-0000-0000-0101] = 8005
 template<typename T, const T POLYNOM, const T INITIAL, const T FINAL>
 class CRCHash
 {
+    static_assert(std::is_unsigned_v<T>, "CRCHash requires an unsigned integral type");
+
 private:
     T CRC;
     struct CRCTable
     {
         T Data[256];
-        CRCTable(void)
+        constexpr CRCTable() noexcept : Data{}
         {
-            for (int i = 0, t = 0; i < 256; t = 8, i++)
+            for (int i = 0; i < 256; ++i)
             {
-                Data[i] = static_cast<T>(i);
-                while (t--)
-                    Data[i] = Data[i] >> 1 ^ (Data[i] & 1 ? POLYNOM : 0);
+                T crc = static_cast<T>(i);
+                for (int t = 0; t < 8; ++t)
+                {
+                    crc = static_cast<T>((crc >> 1) ^ ((crc & 1U) != 0U ? POLYNOM : T{ 0 }));
+                }
+                Data[i] = crc;
             }
         }
     };
-    static const CRCTable Table;
+    static constexpr CRCTable Table{};
 
 public:
-    CRCHash(void) : CRC(INITIAL)
+    CRCHash() noexcept : CRC(INITIAL)
     {
-        ;
-    };
-    void Reset(void)
-    {
-        CRC = INITIAL;
-    };
-    void Update(const void* Buffer, size_t Length);
-    inline void Update(unsigned char Value);
-    T Evaluate(void) const
-    {
-        return CRC ^ FINAL;
-    };
-    static T Evaluate(const void* Buffer, size_t Length);
+    }
+
+    void Reset() noexcept
+    { CRC = INITIAL; }
+
+    void Update(const void* Buffer, size_t Length) noexcept;
+    inline void Update(unsigned char Value) noexcept;
+
+    T Evaluate() const noexcept
+    { return static_cast<T>(CRC ^ FINAL); }
+
+    static T Evaluate(const void* Buffer, size_t Length) noexcept;
 };
 
-
-template<typename T, const T POLYNOM, const T INITIAL, const T FINAL>
-const typename CRCHash<T, POLYNOM, INITIAL, FINAL>::CRCTable CRCHash<T, POLYNOM, INITIAL, FINAL>::Table;
-
-
 //******************************************************************************
 
 template<typename T, const T POLYNOM, const T INITIAL, const T FINAL>
-void CRCHash<T, POLYNOM, INITIAL, FINAL>::Update(unsigned char Value)
+inline void CRCHash<T, POLYNOM, INITIAL, FINAL>::Update(unsigned char Value) noexcept
 {
-    CRC = CRC >> 8 ^ Table.Data[Value ^ static_cast<unsigned char>(CRC)];
+    if constexpr (sizeof(T) == 1)
+    {
+        const auto idx = static_cast<unsigned char>(Value ^ CRC);
+        CRC = Table.Data[idx];
+    }
+    else
+    {
+        const auto idx = static_cast<unsigned char>(Value ^ static_cast<unsigned char>(CRC));
+        CRC = static_cast<T>((CRC >> 8) ^ Table.Data[idx]);
+    }
 }
 
 //******************************************************************************
 
 template<typename T, const T POLYNOM, const T INITIAL, const T FINAL>
-void CRCHash<T, POLYNOM, INITIAL, FINAL>::Update(const void* Buffer, size_t Length)
+void CRCHash<T, POLYNOM, INITIAL, FINAL>::Update(const void* Buffer, size_t Length) noexcept
 {
-    const unsigned char* p = static_cast<const unsigned char*>(Buffer);
+    const auto* p = static_cast<const unsigned char*>(Buffer);
     while (Length--)
+    {
         Update(*p++);
+    }
 }
 
 //******************************************************************************
 
 template<typename T, const T POLYNOM, const T INITIAL, const T FINAL>
-T CRCHash<T, POLYNOM, INITIAL, FINAL>::Evaluate(const void* Buffer, size_t Length)
+T CRCHash<T, POLYNOM, INITIAL, FINAL>::Evaluate(const void* Buffer, size_t Length) noexcept
 {
     CRCHash Instance;
     Instance.Update(Buffer, Length);
@@ -189,18 +200,10 @@ T CRCHash<T, POLYNOM, INITIAL, FINAL>::Evaluate(const void* Buffer, size_t Lengt
 
 //******************************************************************************
 
-typedef unsigned char CRC08;
-typedef unsigned short CRC16;
-typedef uint32_t CRC32;
-
-#ifdef _MSC_VER
-// partial specify template to prevent warning for MSVC
-template<>
-inline void CRCHash<CRC08, 0x8CU, 0xFFU, 0xFFU>::Update(unsigned char Value)
-{
-    CRC = Table.Data[Value ^ static_cast<unsigned char>(CRC)];
-}
-#endif
+using CRC08 = uint8_t;
+using CRC16 = uint16_t;
+using CRC32 = uint32_t;
+using CRC64 = uint64_t;
 
 class CRC08Hash : public CRCHash<CRC08, 0x8CU, 0xFFU, 0xFFU>
 {
@@ -211,10 +214,6 @@ class CRC16Hash : public CRCHash<CRC16, 0xA001U, 0x0000U, 0x0000U>
 class CRC32Hash : public CRCHash<CRC32, 0xEDB88320UL, 0xFFFFFFFFUL, 0xFFFFFFFFUL>
 {
 };
-
-//******************************************************************************
-
-typedef uint64_t CRC64;
 class CRC64Hash : public CRCHash<CRC64, 0xD800000000000000ULL, 0xFFFFFFFFFFFFFFFFULL, 0xFFFFFFFFFFFFFFFFULL>
 {
 };
