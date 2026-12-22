@@ -97,6 +97,7 @@ target_include_directories(somiapi PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include" 
 
 target_link_libraries(somiapi
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC jsoncpp
   PUBLIC xmlcpp
   PUBLIC somiauth

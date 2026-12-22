@@ -15,6 +15,7 @@ target_include_directories(somibase
 
 target_link_libraries(somibase
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somiutils somidicom sominet
   PUBLIC -lofstd -ldcmdata
 )

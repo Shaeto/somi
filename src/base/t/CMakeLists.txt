@@ -11,6 +11,8 @@ add_executable(base_tests
 )
 
 target_link_libraries(base_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somibase
 )
 

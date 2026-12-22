@@ -13,6 +13,8 @@ add_executable(net_tests
 target_include_directories(net_tests PRIVATE ${OPENSSL_INCLUDE_DIR})
 
 target_link_libraries(net_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somibase somiutils somicrypto sominet
   PRIVATE -ldcmdata
 )

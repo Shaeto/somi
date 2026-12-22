@@ -12,6 +12,8 @@ add_executable(crypto_tests
 )
 
 target_link_libraries(crypto_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somicrypto
   PRIVATE -ldcmtls
 )

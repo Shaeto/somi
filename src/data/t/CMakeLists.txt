@@ -2,6 +2,8 @@
 add_executable(data_tests container.cpp tests.cpp)
 
 target_link_libraries(data_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somibase somiutils somilogger somidata
 )
 

@@ -25,7 +25,11 @@ add_test(
      )"
     "${CMAKE_CURRENT_SOURCE_DIR}/SOMI/t/*.t"
 )
-set_tests_properties(somi_perl_test PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)
 
 add_test(
   NAME somi_perl_test_logs
@@ -36,7 +40,11 @@ add_test(
     )"
     "${CMAKE_CURRENT_SOURCE_DIR}/SOMI/Logs/t/*.t"
 )
-set_tests_properties(somi_perl_test_logs PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test_logs PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)
 
 add_test(
   NAME somi_perl_test_utils
@@ -44,7 +52,11 @@ add_test(
     "-e" "test_harness(0, '${CMAKE_SOURCE_DIR}/lib/perl', '${CMAKE_CURRENT_SOURCE_DIR}/SOMI/Utils/t/lib')"
     "${CMAKE_CURRENT_SOURCE_DIR}/SOMI/Utils/t/*.t"
 )
-set_tests_properties(somi_perl_test_utils PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test_utils PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)
 
 add_test(
   NAME somi_perl_test_dicom
@@ -55,7 +67,11 @@ add_test(
     )"
     "${CMAKE_CURRENT_SOURCE_DIR}/SOMI/Dicom/t/*.t"
 )
-set_tests_properties(somi_perl_test_dicom PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test_dicom PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)
 
 add_test(
   NAME somi_perl_test_hl7
@@ -63,4 +79,8 @@ add_test(
     "-e" "test_harness(0, '${CMAKE_SOURCE_DIR}/lib/perl', '${CMAKE_CURRENT_SOURCE_DIR}/SOMI/HL7/t/lib')"
     "${CMAKE_CURRENT_SOURCE_DIR}/SOMI/HL7/t/*.t"
 )
-set_tests_properties(somi_perl_test_hl7 PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(somi_perl_test_hl7 PROPERTIES
+  ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}"
+  LABELS "perl"
+  DISABLED ${NSSOMI_SKIP_PERL_TESTS}
+)

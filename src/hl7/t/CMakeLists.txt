@@ -8,6 +8,8 @@ add_executable(hl7_tests
 )
 
 target_link_libraries(hl7_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests somihl7 somiutils somilogger
   PRIVATE -ldcmdata
 )

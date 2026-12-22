@@ -9,4 +9,5 @@ target_include_directories(somimachine
 
 target_link_libraries(somimachine
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
 )

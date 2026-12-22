@@ -11,6 +11,7 @@ target_include_directories(somiutils
 
 target_link_libraries(somiutils
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somicrypto
   PUBLIC -luuid -lofstd
 )

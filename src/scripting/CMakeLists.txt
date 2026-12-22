@@ -31,6 +31,7 @@ target_link_libraries(somiscripting_core
 
 target_link_libraries(somiscripting_net
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somiscripting_core
   PUBLIC jsoncpp somihl7 somiproperties
   PUBLIC ${LUA_LIBRARIES}
@@ -38,6 +39,7 @@ target_link_libraries(somiscripting_net
 
 target_link_libraries(somiscripting_automation
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC jsoncpp somihl7 somiaction
   PUBLIC ${LUA_LIBRARIES}
 )

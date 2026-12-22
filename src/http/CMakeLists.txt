@@ -8,6 +8,7 @@ target_include_directories(somihttp
 
 target_link_libraries(somihttp
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC sominet
   PUBLIC -lofstd
   PUBLIC Boost::headers

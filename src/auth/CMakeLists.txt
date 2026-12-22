@@ -28,6 +28,7 @@ target_sources(somiauth PRIVATE ${CMAKE_CURRENT_BINARY_DIR}/include/somi/auth/sc
 
 target_link_libraries(somiauth
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC jsoncpp somiutils
 )
 

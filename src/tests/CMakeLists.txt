@@ -7,5 +7,7 @@ target_include_directories(somitests
 )
 
 target_link_libraries(somitests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC -loflog -lofstd
 )

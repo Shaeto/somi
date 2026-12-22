@@ -7,6 +7,8 @@ add_executable(properties_tests
 )
 
 target_link_libraries(properties_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somitests
   PRIVATE somiproperties
   PRIVATE ${OPENSSL_LIBRARIES}

@@ -14,6 +14,7 @@ target_include_directories(somidata
 
 target_link_libraries(somidata
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase
   PUBLIC somicrypto
   PUBLIC jsoncpp

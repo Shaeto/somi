@@ -36,6 +36,7 @@ target_include_directories(somiaction
 
 target_link_libraries(somiaction
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibase
   PUBLIC somiutils
   PUBLIC somidata
@@ -46,6 +47,8 @@ target_link_libraries(somiaction
 
 add_executable(somi_run_action run.cpp)
 target_link_libraries(somi_run_action
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somibase somiutils somilogger somiscripting_core somiaction somidocuments
   PRIVATE oflog
 )

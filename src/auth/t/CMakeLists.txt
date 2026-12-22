@@ -3,7 +3,11 @@ add_executable(auth_tests
   tests.cpp
 )
 
-target_link_libraries(auth_tests PRIVATE somitests somiauth)
+target_link_libraries(auth_tests
+  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
+  PRIVATE somitests somiauth
+)
 
 add_test(
   NAME auth_tests

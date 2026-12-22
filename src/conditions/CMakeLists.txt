@@ -35,6 +35,7 @@ target_include_directories(somiconditions
 
 target_link_libraries(somiconditions
 #  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somidata somidicom somihl7 somiscripting_core
   PUBLIC ${ANTLR4_LIBS}
 )
@@ -42,6 +43,7 @@ target_link_libraries(somiconditions
 add_executable(somi_run_cond run.cpp)
 target_link_libraries(somi_run_cond
 #  PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PRIVATE somibase somiutils somilogger somiscripting_core somiconditions somidocuments
   PRIVATE oflog
 )

@@ -7,6 +7,7 @@ target_include_directories(somiwamp PUBLIC include)
 
 target_link_libraries(somiwamp
   PRIVATE nssomi_warnings
+  PRIVATE nssomi_options
   PUBLIC somibonefish
   PUBLIC somiautobahn
   PUBLIC sominet
