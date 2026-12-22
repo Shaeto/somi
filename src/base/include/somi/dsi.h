@@ -28,6 +28,7 @@
 #include <vector>
 #include <concepts>
 #include <type_traits>
+#include <cstring>
 
 #ifdef HAVE_WINDOWS_H
 #include <stdint.h>
@@ -425,14 +426,10 @@ public:
     const node& attach(const node& that);
 
     bool isMap() const
-    {
-        return m_type == item_type_t::MAP;
-    }
+    { return m_type == item_type_t::MAP; }
 
     bool isArray() const
-    {
-        return m_type == item_type_t::ARRAY;
-    }
+    { return m_type == item_type_t::ARRAY; }
 
     OFCondition read(const std::string& fileName, bool lock_file = false);
     virtual OFCondition read(FILE* file, bool lock_file = false);
@@ -591,14 +588,10 @@ public:
 #endif
 
     inline unsigned int get_num_tags() const
-    {
-        return m_num_tags;
-    }
+    { return m_num_tags; }
 
     inline unsigned int get_num_strs() const
-    {
-        return m_num_strs;
-    }
+    { return m_num_strs; }
 
     tag_item* get_tag(unsigned int pos) const;
     str_item* get_str(unsigned int pos) const;
@@ -615,15 +608,11 @@ public:
 
     template<typename I>
     unsigned int get_vm(const I* item) const
-    {
-        return item ? item->multiplicy : 0;
-    }
+    { return item ? item->multiplicy : 0; }
 
     template<typename I>
     inline std::span<std::byte> get_binary(const I* item) const
-    {
-        return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len };
-    }
+    { return { reinterpret_cast<std::byte*>(m_values + item->offset), item->len }; }
 
     template<typename I>
     std::string_view get_string(const I item, std::string_view def = std::string_view{}) const;
@@ -772,6 +761,22 @@ bool node::set_string(I item, std::string_view value, unsigned int vm)
     return true;
 }
 
+template<typename D>
+inline D read_unaligned(const unsigned char* base, size_t offset, size_t index = 0) noexcept
+{
+    static_assert(std::is_trivially_copyable_v<D>);
+    D val;
+    std::memcpy(&val, base + offset + index * sizeof(D), sizeof(D));
+    return val;
+}
+
+template<typename D>
+inline void write_unaligned(unsigned char* base, size_t offset, size_t index, D val) noexcept
+{
+    static_assert(std::is_trivially_copyable_v<D>);
+    std::memcpy(base + offset + index * sizeof(D), &val, sizeof(D));
+}
+
 template<typename T, typename I>
 T node::get_value(const I item, const unsigned int pos, const T& def) const
 {
@@ -800,21 +805,21 @@ T node::get_value(const I item, const unsigned int pos, const T& def) const
             return value;
         }
         case somi::dsi::data_type_t::INTEGER:
-            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(int)))
                 return def;
-            return static_cast<T>((reinterpret_cast<const int*>(m_values + item->offset))[pos]);
+            return static_cast<T>(read_unaligned<int>(m_values, item->offset, pos));
         case somi::dsi::data_type_t::INT64:
-            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(int64_t)))
                 return def;
-            return static_cast<T>((reinterpret_cast<const int64_t*>(m_values + item->offset))[pos]);
+            return static_cast<T>(read_unaligned<int64_t>(m_values, item->offset, pos));
         case somi::dsi::data_type_t::UINT64:
-            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(uint64_t)))
                 return def;
-            return static_cast<T>((reinterpret_cast<const uint64_t*>(m_values + item->offset))[pos]);
+            return static_cast<T>(read_unaligned<uint64_t>(m_values, item->offset, pos));
         case somi::dsi::data_type_t::DOUBLE:
-            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(T)))
+            if (pos >= item->multiplicy || item->len < ((pos + 1) * sizeof(double)))
                 return def;
-            return static_cast<T>((reinterpret_cast<const double*>(m_values + item->offset))[pos]);
+            return static_cast<T>(read_unaligned<double>(m_values, item->offset, pos));
         default:
             return def;
     }
@@ -828,7 +833,6 @@ bool node::set_value(I item, const unsigned int pos, const T& value)
 
     if constexpr (std::is_same_v<I, unsigned int>)
     {
-        // ищем элемент
         tag_item* item_ = findTag(item);
         if (!item_)
             return false;
@@ -836,18 +840,35 @@ bool node::set_value(I item, const unsigned int pos, const T& value)
         return set_value(item_, pos, value);
     }
 
-    // установка возможна в пределах 0..vm-1
     if (pos >= item->multiplicy)
         return false;
+
+    auto set_numeric = [&]<typename D>() -> bool
+    {
+        if (item->len < ((pos + 1) * sizeof(D)))
+            return false;
+        D val;
+        if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+        {
+            std::string_view sv(value);
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), val);
+            if (ec != std::errc())
+                return false;
+        }
+        else
+        {
+            val = static_cast<D>(value);
+        }
+        write_unaligned<D>(m_values, item->offset, pos, val);
+        return true;
+    };
 
     switch (DSI_DATA_TYPE(item))
     {
         case somi::dsi::data_type_t::STRING:
         {
             std::vector<std::string_view> v;
-            if (!getStringsv(item, v))
-                return false;
-            if (pos >= v.size())
+            if (!getStringsv(item, v) || pos >= v.size())
                 return false;
             if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
             {
@@ -861,75 +882,17 @@ bool node::set_value(I item, const unsigned int pos, const T& value)
                 return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
             }
         }
-        break;
         case somi::dsi::data_type_t::INTEGER:
-        {
-            using D = int;
-            D* next = reinterpret_cast<D*>(m_values + item->offset);
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                next[pos] = static_cast<D>(value);
-            }
-        }
-        break;
+            return set_numeric.template operator()<int>();
         case somi::dsi::data_type_t::INT64:
-        {
-            using D = int64_t;
-            D* next = reinterpret_cast<D*>(m_values + item->offset);
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                next[pos] = static_cast<D>(value);
-            }
-        }
-        break;
+            return set_numeric.template operator()<int64_t>();
         case somi::dsi::data_type_t::UINT64:
-        {
-            using D = uint64_t;
-            D* next = reinterpret_cast<D*>(m_values + item->offset);
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                next[pos] = static_cast<D>(value);
-            }
-        }
-        break;
+            return set_numeric.template operator()<uint64_t>();
         case somi::dsi::data_type_t::DOUBLE:
-        {
-            using D = double;
-            D* next = reinterpret_cast<D*>(m_values + item->offset);
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), next[pos]);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                next[pos] = static_cast<D>(value);
-            }
-        }
-        break;
+            return set_numeric.template operator()<double>();
         default:
             return false;
     }
-    return true;
 }
 
 template<typename T, typename I>
@@ -940,7 +903,6 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
 
     if constexpr (std::is_same_v<I, unsigned int>)
     {
-        // ищем элемент
         tag_item* item_ = findTag(item);
         if (!item_)
             return false;
@@ -948,21 +910,53 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
         return insert_value(item_, pos, value);
     }
 
-    // вставка возможно в пределах 0..vm
     if (pos > item->multiplicy)
         return false;
 
-    unsigned int req_size;
-    unsigned int offset;
+    auto insert_numeric = [&]<typename D>() -> bool
+    {
+        D value_;
+        if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
+        {
+            std::string_view sv(value);
+            auto [ptr, ec] = std::from_chars(sv.data(), sv.data() + sv.size(), value_);
+            if (ec != std::errc())
+                return false;
+        }
+        else
+        {
+            value_ = static_cast<D>(value);
+        }
+
+        unsigned int req_size = (item->multiplicy + 1) * sizeof(D);
+        unsigned int offset;
+        if (!want_add_value(req_size, offset))
+            return false;
+        m_values_size += req_size;
+
+        const unsigned char* src = m_values + item->offset;
+        unsigned char* dst = m_values + offset;
+
+        if (pos > 0)
+            std::memcpy(dst, src, pos * sizeof(D));
+
+        std::memcpy(dst + pos * sizeof(D), &value_, sizeof(D));
+
+        if (pos < item->multiplicy)
+            std::memcpy(dst + (pos + 1) * sizeof(D), src + pos * sizeof(D), (item->multiplicy - pos) * sizeof(D));
+
+        item->offset = offset;
+        item->len = req_size;
+        item->multiplicy++;
+        return true;
+    };
 
     switch (DSI_DATA_TYPE(item))
     {
         case somi::dsi::data_type_t::STRING:
         {
             std::vector<std::string_view> v;
-            if (!getStringsv(item, v))
-                return false;
-            if (pos > v.size())
+            if (!getStringsv(item, v) || pos > v.size())
                 return false;
             if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
             {
@@ -976,155 +970,17 @@ bool node::insert_value(I item, const unsigned int pos, const T& value)
                 return set_string(item, somi::strutil::join("\\", v), static_cast<unsigned int>(v.size()));
             }
         }
-        break;
         case somi::dsi::data_type_t::INTEGER:
-        {
-            using D = int;
-
-            D value_;
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                value_ = static_cast<D>(value);
-            }
-
-            // вычисляем размер памяти необходимый чтобы установить значение в позицию
-            req_size = (item->multiplicy + 1) * sizeof(D);
-            // запрашиваем
-            if (!want_add_value(req_size, offset))
-                return false;
-            m_values_size += req_size;
-            // копируем данные
-            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
-            D* next = reinterpret_cast<D*>(m_values + offset);
-            for (unsigned int i = 0; i < pos; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-            *(next++) = value_;
-            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-        }
-        break;
+            return insert_numeric.template operator()<int>();
         case somi::dsi::data_type_t::INT64:
-        {
-            using D = int64_t;
-
-            D value_;
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                value_ = static_cast<D>(value);
-            }
-            // вычисляем размер памяти необходимый чтобы установить значение в позицию
-            req_size = (item->multiplicy + 1) * sizeof(D);
-            // запрашиваем
-            if (!want_add_value(req_size, offset))
-                return false;
-            m_values_size += req_size;
-            // копируем данные
-            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
-            D* next = reinterpret_cast<D*>(m_values + offset);
-            for (unsigned int i = 0; i < pos; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-            *(next++) = value_;
-            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-        }
-        break;
+            return insert_numeric.template operator()<int64_t>();
         case somi::dsi::data_type_t::UINT64:
-        {
-            using D = uint64_t;
-
-            D value_;
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                value_ = static_cast<D>(value);
-            }
-            // вычисляем размер памяти необходимый чтобы установить значение в позицию
-            req_size = (item->multiplicy + 1) * sizeof(D);
-            // запрашиваем
-            if (!want_add_value(req_size, offset))
-                return false;
-            m_values_size += req_size;
-            // копируем данные
-            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
-            D* next = reinterpret_cast<D*>(m_values + offset);
-            for (unsigned int i = 0; i < pos; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-            *(next++) = value_;
-            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-        }
-        break;
+            return insert_numeric.template operator()<uint64_t>();
         case somi::dsi::data_type_t::DOUBLE:
-        {
-            using D = double;
-
-            D value_;
-            if constexpr (std::is_convertible_v<std::decay_t<T>, std::string_view>)
-            {
-                auto [ptr, ec] = std::from_chars(value.data(), value.data() + value.size(), value_);
-                if (ec != std::errc())
-                    return false;
-            }
-            else
-            {
-                value_ = static_cast<D>(value);
-            }
-            // вычисляем размер памяти необходимый чтобы установить значение в позицию
-            req_size = (item->multiplicy + 1) * sizeof(D);
-            // запрашиваем
-            if (!want_add_value(req_size, offset))
-                return false;
-            m_values_size += req_size;
-            // копируем данные
-            const D* prev = reinterpret_cast<const D*>(m_values + item->offset);
-            D* next = reinterpret_cast<D*>(m_values + offset);
-            for (unsigned int i = 0; i < pos; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-            *(next++) = value_;
-            for (unsigned int i = pos + 1; i < item->multiplicy; ++i)
-            {
-                *(next++) = *(prev++);
-            }
-        }
-        break;
+            return insert_numeric.template operator()<double>();
         default:
             return false;
     }
-    item->offset = offset;
-    item->len = req_size;
-    item->multiplicy++;
-    return true;
 }
 
 template<typename I>
@@ -1163,9 +1019,8 @@ bool node::remove_value(I item, unsigned int pos)
             size_t elements_to_move = item->multiplicy - pos - 1;
             if (elements_to_move > 0)
             {
-                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
-                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
-                    elements_to_move * sizeof(T));
+                unsigned char* base = m_values + item->offset;
+                std::memmove(base + pos * sizeof(T), base + (pos + 1) * sizeof(T), elements_to_move * sizeof(T));
             }
             item->len -= static_cast<unsigned int>(sizeof(T));
             item->multiplicy -= 1;
@@ -1179,9 +1034,8 @@ bool node::remove_value(I item, unsigned int pos)
             size_t elements_to_move = item->multiplicy - pos - 1;
             if (elements_to_move > 0)
             {
-                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
-                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
-                    elements_to_move * sizeof(T));
+                unsigned char* base = m_values + item->offset;
+                std::memmove(base + pos * sizeof(T), base + (pos + 1) * sizeof(T), elements_to_move * sizeof(T));
             }
             item->len -= static_cast<unsigned int>(sizeof(T));
             item->multiplicy -= 1;
@@ -1195,9 +1049,8 @@ bool node::remove_value(I item, unsigned int pos)
             size_t elements_to_move = item->multiplicy - pos - 1;
             if (elements_to_move > 0)
             {
-                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
-                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
-                    elements_to_move * sizeof(T));
+                unsigned char* base = m_values + item->offset;
+                std::memmove(base + pos * sizeof(T), base + (pos + 1) * sizeof(T), elements_to_move * sizeof(T));
             }
             item->len -= static_cast<unsigned int>(sizeof(T));
             item->multiplicy -= 1;
@@ -1211,9 +1064,8 @@ bool node::remove_value(I item, unsigned int pos)
             size_t elements_to_move = item->multiplicy - pos - 1;
             if (elements_to_move > 0)
             {
-                std::memmove(&((reinterpret_cast<T*>(m_values + item->offset))[pos]),
-                    &((reinterpret_cast<T*>(m_values + item->offset))[pos + 1]),
-                    elements_to_move * sizeof(T));
+                unsigned char* base = m_values + item->offset;
+                std::memmove(base + pos * sizeof(T), base + (pos + 1) * sizeof(T), elements_to_move * sizeof(T));
             }
             item->len -= static_cast<unsigned int>(sizeof(T));
             item->multiplicy -= 1;
