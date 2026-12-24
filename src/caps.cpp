@@ -20,6 +20,8 @@
 #include <string.h>
 #include <somi/config.h>
 #include <somi/logfactory.h>
+#include <somi/invocable.h>
+
 #include <errno.h>
 #include <linux/capability.h>
 
@@ -71,74 +73,79 @@ static void de_debug(void)
 static bool setInitialCapabilities()
 {
     cap_t cap_d = cap_init();
-    if (cap_d != NULL)
+    if (cap_d == NULL)
+        return false;
+
+    somi::scope_guard guard(
+        [&cap_d]()
+        {
+            if (cap_free(cap_d) == -1)
+            {
+                somiLOG_ERR("cap_free failed");
+            }
+        });
+
+    cap_value_t cap_list[] = { CAP_NET_BIND_SERVICE, CAP_SYS_RESOURCE, CAP_SETUID, CAP_SETGID };
+    cap_clear(cap_d);
+
+    if (cap_set_flag(cap_d, CAP_PERMITTED, 4, cap_list, CAP_SET) < 0
+        || cap_set_flag(cap_d, CAP_EFFECTIVE, 4, cap_list, CAP_SET) < 0)
     {
-        cap_value_t cap_list[] = { CAP_NET_BIND_SERVICE, CAP_SYS_RESOURCE, CAP_SETUID, CAP_SETGID };
-        cap_clear(cap_d);
-
-        if (cap_set_flag(cap_d, CAP_PERMITTED, 4, cap_list, CAP_SET) < 0
-            || cap_set_flag(cap_d, CAP_EFFECTIVE, 4, cap_list, CAP_SET) < 0)
-        {
-            somiLOG_ERR("cap_set_flag failed");
-            return false;
-        }
-
-        if (cap_set_proc(cap_d) == -1)
-        {
-            somiLOG_ERR("cap_set_proc failed");
-            return false;
-        }
-
-        if (cap_free(cap_d) == -1)
-        {
-            somiLOG_ERR("cap_free failed");
-            return false;
-        }
-
-        if (prctl(PR_SET_KEEPCAPS, 1, 0, 0, 0) < 0)
-        {
-            somiLOG_ERR("prctl(PR_SET_KEEPCAPS) failed");
-            return false;
-        }
-        prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
-        return true;
+        somiLOG_ERR("cap_set_flag failed");
+        return false;
     }
-    return false;
+
+    if (cap_set_proc(cap_d) == -1)
+    {
+        somiLOG_ERR("cap_set_proc failed");
+        return false;
+    }
+
+    if (prctl(PR_SET_KEEPCAPS, 1, 0, 0, 0) < 0)
+    {
+        somiLOG_ERR("prctl(PR_SET_KEEPCAPS) failed");
+        return false;
+    }
+
+    prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+    return true;
 }
 
 static bool setMinimalCapabilities()
 {
     cap_t cap_d = cap_init();
 
-    if (cap_d != NULL)
+    if (cap_d == NULL)
+        return false;
+
+    somi::scope_guard guard(
+        [&cap_d]()
+        {
+            if (cap_free(cap_d) == -1)
+            {
+                somiLOG_ERR("cap_free failed");
+            }
+        });
+
+    cap_value_t cap_list[] = { CAP_NET_BIND_SERVICE, CAP_SYS_RESOURCE };
+
+    cap_clear(cap_d);
+
+    if (cap_set_flag(cap_d, CAP_PERMITTED, 2, cap_list, CAP_SET) < 0
+        || cap_set_flag(cap_d, CAP_EFFECTIVE, 2, cap_list, CAP_SET) < 0)
     {
-        cap_value_t cap_list[] = { CAP_NET_BIND_SERVICE, CAP_SYS_RESOURCE };
-
-        cap_clear(cap_d);
-
-        if (cap_set_flag(cap_d, CAP_PERMITTED, 2, cap_list, CAP_SET) < 0
-            || cap_set_flag(cap_d, CAP_EFFECTIVE, 2, cap_list, CAP_SET) < 0)
-        {
-            somiLOG_ERR("cap_set_flag failed");
-            return false;
-        }
-
-        if (cap_set_proc(cap_d) == -1)
-        {
-            somiLOG_ERR("cap_set_proc failed");
-            return false;
-        }
-
-        if (cap_free(cap_d) == -1)
-        {
-            somiLOG_ERR("cap_free failed");
-            return false;
-        }
-
-        prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
-        return true;
+        somiLOG_ERR("cap_set_flag failed");
+        return false;
     }
-    return false;
+
+    if (cap_set_proc(cap_d) == -1)
+    {
+        somiLOG_ERR("cap_set_proc failed");
+        return false;
+    }
+
+    prctl(PR_SET_DUMPABLE, 1, 0, 0, 0);
+    return true;
 }
 
 bool somi_init_capabilities(int uid, int gid)
