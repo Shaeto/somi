@@ -55,7 +55,7 @@ public:
 
     scope_guard(const scope_guard&) = delete;
     scope_guard& operator=(const scope_guard&) = delete;
-    scope_guard(scope_guard&&) = default;
+    scope_guard(scope_guard&&) = delete;
     scope_guard& operator=(scope_guard&&) = delete;
 };
 

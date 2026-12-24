@@ -73,22 +73,6 @@ NSTEST(SCOPEGUARD_WITH_EXCEPTION)
     return 0;
 }
 
-// защитник может быть перемещён (move construction), код выполняется только один раз
-NSTEST(SCOPEGUARD_MOVE)
-{
-    int flag = 0;
-
-    {
-        auto makeGuard = [&flag]() { return somi::scope_guard([&flag]() { flag = 1; }); };
-        auto g1 = makeGuard();
-        auto g2 = std::move(g1);
-    }
-
-    NSCHECK(flag == 1);
-
-    return 0;
-}
-
 // защитник с лямбдой, захватывающей несколько переменных и используемой в раннем выходе
 NSTEST(SCOPEGUARD_EARLY_RETURN)
 {
