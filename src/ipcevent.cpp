@@ -37,6 +37,7 @@
 #include <string>
 #include <utility>
 #include <vector>
+#include <cstring>
 
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
@@ -223,6 +224,8 @@ bool SomiIPCEvent::readPacket(SomiTCPSocket& s, unsigned char*& buf, size_t& siz
         uint32_t crc;
     } packet_header;
 
+    buf = nullptr;
+
     if (!s.readBuf(reinterpret_cast<unsigned char*>(&packet_header), sizeof(packet_header), ms_timeout))
         return false;
 
@@ -276,69 +279,6 @@ bool SomiIPCEvent::writePacket(SomiTCPSocket& s, const unsigned char* buf, size_
     return s.writeBuf(buf, size, ms_timeout);
 }
 
-#define EVENT_PACKET_READ_STRING(variable, head, tail)                                                      \
-    {                                                                                                       \
-        if ((head + 4) > tail || (head + *(reinterpret_cast<uint32_t*>(head)) + 4) > tail)                  \
-            return false;                                                                                   \
-        if (*(reinterpret_cast<uint32_t*>(head)))                                                           \
-        {                                                                                                   \
-            variable.assign(reinterpret_cast<const char*>(head + 4), *(reinterpret_cast<uint32_t*>(head))); \
-        }                                                                                                   \
-        else                                                                                                \
-        {                                                                                                   \
-            variable.clear();                                                                               \
-        }                                                                                                   \
-        head += 4 + *(reinterpret_cast<uint32_t*>(head));                                                   \
-    }
-
-#define EVENT_PACKET_READ_UINT(variable, head, tail)     \
-    {                                                    \
-        if ((head + 4) > tail)                           \
-            return false;                                \
-        variable = *(reinterpret_cast<uint32_t*>(head)); \
-        head += 4;                                       \
-    }
-
-bool SomiIPCEvent::parsePacket(unsigned char* packet, size_t size)
-{
-    uint32_t version = 0;
-    unsigned char* cur_byte = packet;
-    const unsigned char* limit = packet + size;
-
-    EVENT_PACKET_READ_UINT(version, cur_byte, limit);
-
-    if (version == 2)
-    {
-        EVENT_PACKET_READ_STRING(m_uid, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_inreplyto_uid, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_name, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_sender, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_recipient, cur_byte, limit);
-        EVENT_PACKET_READ_UINT(m_timeout, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_flags, cur_byte, limit);
-        EVENT_PACKET_READ_STRING(m_body, cur_byte, limit);
-
-        unsigned int num_other_fields = 0;
-        EVENT_PACKET_READ_UINT(num_other_fields, cur_byte, limit);
-
-        for (; num_other_fields > 0; num_other_fields--)
-        {
-            std::string name, value;
-
-            EVENT_PACKET_READ_STRING(name, cur_byte, limit);
-            EVENT_PACKET_READ_STRING(value, cur_byte, limit);
-
-            m_other[name] = value;
-        }
-    }
-    else
-    {
-        return false;
-    }
-
-    return true;
-}
-
 bool SomiIPCEvent::read(SomiTCPSocket& s, unsigned int ms_timeout)
 {
     unsigned char* packet = NULL;
@@ -356,25 +296,89 @@ bool SomiIPCEvent::read(SomiTCPSocket& s, unsigned int ms_timeout)
     return parsePacket(t_pkt.get(), packet_size);
 }
 
-#define EVENT_PACKET_WRITE_STRING(variable, head, tail)                                  \
-    {                                                                                    \
-        if ((head + 4 + variable.length()) > tail)                                       \
-            return false;                                                                \
-        *(reinterpret_cast<uint32_t*>(head)) = static_cast<uint32_t>(variable.length()); \
-        if (variable.length())                                                           \
-        {                                                                                \
-            memcpy(head + 4, variable.c_str(), variable.length());                       \
-        }                                                                                \
-        head += 4 + variable.length();                                                   \
+namespace
+{
+inline bool readPacketUint32(uint32_t& variable, const unsigned char*& head, const unsigned char* tail) noexcept
+{
+    if (static_cast<size_t>(tail - head) < sizeof(uint32_t))
+        return false;
+    std::memcpy(&variable, head, sizeof(uint32_t));
+    head += sizeof(uint32_t);
+    return true;
+}
+
+inline bool readPacketString(std::string& variable, const unsigned char*& head, const unsigned char* tail)
+{
+    uint32_t len = 0;
+    if (!readPacketUint32(len, head, tail))
+        return false;
+    if (static_cast<size_t>(tail - head) < len)
+        return false;
+    if (len > 0)
+        variable.assign(reinterpret_cast<const char*>(head), len);
+    else
+        variable.clear();
+    head += len;
+    return true;
+}
+
+inline bool writePacketUint32(uint32_t variable, unsigned char*& head, const unsigned char* tail) noexcept
+{
+    if (static_cast<size_t>(tail - head) < sizeof(uint32_t))
+        return false;
+    std::memcpy(head, &variable, sizeof(uint32_t));
+    head += sizeof(uint32_t);
+    return true;
+}
+
+inline bool writePacketString(std::string_view variable, unsigned char*& head, const unsigned char* tail) noexcept
+{
+    const uint32_t len = static_cast<uint32_t>(variable.size());
+    if (!writePacketUint32(len, head, tail))
+        return false;
+    if (static_cast<size_t>(tail - head) < len)
+        return false;
+    if (len > 0)
+    {
+        std::memcpy(head, variable.data(), len);
+        head += len;
+    }
+    return true;
+}
+}  // namespace
+
+bool SomiIPCEvent::parsePacket(unsigned char* packet, size_t size)
+{
+    uint32_t version = 0;
+    const unsigned char* cur_byte = packet;
+    const unsigned char* limit = packet + size;
+
+    if (!readPacketUint32(version, cur_byte, limit) || version != 2)
+        return false;
+
+    if (!readPacketString(m_uid, cur_byte, limit) || !readPacketString(m_inreplyto_uid, cur_byte, limit)
+        || !readPacketString(m_name, cur_byte, limit) || !readPacketString(m_sender, cur_byte, limit)
+        || !readPacketString(m_recipient, cur_byte, limit) || !readPacketUint32(m_timeout, cur_byte, limit)
+        || !readPacketString(m_flags, cur_byte, limit) || !readPacketString(m_body, cur_byte, limit))
+    {
+        return false;
     }
 
-#define EVENT_PACKET_WRITE_UINT(variable, head, tail)    \
-    {                                                    \
-        if ((head + 4) > tail)                           \
-            return false;                                \
-        *(reinterpret_cast<uint32_t*>(head)) = variable; \
-        head += 4;                                       \
+    uint32_t num_other_fields = 0;
+    if (!readPacketUint32(num_other_fields, cur_byte, limit))
+        return false;
+
+    for (; num_other_fields > 0; num_other_fields--)
+    {
+        std::string name, value;
+        if (!readPacketString(name, cur_byte, limit) || !readPacketString(value, cur_byte, limit))
+            return false;
+
+        m_other[std::move(name)] = std::move(value);
     }
+
+    return true;
+}
 
 bool SomiIPCEvent::unparsePacket(std::vector<unsigned char>& packet) const
 {
@@ -392,10 +396,10 @@ bool SomiIPCEvent::unparsePacket(std::vector<unsigned char>& packet) const
     size += 4 + m_body.length();
     size += 4;
 
-    for (auto it = m_other.cbegin(); it != m_other.cend(); it++)
+    for (const auto& [k, v] : m_other)
     {
-        size += 4 + it->first.length();
-        size += 4 + it->second.length();
+        size += 4 + k.length();
+        size += 4 + v.length();
     }
 
     packet.resize(size);
@@ -405,22 +409,19 @@ bool SomiIPCEvent::unparsePacket(std::vector<unsigned char>& packet) const
     unsigned char* head = packet.data();
     const unsigned char* tail = head + size;
 
-    EVENT_PACKET_WRITE_UINT(version, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_uid, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_inreplyto_uid, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_name, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_sender, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_recipient, head, tail);
-    EVENT_PACKET_WRITE_UINT(m_timeout, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_flags, head, tail);
-    EVENT_PACKET_WRITE_STRING(m_body, head, tail);
-
-    EVENT_PACKET_WRITE_UINT(static_cast<uint32_t>(m_other.size()), head, tail);
-
-    for (auto it = m_other.cbegin(); it != m_other.cend(); it++)
+    if (!writePacketUint32(version, head, tail) || !writePacketString(m_uid, head, tail)
+        || !writePacketString(m_inreplyto_uid, head, tail) || !writePacketString(m_name, head, tail)
+        || !writePacketString(m_sender, head, tail) || !writePacketString(m_recipient, head, tail)
+        || !writePacketUint32(m_timeout, head, tail) || !writePacketString(m_flags, head, tail)
+        || !writePacketString(m_body, head, tail) || !writePacketUint32(static_cast<uint32_t>(m_other.size()), head, tail))
     {
-        EVENT_PACKET_WRITE_STRING(it->first, head, tail);
-        EVENT_PACKET_WRITE_STRING(it->second, head, tail);
+        return false;
+    }
+
+    for (const auto& [k, v] : m_other)
+    {
+        if (!writePacketString(k, head, tail) || !writePacketString(v, head, tail))
+            return false;
     }
     return true;
 }
