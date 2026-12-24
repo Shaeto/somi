@@ -320,7 +320,7 @@ protected:
     virtual bool reindex();
 
     virtual bool replaceDicomIndex(DcmFileFormat* dff);
-    virtual unsigned int getDataDelay(time_t* last_release_time = nullptr) const;
+    virtual unsigned int getDataDelay(uint64_t* last_release_time = nullptr) const;
 
 private:
     volatile uint64_t m_dicom_size;

@@ -547,19 +547,98 @@ OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession&
 OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi::net::DicomSession& session,
     [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
-    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] T_ASC_PresentationContextID& presentationContextId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
         pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
-    return EC_NotYetImplemented;
+    OFCondition cond = EC_Normal;
+
+    // основной функтор который отвечает за создание контекстов в соответствии с переданным списком необходимых
+    // классов/синтаксисов и разрешенных конфигурацией
+    auto creator = [&cond, &presentationContextId, &params, &pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses](
+                       const auto& base_conf, const auto& ref_conf)
+    {
+        auto proposedRole = ASC_SC_ROLE_SCU;
+
+        // обход списка необходимых вариантов классов и типов данных
+        for (const auto& [SOPClassUID, syntaxes] : pSOPClassesAndTransferSyntaxes)
+        {
+            // класс поддерживается удаленным устройством ?
+            if (!base_conf.supported(ref_conf, SOPClassUID))
+                // нет, пропускаем
+                // todo: следует проверить является ли класс "известным" и все таки принять дополнительное решение об отправке
+                continue;
+            // обход списка необходимых типов данных
+            for (const auto& [TransferSyntaxUID, dummy_] : syntaxes)
+            {
+                OFStringView transferSyntaxes[3] = { OFStringView{}, OFStringView{}, OFStringView{} };
+                int transferSyntaxCount = 0;
+
+                // первым идет приоритетный синтаксис исходных данных
+                if (base_conf.supported(ref_conf, SOPClassUID, TransferSyntaxUID))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = SOPClassUID.c_str();
+                }
+
+                // далее следуют варианты декомпрессированных данных
+                // TODO: нужно выяснить а возможна ли вообще декомпрессия данного типа ?
+                if (base_conf.supported(ref_conf, SOPClassUID, UID_LittleEndianExplicitTransferSyntax))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = UID_LittleEndianExplicitTransferSyntax;
+                }
+                if (base_conf.supported(ref_conf, SOPClassUID, UID_LittleEndianImplicitTransferSyntax))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = UID_LittleEndianImplicitTransferSyntax;
+                }
+
+                if (transferSyntaxCount)
+                {
+                    cond = ASC_addPresentationContext(
+                        &params, presentationContextId, SOPClassUID, transferSyntaxes, transferSyntaxCount, proposedRole);
+
+                    if (cond.bad())
+                        return;
+
+                    presentationContextId += 2;
+                }
+            }
+        }
+    };
+
+#ifndef CLASSES_DISABLE_AES
+    // указан индекс удалённого устройства ?
+    if (idx_remote_device.has_value())
+    {
+        // да, пытаемся получить его конфигурацию а из неё сведения о допустимых классах и синтаксисах
+        if (getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
+                [&creator]([[maybe_unused]] const auto& index, const auto& entry)
+                {
+                    creator(somi::dicom::getSomiDefaultConformanceSCU(), entry.preferredSyntaxes);
+                }))
+            return EC_Normal;
+    }
+
+    if (cond.bad())
+        return cond;
+
+    getPropertiesManager()->persistence().get_aeDefaultRemotePreferredSyntaxes().get(
+        [&creator](const auto& conf)
+        {
+            creator(somi::dicom::getSomiDefaultConformanceSCU(), conf.aeDefaultRemotePreferredSyntaxes);
+        });
+#else
+    creator(somi::dicom::getSomiDefaultConformanceSCU(), somi::dicom::getSomiDefaultConformanceSCU());
+#endif
+
+    return cond;
 }
 
 OFCondition SomiAeSOPClassManager::createSCPContexts([[maybe_unused]] const somi::net::DicomSession& session,
     [[maybe_unused]] std::optional<unsigned long> idx_local_device,
     [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
-    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] T_ASC_PresentationContextID& presentationContextId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
         pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const

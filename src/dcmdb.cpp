@@ -1847,7 +1847,7 @@ OFCondition SomiDcmDb::startFindRequest(const char* SOPClassUID,
     m_result_query_limit = m_result_limit = queryLimit ? queryLimit + 1 : 0;
     m_result_query_offset = m_result_pos;
 
-    _somiVLOG_WARN("Fetch c-find records, offset %u, limit %u, %" SIZE_T_FMT "u records",
+    _somiVLOG_WARN("Fetch c-find records, offset %u, limit %u, %" SIZE_T_FMT " records",
         m_result_pos,
         m_result_limit ? m_result_limit - 1 : 0,
         m_result_records.size());
@@ -2696,7 +2696,7 @@ OFCondition SomiDcmDb::startWorklistRequest([[maybe_unused]] const char* SOPClas
     m_result_query_limit = m_result_limit = queryLimit ? queryLimit + 1 : 0;
     m_result_query_offset = m_result_pos;
 
-    _somiVLOG_WARN("Fetch Worklist c-find records, offset %u, limit %u, %" SIZE_T_FMT "u records",
+    _somiVLOG_WARN("Fetch Worklist c-find records, offset %u, limit %u, %" SIZE_T_FMT " records",
         m_result_pos,
         m_result_limit ? m_result_limit - 1 : 0,
         m_result_records.size());
@@ -2950,7 +2950,7 @@ OFCondition SomiDcmDb::startUPSWorklistRequest([[maybe_unused]] const char* SOPC
     m_result_query_limit = m_result_limit = queryLimit ? queryLimit + 1 : 0;
     m_result_query_offset = m_result_pos;
 
-    _somiVLOG_WARN("Fetch Worklist c-find records, offset %u, limit %u, %" SIZE_T_FMT "u records",
+    _somiVLOG_WARN("Fetch Worklist c-find records, offset %u, limit %u, %" SIZE_T_FMT " records",
         m_result_pos,
         m_result_limit ? m_result_limit - 1 : 0,
         m_result_records.size());

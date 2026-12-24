@@ -81,7 +81,7 @@ public:
     OFCondition createSCUContexts(const somi::net::DicomSession& session,
         std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
-        T_ASC_PresentationContextID& pcCurrentId,
+        T_ASC_PresentationContextID& presentationContextId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
         bool skipUnknownSOPClasses) const override;
 
@@ -91,7 +91,7 @@ public:
         std::optional<unsigned long> idx_local_device,
         std::optional<unsigned long> idx_remote_device,
         T_ASC_Parameters& params,
-        T_ASC_PresentationContextID& pcCurrentId,
+        T_ASC_PresentationContextID& presentationContextId,
         const std::unordered_map<std::string, std::unordered_map<std::string, int>>& pSOPClassesAndTransferSyntaxes,
         bool skipUnknownSOPClasses) const override;
 

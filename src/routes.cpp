@@ -25,21 +25,22 @@
 #include <somi/scripting/library.h>
 #include <somi/properties/library.h>
 #include <somi/properties/man.h>
-#include <dcmtk/ofstd/ofdatime.h>
-#include <dcmtk/ofstd/ofcond.h>
-#include <stdint.h>
 #include <somi/conditions/context.h>
 #include <somi/data/container.h>
 #include <somi/dataobj.h>
 #include <somi/dsi.h>
 #include <somi/global_logfactory.h>
 #include <somi/logfactory.h>
+#include <somi/utils/utils.h>
 #include <somi/net/address.h>
 #include <somi/net/session.h>
 #include <somi/properties/entities.h>
 #include <somi/properties/entity.h>
 #include <somi/properties/routeentry.h>
 #include <somi/properties/routetable.h>
+#include <dcmtk/ofstd/ofdatime.h>
+#include <dcmtk/ofstd/ofcond.h>
+#include <stdint.h>
 #include <ctime>
 #include <functional>
 #include <string>
@@ -286,7 +287,7 @@ bool SomiRouteManager::getPossibleRoutePaths(bool duplicate_study,
                 {
                     hasUpdatedPaths = true;
 
-                    time_t now = time(0);
+                    uint64_t now = getTimeMilliseconds();
 
                     somi::net::Addresses dst_addresses
                         = static_cast<somi::net::AddressResolver*>(getAES()->getRemoteAEManager())->resolve(entry.dstAddress);

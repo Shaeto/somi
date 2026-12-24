@@ -100,7 +100,7 @@ public:
         unsigned long num_images,
         bool isComplete,
         const std::string& routeUid,
-        time_t delayTime,
+        uint64_t delayTime,
         const std::string& remoteUid,
         const std::string& logUid);
 
@@ -176,12 +176,12 @@ public:
         return m_hashUid;
     }
 
-    time_t getDelayTime() const
+    uint64_t getDelayTime() const
     {
         return m_delayTime;
     }
 
-    void setDelayTime(time_t value)
+    void setDelayTime(uint64_t value)
     {
         m_delayTime = value;
     }
@@ -227,24 +227,24 @@ public:
         m_complete = value;
     }
 
-    time_t getExpirationDate() const;
+    uint64_t getExpirationDate() const;
 
-    time_t getTimeAdded() const
+    uint64_t getTimeAdded() const
     {
         return m_added;
     }
 
-    void setTimeAdded(time_t value)
+    void setTimeAdded(uint64_t value)
     {
         m_added = value;
     }
 
-    void setTimeReleased(time_t value)
+    void setTimeReleased(uint64_t value)
     {
         m_released = value;
     }
 
-    time_t getTimeReleased() const
+    uint64_t getTimeReleased() const
     {
         return m_released;
     }
@@ -436,7 +436,7 @@ private:
     // task penalty
     double m_penalty;
     // time when start (scheduled or delayed routing)
-    time_t m_delayTime;
+    uint64_t m_delayTime;
     bool m_active, m_complete;
     QueueItemStatus m_status;
     volatile unsigned long m_num_images, m_num_sent_images;
@@ -446,9 +446,9 @@ private:
     // time of last study modification (last image)
     uint64_t m_last_change_time;
     // time when study was added to queue
-    time_t m_added;
+    uint64_t m_added;
     // time when study was release from delay (delayed filters for example)
-    time_t m_released;
+    uint64_t m_released;
     // time of last attempt
     uint64_t m_last_attempt;
     unsigned int m_num_attempts;
@@ -594,7 +594,7 @@ public:
         return m_num_attempts;
     }
 
-    time_t getTimeAdded() const
+    uint64_t getTimeAdded() const
     {
         return m_time_added;
     }
@@ -602,7 +602,7 @@ public:
     {
         return m_last_attempt_time;
     }
-    time_t getExpirationDate() const
+    uint64_t getExpirationDate() const
     {
         return m_expiration_time;
     }
@@ -620,7 +620,7 @@ private:
     unsigned int m_priority;
     unsigned long m_index, m_routeIndex, m_remoteIndex;
     unsigned long m_num_images, m_num_sent_images, m_transfer_speed, m_num_attempts;
-    time_t m_time_added, m_expiration_time;
+    uint64_t m_time_added, m_expiration_time;
     uint64_t m_last_attempt_time;
     double m_penalty;
 };
@@ -836,8 +836,8 @@ public:
 
     ~RoutingQueue() override;
 
-    bool queueRoute(time_t added,
-        time_t released,
+    bool queueRoute(uint64_t added,
+        uint64_t released,
         std::optional<unsigned int> priority,
         const std::string& storageName,
         const std::string& storageUid,
@@ -848,10 +848,10 @@ public:
         unsigned long num_images,
         bool isComplete,
         const std::string& routeUid,
-        time_t delayTime);
+        uint64_t delayTime);
 
-    bool queueSend(time_t added,
-        time_t released,
+    bool queueSend(uint64_t added,
+        uint64_t released,
         std::optional<unsigned int> priority,
         const std::string& storageName,
         const std::string& storageUid,
@@ -863,7 +863,7 @@ public:
         bool isComplete,
         const std::string& remoteUid,
         const std::string& logUid,
-        time_t delayTime);
+        uint64_t delayTime);
 
     void updateStudy(const std::string& storageName,
         const std::string& storageUid,

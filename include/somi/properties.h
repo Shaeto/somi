@@ -28,6 +28,8 @@
 #include <unordered_set>
 #include <optional>
 
+#include <somi/concepts.h>
+
 namespace somi
 {
 
@@ -92,27 +94,26 @@ public:
     }
 
     // чтение записи таблицы по индексу
-    bool getEntry(
-        const index_type& index, const std::function<void(const index_type& index, const entry_type& entry)>& reader) const
+    bool getEntry(const index_type& index, InvocableR<void, const index_type&, const entry_type&> auto&& reader) const
     {
-        return m_table.get(index, reader).good();
+        return m_table.get(index, std::forward<decltype(reader)>(reader)).good();
     }
 
     // обновление записи таблицы по индексу
     bool updateEntry(const index_type& index,
-        const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
+        InvocableR<bool, const index_type&, entry_type&, typename entry_type::ChangeMask&> auto&& updater)
     {
-        return m_table.update(index, updater).good();
+        return m_table.update(index, std::forward<decltype(updater)>(updater)).good();
     }
 
     // обновление записи таблицы по опциональному индексу
     bool updateEntry(const std::optional<index_type>& index,
-        const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
+        InvocableR<bool, const index_type&, entry_type&, typename entry_type::ChangeMask&> auto&& updater)
     {
         if (!index.has_value())
             return true;
 
-        return updateEntry(index.value(), updater);
+        return updateEntry(index.value(), std::forward<decltype(updater)>(updater));
     }
 
     // проверка существует ли запись в таблице по индексу

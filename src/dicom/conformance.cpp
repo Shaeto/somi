@@ -62,6 +62,26 @@ bool Conformance::init()
     return true;
 }
 
+bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid) const
+{
+    // класс поддерживается в одной из конфигураций ?
+    if (!supported(class_uid) && !ref.supported(class_uid))
+        return false;
+
+    // класс не выключен в ссылочной конфигурации ?
+    return !ref.disabled(class_uid);
+}
+
+bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid, const std::string& xfer_uid) const
+{
+    // синтаксис выключен в ссылочной конфигурации ?
+    if (ref.disabled(class_uid, xfer_uid))
+        return false;
+
+    // поддерживается в базовой или ссылочной конфигурациях ?
+    return supported(class_uid, xfer_uid) || ref.supported(class_uid, xfer_uid);
+}
+
 SomiConformanceSCU::SomiConformanceSCU()
 {
     try

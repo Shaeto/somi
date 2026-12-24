@@ -1417,7 +1417,7 @@ bool SomiStorageStudyDisk::setCompressed(bool value)
         return false;
     }
 
-    m_index->add64("compressed"sv, value ? time(NULL) : 0);
+    m_index->add64("compressed"sv, value ? getTimeMilliseconds() : 0);
 
     changeIndex();
 
@@ -1661,7 +1661,7 @@ bool SomiStorageStudyDisk::setHold(unsigned int value)
     return true;
 }
 
-unsigned int SomiStorageStudyDisk::getDataDelay(time_t* last_release_time) const
+unsigned int SomiStorageStudyDisk::getDataDelay(uint64_t* last_release_time) const
 {
     unsigned int max_delay = 0;
 
@@ -1680,7 +1680,7 @@ unsigned int SomiStorageStudyDisk::getDataDelay(time_t* last_release_time) const
 
         if (filterItem)
         {
-            time_t finished = static_cast<time_t>(filterItem->findu64("finished"sv, 0));
+            uint64_t finished = filterItem->findu64("finished"sv, 0);
 
             if (!finished)
             {
