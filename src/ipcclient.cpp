@@ -234,8 +234,11 @@ bool SomiIPCClient::get_event(unsigned int ms_timeout, unsigned char*& packet, s
     {
         if (cmd == "EVENT")
         {
+            packet = nullptr;
             if (!SomiIPCEvent::readPacket(*m_sock, packet, packet_size, ms_timeout))
             {
+                if (packet)
+                    std::free(packet);
                 // DCMIPC_ERROR(m_name << " failed to read event");
                 return false;
             }

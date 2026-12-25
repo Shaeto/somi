@@ -43,11 +43,6 @@
 #include <elf.h>
 #include <stdint.h>
 
-#define fatal(a) exit(1)
-#define bfd_fatal(a) exit(1)
-#define bfd_nonfatal(a) exit(1)
-#define list_matching_formats(a) exit(1)
-
 /* 2 characters for each byte, plus 1 each for 0, x, and NULL */
 #define PTRSTR_LEN (sizeof(void*) * 2 + 3)
 
@@ -75,42 +70,37 @@
 #include <somi/utils/utils.h>
 #include <tuple>
 
-static asymbol** syms; /* Symbol table.  */
-
 /* 150 isn't special; it's just an arbitrary non-ASCII char value.  */
 #define OPTION_DEMANGLER (150)
 
-static void slurp_symtab(bfd* abfd);
+struct FindAddressContext
+{
+    asymbol** syms = nullptr;
+    bfd_vma pc = 0;
+    const char* filename = nullptr;
+    const char* functionname = nullptr;
+    unsigned int line = 0;
+    int found = 0;
+};
+
+static asymbol** slurp_symtab(bfd* abfd);
 static void find_address_in_section(bfd* abfd, asection* section, void* data);
 char* read_line_from_file(const char* _filename, unsigned int line_number);
 static char** process_file(const char* file_name, const bfd_vma* addr, unsigned int naddr);
 
-/* These global variables are used to pass information between
-   translate_addresses and find_address_in_section.  */
-
-static bfd_vma pc;
-static const char* filename;
-static const char* functionname;
-static unsigned int line;
-static int found;
-
-
-static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, unsigned int naddr)
+static char** translate_addresses_buf(bfd* abfd, asymbol** syms, const bfd_vma* addr, unsigned int naddr)
 {
     unsigned int naddr_orig = naddr;
-    char b;
     unsigned int total = 0;
     enum
     {
         Count,
         Print
     } state;
-    char* buf = &b;
-    unsigned int len = 0;
-    char** ret_buf = NULL;
-    /* iterate over the formating twice.
-     * the first time we count how much space we need
-     * the second time we do the actual printing */
+    char* buf = nullptr;
+    size_t len = 0;
+    char** ret_buf = nullptr;
+
     for (state = Count; state <= Print;)
     {
         if (state == Print)
@@ -121,80 +111,102 @@ static char** translate_addresses_buf(bfd* abfd, const bfd_vma* addr, unsigned i
             buf = reinterpret_cast<char*>(ret_buf + naddr);
             len = total;
         }
+
+        // Важно: сбрасываем счётчик перед каждым проходом
+        total = 0;
+
         while (naddr)
         {
             if (state == Print)
                 ret_buf[naddr - 1] = buf;
-            pc = addr[naddr - 1];
 
-            found = 0;
-            bfd_map_over_sections(abfd, find_address_in_section, NULL);
+            FindAddressContext ctx{};
+            ctx.syms = syms;
+            ctx.pc = addr[naddr - 1];
+            ctx.found = 0;
 
-            if (!found)
+            bfd_map_over_sections(abfd, find_address_in_section, &ctx);
+
+            int written = 0;
+            // При state == Count передаём валидный dummy-буфер длиной 0,
+            // чтобы cppcheck не ругался на nullptr в snprintf
+            char dummy = '\0';
+            char* target_buf = (state == Print && buf != nullptr) ? buf : &dummy;
+            size_t target_len = (state == Print && buf != nullptr) ? len : 0;
+
+            if (!ctx.found)
             {
-                total += static_cast<unsigned int>(
-                             snprintf(buf, len, "[0x%llx] \?\?() \?\?:0", static_cast<long long unsigned int>(addr[naddr - 1])))
-                    + 1U;
+                written = snprintf(
+                    target_buf, target_len, "[0x%llx] \?\?() \?\?:0", static_cast<long long unsigned int>(addr[naddr - 1]));
             }
             else
             {
-                const char* name;
+                const char* name = ctx.functionname;
+                char* allocated_name = nullptr;
 
-                name = functionname;
-                if (name == NULL || *name == '\0')
+                if (name == nullptr || *name == '\0')
+                {
                     name = "??";
+                }
                 else
                 {
 #ifdef __cplusplus
-                    // In C++, demangle the name if it's mangled:
                     int status = 0;
-                    const char* d = 0;
-                    d = abi::__cxa_demangle(name, 0, 0, &status);
+                    char* d = abi::__cxa_demangle(name, nullptr, nullptr, &status);
                     if (d)
+                    {
+                        allocated_name = d;
                         name = d;
+                    }
                     else
 #endif
-                    // Both in C and C++, if the name is not mangled (this is
-                    // always the case in C, but sometimes also in C++), append
-                    // "()" at the end of the string:
                     {
-                        char* out;
-                        if (asprintf(&out, "%s()", name) > 0)
-                            name = out;
+                        if (asprintf(&allocated_name, "%s()", name) > 0)
+                            name = allocated_name;
                     }
                 }
-                /*
-                if (filename != NULL) {
-                    char *h;
 
-                    h = reinterpret_cast<char *> (strrchr(filename, '/'));
-                    if (h != NULL)
-                        filename = h + 1;
-                }*/
-                const char* line_text = NULL;
-                if (filename)
-                    line_text = read_line_from_file(filename, line);
+                char* line_text = nullptr;
+                if (ctx.filename)
+                    line_text = read_line_from_file(ctx.filename, ctx.line);
+
                 if (line_text)
-                    total += static_cast<unsigned int>(snprintf(buf,
-                                 len,
-                                 "  File \"%s\", line %u, in %s\n    %s",
-                                 filename ? filename : "??",
-                                 line,
-                                 name,
-                                 line_text))
-                        + 1U;
+                {
+                    written = snprintf(target_buf,
+                        target_len,
+                        "  File \"%s\", line %u, in %s\n    %s",
+                        ctx.filename ? ctx.filename : "??",
+                        ctx.line,
+                        name,
+                        line_text);
+                    if (ctx.line > 0 && strcmp(line_text, "Line not found") != 0)
+                        free(line_text);
+                }
                 else
-                    total += static_cast<unsigned int>(
-                                 snprintf(buf, len, "  File \"%s\", line %u, in %s", filename ? filename : "??", line, name))
-                        + 1U;
+                {
+                    written = snprintf(target_buf,
+                        target_len,
+                        "  File \"%s\", line %u, in %s",
+                        ctx.filename ? ctx.filename : "??",
+                        ctx.line,
+                        name);
+                }
+
+                free(allocated_name);
             }
-            if (state == Print)
+
+            unsigned int step = (written > 0) ? static_cast<unsigned int>(written) + 1U : 1U;
+            total += step;
+
+            if (state == Print && buf != nullptr)
             {
-                /* set buf just past the end of string */
-                buf = buf + total + 1;
+                // Сдвигаем указатель ровно на длину текущей строки и уменьшаем остаток буфера
+                buf += step;
+                len = (len >= step) ? (len - step) : 0;
             }
             naddr--;
         }
+
         naddr = naddr_orig;
         if (state == Print)
             break;
@@ -241,64 +253,90 @@ static int find_matching_file(struct dl_phdr_info* info, [[maybe_unused]] size_t
     return 0;
 }
 
-char** backtrace_symbols(void* const* buffer, size_t size)
+static char** somi_backtrace_symbols(void* const* buffer, int size)
 {
-    if (size == 0)
+    if (size <= 0)
         return nullptr;
 
-    size_t stack_depth = size - 1;
+    size_t stack_depth = static_cast<size_t>(size) - 1;
     ssize_t x, y;
-    /* discard calling function */
     size_t total = 0;
 
-    char*** locations;
-    char** final;
-    char* f_strings;
-
-    locations = reinterpret_cast<char***>(malloc(sizeof(char**) * (stack_depth + 1)));
+    char*** locations = reinterpret_cast<char***>(calloc(stack_depth + 1, sizeof(char**)));
     if (locations == nullptr)
         return nullptr;
 
     bfd_init();
     for (x = static_cast<ssize_t>(stack_depth), y = 0; x >= 0; x--, y++)
     {
-        struct file_match match;
+        // Обязательное обнуление всех полей (file = nullptr, base = nullptr)
+        struct file_match match
+        {
+        };
         match.address = buffer[static_cast<size_t>(x)];
-        char** ret_buf;
-        bfd_vma addr;
+
         dl_iterate_phdr(find_matching_file, &match);
-        addr = reinterpret_cast<std::uintptr_t>(buffer[static_cast<size_t>(x)]) - reinterpret_cast<std::uintptr_t>(match.base);
-        if (match.file && strlen(match.file))
+
+        bfd_vma addr
+            = reinterpret_cast<std::uintptr_t>(buffer[static_cast<size_t>(x)]) - reinterpret_cast<std::uintptr_t>(match.base);
+
+        char** ret_buf = nullptr;
+        if (match.file && match.file[0] != '\0')
             ret_buf = process_file(match.file, &addr, 1);
         else
             ret_buf = process_file("/proc/self/exe", &addr, 1);
+
+        // Запасной вариант, если libbfd не смог открыть бинарник (например, [vdso])
+        if (ret_buf == nullptr || ret_buf[0] == nullptr)
+        {
+            free(ret_buf);
+            ret_buf = reinterpret_cast<char**>(malloc(sizeof(char*) + 64));
+            if (ret_buf != nullptr)
+            {
+                char* fallback = reinterpret_cast<char*>(ret_buf + 1);
+                snprintf(fallback,
+                    64,
+                    "[0x%llx] \?\?() \?\?:0",
+                    static_cast<long long unsigned int>(reinterpret_cast<std::uintptr_t>(buffer[static_cast<size_t>(x)])));
+                ret_buf[0] = fallback;
+            }
+        }
+
         locations[x] = ret_buf;
-        total += strlen(ret_buf[0]) + 1;
+        if (ret_buf && ret_buf[0])
+            total += strlen(ret_buf[0]) + 1;
     }
 
-    /* allocate the array of char* we are going to return and extra space for
-     * all of the strings */
-    final = reinterpret_cast<char**>(malloc(total + (stack_depth + 1) * sizeof(char*)));
+    char** final = reinterpret_cast<char**>(malloc(total + (stack_depth + 1) * sizeof(char*)));
     if (final == nullptr)
     {
+        for (size_t i = 0; i <= stack_depth; ++i)
+            free(locations[i]);
         free(locations);
         return nullptr;
     }
 
-    /* get a pointer to the extra space */
-    f_strings = reinterpret_cast<char*>(final + stack_depth + 1);
+    char* f_strings = reinterpret_cast<char*>(final + stack_depth + 1);
 
-    /* fill in all of strings and pointers */
     for (x = static_cast<ssize_t>(stack_depth); x >= 0; x--)
     {
-        strcpy(f_strings, locations[static_cast<size_t>(x)][0]);  // NOLINT
-        free(locations[static_cast<size_t>(x)]);
-        final[static_cast<size_t>(x)] = f_strings;
-        f_strings += strlen(f_strings) + 1;
+        size_t idx = static_cast<size_t>(x);
+        if (locations[idx] && locations[idx][0])
+        {
+            size_t slen = strlen(locations[idx][0]) + 1;
+            memcpy(f_strings, locations[idx][0], slen);
+            final[idx] = f_strings;
+            f_strings += slen;
+        }
+        else
+        {
+            final[idx] = f_strings;
+            *f_strings++ = '\0';
+        }
+        free(locations[idx]);
     }
 
     free(locations);
-
     return final;
 }
 
@@ -308,7 +346,7 @@ Everything below this line is MIT licensed.
 */
 
 /**
- * Read a line from the given file pointer, stripping the traling newline.
+ * Read a line from the given file pointer, stripping the trailing newline.
  * NULL is returned if an error or EOF is encountered.
  */
 #define INIT_BUF_SIZE 64
@@ -331,10 +369,15 @@ char* read_line(FILE* fp)
         if (fgets(tail, static_cast<int>(tail_size), fp) == NULL)
         {
             /* EOF or read error */
-            free(buf);
-            return NULL;
+            if (tail == buf)
+            {
+                free(buf);
+                return NULL;
+            }
+            break;
         }
-        if (tail[strlen(tail) - 1] == '\n')
+        size_t tlen = strlen(tail);
+        if (tlen > 0 && tail[tlen - 1] == '\n')
         {
             /* end of line reached */
             break;
@@ -342,22 +385,35 @@ char* read_line(FILE* fp)
         /* double size of buffer */
         tail_size = buf_size + 1; /* size of new tail */
         buf_size *= 2;            /* increase size of buffer to fit new tail */
-        buf = reinterpret_cast<char*>(realloc(buf, buf_size * sizeof(char)));
+        char* new_buf = reinterpret_cast<char*>(realloc(buf, buf_size * sizeof(char)));
+        if (new_buf == nullptr)
+        {
+            free(buf);
+            return nullptr;
+        }
+        buf = new_buf;
         tail = buf + buf_size - tail_size; /* point tail at null-terminator */
     }
-    tail[strlen(tail) - 1] = 0; /* remove trailing newline */
+
+    size_t len = strlen(buf);
+    if (len > 0 && buf[len - 1] == '\n')
+        buf[--len] = '\0';
+    if (len > 0 && buf[len - 1] == '\r')
+        buf[--len] = '\0';
+
     return buf;
 }
 
 /* Look for an address in a section.  This is called via
    bfd_map_over_sections.  */
 
-static void find_address_in_section(bfd* abfd, asection* section, void* data __attribute__((__unused__)))
+static void find_address_in_section(bfd* abfd, asection* section, void* data)
 {
+    auto* ctx = static_cast<FindAddressContext*>(data);
     bfd_vma vma;
     bfd_size_type size;
 
-    if (found)
+    if (ctx->found)
         return;
 
 #if defined(bfd_get_section_flags)
@@ -365,84 +421,115 @@ static void find_address_in_section(bfd* abfd, asection* section, void* data __a
         return;
 
     vma = bfd_get_section_vma(abfd, section);
-    if (pc < vma)
+    if (ctx->pc < vma)
         return;
 
     size = bfd_section_size(abfd, section);
-    if (pc >= vma + size)
+    if (ctx->pc >= vma + size)
         return;
 #else
     if ((bfd_section_flags(section) & SEC_ALLOC) == 0)
         return;
 
     vma = bfd_section_vma(section);
-    if (pc < vma)
+    if (ctx->pc < vma)
         return;
 
     size = bfd_section_size(section);
-    if (pc >= vma + size)
+    if (ctx->pc >= vma + size)
         return;
 #endif
 
     // Originally there was "pc-vma", but sometimes the bfd_find_nearest_line
     // returns the next line after the correct one. "pc-vma-1" seems to produce
     // correct line numbers:
-    found = bfd_find_nearest_line(abfd, section, syms, pc - vma - 1, &filename, &functionname, &line);
+    ctx->found
+        = bfd_find_nearest_line(abfd, section, ctx->syms, ctx->pc - vma - 1, &ctx->filename, &ctx->functionname, &ctx->line);
 }
 
+/* Loads the symbol table and returns it.  */
 
-/* Loads the symbol table into the global variable 'syms'.  */
-
-static void slurp_symtab(bfd* abfd)
+static asymbol** slurp_symtab(bfd* abfd)
 {
     long symcount;
     unsigned int size;
+    asymbol** syms = nullptr;
 
     if ((bfd_get_file_flags(abfd) & HAS_SYMS) == 0)
-        return;
+        return nullptr;
 
     symcount = bfd_read_minisymbols(abfd, 0, reinterpret_cast<void**>(&syms), &size);
     if (symcount == 0)
         symcount = bfd_read_minisymbols(abfd, 1 /* dynamic */, reinterpret_cast<void**>(&syms), &size);
 
     if (symcount < 0)
-        fatal("bfd_read_minisymbols() failed");
-}
+        return nullptr;
 
+    return syms;
+}
 
 /* Process a file.  */
 
 static char** process_file(const char* file_name, const bfd_vma* addr, unsigned int naddr)
 {
-    // Initialize 'abfd' and do some sanity checks
-    bfd* abfd;
-    abfd = bfd_openr(file_name, NULL);
-    if (abfd == NULL)
-        fatal("bfd_openr() failed");
+    bfd* abfd = bfd_openr(file_name, nullptr);
+    if (abfd == nullptr)
+        return nullptr;
+
     if (bfd_check_format(abfd, bfd_archive))
-        fatal("Cannot get addresses from archive");
-    char** matching;
-    if (!bfd_check_format_matches(abfd, bfd_object, &matching))
-        fatal("bfd_check_format_matches() failed");
-
-
-    // Read the symbols
-    slurp_symtab(abfd);
-
-    // Get nice representation of each address
-    char** ret_buf;
-    ret_buf = translate_addresses_buf(abfd, addr, naddr);
-
-    // cleanup
-    if (syms != NULL)
     {
-        free(syms);
-        syms = NULL;
+        bfd_close(abfd);
+        return nullptr;
     }
+
+    char** matching = nullptr;
+    if (!bfd_check_format_matches(abfd, bfd_object, &matching))
+    {
+        free(matching);
+        bfd_close(abfd);
+        return nullptr;
+    }
+
+    // Проверяем, есть ли отдельный .debug-файл в /usr/lib/debug (из пакета -dbgsym)
+    bfd* debug_bfd = nullptr;
+    char* debug_file = bfd_follow_build_id_debuglink(abfd, "/usr/lib/debug");
+    if (debug_file == nullptr)
+    {
+        // Запасной вариант через .gnu_debuglink, если бинарник собран без build-id
+        debug_file = bfd_follow_gnu_debuglink(abfd, "/usr/lib/debug");
+    }
+
+    if (debug_file != nullptr)
+    {
+        debug_bfd = bfd_openr(debug_file, nullptr);
+        free(debug_file);
+
+        if (debug_bfd != nullptr)
+        {
+            char** debug_matching = nullptr;
+            if (!bfd_check_format_matches(debug_bfd, bfd_object, &debug_matching))
+            {
+                free(debug_matching);
+                bfd_close(debug_bfd);
+                debug_bfd = nullptr;
+            }
+        }
+    }
+
+    // Если нашли отдельный .debug-файл, читаем символы и DWARF из него, иначе — из основного файла
+    bfd* target_bfd = (debug_bfd != nullptr) ? debug_bfd : abfd;
+
+    asymbol** syms = slurp_symtab(target_bfd);
+    char** ret_buf = translate_addresses_buf(target_bfd, syms, addr, naddr);
+
+    free(syms);
+
+    if (debug_bfd != nullptr)
+        bfd_close(debug_bfd);
     bfd_close(abfd);
+
     return ret_buf;
 }
-
 
 /*
    Reads the 'line_number'th line from the file filename.
@@ -458,9 +545,10 @@ char* read_line_from_file(const char* _filename, unsigned int line_number)
         return const_cast<char*>("Line number must be positive");
     }
     unsigned int n = 0;
-    char* _line;
+    char* _line = nullptr;
     while (n < line_number)
     {
+        free(_line);
         n += 1;
         _line = read_line(in);
         if (_line == NULL)
@@ -473,9 +561,12 @@ char* read_line_from_file(const char* _filename, unsigned int line_number)
     return _line;
 }
 
-/* Obtain a backtrace and print it to stdout. */
+/* Obtain a backtrace and print it to log file. */
 void show_backtrace(void)
 {
+    // Страховка: если куча повреждена и libbfd зависнет в malloc, ядро завершит процесс через 5 секунд
+    alarm(5);
+
     void* array[256];
     char str[512];
     int size = 0;
@@ -485,6 +576,8 @@ void show_backtrace(void)
     int fd = open("/var/log/" VENDOR_SPECIFIC_PATH "/backtrace.log",
         O_APPEND | O_CREAT | O_WRONLY,
         S_IWUSR | S_IRUSR | S_IWGRP | S_IRGRP);
+    if (fd < 0)
+        return;
 
     // Obtain the list of addresses
     size = backtrace(array, 256);
@@ -536,12 +629,10 @@ void show_backtrace(void)
 
     backtrace_symbols_fd(array, size, fd);
 
-    snprintf(str, sizeof(str), "\n");
-    std::ignore = write(fd, str, strlen(str));
+    std::ignore = write(fd, "\n", 1);
 
-    // Convert addresses to filenames, line numbers, function names and the line
-    // text
-    strings = backtrace_symbols(array, size);
+    // Convert addresses to filenames, line numbers, function names and the line text
+    strings = somi_backtrace_symbols(array, size);
 
     if (strings)
     {
@@ -559,15 +650,15 @@ void show_backtrace(void)
 
         for (i = 0; i < static_cast<size_t>(size); i++)
         {
-            snprintf(str, sizeof(str), "%s\n", strings[static_cast<size_t>(size) - i - 1]);
-            std::ignore = write(fd, str, strlen(str));
+            const char* frame = strings[static_cast<size_t>(size) - i - 1];
+            std::ignore = write(fd, frame, strlen(frame));
+            std::ignore = write(fd, "\n", 1);
         }
 
         free(strings);
     }
 
-    if (fd >= 0)
-        close(fd);
+    close(fd);
 }
 
 static void _segfault_callback_print_stack([[maybe_unused]] int sig_num)

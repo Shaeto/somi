@@ -282,7 +282,7 @@ QueueItem::QueueItem(unsigned long index,
     unsigned long num_images,
     bool isComplete,
     const std::string& routeUid,
-    time_t delayTime,
+    uint64_t delayTime,
     const std::string& remoteUid,
     const std::string& logUid)
 : m_index(index)
@@ -415,7 +415,7 @@ bool QueueItem::update(const QueueItem& src)
 
     updateLastChangeTime();
 
-    time_t added = src.getTimeAdded();
+    uint64_t added = src.getTimeAdded();
 
     if (added > m_added)
     {
@@ -423,12 +423,12 @@ bool QueueItem::update(const QueueItem& src)
     }
 
     // update study delay
-    time_t delayTime = src.getDelayTime();
-    time_t prev_delay_time = getDelayTime();
+    uint64_t delayTime = src.getDelayTime();
+    uint64_t prev_delay_time = getDelayTime();
 
     // обновляем время отложенной маршрутизации
     // если она была до этого задана и еще не успела истечь
-    if (prev_delay_time && prev_delay_time > time(nullptr))
+    if (prev_delay_time && prev_delay_time > getTimeMilliseconds())
     {
         setDelayTime(delayTime);
         if (delayTime != prev_delay_time)
@@ -472,16 +472,16 @@ void QueueItem::setLastAttemptTime(uint64_t value)
     }
 }
 
-time_t QueueItem::getExpirationDate() const
+uint64_t QueueItem::getExpirationDate() const
 {
-    time_t base = m_added;
+    uint64_t base = m_added;
 
     if (m_released && m_released > base)
     {
         base = m_released;
     }
 
-    return base + RoutingQueue::getTimeToExpire();
+    return base + RoutingQueue::getTimeToExpire() * 1000;
 }
 
 static bool compare(const std::unique_ptr<QueueItem>& a, const std::unique_ptr<QueueItem>& b)
@@ -750,7 +750,7 @@ void QueueWorker::run()
                     routeEnabled = entry.enabled;
                     routeEntryDefined = true;
                     routeIndex = entry_index;
-                    routeWaitFirstImage = entry.waitFirstImage;
+                    routeWaitFirstImage = entry.waitFirstImage * 1000;
                 }))
         {
             _somiVLOG_WARN(
@@ -906,12 +906,12 @@ void QueueWorker::run()
 
             if (imageList.size() && !hasImages && routeWaitFirstImage)
             {
-                time_t now = time(nullptr);
-                time_t r = m_queue_item_ptr->getTimeAdded() + routeWaitFirstImage;
+                uint64_t now = getTimeMilliseconds();
+                uint64_t r = m_queue_item_ptr->getTimeAdded() + routeWaitFirstImage;
 
                 if (r > now)
                 {
-                    _somiVLOG_WARN("Waiting for radiology images, %d seconds left", static_cast<int>(r - now));
+                    _somiVLOG_WARN("Waiting for radiology images, %d seconds left", static_cast<int>((r - now) / 1000));
                     m_status = QWS_WAITING;
                     goto failed;
                 }
@@ -1063,7 +1063,7 @@ void QueueWorker::run()
     }
     scu->showPresentationContexts(true);
 
-    _somiVLOG_INFO("%" PRIu64 ": Set study %s destination to %s, %" SIZE_T_FMT "u unsent images",
+    _somiVLOG_INFO("%" PRIu64 ": Set study %s destination to %s, %" SIZE_T_FMT " unsent images",
         getWorkerID(),
         m_queue_item_ptr->getStudyUid().c_str(),
         entryName.c_str(),
@@ -1565,7 +1565,7 @@ void QueueWorker::run()
                 transactionParams.Add("log_uid", m_queue_item_ptr->getLogUid(), true);
                 transactionParams.Add("study_uid", m_queue_item_ptr->getStudyUid(), true);
                 transactionParams.Add("storage", m_queue_item_ptr->getStorageName(), true);
-                transactionParams.Add64("time", time(0), true);
+                transactionParams.Add64("time", getTimeMilliseconds(), true);
 
                 somi::data::getKeyValues()->setValue(transactionUid, 2 * 60 * 60, transactionParams.ToString());
 
@@ -1732,8 +1732,8 @@ RoutingQueue::~RoutingQueue(void)
 {
 }
 
-bool RoutingQueue::queueRoute(time_t added,
-    time_t released,
+bool RoutingQueue::queueRoute(uint64_t added,
+    uint64_t released,
     std::optional<unsigned int> priority,
     const std::string& storageName,
     const std::string& storageUid,
@@ -1744,7 +1744,7 @@ bool RoutingQueue::queueRoute(time_t added,
     unsigned long num_images,
     bool isComplete,
     const std::string& routeUid,
-    time_t delayTime)
+    uint64_t delayTime)
 {
     QueueItem* study = new QueueItem(0,
         priority,
@@ -1774,8 +1774,8 @@ bool RoutingQueue::queueRoute(time_t added,
     return true;
 }
 
-bool RoutingQueue::queueSend(time_t added,
-    time_t released,
+bool RoutingQueue::queueSend(uint64_t added,
+    uint64_t released,
     std::optional<unsigned int> priority,
     const std::string& storageName,
     const std::string& storageUid,
@@ -1787,7 +1787,7 @@ bool RoutingQueue::queueSend(time_t added,
     bool isComplete,
     const std::string& remoteUid,
     const std::string& logUid,
-    time_t delayTime)
+    uint64_t delayTime)
 {
     QueueItem* study = new QueueItem(0,
         priority,
@@ -1932,8 +1932,8 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
             auto wanted_insert_pos = std::lower_bound(m_tasks.begin(), m_tasks.end(), study, compare);
             auto study_insert_pos = m_tasks.insert(wanted_insert_pos, std::move(study));
 
-            time_t delayTime = (*study_insert_pos)->getDelayTime();
-            time_t now = time(nullptr);
+            uint64_t delayTime = (*study_insert_pos)->getDelayTime();
+            uint64_t now = getTimeMilliseconds();
 
             if (delayTime)
             {
@@ -1943,7 +1943,7 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                         (*study_insert_pos)->getStorageName().c_str(),
                         (*study_insert_pos)->getStudyUid().c_str(),
                         (*study_insert_pos)->getStudyDetails().c_str(),
-                        epoch2localtime_str(delayTime).c_str());
+                        epoch2localtime_str(static_cast<time_t>(delayTime / 1000)).c_str());
                 }
                 else
                 {
@@ -1951,10 +1951,10 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                         (*study_insert_pos)->getStorageName().c_str(),
                         (*study_insert_pos)->getStudyUid().c_str(),
                         (*study_insert_pos)->getStudyDetails().c_str(),
-                        epoch2localtime_str(delayTime).c_str(),
-                        static_cast<long long>(delayTime),
-                        epoch2localtime_str(now).c_str(),
-                        static_cast<long long>(now));
+                        epoch2localtime_str(static_cast<time_t>(delayTime / 1000)).c_str(),
+                        static_cast<long long>(delayTime / 1000),
+                        epoch2localtime_str(static_cast<time_t>(now / 1000)).c_str(),
+                        static_cast<long long>(now / 1000));
                 }
             }
         }
@@ -1969,7 +1969,7 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                     it2->second->getStorageName().c_str(),
                     it2->second->getStudyUid().c_str(),
                     it2->second->getStudyDetails().c_str(),
-                    epoch2localtime_str(it2->second->getDelayTime()).c_str());
+                    epoch2localtime_str(static_cast<time_t>(it2->second->getDelayTime() / 1000)).c_str());
             }
         }
     }
@@ -1988,8 +1988,8 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
         auto wanted_insert_pos = std::lower_bound(m_tasks.begin(), m_tasks.end(), study, compare);
         auto study_insert_pos = m_tasks.insert(wanted_insert_pos, std::move(study));
 
-        time_t delayTime = (*study_insert_pos)->getDelayTime();
-        time_t now = time(nullptr);
+        uint64_t delayTime = (*study_insert_pos)->getDelayTime();
+        uint64_t now = getTimeMilliseconds();
 
         if (delayTime)
         {
@@ -1999,8 +1999,8 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                     (*study_insert_pos)->getStorageName().c_str(),
                     (*study_insert_pos)->getStudyUid().c_str(),
                     (*study_insert_pos)->getStudyDetails().c_str(),
-                    epoch2localtime_str(delayTime).c_str(),
-                    static_cast<long long>(delayTime));
+                    epoch2localtime_str(static_cast<time_t>(delayTime / 1000)).c_str(),
+                    static_cast<long long>(delayTime / 1000));
             }
             else
             {
@@ -2008,10 +2008,10 @@ bool RoutingQueue::addStudy(std::unique_ptr<QueueItem> study)
                     (*study_insert_pos)->getStorageName().c_str(),
                     (*study_insert_pos)->getStudyUid().c_str(),
                     (*study_insert_pos)->getStudyDetails().c_str(),
-                    epoch2localtime_str(delayTime).c_str(),
-                    static_cast<long long>(delayTime),
-                    epoch2localtime_str(now).c_str(),
-                    static_cast<long long>(now));
+                    epoch2localtime_str(static_cast<time_t>(delayTime / 1000)).c_str(),
+                    static_cast<long long>(delayTime / 1000),
+                    epoch2localtime_str(static_cast<time_t>(now / 1000)).c_str(),
+                    static_cast<long long>(now / 1000));
             }
         }
     }
@@ -2163,7 +2163,7 @@ bool RoutingQueue::checkExpiredStudies()
 
     m_lastCheckExpiredStudies = uptime;
 
-    time_t now = time(nullptr);
+    uint64_t now = getTimeMilliseconds();
 
     for (auto it = m_tasks.begin(); it != m_tasks.end();)
     {
@@ -2613,6 +2613,8 @@ void RoutingQueue::takeDataFromCompletedTasks()
                         break;
                     case QWS_WAITING:
                     default:
+                        // switch to "next" routing delay
+                        queueItemPtr->setFirstAttempt(false);
                         // return study back to queue
                         backStudy(std::move(queueItemPtr));
                 }
@@ -2658,7 +2660,7 @@ std::unique_ptr<somi::worker> RoutingQueue::makeNextWorker(somi::worker::worker_
         });
 
     uint64_t uptime = getUpTimeSeconds();
-    time_t currentAttemptTime = time(nullptr);
+    uint64_t currentAttemptTime = getTimeMilliseconds();
 
     auto itstudy = m_tasks.begin();
 

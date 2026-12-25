@@ -2,7 +2,7 @@
 
 SCRIPT=$(readlink -f $0)
 SCRIPTPATH=`dirname $SCRIPT`
-APPPATH="$SCRIPTPATH/../../build/src/somid"
+APPPATH="$SCRIPTPATH/../../build-debug/src/somid"
 
 sudo systemctl stop somid
 

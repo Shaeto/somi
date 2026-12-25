@@ -141,14 +141,23 @@ public:
 
     std::list<std::string> getEnabledUIDs() const;
 
+    // да если известен и не выключен
     bool supported(const std::string& xfer_uid) const;
+
+    // да если известен и выключен
+    bool disabled(const std::string& xfer_uid) const;
+
+    // да если известен
+    bool known(const std::string& xfer_uid) const;
 
     // вычисление веса синтаксиса, чем меньше тем приоритет выше
     // < 0 если синтаксиса нет в списке либо он выключен
     int weight(const std::string& xfer_uid) const;
+
 protected:
 private:
     std::vector<TransferSyntax> m_syntaxes;
+    std::unordered_map<std::string, size_t> m_weights;
 };
 
 class SyntaxConfiguration
@@ -168,21 +177,15 @@ public:
     /// добавить новый класс и его синтаксисы передачи данных
     void add(AbstractSyntax abstract_syntax, TransferSyntaxArray xfer_syntaxes);
 
-    /// проверка поддерживает ли конфигурация указанный DICOM класс
-    bool supported(const std::string& class_uid) const;
-
-    /// проверка поддерживает ли конфигурация указанные DICOM класс и синтаксис передачи данных
-    bool supported(const std::string& class_uid, const std::string& xfer_uid) const;
-
     /// очистить конфигурацию
     void clear()
     {
         m_conf.clear();
     }
 
-    std::list<E_TransferSyntax> getEnabledXfers(std::string class_uid) const;
+    std::list<E_TransferSyntax> getEnabledXfers(const std::string& class_uid) const;
 
-    std::list<std::string> getEnabledUIDs(std::string class_uid) const;
+    std::list<std::string> getEnabledUIDs(const std::string& class_uid) const;
 
 protected:
 private:

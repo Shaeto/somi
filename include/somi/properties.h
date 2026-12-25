@@ -28,6 +28,8 @@
 #include <unordered_set>
 #include <optional>
 
+#include <somi/concepts.h>
+
 namespace somi
 {
 
@@ -36,10 +38,10 @@ template<class T>
 class EphemeralTableEntry
 {
 public:
-    EphemeralTableEntry(T& table, std::function<void(typename T::entry_type&)> fEntry) : m_table(table), m_index()
+    EphemeralTableEntry(T& table, const std::function<void(typename T::entry_type&)>& fEntry) : m_table(table), m_index()
     {
         m_table.add(
-            [this, fEntry = std::move(fEntry)](const auto& index, auto& entry, std::string& creator) -> OFCondition
+            [this, fEntry](const auto& index, auto& entry, std::string& creator) -> OFCondition
             {
                 m_index = index;
                 creator = "---";
@@ -86,33 +88,32 @@ public:
     }
 
     // создаёт временную запись в таблице
-    EphemeralTableEntry<T> makeEphemeral(std::function<void(typename T::entry_type&)> fEntry)
+    EphemeralTableEntry<T> makeEphemeral(const std::function<void(typename T::entry_type&)>& fEntry)
     {
-        return EphemeralTableEntry(m_table, std::move(fEntry));
+        return EphemeralTableEntry(m_table, fEntry);
     }
 
     // чтение записи таблицы по индексу
-    bool getEntry(
-        const index_type& index, const std::function<void(const index_type& index, const entry_type& entry)>& reader) const
+    bool getEntry(const index_type& index, InvocableR<void, const index_type&, const entry_type&> auto&& reader) const
     {
-        return m_table.get(index, reader).good();
+        return m_table.get(index, std::forward<decltype(reader)>(reader)).good();
     }
 
     // обновление записи таблицы по индексу
     bool updateEntry(const index_type& index,
-        const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
+        InvocableR<bool, const index_type&, entry_type&, typename entry_type::ChangeMask&> auto&& updater)
     {
-        return m_table.update(index, updater).good();
+        return m_table.update(index, std::forward<decltype(updater)>(updater)).good();
     }
 
     // обновление записи таблицы по опциональному индексу
     bool updateEntry(const std::optional<index_type>& index,
-        const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater)
+        InvocableR<bool, const index_type&, entry_type&, typename entry_type::ChangeMask&> auto&& updater)
     {
         if (!index.has_value())
             return true;
 
-        return updateEntry(index.value(), updater);
+        return updateEntry(index.value(), std::forward<decltype(updater)>(updater));
     }
 
     // проверка существует ли запись в таблице по индексу

@@ -605,6 +605,11 @@ enum_somiLogLevel SomiLogStorageInterface::getFilter() const
     return DELL_default;
 }
 
+enum_somiLogLevel SomiLogStorageInterface::getSyslogFilter() const
+{
+    return DELL_default;
+}
+
 bool SomiLogStorageInterface::checkFilter(
     [[maybe_unused]] enum_somiLogLevel level, [[maybe_unused]] enum_somiLogLevel userFilter) const
 {
@@ -614,11 +619,7 @@ bool SomiLogStorageInterface::checkFilter(
 SomiLogStorage::SomiLogStorage(std::string_view module, std::string filename)
 : m_module(module)
 , m_filename(filename)
-#ifdef DEBUG
-, Filter(DELL_debug)
-#else
-, Filter(DELL_notice)
-#endif
+, Filter(DELL_default)
 , UseFilter(true)
 , m_useIndentation(false)
 , m_writeTimestamp(true)
@@ -628,7 +629,7 @@ SomiLogStorage::SomiLogStorage(std::string_view module, std::string filename)
 , m_lastFlushTime(getUpTimeSeconds())
 , m_compressor(std::make_unique<somiLogCompressor>())
 {
-    syslogFilter = DELL_none;
+    m_syslogFilter = DELL_none;
     m_journald = false;
     m_plaintext = true;
 }
@@ -637,6 +638,23 @@ SomiLogStorage::~SomiLogStorage(void)
 {
     m_compressor->cancel();
     logConsole("Destroying log storage %s", m_module.c_str());
+}
+
+bool SomiLogStorage::checkFilter(enum_somiLogLevel level, enum_somiLogLevel userFilter) const
+{
+    if (!UseFilter)
+        return true;
+
+    enum_somiLogLevel filter_ = userFilter == DELL_default ? Filter : userFilter;
+    if (filter_ == DELL_default)
+    {
+        auto factory = somi::log::getFactory();
+        if (factory)
+            filter_ = factory->getFilter();
+        else
+            filter_ = DELL_notice;
+    }
+    return ((level != DELL_none) && (level <= filter_));
 }
 
 void SomiLogStorage::rotateLogFile()
@@ -1169,6 +1187,12 @@ bool SomiLogStorage::writeMessage(enum_somiLogLevel level,
     {
         std::string str;
 
+#ifdef HAVE_SYSLOG
+        auto syslogFilter = getSyslogFilter();
+#else
+        auto syslogFilter = DELL_none;
+#endif
+
 #if defined(HAVE_LIBSYSTEMD)
         if (m_plaintext || syslogFilter >= level || m_journald)
 #else
@@ -1249,6 +1273,13 @@ bool SomiLogStorage::writeVAMessage(enum_somiLogLevel level,
     if (checkFilter(level, userFilter))
     {
         std::string str;
+
+#ifdef HAVE_SYSLOG
+        auto syslogFilter = getSyslogFilter();
+#else
+        auto syslogFilter = DELL_none;
+#endif
+
 #if defined(HAVE_LIBSYSTEMD)
         if (m_plaintext || syslogFilter >= level || m_journald)
 #else
@@ -1340,12 +1371,35 @@ bool SomiLogStorage::setFilter(enum_somiLogLevel filter)
 
 enum_somiLogLevel SomiLogStorage::getFilter() const
 {
-    return Filter;
+    if (Filter != DELL_default)
+        return Filter;
+
+    enum_somiLogLevel filter_ = DELL_default;
+
+    auto factory = somi::log::getFactory();
+    if (factory)
+        filter_ = factory->getFilter();
+
+    return filter_;
 }
 
 void SomiLogStorage::setSyslogFilter(enum_somiLogLevel filter)
 {
-    syslogFilter = filter;
+    m_syslogFilter = filter;
+}
+
+enum_somiLogLevel SomiLogStorage::getSyslogFilter() const
+{
+    if (m_syslogFilter != DELL_default)
+        return m_syslogFilter;
+
+    enum_somiLogLevel filter_ = DELL_default;
+
+    auto factory = somi::log::getFactory();
+    if (factory)
+        filter_ = factory->getSyslogFilter();
+
+    return filter_;
 }
 
 bool SomiLogStorage::writeFile(
@@ -1621,6 +1675,31 @@ const tLogMetainfo SomiLogger::unitedMetaInfo(const tLogMetainfo& metainfo) cons
     }
 
     return m;
+}
+
+bool SomiLogger::checkLevelVerbosity(enum_somiLogLevel level) const
+{
+    return m_log ? m_log->checkFilter(level, getLogFilter()) : false;
+}
+
+enum_somiLogLevel SomiLogger::getLogFilter() const
+{
+    if (m_logFilter != DELL_default)
+        return m_logFilter;
+
+    enum_somiLogLevel filter_ = DELL_default;
+
+    if (m_log)
+        filter_ = m_log->getFilter();
+
+    if (filter_ != DELL_default)
+        return filter_;
+
+    auto factory = somi::log::getFactory();
+    if (factory)
+        filter_ = factory->getFilter();
+
+    return filter_;
 }
 
 // log factory
@@ -2038,8 +2117,9 @@ SomiLogStorage* SomiLogStorageFactory::getLogStorage(std::string_view module, bo
 
         log = new SomiLogStorage(module, pathFmt);
 
-        log->setFilter(m_filter);
-        log->setSyslogFilter(m_syslog_filter);
+        // log->setFilter(m_filter);
+        // log->setSyslogFilter(m_syslog_filter);
+
         log->setWritePlainLogs(m_plain_text);
         log->setConfig(getConfig(std::string{ module }));
         log->setWriteSystemdLogs(m_journald);
@@ -2080,26 +2160,11 @@ bool SomiLogStorageFactory::writeMessage(const char* module, enum_somiLogLevel l
 
 bool SomiLogStorageFactory::setFilter(enum_somiLogLevel filter)
 {
-    if (filter < DELL_default || filter > DELL_debug)
+    if (filter <= DELL_default || filter > DELL_debug)
         return false;
 
     m_filter = filter;
 
-    if (m_filter == DELL_default)
-        // don't send default level to storages
-        return true;
-
-    std::shared_lock locker(m_theLocker);
-
-    auto first = m_storages.begin();
-    auto last = m_storages.end();
-
-    while (first != last)
-    {
-        (*first)->setFilter(m_filter);
-
-        first++;
-    }
     return true;
 }
 
@@ -2111,18 +2176,6 @@ enum_somiLogLevel SomiLogStorageFactory::getFilter() const
 void SomiLogStorageFactory::setSyslogFilter(enum_somiLogLevel filter)
 {
     m_syslog_filter = filter;
-
-    std::shared_lock locker(m_theLocker);
-
-    auto first = m_storages.begin();
-    auto last = m_storages.end();
-
-    while (first != last)
-    {
-        (*first)->setSyslogFilter(m_syslog_filter);
-
-        first++;
-    }
 }
 
 enum_somiLogLevel SomiLogStorageFactory::getSyslogFilter() const

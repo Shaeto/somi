@@ -245,62 +245,63 @@ static OFCondition refusePresentationContext(
     return EC_Normal;
 }
 
-static void checkConfigurationCompliance(const somi::dicom::SyntaxConfiguration& conf,
+static void checkConfigurationCompliance(const somi::dicom::Conformance& conformance,
+    const somi::dicom::SyntaxConfiguration& config,
     LST_HEAD* proposedTransferSyntax,
     const std::string& abstractSyntax,
-    bool& abstractSyntaxSupported,
+    bool& abstractSyntaxDisabled,
     std::string& acceptedTransferSyntax)
 {
     if (!proposedTransferSyntax)
         // такого быть не может
         return;
 
-    const auto& it = conf.conf().find(abstractSyntax);
-    if (it == conf.conf().end())
-    {
-        // класс неизвестен в этой конфигурации, пропускаем
-        return;
-    }
+    abstractSyntaxDisabled = false;
 
-    if (!it->first.enabled())
-    {
-        // класс указан в конфигурации как выключенный (не поддерживаемый)
-        abstractSyntaxSupported = false;
-        return;
-    }
-
-    // проходим по списку запрошенных синтаксисов и формируем список разрешённых с весовыми
-    // коэффициентами
-    std::vector<std::pair<std::string, int>> acceptedTransferSyntaxes;
-    const DUL_TRANSFERSYNTAX* propXfer = reinterpret_cast<const DUL_TRANSFERSYNTAX*>(proposedTransferSyntax->front());
-    while (propXfer != NULL)
-    {
-        std::string propXferUID = propXfer->transferSyntax;
-        int w = it->second.weight(propXferUID);
-        if (w >= 0)
+    conformance.supported(
+        config,
+        abstractSyntax,
+        [&acceptedTransferSyntax, &proposedTransferSyntax](const auto&, const auto& xfers)
         {
-            acceptedTransferSyntaxes.emplace_back(std::move(propXferUID), w);
-        }
+            // проходим по списку запрошенных синтаксисов и формируем список разрешённых с весовыми
+            // коэффициентами
+            std::vector<std::pair<std::string, int>> acceptedTransferSyntaxes;
+            DUL_TRANSFERSYNTAX* propXfer = reinterpret_cast<DUL_TRANSFERSYNTAX*>(LST_Head(&proposedTransferSyntax));
+            if (propXfer == NULL)
+                return;
 
-        propXfer = reinterpret_cast<DUL_TRANSFERSYNTAX*>(proposedTransferSyntax->next());
-    }
+            (void) LST_Position(&proposedTransferSyntax, reinterpret_cast<LST_NODE*>(propXfer));
+            while (propXfer != NULL)
+            {
+                std::string propXferUID = propXfer->transferSyntax;
+                int w = xfers.weight(propXferUID);
+                if (w >= 0)
+                {
+                    acceptedTransferSyntaxes.emplace_back(std::move(propXferUID), w);
+                }
 
-    if (acceptedTransferSyntaxes.empty())
-    {
-        // ни одного разрешённого синтаксиса для данного класса, отказываем
-        abstractSyntaxSupported = false;
-        return;
-    }
-    // сортируем результат
-    std::sort(acceptedTransferSyntaxes.begin(),
-        acceptedTransferSyntaxes.end(),
-        [](const auto& lhs, const auto& rhs)
+                propXfer = reinterpret_cast<DUL_TRANSFERSYNTAX*>(LST_Next(&proposedTransferSyntax));
+            }
+
+            if (acceptedTransferSyntaxes.empty())
+                // ни одного разрешённого синтаксиса для данного класса, отказываем
+                return;
+
+            // сортируем результат
+            std::sort(acceptedTransferSyntaxes.begin(),
+                acceptedTransferSyntaxes.end(),
+                [](const auto& lhs, const auto& rhs)
+                {
+                    return lhs.second < rhs.second;
+                });
+
+            // выбираем самый приоритетный
+            acceptedTransferSyntax = acceptedTransferSyntaxes.front().first;
+        },
+        [&abstractSyntaxDisabled](const auto&)
         {
-            return lhs.second < rhs.second;
+            abstractSyntaxDisabled = true;
         });
-
-    // выбираем самый приоритетный
-    acceptedTransferSyntax = acceptedTransferSyntaxes.front().first;
 }
 
 OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession& session,
@@ -384,19 +385,20 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                 if (idx_remote_device.has_value() /* && acceptedTransferSyntax.empty()*/)
                 {
                     // проверяем aeRemoteTable.allowedSyntaxes
-                    bool abstractSyntaxSupported = true;
+                    bool abstractSyntaxDisabled = false;
                     if (getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
-                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
+                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxDisabled](
                                 [[maybe_unused]] const auto& index, const auto& entry)
                             {
-                                checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
+                                checkConfigurationCompliance(somi::dicom::getSomiDefaultConformanceSCP(),
+                                    entry.allowedSyntaxes.conf(),
                                     pc.proposedTransferSyntax,
                                     abstractSyntax,
-                                    abstractSyntaxSupported,
+                                    abstractSyntaxDisabled,
                                     acceptedTransferSyntax);
                             }))
                     {
-                        if (!abstractSyntaxSupported)
+                        if (abstractSyntaxDisabled)
                         {
                             // класс не поддерживается согласно конфигурации, отказываемся
                             _somiVLLOG_DEBUG(cid_log,
@@ -420,19 +422,20 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                 if (acceptedTransferSyntax.empty() && idx_local_device.has_value())
                 {
                     // проверяем aeLocalTable.allowedSyntaxes
-                    bool abstractSyntaxSupported = true;
+                    bool abstractSyntaxDisabled = false;
                     if (getAES()->getLocalAEManager()->getEntry(idx_local_device.value(),
-                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](
+                            [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxDisabled](
                                 [[maybe_unused]] const auto& index, const auto& entry)
                             {
-                                checkConfigurationCompliance(entry.allowedSyntaxes.conf(),
+                                checkConfigurationCompliance(somi::dicom::getSomiDefaultConformanceSCP(),
+                                    entry.allowedSyntaxes.conf(),
                                     pc.proposedTransferSyntax,
                                     abstractSyntax,
-                                    abstractSyntaxSupported,
+                                    abstractSyntaxDisabled,
                                     acceptedTransferSyntax);
                             }))
                     {
-                        if (!abstractSyntaxSupported)
+                        if (abstractSyntaxDisabled)
                         {
                             // класс не поддерживается согласно конфигурации, отказываемся
                             _somiVLLOG_DEBUG(cid_log,
@@ -456,18 +459,19 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                 if (acceptedTransferSyntax.empty())
                 {
                     // проверяем scalar.aeDefaultAllowedTransferSyntaxes
-                    bool abstractSyntaxSupported = true;
+                    bool abstractSyntaxDisabled = false;
                     getPropertiesManager()->persistence().get_aeDefaultAllowedTransferSyntaxes().get(
-                        [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxSupported](const auto& scalar)
+                        [&pc, &abstractSyntax, &acceptedTransferSyntax, &abstractSyntaxDisabled](const auto& scalar)
                         {
-                            checkConfigurationCompliance(scalar.aeDefaultAllowedTransferSyntaxes.conf(),
+                            checkConfigurationCompliance(somi::dicom::getSomiDefaultConformanceSCP(),
+                                scalar.aeDefaultAllowedTransferSyntaxes.conf(),
                                 pc.proposedTransferSyntax,
                                 abstractSyntax,
-                                abstractSyntaxSupported,
+                                abstractSyntaxDisabled,
                                 acceptedTransferSyntax);
                         });
 
-                    if (!abstractSyntaxSupported)
+                    if (abstractSyntaxDisabled)
                     {
                         // класс не поддерживается согласно конфигурации, отказываемся
                         _somiVLLOG_DEBUG(cid_log,
@@ -481,14 +485,15 @@ OFCondition SomiAeSOPClassManager::acceptSCURoles(const somi::net::DicomSession&
                 // cppcheck-suppress knownConditionTrueFalse
                 if (acceptedTransferSyntax.empty())
                 {
-                    bool abstractSyntaxSupported = true;
+                    bool abstractSyntaxDisabled = false;
                     checkConfigurationCompliance(somi::dicom::getSomiDefaultConformanceSCP(),
+                        {},
                         pc.proposedTransferSyntax,
                         abstractSyntax,
-                        abstractSyntaxSupported,
+                        abstractSyntaxDisabled,
                         acceptedTransferSyntax);
 
-                    if (!abstractSyntaxSupported)
+                    if (abstractSyntaxDisabled)
                     {
                         // класс не поддерживается согласно базовой конфигурации СОМИ, отказываемся
                         _somiVLLOG_DEBUG(
@@ -547,19 +552,98 @@ OFCondition SomiAeSOPClassManager::acceptAllRoles(const somi::net::DicomSession&
 OFCondition SomiAeSOPClassManager::createSCUContexts([[maybe_unused]] const somi::net::DicomSession& session,
     [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
-    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] T_ASC_PresentationContextID& presentationContextId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
         pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const
 {
-    return EC_NotYetImplemented;
+    OFCondition cond = EC_Normal;
+
+    // основной функтор который отвечает за создание контекстов в соответствии с переданным списком необходимых
+    // классов/синтаксисов и разрешенных конфигурацией
+    auto creator = [&cond, &presentationContextId, &params, &pSOPClassesAndTransferSyntaxes, skipUnknownSOPClasses](
+                       const auto& base_conf, const auto& ref_conf)
+    {
+        auto proposedRole = ASC_SC_ROLE_SCU;
+
+        // обход списка необходимых вариантов классов и типов данных
+        for (const auto& [SOPClassUID, syntaxes] : pSOPClassesAndTransferSyntaxes)
+        {
+            // класс поддерживается удаленным устройством ?
+            if (!base_conf.supported(ref_conf, SOPClassUID))
+                // нет, пропускаем
+                // todo: следует проверить является ли класс "известным" и все таки принять дополнительное решение об отправке
+                continue;
+            // обход списка необходимых типов данных
+            for (const auto& [TransferSyntaxUID, dummy_] : syntaxes)
+            {
+                OFStringView transferSyntaxes[3] = { OFStringView{}, OFStringView{}, OFStringView{} };
+                int transferSyntaxCount = 0;
+
+                // первым идет приоритетный синтаксис исходных данных
+                if (base_conf.supported(ref_conf, SOPClassUID, TransferSyntaxUID))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = SOPClassUID.c_str();
+                }
+
+                // далее следуют варианты декомпрессированных данных
+                // TODO: нужно выяснить а возможна ли вообще декомпрессия данного типа ?
+                if (base_conf.supported(ref_conf, SOPClassUID, UID_LittleEndianExplicitTransferSyntax))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = UID_LittleEndianExplicitTransferSyntax;
+                }
+                if (base_conf.supported(ref_conf, SOPClassUID, UID_LittleEndianImplicitTransferSyntax))
+                {
+                    transferSyntaxes[transferSyntaxCount++] = UID_LittleEndianImplicitTransferSyntax;
+                }
+
+                if (transferSyntaxCount)
+                {
+                    cond = ASC_addPresentationContext(
+                        &params, presentationContextId, SOPClassUID, transferSyntaxes, transferSyntaxCount, proposedRole);
+
+                    if (cond.bad())
+                        return;
+
+                    presentationContextId += 2;
+                }
+            }
+        }
+    };
+
+#ifndef CLASSES_DISABLE_AES
+    // указан индекс удалённого устройства ?
+    if (idx_remote_device.has_value())
+    {
+        // да, пытаемся получить его конфигурацию а из неё сведения о допустимых классах и синтаксисах
+        if (getAES()->getRemoteAEManager()->getEntry(idx_remote_device.value(),
+                [&creator]([[maybe_unused]] const auto& index, const auto& entry)
+                {
+                    creator(somi::dicom::getSomiDefaultConformanceSCU(), entry.preferredSyntaxes);
+                }))
+            return EC_Normal;
+    }
+
+    if (cond.bad())
+        return cond;
+
+    getPropertiesManager()->persistence().get_aeDefaultRemotePreferredSyntaxes().get(
+        [&creator](const auto& conf)
+        {
+            creator(somi::dicom::getSomiDefaultConformanceSCU(), conf.aeDefaultRemotePreferredSyntaxes);
+        });
+#else
+    creator(somi::dicom::getSomiDefaultConformanceSCU(), somi::dicom::getSomiDefaultConformanceSCU());
+#endif
+
+    return cond;
 }
 
 OFCondition SomiAeSOPClassManager::createSCPContexts([[maybe_unused]] const somi::net::DicomSession& session,
     [[maybe_unused]] std::optional<unsigned long> idx_local_device,
     [[maybe_unused]] std::optional<unsigned long> idx_remote_device,
     [[maybe_unused]] T_ASC_Parameters& params,
-    [[maybe_unused]] T_ASC_PresentationContextID& pcCurrentId,
+    [[maybe_unused]] T_ASC_PresentationContextID& presentationContextId,
     [[maybe_unused]] const std::unordered_map<std::string, std::unordered_map<std::string, int>>&
         pSOPClassesAndTransferSyntaxes,
     [[maybe_unused]] bool skipUnknownSOPClasses) const

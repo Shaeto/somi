@@ -1935,7 +1935,7 @@ void SomiStorageLocal::compressStudies()
 
     if (uids.size())
     {
-        _somiVLOG_WARN("Found %" SIZE_T_FMT "u not compressed studies", uids.size());
+        _somiVLOG_WARN("Found %" SIZE_T_FMT " not compressed studies", uids.size());
 
         auto it = uids.begin();
 
@@ -1957,7 +1957,7 @@ void SomiStorageLocal::routeUnfinishedStudies()
 
     if (uids.size())
     {
-        _somiVLOG_WARN("Found %" SIZE_T_FMT "u unfinished routes, lets push them to routing queue", uids.size());
+        _somiVLOG_WARN("Found %" SIZE_T_FMT " unfinished routes, lets push them to routing queue", uids.size());
 
         auto it = uids.begin();
 
@@ -1970,7 +1970,7 @@ void SomiStorageLocal::routeUnfinishedStudies()
             {
                 study->routeStudy();
                 study->unlock(false);
-                _somiVLOG_WARN("Study %s was (re)added to routing queue", uid.c_str());
+                _somiVLOG_WARN("Study %s was (re)added to routing queue", uid);
             }
             it++;
         }
@@ -3247,7 +3247,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
 
         if (filterItem)
         {
-            time_t finished = filterItem->findi64("finished", 0, 8);
+            uint64_t finished = filterItem->findu64("finished", 0, 8);
             if (!finished && filterItem->findString("refuid", "", 6) == refuid)
             {
                 int fIndex = filterItem->findi("index", 0, 5);
@@ -3368,7 +3368,7 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
                             somi::dsi::node* indFilterObjs = indFilterObj->findSubStr("objects"sv);
                             if (indFilterObjs)
                             {
-                                indFilterObjs->add64(objectUid, time(0));
+                                indFilterObjs->add64(objectUid, getTimeMilliseconds());
                             }
                         }
                     }
@@ -3423,10 +3423,10 @@ bool SomiStorageStudyLocal::applyDelayedFilter(const std::string& refuid)
 
         if (filterItem)
         {
-            time_t finished = filterItem->findi64("finished"sv, 0);
+            uint64_t finished = filterItem->findu64("finished"sv, 0);
             if (!finished && filterItem->findString("refuid"sv, "") == refuid)
             {
-                filterItem->add64("finished"sv, time(0));
+                filterItem->add64("finished"sv, getTimeMilliseconds());
                 changeIndex();
             }
         }
@@ -3477,7 +3477,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
                     {
                         route_path = route_path2;
                     }
-                    route_path2->add64("finished"sv, time(0));
+                    route_path2->add64("finished"sv, getTimeMilliseconds());
                     if (reason)
                         route_path2->add("reason"sv, reason);
                 }
@@ -3486,7 +3486,7 @@ bool SomiStorageStudyLocal::closeRoutePath(const std::string& routeUid, const ch
 #endif
         if (route_path)
         {
-            route_path->add64("finished"sv, time(0));
+            route_path->add64("finished"sv, getTimeMilliseconds());
             if (reason)
                 route_path->add("reason"sv, reason);
 
@@ -3579,7 +3579,7 @@ bool SomiStorageStudyLocal::closeSendPath(const std::string& remoteUid, const st
         return false;
     }
 
-    path->add64("finished"sv, time(0));
+    path->add64("finished"sv, getTimeMilliseconds());
     if (reason)
         path->add("reason"sv, reason);
 
@@ -3671,7 +3671,7 @@ bool SomiStorageStudyLocal::buildRoutePaths(
 
 bool SomiStorageStudyLocal::sendStudy(const std::string& remoteUID, const std::string& logUID) const
 {
-    return getQueueManager()->queueSend(time(0),
+    return getQueueManager()->queueSend(getTimeMilliseconds(),
         0,
         std::nullopt,
         getStorageName(),
@@ -3751,7 +3751,7 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& logUID,
         changeIndex();
     }
 
-    log_path->add64("started"sv, static_cast<uint64_t>(time(NULL)));
+    log_path->add64("started"sv, getTimeMilliseconds());
 
     changeIndex();
 
@@ -3763,8 +3763,8 @@ bool SomiStorageStudyLocal::sendStudy(const std::string& logUID,
         logUID.c_str(),
         priority.has_value() ? std::to_string(priority.value()).c_str() : "DEF");
 
-    time_t timeNow = time(0), delayTime = 0;
-    time_t created = static_cast<time_t>(getDateTimeCreated() / 1000);
+    uint64_t timeNow = getTimeMilliseconds(), delayTime = 0;
+    uint64_t created = getDateTimeCreated();
     if (!created || created > timeNow)
     {
         created = timeNow;
@@ -3812,13 +3812,13 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
         {
             somi::dsi::str_item* item = route_paths->get_str(i);
             somi::dsi::node* ritem = itemToNode(item);
-            time_t finished = ritem->findi64("finished", 0);
-            time_t updated = ritem->findi64("updated", 0);
+            uint64_t finished = ritem->findu64("finished", 0);
+            uint64_t updated = ritem->findu64("updated", 0);
 
             if (force || !finished || updated)
             {
                 const std::string route_uid{ route_paths->get_str_name(item) };
-                time_t last_release_time = 0;
+                uint64_t last_release_time = 0;
                 int64_t data_delay = getDataDelay(&last_release_time);
                 _somiVLOG_DEBUG("Data delay = %" PRIi64, data_delay);
 
@@ -3830,13 +3830,13 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
 
                 _somiVLOG_DEBUG("Okay, route delay = %" PRIi64, study_delay);
 
-                time_t timeNow = time(0), delayTime = 0;
-                time_t created = static_cast<time_t>(getDateTimeCreated() / 1000);
-                time_t last_added = static_cast<time_t>(m_index->findu64("last_added", 0) / 1000);
+                uint64_t timeNow = getTimeMilliseconds(), delayTime = 0;
+                uint64_t created = getDateTimeCreated();
+                uint64_t last_added = m_index->findu64("last_added", 0);
 
                 if (!last_added)
                 {
-                    last_added = static_cast<time_t>(getDateTimeModified() / 1000);
+                    last_added = getDateTimeModified();
                 }
 
                 if (!created || (created > timeNow))
@@ -3852,10 +3852,10 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
 
                 if (study_delay > 0)
                 {
-                    delayTime = created + study_delay;
+                    delayTime = created + static_cast<unsigned int>(study_delay) * 1000;
                 }
 
-                _somiVLOG_DEBUG("route delay unix time = %lld", static_cast<long long>(delayTime));
+                _somiVLOG_DEBUG("route delay unix time = %" PRIu64, delayTime);
 
                 getQueueManager()->queueRoute((force || updated) ? timeNow : last_added,
                     last_release_time,
@@ -3881,7 +3881,7 @@ bool SomiStorageStudyLocal::routeStudy(bool force)
             else
             {
                 // check if study came < 24 hours ago, trying to get list of not routed images
-                if ((time(NULL) - finished) <= DAYs(1))
+                if ((getTimeMilliseconds() - finished) <= (1000 * DAYs(1)))
                 {
                     // TODO: need good strategy here
                 }

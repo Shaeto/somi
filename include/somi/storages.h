@@ -48,6 +48,9 @@ public:
 
     void close();
 
+    // создаёт рабочие экземпляры каждого хранилища
+    void activate();
+
     bool getEntryByName(
         const std::string& name, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
 

@@ -59,14 +59,14 @@ public:
     void close();
 
     bool getEntryByUID(
-        const std::string& uid, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
+        const std::string& uid, const std::function<void(const index_type& index, const entry_type& entry)>& reader) const;
 
     bool findEntry(MatchType match_type,
         const somi::net::Address& address,
-        std::function<void(const index_type& index, const entry_type& entry)> reader) const;
+        const std::function<void(const index_type& index, const entry_type& entry)>& reader) const;
 
     bool updateEntry(const somi::net::Address& address,
-        std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)> updater);
+        const std::function<bool(const index_type&, entry_type&, typename entry_type::ChangeMask&)>& updater);
 
     bool entryExists(const somi::net::Address& address) const;
 

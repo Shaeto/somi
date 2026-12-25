@@ -32,10 +32,11 @@
 #include <somi/dataobj.h>
 #include <somi/data/keyvalues.h>
 #include <somi/utils/strutil.h>
+#include <somi/utils/utils.h>
 #include <somi/process.h>
 #include <somi/storages.h>
 #include <somi/localaes.h>
-#include <somi/qrcbs.h> /* for class deQueryRetrieveStoreContext */
+#include <somi/qrcbs.h>
 #include <dcmtk/dcmdata/dcdatset.h>
 #include <dcmtk/dcmdata/dcerror.h>
 #include <dcmtk/dcmdata/dcfilefo.h>
@@ -847,7 +848,7 @@ public:
                 transactionParams.Add64("cid"sv, session.cid(), true);
                 transactionParams.Add("src_address"sv, session.callingAddress().toString(), true);
                 transactionParams.Add("local_address"sv, session.calledAddress().toString(), true);
-                transactionParams.Add64("time"sv, time(0), true);
+                transactionParams.Add64("time"sv, getTimeMilliseconds(), true);
 
                 // keep transaction in cache for the next XX hours, it will wait for N-REPORT-RQ
                 _somiVLOG_WARN("Store N-Action commitment request (%s:%s) parameters in the cache",

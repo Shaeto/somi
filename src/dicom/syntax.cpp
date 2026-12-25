@@ -48,7 +48,7 @@ AbstractSyntax::AbstractSyntax(std::string str)
     }
     else
     {
-        m_uid = str;
+        m_uid = std::move(str);
         m_enabled = true;
     }
 
@@ -101,7 +101,7 @@ TransferSyntax::TransferSyntax(std::string str)
     }
     else
     {
-        m_uid = str;
+        m_uid = std::move(str);
         m_enabled = true;
     }
 
@@ -142,6 +142,10 @@ std::string TransferSyntax::to_string(bool use_code) const
 TransferSyntaxArray::TransferSyntaxArray(const std::vector<std::string>& syntaxes)
 {
     m_syntaxes.assign(syntaxes.cbegin(), syntaxes.cend());
+    for (size_t i = m_syntaxes.size(); i > 0; --i)
+    {
+        m_weights[m_syntaxes[i - 1].uid()] = i - 1;
+    }
 }
 
 std::list<E_TransferSyntax> TransferSyntaxArray::getEnabledXfers() const
@@ -172,34 +176,32 @@ std::list<std::string> TransferSyntaxArray::getEnabledUIDs() const
 
 bool TransferSyntaxArray::supported(const std::string& xfer_uid) const
 {
-    if (std::any_of(m_syntaxes.cbegin(),
-            m_syntaxes.cend(),
-            [&xfer_uid](const auto& x)
-            {
-                return x.enabled() && x.uid() == xfer_uid;
-            }))
-    {
-        return true;
-    }
+    const auto it = m_weights.find(xfer_uid);
+    if (it == m_weights.end())
+        return false;
+    return m_syntaxes[it->second].enabled();
+}
 
-    return false;
+bool TransferSyntaxArray::disabled(const std::string& xfer_uid) const
+{
+    const auto it = m_weights.find(xfer_uid);
+    if (it == m_weights.end())
+        return false;
+    return !m_syntaxes[it->second].enabled();
+}
+
+bool TransferSyntaxArray::known(const std::string& xfer_uid) const
+{
+    return m_weights.contains(xfer_uid);
 }
 
 int TransferSyntaxArray::weight(const std::string& xfer_uid) const
 {
-    auto it = std::find_if(m_syntaxes.cbegin(),
-        m_syntaxes.cend(),
-        [&xfer_uid](const auto& x)
-        {
-            return x.enabled() && x.uid() == xfer_uid;
-        });
+    const auto it = m_weights.find(xfer_uid);
+    if (it == m_weights.end() || !m_syntaxes[it->second].enabled())
+        return -1;
 
-    if (it != m_syntaxes.end())
-    {
-        return static_cast<int>(it - m_syntaxes.begin());
-    }
-
-    return -1;
+    return static_cast<int>(it->second);
 }
 
 SyntaxConfiguration::SyntaxConfiguration(std::unordered_map<AbstractSyntax, TransferSyntaxArray> conf) : m_conf(conf)
@@ -211,35 +213,7 @@ void SyntaxConfiguration::add(AbstractSyntax abstract_syntax, TransferSyntaxArra
     m_conf.emplace(abstract_syntax, xfer_syntaxes);
 }
 
-bool SyntaxConfiguration::supported(const std::string& class_uid) const
-{
-    try
-    {
-        const auto& it = conf().find(class_uid);
-        return it != conf().end() && it->first.enabled();
-    }
-    catch (const std::exception& e)
-    {
-    }
-    return false;
-}
-
-bool SyntaxConfiguration::supported(const std::string& class_uid, const std::string& xfer_uid) const
-{
-    try
-    {
-        const auto& it = conf().find(class_uid);
-        if (it == conf().end() || !it->first.enabled())
-            return false;
-        return it->second.supported(xfer_uid);
-    }
-    catch (const std::exception& e)
-    {
-    }
-    return false;
-}
-
-std::list<E_TransferSyntax> SyntaxConfiguration::getEnabledXfers(std::string class_uid) const
+std::list<E_TransferSyntax> SyntaxConfiguration::getEnabledXfers(const std::string& class_uid) const
 {
     //    std::list<E_TransferSyntax> list;
 
@@ -256,7 +230,7 @@ std::list<E_TransferSyntax> SyntaxConfiguration::getEnabledXfers(std::string cla
     return {};
 }
 
-std::list<std::string> SyntaxConfiguration::getEnabledUIDs(std::string class_uid) const
+std::list<std::string> SyntaxConfiguration::getEnabledUIDs(const std::string& class_uid) const
 {
     try
     {

@@ -174,7 +174,7 @@ void SomiAeRemoteManager::close()
 }
 
 bool SomiAeRemoteManager::getEntryByUID(
-    const std::string& uid, std::function<void(const index_type& index, const entry_type& entry)> reader) const
+    const std::string& uid, const std::function<void(const index_type& index, const entry_type& entry)>& reader) const
 {
     bool found_entry = false;
 
@@ -196,7 +196,7 @@ bool SomiAeRemoteManager::getEntryByUID(
 
 bool SomiAeRemoteManager::findEntry(MatchType match_type,
     const somi::net::Address& address,
-    std::function<void(const index_type& index, const entry_type& entry)> reader) const
+    const std::function<void(const index_type& index, const entry_type& entry)>& reader) const
 {
     if (address.scheme().typeof() == somi::net::Scheme::Type::config)
     {
@@ -287,7 +287,11 @@ bool SomiAeRemoteManager::findEntry(MatchType match_type,
 
 bool SomiAeRemoteManager::entryExists(const somi::net::Address& address) const
 {
-    return findEntry(kFull, address, [](const index_type&, const entry_type&) {});
+    return findEntry(kFull,
+        address,
+        [](const index_type&, const entry_type&)
+        {
+        });
 }
 
 size_t SomiAeRemoteManager::monitoringList(std::map<index_type, unsigned int>& list) const
@@ -776,7 +780,8 @@ somi::net::Addresses SomiAeRemoteManager::resolve(const somi::net::Address& addr
 }
 
 bool SomiAeRemoteManager::updateEntry(const somi::net::Address& address,
-    std::function<bool(const index_type& index, entry_type& entry, typename entry_type::ChangeMask& change_mask)> updater)
+    const std::function<bool(const index_type& index, entry_type& entry, typename entry_type::ChangeMask& change_mask)>&
+        updater)
 {
     index_type update_index;
 

@@ -62,6 +62,49 @@ bool Conformance::init()
     return true;
 }
 
+bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid) const
+{
+    const auto& ref_conf = ref.conf();
+    auto ref_it = ref_conf.find(class_uid);
+    if (ref_it != ref_conf.end())
+        // берем статус поддержки класса из ссылочной конфигурации
+        return ref_it->first.enabled();
+
+    // ок, в ссылочном конфиге класс неизвестен, проверяем в базовом
+    const auto& base_conf = conf();
+    auto base_it = base_conf.find(class_uid);
+    if (base_it == base_conf.end())
+        // в базовом неизвестен
+        return false;
+
+    // берем статус поддержки класса из базовой конфигурации
+    return base_it->first.enabled();
+}
+
+bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid, const std::string& xfer_uid) const
+{
+    const auto& ref_conf = ref.conf();
+    auto ref_it = ref_conf.find(class_uid);
+    if (ref_it != ref_conf.end())
+    {
+        // берем статус поддержки класса из ссылочной конфигурации
+        if (!ref_it->first.enabled())
+            // класс выключен в ссылочной конфигурации
+            return false;
+        return ref_it->second.supported(xfer_uid);
+    }
+
+    // ок, в ссылочном конфиге класс неизвестен, проверяем в базовом
+    const auto& base_conf = conf();
+    auto base_it = base_conf.find(class_uid);
+    if (base_it == base_conf.end())
+        // в базовом неизвестен
+        return false;
+
+    // берем статус поддержки класса из базовой конфигурации
+    return base_it->second.supported(xfer_uid);
+}
+
 SomiConformanceSCU::SomiConformanceSCU()
 {
     try

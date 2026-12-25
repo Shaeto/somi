@@ -420,6 +420,9 @@ ALTER TABLE ONLY somi.object
 ALTER TABLE ONLY somi.patient
     ADD CONSTRAINT patient_fk_storage_fkey FOREIGN KEY (fk_storage) REFERENCES somi.storage(recid) ON UPDATE CASCADE ON DELETE CASCADE;
 
+ALTER TABLE ONLY somi.route
+    ADD CONSTRAINT route_fk_study_fkey FOREIGN KEY (fk_study) REFERENCES somi.study(recid) ON UPDATE CASCADE ON DELETE CASCADE;
+
 ALTER TABLE ONLY somi.series
     ADD CONSTRAINT series_fk_study_fkey FOREIGN KEY (fk_study) REFERENCES somi.study(recid) ON UPDATE CASCADE ON DELETE CASCADE;
 
