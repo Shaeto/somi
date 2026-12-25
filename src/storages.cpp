@@ -137,6 +137,12 @@ void SomiStorageManager::close()
     m_opened = false;
 }
 
+void SomiStorageManager::activate()
+{
+    // getSize делает обход и создание каждого хранилища, что нам и нужно
+    (void) getSize();
+}
+
 bool SomiStorageManager::getEntryByName(
     const std::string& name, std::function<void(const index_type& index, const entry_type& entry)> reader) const
 {
@@ -330,18 +336,18 @@ std::shared_ptr<SomiStorage> SomiStorageManager::getStorageByName(const std::str
 uint64_t SomiStorageManager::getSize()
 {
     uint64_t r = 0;
-    std::list<std::string> names;
+    std::vector<index_type> indexes;
 
     m_table.getEach(
-        [&names]([[maybe_unused]] const auto& entry_index, const auto& entry) -> bool
+        [&indexes](const auto& entry_index, [[maybe_unused]] const auto& entry) -> bool
         {
-            names.push_back(entry.name);
+            indexes.push_back(entry_index);
             return true;
         });
 
-    for (const auto& n : names)
+    for (const auto& i : indexes)
     {
-        auto s = getStorage(n);
+        auto s = getStorage(i);
         if (s)
             r += s->getSize();
     }

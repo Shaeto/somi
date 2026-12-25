@@ -183,6 +183,10 @@ static bool InitService()
 
 static bool RunService()
 {
+    // активируем все хранилища если это еще не было сделано кем то из клиентов ранее
+    somiLOG_NOTICE("Activating storages...");
+    getStorageManager()->activate();
+
     somiLOG_NOTICE("Starting DICOM and HL7 servers...");
 
     // run all services here
