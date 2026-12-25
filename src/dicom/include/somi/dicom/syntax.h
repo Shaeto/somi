@@ -177,26 +177,6 @@ public:
     /// добавить новый класс и его синтаксисы передачи данных
     void add(AbstractSyntax abstract_syntax, TransferSyntaxArray xfer_syntaxes);
 
-    /// проверка поддерживает ли конфигурация указанный DICOM класс
-    /// то есть он есть в списке и он не отключен
-    bool supported(const std::string& class_uid) const;
-
-    /// проверка выключен ли в конфигурации указанный DICOM класс
-    bool disabled(const std::string& class_uid) const;
-
-    /// проверка известен ли в конфигурации указанный DICOM класс
-    bool known(const std::string& class_uid) const;
-
-    /// проверка поддерживает ли конфигурация указанные DICOM класс и синтаксис передачи данных
-    /// то есть они оба есть в списке и они не отключены
-    bool supported(const std::string& class_uid, const std::string& xfer_uid) const;
-
-    /// проверка выключен ли в конфигурации указанный DICOM класс и синтаксис передачи данных
-    bool disabled(const std::string& class_uid, const std::string& xfer_uid) const;
-
-    /// проверка известна ли в конфигурации пара класс/синтаксис
-    bool known(const std::string& class_uid, const std::string& xfer_uid) const;
-
     /// очистить конфигурацию
     void clear()
     {

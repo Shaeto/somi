@@ -64,22 +64,45 @@ bool Conformance::init()
 
 bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid) const
 {
-    // класс поддерживается в одной из конфигураций ?
-    if (!supported(class_uid) && !ref.supported(class_uid))
+    const auto& ref_conf = ref.conf();
+    auto ref_it = ref_conf.find(class_uid);
+    if (ref_it != ref_conf.end())
+        // берем статус поддержки класса из ссылочной конфигурации
+        return ref_it->first.enabled();
+
+    // ок, в ссылочном конфиге класс неизвестен, проверяем в базовом
+    const auto& base_conf = conf();
+    auto base_it = base_conf.find(class_uid);
+    if (base_it == base_conf.end())
+        // в базовом неизвестен
         return false;
 
-    // класс не выключен в ссылочной конфигурации ?
-    return !ref.disabled(class_uid);
+    // берем статус поддержки класса из базовой конфигурации
+    return base_it->first.enabled();
 }
 
 bool Conformance::supported(const SyntaxConfiguration& ref, const std::string& class_uid, const std::string& xfer_uid) const
 {
-    // синтаксис выключен в ссылочной конфигурации ?
-    if (ref.disabled(class_uid, xfer_uid))
+    const auto& ref_conf = ref.conf();
+    auto ref_it = ref_conf.find(class_uid);
+    if (ref_it != ref_conf.end())
+    {
+        // берем статус поддержки класса из ссылочной конфигурации
+        if (!ref_it->first.enabled())
+            // класс выключен в ссылочной конфигурации
+            return false;
+        return ref_it->second.supported(xfer_uid);
+    }
+
+    // ок, в ссылочном конфиге класс неизвестен, проверяем в базовом
+    const auto& base_conf = conf();
+    auto base_it = base_conf.find(class_uid);
+    if (base_it == base_conf.end())
+        // в базовом неизвестен
         return false;
 
-    // поддерживается в базовой или ссылочной конфигурациях ?
-    return supported(class_uid, xfer_uid) || ref.supported(class_uid, xfer_uid);
+    // берем статус поддержки класса из базовой конфигурации
+    return base_it->second.supported(xfer_uid);
 }
 
 SomiConformanceSCU::SomiConformanceSCU()
