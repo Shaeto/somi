@@ -38,10 +38,10 @@ template<class T>
 class EphemeralTableEntry
 {
 public:
-    EphemeralTableEntry(T& table, std::function<void(typename T::entry_type&)> fEntry) : m_table(table), m_index()
+    EphemeralTableEntry(T& table, const std::function<void(typename T::entry_type&)>& fEntry) : m_table(table), m_index()
     {
         m_table.add(
-            [this, fEntry = std::move(fEntry)](const auto& index, auto& entry, std::string& creator) -> OFCondition
+            [this, fEntry](const auto& index, auto& entry, std::string& creator) -> OFCondition
             {
                 m_index = index;
                 creator = "---";
@@ -88,9 +88,9 @@ public:
     }
 
     // создаёт временную запись в таблице
-    EphemeralTableEntry<T> makeEphemeral(std::function<void(typename T::entry_type&)> fEntry)
+    EphemeralTableEntry<T> makeEphemeral(const std::function<void(typename T::entry_type&)>& fEntry)
     {
-        return EphemeralTableEntry(m_table, std::move(fEntry));
+        return EphemeralTableEntry(m_table, fEntry);
     }
 
     // чтение записи таблицы по индексу
