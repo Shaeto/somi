@@ -2613,6 +2613,8 @@ void RoutingQueue::takeDataFromCompletedTasks()
                         break;
                     case QWS_WAITING:
                     default:
+                        // switch to "next" routing delay
+                        queueItemPtr->setFirstAttempt(false);
                         // return study back to queue
                         backStudy(std::move(queueItemPtr));
                 }
