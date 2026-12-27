@@ -7,22 +7,18 @@ use strict;
 use warnings;
 
 my $lex = [
-    'certificate' => [
-        'import' => {
-            -handler    => \&import_certificate,
-            'file-name' => { -type => 'string' },
-            'key-name'  => { -type => 'string' },
-            passphrase  => { -type => 'string' }
-        },
-        'print' => {
-            -handler    => \&print_certificates,
-            certificate => { -type => 'string' },
-            tree        => { -type => 'boolean', default => 'no' }
-        }
+    'pki' => [
+        'certificate'  => [
+        ]
     ]
 ];
 
 sub getlex {
+    my $mod = shift;
+    my $cli = shift;
+
+    $cli->make_menu('certificateTable', $lex->[0 + 1]->[0 + 1]);
+
     return $lex;
 }
 
