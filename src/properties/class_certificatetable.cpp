@@ -20,6 +20,10 @@
 #include <somi/properties/classes/certificatetable.h>
 #include <somi/properties/error.h>
 #include <somi/crypto/digest.h>
+#include <somi/error.h>
+#include <somi/properties/certificateentry.h>
+#include <somi/properties/index.h>
+#include <somi/properties/table.h>
 #include <openssl/err.h>
 #include <openssl/pem.h>
 #include <openssl/bio.h>
@@ -36,10 +40,6 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-#include <somi/error.h>
-#include <somi/properties/certificateentry.h>
-#include <somi/properties/index.h>
-#include <somi/properties/table.h>
 #include <sstream>
 #include <cctype>
 #include <ctime>
@@ -142,7 +142,7 @@ static OFCondition read_certificate(std::istream& stream, X509*& x)
     BIO_free_all(mem_bio);
 
     if (x == nullptr)
-        convertOpenSSLError(ERR_get_error());
+        return convertOpenSSLError(ERR_get_error());
 
     return EC_Normal;
 }
