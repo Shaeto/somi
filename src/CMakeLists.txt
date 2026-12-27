@@ -87,7 +87,7 @@ target_link_libraries(somid
 #  PRIVATE ${Boost_THREAD_LIBRARY} ${Boost_SYSTEM_LIBRARY} ${Boost_CHRONO_LIBRARY}
   PRIVATE -lofstd -loflog -ldcmdata -ldcmnet -ldcmtls -ldcmxml
   PRIVATE -ldcmimage -ldcmjpls -ldcmtkcharls -ldcmjp2k -ldcmjpeg -lijg8 -lijg12 -lijg16 -ldcmimgle
-  PRIVATE -lbfd -lcap
+  PRIVATE -lcap
   PRIVATE ${YAMLCPP_LIBRARIES}
   PRIVATE ${CMAKE_THREAD_LIBS_INIT}
 )

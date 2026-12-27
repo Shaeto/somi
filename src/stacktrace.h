@@ -17,8 +17,8 @@
  * along with this program.  If not, see <https://gnu.org>.
  */
 
-#ifndef _STACKTRACE_H_
-#define _STACKTRACE_H_
+#ifndef SOMI_STACKTRACE_H_
+#define SOMI_STACKTRACE_H_
 
 void show_backtrace();
 void print_stack_on_segfault();
