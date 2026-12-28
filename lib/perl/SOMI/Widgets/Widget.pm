@@ -27,6 +27,7 @@ sub new {
         _meta     => $params->{meta},
         _paths    => $params->{paths},
         _web_path => $params->{web_path},
+        _cached_mt => { },
         _wparams  => Mojo::Parameters->new
     };
 
@@ -344,10 +345,12 @@ sub template {
     my $self = shift;
     my $name = shift;
 
+    my $path = $self->find_path($name) . "/$name";
+
+    return $self->{ _cached_mt }->{ $path } if exists( $self->{ _cached_mt }->{ $path } );
+
     my $mt = Mojo::Template->new;
     $mt->name($name);
-
-    my $path = $self->find_path($name) . "/$name";
 
     if ( !-f $path ) {
         croak "Failed to load $path" if $self->test_env;
@@ -365,7 +368,10 @@ sub template {
         return $mt->parse("<p>{=!Failed to load!=} $path</p>");
     }
 
-    return $mt->parse($template);
+    my $compiled = $mt->parse($template);
+    return undef unless defined($compiled);
+    $self->{ _cached_mt }->{ $path } = $compiled;
+    return $compiled;
 }
 
 # этот метод вызывается построителем страницы для отображения элемента
