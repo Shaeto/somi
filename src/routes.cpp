@@ -46,17 +46,74 @@
 #include <string>
 #include <string_view>
 
-SomiRouteManager::SomiRouteManager() : SomiLogger(getLogStorageFactory(), SOMI_ROUTING_LOG)
+SomiRouteManager::SomiRouteManager() : SomiLogger(getLogStorageFactory(), SOMI_ROUTING_LOG), m_opened(false)
 {
 }
 
 SomiRouteManager::~SomiRouteManager(void)
 {
+    close();
 }
 
 bool SomiRouteManager::open(void)
 {
+    if (m_opened)
+        return true;
+
+    using namespace somi::props;
+
+    // следим за состоянием некоторых скаляров связанных с таблицей маршрутизации
+    getPropertiesManager()->persistence().get_routeTable().addEventListener(TableEntity<RouteTable>::EventType::kAny,
+        "somi::dicom::SomiRouteManager",
+        [this](auto event,
+            [[maybe_unused]] const auto& index,
+            [[maybe_unused]] const auto& entry,
+            [[maybe_unused]] const auto& change_mask,
+            [[maybe_unused]] const auto& entry_meta)
+        {
+            // обновляем состояние статистических скаляров
+            switch (event)
+            {
+                case somi::props::TableEntity<RouteTable>::EventType::kLoad:
+                case somi::props::TableEntity<RouteTable>::EventType::kAdd:
+                    getPropertiesManager()->persistence().get_routeNumber().update(
+                        [](auto& scalar)
+                        {
+                            scalar.routeNumber++;
+                            return true;
+                        });
+                    break;
+                case TableEntity<RouteTable>::EventType::kRemove:
+                    getPropertiesManager()->persistence().get_routeNumber().update(
+                        [](auto& scalar)
+                        {
+                            if (scalar.routeNumber == 0)
+                                return false;
+                            scalar.routeNumber--;
+                            return true;
+                        });
+                    break;
+                default:
+                    break;
+            }
+        });
+
+    m_opened = true;
+
     return true;
+}
+
+void SomiRouteManager::close()
+{
+    if (!m_opened)
+        return;
+
+    using namespace somi::props;
+
+    getPropertiesManager()->persistence().get_routeTable().removeEventListener(
+        TableEntity<RouteTable>::EventType::kAny, "somi::dicom::SomiRouteManager");
+
+    m_opened = false;
 }
 
 bool SomiRouteManager::getEntry(
@@ -448,6 +505,29 @@ void SomiRouteManager::updateDICOMRouted(const index_type& index, unsigned long 
             });
 }
 
+void SomiRouteManager::updateNetworkStatistic([[maybe_unused]] uint64_t received,
+    [[maybe_unused]] uint64_t receive_time,
+    uint64_t sent,
+    [[maybe_unused]] uint64_t sent_orig,
+    uint64_t transmit_time)
+{
+    if (sent)
+        getPropertiesManager()->persistence().get_routeBytesRouted().update(
+            [sent](auto& scalar) -> bool
+            {
+                scalar.routeBytesRouted += sent;
+                return true;
+            });
+
+    if (transmit_time)
+        getPropertiesManager()->persistence().get_routeTransferTime().update(
+            [transmit_time](auto& scalar) -> bool
+            {
+                scalar.routeTransferTime += transmit_time;
+                return true;
+            });
+}
+
 void SomiRouteManager::updateTableNetworkStatistic(
     unsigned long index, uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time)
 {
@@ -455,16 +535,11 @@ void SomiRouteManager::updateTableNetworkStatistic(
         [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
-            entry.transmitTime += transmit_time;
-            change_mask.set(EntryType::FieldIndex::TransmitTime);
-            entry.receiveTime += receive_time;
-            change_mask.set(EntryType::FieldIndex::ReceiveTime);
-            entry.bytesReceived += received;
-            change_mask.set(EntryType::FieldIndex::BytesReceived);
-            entry.bytesSent += sent;
-            change_mask.set(EntryType::FieldIndex::BytesSent);
-            entry.bytesOriginated += sent_orig;
-            change_mask.set(EntryType::FieldIndex::BytesOriginated);
+            somi::props::add_and_track(EntryType::Fields::TransmitTime, entry, transmit_time, change_mask);
+            somi::props::add_and_track(EntryType::Fields::ReceiveTime, entry, receive_time, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesReceived, entry, received, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesSent, entry, sent, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesOriginated, entry, sent_orig, change_mask);
             return true;
         });
 }

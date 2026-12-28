@@ -301,12 +301,12 @@ void RequestHandlerWorker::run()
         [this]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
-            entry.template set_and_track<EntryType::FieldIndex::Cid>(entry.cid, m_session.cid(), change_mask);
-            entry.template set_and_track<EntryType::FieldIndex::Caller>(entry.caller, m_session.callingAddress(), change_mask);
-            entry.template set_and_track<EntryType::FieldIndex::Callee>(entry.callee, m_session.calledAddress(), change_mask);
-            entry.template set_and_track<EntryType::FieldIndex::Started>(entry.started, time(0), change_mask);
-            entry.template set_and_track<EntryType::FieldIndex::Type>(
-                entry.type, somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet, change_mask);
+            somi::props::set_and_track(EntryType::Fields::Cid, entry, m_session.cid(), change_mask);
+            somi::props::set_and_track(EntryType::Fields::Caller, entry, m_session.callingAddress(), change_mask);
+            somi::props::set_and_track(EntryType::Fields::Callee, entry, m_session.calledAddress(), change_mask);
+            somi::props::set_and_track(EntryType::Fields::Started, entry, time(0), change_mask);
+            somi::props::set_and_track(
+                EntryType::Fields::Type, entry, somi::props::IncomingCallEntry::Type::kUrnSomiDicomNet, change_mask);
             somi::strutil::format(entry.protocol_details,
                 512,
                 "PDU %u, Caller Class UID: %s, Caller Impl Version: %s",
@@ -773,12 +773,9 @@ cleanup2:
             [this]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesReceived += m_nImagesReceived;
-                change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += m_nStudiesReceived;
-                change_mask.set(EntryType::FieldIndex::StudiesReceived);
-                entry.inRequests++;
-                change_mask.set(EntryType::FieldIndex::InRequests);
+                somi::props::add_and_track(EntryType::Fields::ImagesReceived, entry, m_nImagesReceived, change_mask);
+                somi::props::add_and_track(EntryType::Fields::StudiesReceived, entry, m_nStudiesReceived, change_mask);
+                somi::props::add_and_track(EntryType::Fields::InRequests, entry, 1U, change_mask);
                 return true;
             });
 
@@ -790,24 +787,20 @@ cleanup2:
             [this, requestProcessed]([[maybe_unused]] const auto& index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.inRequests++;
-                change_mask.set(EntryType::FieldIndex::InRequests);
+                somi::props::add_and_track(EntryType::Fields::InRequests, entry, 1U, change_mask);
                 if (requestProcessed)
                 {
-                    entry.imagesReceived += m_nImagesReceived;
-                    entry.studiesReceived += m_nStudiesReceived;
-                    change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                    change_mask.set(EntryType::FieldIndex::StudiesReceived);
+                    somi::props::add_and_track(EntryType::Fields::ImagesReceived, entry, m_nImagesReceived, change_mask);
+                    somi::props::add_and_track(EntryType::Fields::StudiesReceived, entry, m_nStudiesReceived, change_mask);
                 }
                 else
                 {
-                    entry.inRequestsRejected++;
-                    change_mask.set(EntryType::FieldIndex::InRequestsRejected);
+                    somi::props::add_and_track(EntryType::Fields::InRequestsRejected, entry, 1U, change_mask);
                 }
                 return true;
             });
 
-    getAES()->updateDICOMReceived(m_nImagesReceived, m_nImagesDuplicatesReceived, m_nStudiesReceived);
+    getAES()->updateDICOMReceived(m_nStudiesReceived, m_nImagesReceived, m_nImagesDuplicatesReceived);
 
     localStatUpdater.update(bytesReceived, bytesSent, bytesSent);
     localStatUpdater.stop();
@@ -2837,9 +2830,9 @@ OFCondition RequestHandlerWorker::negotiateAssociation()
 
     if (!m_assoc->params
         || getSOPClassManager()
-            ->acceptAllRoles(
-                m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
-            .bad())
+               ->acceptAllRoles(
+                   m_session, m_aeLocalIndex, m_aeRemoteIndex, *(m_assoc->params), m_aeclAccessMode, acceptUnknownSOPClasses())
+               .bad())
     {
     }
 
