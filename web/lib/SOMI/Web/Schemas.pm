@@ -7,10 +7,12 @@ use warnings;
 
 use parent 'SOMI::Base';
 
-use JSON;
-
 use SOMI::Const;
 use SOMI::Utils::File;
+
+use JSON;
+use Cwd qw(abs_path);
+use File::Basename qw(dirname);
 
 ### методы класса
 
@@ -30,8 +32,19 @@ sub _read_scalars {
     return $self->{_scalars} if exists( $self->{_scalars} ) && defined( $self->{_scalars} );
 
     my $schema_folder = $ENV{'SOMI_SCHEMAS_PATH'} // ( SOMI::Const::SHARE_PATH . "/schemas");
+    my $schema_filename = "$schema_folder/scalars.json";
+
+    if (! -f $schema_filename) {
+        if ($self->test_env) {
+            my $module_path = abs_path(__FILE__);
+            my $module_dir  = dirname($module_path);
+            $schema_folder = "$module_dir/../../../../schemas";
+            $schema_filename = "$schema_folder/scalars.json";
+        }
+    }
+
     my $schema_data =
-      SOMI::Utils::File::get_text( "$schema_folder/scalars.json" );
+      SOMI::Utils::File::get_text( $schema_filename );
     return undef unless defined($schema_data);
 
     my $json_engine = JSON->new->utf8;
