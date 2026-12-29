@@ -203,7 +203,7 @@ SomiAeRemoteManager* SomiAES::getRemoteAEManager()
 void SomiAES::updateDICOMSent(unsigned long studies, unsigned long images)
 {
     if (images)
-        getPropertiesManager()->persistence().get_aeObjectsSent().set(
+        getPropertiesManager()->persistence().get_aeObjectsSent().update(
             [images](auto& scalar) -> bool
             {
                 scalar.aeObjectsSent += static_cast<uint32_t>(images);
@@ -211,7 +211,7 @@ void SomiAES::updateDICOMSent(unsigned long studies, unsigned long images)
             });
 
     if (studies)
-        getPropertiesManager()->persistence().get_aeStudiesSent().set(
+        getPropertiesManager()->persistence().get_aeStudiesSent().update(
             [studies](auto& scalar) -> bool
             {
                 scalar.aeStudiesSent += static_cast<uint32_t>(studies);
@@ -222,7 +222,7 @@ void SomiAES::updateDICOMSent(unsigned long studies, unsigned long images)
 void SomiAES::updateDICOMReceived(unsigned long studies, unsigned long images, unsigned long duplicates)
 {
     if (images)
-        getPropertiesManager()->persistence().get_aeObjectsReceived().set(
+        getPropertiesManager()->persistence().get_aeObjectsReceived().update(
             [images](auto& scalar) -> bool
             {
                 scalar.aeObjectsReceived += static_cast<uint32_t>(images);
@@ -230,7 +230,7 @@ void SomiAES::updateDICOMReceived(unsigned long studies, unsigned long images, u
             });
 
     if (duplicates)
-        getPropertiesManager()->persistence().get_aeObjectsDuplicatesReceived().set(
+        getPropertiesManager()->persistence().get_aeObjectsDuplicatesReceived().update(
             [duplicates](auto& scalar) -> bool
             {
                 scalar.aeObjectsDuplicatesReceived += static_cast<uint32_t>(duplicates);
@@ -238,10 +238,46 @@ void SomiAES::updateDICOMReceived(unsigned long studies, unsigned long images, u
             });
 
     if (studies)
-        getPropertiesManager()->persistence().get_aeStudiesReceived().set(
+        getPropertiesManager()->persistence().get_aeStudiesReceived().update(
             [studies](auto& scalar) -> bool
             {
                 scalar.aeStudiesReceived += static_cast<uint32_t>(studies);
+                return true;
+            });
+}
+
+void SomiAES::updateNetworkStatistic(
+    uint64_t received, uint64_t receive_time, uint64_t sent, [[maybe_unused]] uint64_t sent_orig, uint64_t transmit_time)
+{
+    if (received)
+        getPropertiesManager()->persistence().get_aeBytesReceived().update(
+            [received](auto& scalar) -> bool
+            {
+                scalar.aeBytesReceived += received;
+                return true;
+            });
+
+    if (sent)
+        getPropertiesManager()->persistence().get_aeBytesSent().update(
+            [sent](auto& scalar) -> bool
+            {
+                scalar.aeBytesSent += sent;
+                return true;
+            });
+
+    if (receive_time)
+        getPropertiesManager()->persistence().get_aeReceiveTime().update(
+            [receive_time](auto& scalar) -> bool
+            {
+                scalar.aeReceiveTime += receive_time;
+                return true;
+            });
+
+    if (transmit_time)
+        getPropertiesManager()->persistence().get_aeTransmitTime().update(
+            [transmit_time](auto& scalar) -> bool
+            {
+                scalar.aeTransmitTime += transmit_time;
                 return true;
             });
 }
@@ -254,7 +290,7 @@ unsigned int SomiAES::get_priorStudiesRequests() const
 void SomiAES::update_priorStudiesRequests(unsigned int value)
 {
     if (value)
-        getPropertiesManager()->persistence().get_priorStudiesRequests().set(
+        getPropertiesManager()->persistence().get_priorStudiesRequests().update(
             [&value](somi::props::PriorStudiesRequestsScalar::scalar_type& scalar) -> bool
             {
                 scalar.priorStudiesRequests += value;
@@ -270,7 +306,7 @@ unsigned int SomiAES::get_proxyCFindRequests() const
 void SomiAES::update_proxyCFindRequests(unsigned int value)
 {
     if (value)
-        getPropertiesManager()->persistence().get_proxyCFindRequests().set(
+        getPropertiesManager()->persistence().get_proxyCFindRequests().update(
             [&value](somi::props::ProxyCFindRequestsScalar::scalar_type& scalar) -> bool
             {
                 scalar.proxyCFindRequests += value;
@@ -286,7 +322,7 @@ unsigned int SomiAES::get_proxyCMoveRequests() const
 void SomiAES::update_proxyCMoveRequests(unsigned int value)
 {
     if (value)
-        getPropertiesManager()->persistence().get_proxyCMoveRequests().set(
+        getPropertiesManager()->persistence().get_proxyCMoveRequests().update(
             [&value](somi::props::ProxyCMoveRequestsScalar::scalar_type& scalar) -> bool
             {
                 scalar.proxyCMoveRequests += value;
@@ -302,7 +338,7 @@ unsigned int SomiAES::get_proxyWorklistRequests() const
 void SomiAES::update_proxyWorklistRequests(unsigned int value)
 {
     if (value)
-        getPropertiesManager()->persistence().get_proxyWorklistRequests().set(
+        getPropertiesManager()->persistence().get_proxyWorklistRequests().update(
             [&value](somi::props::ProxyWorklistRequestsScalar::scalar_type& scalar) -> bool
             {
                 scalar.proxyWorklistRequests += value;
@@ -318,7 +354,7 @@ unsigned int SomiAES::get_proxyCommitmentRequests() const
 void SomiAES::update_proxyCommitmentRequests(unsigned int value)
 {
     if (value)
-        getPropertiesManager()->persistence().get_proxyCommitmentRequests().set(
+        getPropertiesManager()->persistence().get_proxyCommitmentRequests().update(
             [&value](somi::props::ProxyCommitmentRequestsScalar::scalar_type& scalar) -> bool
             {
                 scalar.proxyCommitmentRequests += value;

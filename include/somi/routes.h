@@ -39,6 +39,8 @@ public:
 
     bool open();
 
+    void close();
+
     bool getEntry(const std::string& uid, std::function<void(const index_type& index, const entry_type& entry)> reader) const;
 
     bool getPossibleRoutePaths(bool duplicate_study,
@@ -52,12 +54,18 @@ public:
 
     void updateNumErrors(const index_type& index, unsigned long value);
 
+    void updateNetworkStatistic(
+        uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time) override;
+
     void updateTableNetworkStatistic(unsigned long index,
         uint64_t received,
         uint64_t receive_time,
         uint64_t sent,
         uint64_t sent_orig,
         uint64_t transmit_time) override;
+
+private:
+    bool m_opened;
 };
 
 #endif  // NSSOMI_DICOM_ROUTING_RULES_H

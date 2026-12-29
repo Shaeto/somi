@@ -66,7 +66,8 @@
          "readAllowed" : true,
          "subid" : 48,
          "title" : "Original size",
-         "type" : "string"
+         "type" : "string",
+         "units" : "bytes"
       },
       "bytes-received" : {
          "format" : "uint64",
@@ -75,7 +76,8 @@
          "readAllowed" : true,
          "subid" : 46,
          "title" : "Data received",
-         "type" : "string"
+         "type" : "string",
+         "units" : "bytes"
       },
       "bytes-sent" : {
          "format" : "uint64",
@@ -85,7 +87,8 @@
          "readAllowed" : true,
          "subid" : 47,
          "title" : "Data sent",
-         "type" : "string"
+         "type" : "string",
+         "units" : "bytes"
       },
       "cert-verification" : {
          "default" : "requireCertificate",

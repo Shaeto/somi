@@ -168,6 +168,7 @@
 /* Этот шаблон сгенерирован автоматически [<%= strftime "%d-%m-%Y %H:%M:%S", localtime %>]
    любые изменения внесенные в данный файл будут потеряны */
 
+#include <somi/properties/field.h>
 #include <bitset>
 % foreach my $header (sort { my $c = $includes{$a} <=> $includes{$b}; return ($c == 0) ? ($a cmp $b) : $c } keys %includes) {
 %   if ($includes{$header} == 1) {
@@ -254,14 +255,6 @@ public:
     static_assert(FieldIndex::count <= 64, "Error: FieldIndex::count must be <= 64!");
     static inline constexpr ChangeMask all_fields_mask = ChangeMask((FieldIndex::count >= 64) ? ~0ULL : (1ULL << FieldIndex::count) - 1);
 
-    template<size_t FieldIdx, typename T, typename U>
-    constexpr void set_and_track(T& field, U&& new_value, ChangeMask& mask) {
-        if (field != new_value) {
-            field = std::forward<U>(new_value);
-            mask.set(FieldIdx);
-        }
-    }
-
     // переносит или копирует из entry все поля отмеченные в change_mask
     void update(ChangeMask& dest_change_mask, const <%= $entry_class_name %>& src_entry, const ChangeMask& src_change_mask);
     void update(ChangeMask& dest_change_mask, <%= $entry_class_name %>&& src_entry, const ChangeMask& src_change_mask);
@@ -285,6 +278,21 @@ public:
 %>
     <%= $type %> <%= $gt->get_property_name($pn) %>;
 % }
+
+    struct Fields {
+% foreach my $pn (@properties) {
+%   next if $props->{ $pn }->{ hide };
+        static inline constexpr somi::props::FieldDescriptor<<%= $entry_class_name %>, &<%= $entry_class_name %>::<%= $gt->get_property_name($pn) %>, FieldIndex::<%= ucfirst $gt->get_property_name($pn) %>> <%= ucfirst $gt->get_property_name($pn) %>{};
+% }
+        using All = somi::props::FieldList<
+% $init_count = 0;
+% foreach my $pn (@properties) {
+%   next if $props->{ $pn }->{ hide };
+          <%= ($init_count == 0 ? '  ' : ', ')%>decltype(<%= ucfirst $gt->get_property_name($pn) %>)
+%   $init_count++;
+% }
+        >;
+    };
 };
 
 }

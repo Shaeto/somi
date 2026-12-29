@@ -22,29 +22,13 @@ sub draw {
     my $r;
 
     if ( $page->user->roles->canRead(SOMI::Scopes::STAT) ) {
-        my $info = {
-            storageNumber              => $page->config->get_scalar('storageNumber', 0, 0),
-            storagesObjects             => $page->config->get_scalar('storagesObjects', 0, 0),
-            storagesSize               => $page->config->get_scalar('storagesSize', 0, 0),
-            aeLocalNumber              => $page->config->get_scalar('aeLocalNumber', 0, 0),
-            aeStudiesReceived          => $page->config->get_scalar('aeStudiesReceived', 0, 0),
-            aeObjectsReceived           => $page->config->get_scalar('aeObjectsReceived', 0, 0),
-            aeObjectsDuplicatesReceived => $page->config->get_scalar('aeObjectsDuplicatesReceived', 0, 0),
-            aeBytesReceived            => $page->config->get_scalar('aeBytesReceived', 0, 0),
-            aeReceiveTime              => $page->config->get_scalar('aeReceiveTime', 0, 0),
-            aeBytesSent                => $page->config->get_scalar('aeBytesSent', 0, 0),
-            aeTransmitTime             => $page->config->get_scalar('aeTransmitTime', 0, 0),
-            routeNumber                => $page->config->get_scalar('routeNumber', 0, 0),
-            routeStudiesRouted         => $page->config->get_scalar('routeStudiesRouted', 0, 0),
-            routeObjectsRouted          => $page->config->get_scalar('routeObjectsRouted', 0, 0),
-            routeBytesRouted           => $page->config->get_scalar('routeBytesRouted', 0, 0),
-            routeTransferTime          => $page->config->get_scalar('routeTransferTime', 0, 0),
-            routeErrors                => $page->config->get_scalar('routeErrors', 0, 0),
-            routeLastErrorTime         => $page->config->get_scalar('routeLastErrorTime', 0, 0)
-        };
+
+# storageNumber, storagesObjects, storagesSize
+# aeLocalNumber, aeStudiesReceived, aeObjectsReceived, aeObjectsDuplicatesReceived, aeBytesReceived, aeBytesSent, aeReceiveTime, aeTransmitTime
+# routeNumber, routeStudiesRouted, routeObjectsRouted, routeBytesRouted, routeTransferTime, routeErrors, routeLastErrorTime
 
         # может смотреть статистику
-        $r = $self->template('view.mt')->process($page, $self, $info);
+        $r = $self->template('view.mt')->process($page, $self);
     }
     else {
         # нет прав на данные

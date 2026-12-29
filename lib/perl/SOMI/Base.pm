@@ -25,7 +25,7 @@ sub new {
         _base_log_event => $params->{logevent}
     };
 
-    $self->{ _test_env } = 1 if $params->{ test_env };
+    $self->{_test_env} = 1 if $params->{test_env};
 
     bless $self, ref $class || $class;
     return $self;
@@ -50,8 +50,13 @@ sub log {
     if ( !defined( $self->{_base_log} ) ) {
         my @params;
 
-        push @params, ( path  => $self->{_base_log_path} )  if exists( $self->{_base_log_path} );
-        push @params, ( level => $self->{_base_log_level} ) if exists( $self->{_base_log_level} );
+        push @params, ( path => $self->{_base_log_path} ) if exists( $self->{_base_log_path} );
+        if ( exists( $self->{_base_log_level} ) && length( $self->{_base_log_level} ) ) {
+            push @params, ( level => $self->{_base_log_level} );
+        }
+        else {
+            push @params, ( level => 'warn' );
+        }
         push @params, ( event => $self->{_base_log_event} ) if exists( $self->{_base_log_event} );
 
         $self->{_base_log} = SOMI::Log->new(@params);

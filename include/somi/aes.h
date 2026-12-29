@@ -133,6 +133,9 @@ protected:
 #endif
     SomiAeRemoteManager* m_remote_aes;
 
+    void updateNetworkStatistic(
+        uint64_t received, uint64_t receive_time, uint64_t sent, uint64_t sent_orig, uint64_t transmit_time) override;
+
 private:
     bool m_opened;
 };

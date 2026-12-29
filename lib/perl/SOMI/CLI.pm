@@ -30,15 +30,15 @@ sub new {
 
     @{$self}{ keys %$_ } = values %$_ for {
         _is_interactive => 0,
-          _term         => undef,
-          _path         => SOMI::Const::SHARE_PATH . '/cli',
-          _title        => exists( $params->{title} ) ? $params->{title} : 'somi@',
-          _cli_path     => [],
-          _PS1          => '\w[\!]$ ',
-          _PS2          => '> ',
-          _HISTFILE     => ( $ENV{HOME} || ( ( getpwuid($<) )[7] ) ) . "/.somicli_history",
-          _HISTSIZE     => 256,
-          _INPUTRC      => ( $ENV{HOME} || ( ( getpwuid($<) )[7] ) ) . "/.somiclirc"
+        _term         => undef,
+        _path         => SOMI::Const::SHARE_PATH . '/cli',
+        _title        => exists( $params->{title} ) ? $params->{title} : 'somi@',
+        _cli_path     => [],
+        _PS1          => '\w[\!]$ ',
+        _PS2          => '> ',
+        _HISTFILE     => ( $ENV{HOME} || ( ( getpwuid($<) )[7] ) ) . "/.somicli_history",
+        _HISTSIZE     => 256,
+        _INPUTRC      => ( $ENV{HOME} || ( ( getpwuid($<) )[7] ) ) . "/.somiclirc"
     };
 
     $self->{_ARGV} = $params->{ARGV} if ( exists( $params->{ARGV} ) );
@@ -377,33 +377,43 @@ sub _print_entries {
         return ( 0, undef );
     }
 
+    my ( $table, $cond ) = ( [], undef );
     my $ids = $cli->get_param_ids( $params, $defs );
     if ( defined($ids) ) {
-        my @entries;
-
         foreach my $id (@$ids) {
 
             # load one record by id
             my ( $entry, $cond ) = $config->get_record( $path, $id, 1 );
             if ( defined($entry) ) {
-                push @entries, $entry;
+                push @$table, $entry;
             }
             else {
-                # вроде пока это лишнее, операция чтения
-                # $cli->warn("failed to load entry $id for $path: $cond") unless defined($entry);
+                $cli->warn("failed to load entry $id for $path: $cond") unless defined($entry);
+                return ( 0, undef );
             }
         }
 
-        return ( 1, undef ) unless scalar(@entries);
-        return ( 1, $cli->print_table( \@entries, $defs ) );
+        return ( 1, undef ) unless scalar(@$table);
+    }
+    else {
+
+        # load all entries of the table
+        ( $table, $cond ) = $config->get_table($path);
+        if ( !defined($table) ) {
+            $cli->error("failed to load list of entries for $path: $cond") unless defined($table);
+            return ( 0, undef );
+        }
     }
 
-    # load all entries of the table
-    my ( $table, $cond ) = $config->get_table($path);
-
-    if ( !defined($table) ) {
-        $cli->error("failed to load list of entries for $path: $cond") unless defined($table);
-        return ( 0, undef );
+    my $fields = $params->{fields};
+    if ( defined($fields) && ref($fields) eq 'ARRAY' ) {
+        if ( scalar(@$fields) == 1 ) {
+            my $s = '';
+            foreach my $entry (@$table) {
+                $s .= ( $entry->{value}->{ $fields->[0] } // '' ) . "\n";
+            }
+            return ( 1, $s );
+        }
     }
 
     return ( 1, $cli->print_table( $table, $defs ) );
@@ -500,7 +510,7 @@ sub _set_scalar {
     }
 
     my $value = $entry->{value};
-    if ( !defined($value)) {
+    if ( !defined($value) ) {
         $cli->error('no scalar value provided');
         return ( 0, undef );
     }
@@ -540,8 +550,8 @@ sub _menu_cmd_exists {
 
     return $h if !defined($menu) || ref($menu) ne 'ARRAY';
 
-    for (my $i = 0; $i < scalar(@$menu); $i += 2) {
-        $h->{ $menu->[ $i ] } = $menu->[ $i + 1];
+    for ( my $i = 0 ; $i < scalar(@$menu) ; $i += 2 ) {
+        $h->{ $menu->[$i] } = $menu->[ $i + 1 ];
     }
     return $h;
 }
@@ -574,7 +584,7 @@ sub make_menu {
     if ( $path !~ /Table(?=$|[:\/])/ ) {
         ## формирование элементов меню для скалярных величин
         my $cmd_get = $path_node->{'get'};
-        if ( defined($cmd_get) && !exists($emenu->{ print }) ) {
+        if ( defined($cmd_get) && !exists( $emenu->{print} ) ) {
             my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
 
             # добавляем команду
@@ -587,7 +597,7 @@ sub make_menu {
             push @$dest, @cmd;
         }
         my $cmd_put = $path_node->{'put'};
-        if ( defined($cmd_put) && !exists($emenu->{ set }) ) {
+        if ( defined($cmd_put) && !exists( $emenu->{set} ) ) {
             my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_put );
 
             # добавляем команду
@@ -605,7 +615,7 @@ sub make_menu {
 
     ## формирование элементов меню для табличных величин
     my $cmd_delete = $path_node->{'delete'};
-    if ( defined($cmd_delete) && !exists($emenu->{ remove }) ) {
+    if ( defined($cmd_delete) && !exists( $emenu->{remove} ) ) {
 
         # добавляем команду
         my @cmd = ( 'remove', { -handler => sub { _remove_entries( $path, @_ ); } } );
@@ -618,7 +628,7 @@ sub make_menu {
     }
 
     my $cmd_get = $path_node->{'get'};
-    if ( defined($cmd_get) && !exists($emenu->{ print }) ) {
+    if ( defined($cmd_get) && !exists( $emenu->{print} ) ) {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_get );
 
         # добавляем команду
@@ -627,20 +637,20 @@ sub make_menu {
 
             # формат идентификатора
             $cmd[1]->{''} = { -type => 'string' };
-        }
 
-        # добавляем описание данных
-        my $defs =
-          $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{items}->{properties}->{value}->{properties} );
-        while ( my ( $pname, $pdef ) = each %$defs ) {
-            $cmd[1]->{$pname} = $pdef;
+            my $defs =
+              $self->_cmd_props_to_defs( $cmd_rsp_schema->{properties}->{value}->{items}->{properties}->{value}->{properties} );
+            while ( my ( $pname, $pdef ) = each %$defs ) {
+                $cmd[1]->{$pname} = $pdef;
+            }
+            $cmd[1]->{'fields'} = { -format => 'string', -type => 'array' };
         }
 
         push @$dest, @cmd;
     }
 
     my $cmd_find = $path_node->{'get'};
-    if ( defined($cmd_find) && !exists($emenu->{ find }) ) {
+    if ( defined($cmd_find) && !exists( $emenu->{find} ) ) {
         my $cmd_rsp_schema = $self->_get_cmd_rsp_schema( $schema, $cmd_find );
 
         my @cmd = ( 'find', { '' => { -type => 'string' }, -handler => sub { _find_entries( $path, @_ ); } } );
@@ -653,7 +663,7 @@ sub make_menu {
         push @$dest, @cmd;
     }
 
-    if ( exists( $path_node->{'post'} ) && !exists($emenu->{ add }) ) {
+    if ( exists( $path_node->{'post'} ) && !exists( $emenu->{add} ) ) {
         my $cmd_post       = $path_node->{'post'};
         my $cmd_req_schema = $self->_get_cmd_req_schema( $schema, $cmd_post );
 
@@ -666,7 +676,7 @@ sub make_menu {
         push @$dest, @cmd;
     }
 
-    if ( exists( $schema->{paths}->{"/$path/{id}"}->{'put'} ) && !exists($emenu->{ set }) ) {
+    if ( exists( $schema->{paths}->{"/$path/{id}"}->{'put'} ) && !exists( $emenu->{set} ) ) {
         my $cmd_put        = $schema->{paths}->{"/$path/{id}"}->{'put'};
         my $cmd_req_schema = $self->_get_cmd_req_schema( $schema, $cmd_put );
 
@@ -1607,7 +1617,7 @@ sub print_scalar {
 
     return '' unless defined($scalar);
 
-    my $v = _format_table_field( $scalar, 'value', $defs->{ 'value' } );
+    my $v = _format_table_field( $scalar, 'value', $defs->{'value'} );
     if ( ref($v) eq 'ARRAY' ) {
         $v = join ',', @$v;
     }

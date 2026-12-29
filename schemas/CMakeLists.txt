@@ -5,5 +5,6 @@ install(
     storage_study.yaml
     study_tracking.yaml
     study_index.yaml
+    scalars.json
   DESTINATION ${SOMI_DATADIR}/schemas
 )

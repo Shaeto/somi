@@ -119,6 +119,8 @@ bool SomiAeLocalManager::open()
                     break;
             }
 
+
+            // обновляем состояние статистических скаляров
             switch (event)
             {
                 case somi::props::TableEntity<AeLocalTable>::EventType::kLoad:
@@ -629,10 +631,10 @@ void SomiAeLocalManager::updateDICOMSent(const index_type& index, unsigned long 
             [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesSent += static_cast<unsigned int>(images);
-                change_mask.set(EntryType::FieldIndex::ImagesSent);
-                entry.studiesSent += static_cast<unsigned int>(studies);
-                change_mask.set(EntryType::FieldIndex::StudiesSent);
+                somi::props::add_and_track(
+                    EntryType::Fields::ImagesSent, entry, static_cast<unsigned int>(images), change_mask);
+                somi::props::add_and_track(
+                    EntryType::Fields::StudiesSent, entry, static_cast<unsigned int>(studies), change_mask);
                 return true;
             });
 }
@@ -644,10 +646,10 @@ void SomiAeLocalManager::updateDICOMReceived(const index_type& index, unsigned l
             [studies, images]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
             {
                 using EntryType = std::remove_cvref_t<decltype(entry)>;
-                entry.imagesReceived += static_cast<unsigned int>(images);
-                change_mask.set(EntryType::FieldIndex::ImagesReceived);
-                entry.studiesReceived += static_cast<unsigned int>(studies);
-                change_mask.set(EntryType::FieldIndex::StudiesReceived);
+                somi::props::add_and_track(
+                    EntryType::Fields::ImagesReceived, entry, static_cast<unsigned int>(images), change_mask);
+                somi::props::add_and_track(
+                    EntryType::Fields::StudiesReceived, entry, static_cast<unsigned int>(studies), change_mask);
                 return true;
             });
 }
@@ -659,16 +661,11 @@ void SomiAeLocalManager::updateTableNetworkStatistic(
         [=]([[maybe_unused]] const auto& entry_index, auto& entry, auto& change_mask) -> bool
         {
             using EntryType = std::remove_cvref_t<decltype(entry)>;
-            entry.transmitTime += transmit_time;
-            change_mask.set(EntryType::FieldIndex::TransmitTime);
-            entry.receiveTime += receive_time;
-            change_mask.set(EntryType::FieldIndex::ReceiveTime);
-            entry.bytesReceived += received;
-            change_mask.set(EntryType::FieldIndex::BytesReceived);
-            entry.bytesSent += sent;
-            change_mask.set(EntryType::FieldIndex::BytesSent);
-            entry.bytesOriginated += sent_orig;
-            change_mask.set(EntryType::FieldIndex::BytesOriginated);
+            somi::props::add_and_track(EntryType::Fields::TransmitTime, entry, transmit_time, change_mask);
+            somi::props::add_and_track(EntryType::Fields::ReceiveTime, entry, receive_time, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesReceived, entry, received, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesSent, entry, sent, change_mask);
+            somi::props::add_and_track(EntryType::Fields::BytesOriginated, entry, sent_orig, change_mask);
             return true;
         });
 }

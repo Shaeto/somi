@@ -59,8 +59,8 @@ install(
 add_test(
   NAME control_tests
   COMMAND perl "-MExtUtils::Command::MM"
-    "-e" "test_harness(0, '${CMAKE_SOURCE_DIR}/lib/perl', '${CMAKE_CURRENT_SOURCE_DIR}', '${CMAKE_CURRENT_SOURCE_DIR}/t/lib')"
+    "-e" "test_harness(0, '${CMAKE_SOURCE_DIR}/lib/perl', '${CMAKE_SOURCE_DIR}/web/lib', '${CMAKE_CURRENT_SOURCE_DIR}', '${CMAKE_CURRENT_SOURCE_DIR}/t/lib')"
     ${CMAKE_CURRENT_SOURCE_DIR}/t/*.t
 )
 
-set_tests_properties(control_tests PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY}")
+set_tests_properties(control_tests PROPERTIES ENVIRONMENT "SOMI_ROOT=${CMAKE_SOMI_TESTS_ROOT_DIRECTORY};SOMI_SCHEMAS_PATH=${CMAKE_SOURCE_DIR}/schemas")

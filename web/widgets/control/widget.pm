@@ -21,6 +21,19 @@ sub new {
     return shift->SUPER::new(@_);
 }
 
+sub schemas {
+    my $self = shift;
+
+    return $self->{ _cache_schemas } if exists($self->{ _cache_schemas });
+
+    require SOMI::Web::Schemas;
+
+    my $schemas = SOMI::Web::Schemas->new($self->inherit_params);
+    $self->{ _cache_schemas } = $schemas;
+
+    return $schemas;
+}
+
 # базовый метод отображающий стандартный <select/>
 sub _draw_select {
     my $self = shift;

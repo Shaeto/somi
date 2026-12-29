@@ -135,7 +135,8 @@
          "readAllowed" : true,
          "type" : "string",
          "scope" : "somi:stat:dicom",
-         "x-group" : "network statistics"
+         "x-group" : "network statistics",
+         "units" : "bytes"
       },
       "aeBytesSent" : {
          "format" : "uint64",

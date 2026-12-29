@@ -38,38 +38,38 @@ class SomiViewType {
 }
 
 class SomiViewUnit {
-  static datasize(value, locale) {
+  static datasize(value, locale, digits = 2) {
     if (value === null) return "0B";
 
     if (typeof value === "bigint") {
       if (value === 0n) return "0";
 
       value /= 1024n;
-      if (value < 1024n) return Number(value).toFixed(2) + "K";
+      if (value < 1024n) return Number(value).toFixed(digits) + "K";
 
       value /= 1024n;
-      if (value < 1024n) return Number(value).toFixed(2) + "M";
+      if (value < 1024n) return Number(value).toFixed(digits) + "M";
 
       value /= 1024n;
-      if (value < 1024n) return Number(value).toFixed(2) + "G";
+      if (value < 1024n) return Number(value).toFixed(digits) + "G";
 
       value /= 1024n;
-      return Number(value).toFixed(2) + "T";
+      return Number(value).toFixed(digits) + "T";
     }
 
     if (value === 0) return "0";
 
     value /= 1024;
-    if (value < 1024) return value.toFixed(2) + "K";
+    if (value < 1024) return value.toFixed(digits) + "K";
 
     value /= 1024;
-    if (value < 1024) return value.toFixed(2) + "M";
+    if (value < 1024) return value.toFixed(digits) + "M";
 
     value /= 1024;
-    if (value < 1024n) return value.toFixed(2) + "G";
+    if (value < 1024n) return value.toFixed(digits) + "G";
 
     value /= 1024;
-    return value.toFixed(2) + "T";
+    return value.toFixed(digits) + "T";
   }
 
   static datarate(value, locale) {
