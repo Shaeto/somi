@@ -459,7 +459,7 @@ void SomiStorageManager::updateStatistics()
             s_numHL7 += numHL7;
             s_numImages += numImages;
             s_numStudies += numStudies;
-            s_size += s_size;
+            s_size += size;
             s_nrr += nrr;
             s_nwr += nwr;
 
