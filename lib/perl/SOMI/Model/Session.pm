@@ -197,8 +197,13 @@ sub flush {
 
 sub username {
     my $self = shift;
+    my $def  = shift // '';
 
-    return $self->param( 'user', @_ );
+    return $self->param( 'user', @_ ) if exists($self->{_session});
+
+    my $u = $self->user;
+    return $def unless defined($u);
+    return $u->name;
 }
 
 sub remote_address {
