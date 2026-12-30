@@ -203,7 +203,7 @@ sub username {
 
     my $u = $self->user;
     return $def unless defined($u);
-    return $u->name;
+    return $u->name // $def;
 }
 
 sub remote_address {
