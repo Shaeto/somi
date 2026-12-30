@@ -60,6 +60,7 @@ class SomiControllers {
   constructor(auth, base_url, options) {
     this.#base_url = base_url;
     this.#auth = auth;
+    this.next();
   }
 
   controller(url) {
